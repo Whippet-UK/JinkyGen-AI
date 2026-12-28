@@ -66,6 +66,87 @@ const WINDOWS_BATCH_RE = /\.(bat|cmd)$/i;
 const WINDOWS_CMD_UNSAFE_RE = /[\r\n\0"&|<>^%!]/;
 export const PACKAGE_EXE_TIMEOUT_MS = 900_000; // 15 minutes
 
+export interface LiveGameBuilderStatus {
+  active: boolean;
+  kind: 'install_cpp' | 'package_exe' | null;
+  projectPath: string | null;
+  stage: string;
+  startedAt: string | null;
+  elapsedMs: number;
+  recentLines: string[];
+  commandPreview: string | null;
+}
+
+let activeLiveJob: {
+  kind: 'install_cpp' | 'package_exe';
+  projectPath: string;
+  stage: string;
+  startedAtMs: number;
+  startedAt: string;
+  recentLines: string[];
+  commandPreview: string | null;
+} | null = null;
+
+function beginLiveJob(
+  kind: 'install_cpp' | 'package_exe',
+  projectPath: string,
+  stage: string,
+  commandPreview: string | null = null,
+): void {
+  activeLiveJob = {
+    kind,
+    projectPath,
+    stage,
+    startedAtMs: Date.now(),
+    startedAt: new Date().toISOString(),
+    recentLines: [],
+    commandPreview,
+  };
+}
+
+function updateLiveJob(stage: string, line?: string): void {
+  if (!activeLiveJob) return;
+  activeLiveJob.stage = stage;
+  if (line) {
+    const clean = line.trim();
+    if (clean) {
+      activeLiveJob.recentLines.push(clean.slice(0, 260));
+      if (activeLiveJob.recentLines.length > 40) {
+        activeLiveJob.recentLines.splice(0, activeLiveJob.recentLines.length - 40);
+      }
+    }
+  }
+}
+
+function endLiveJob(): void {
+  activeLiveJob = null;
+}
+
+export function getLiveGameBuilderStatus(): LiveGameBuilderStatus {
+  if (!activeLiveJob) {
+    return {
+      active: false,
+      kind: null,
+      projectPath: null,
+      stage: 'Idle',
+      startedAt: null,
+      elapsedMs: 0,
+      recentLines: [],
+      commandPreview: null,
+    };
+  }
+  return {
+    active: true,
+    kind: activeLiveJob.kind,
+    projectPath: activeLiveJob.projectPath,
+    stage: activeLiveJob.stage,
+    startedAt: activeLiveJob.startedAt,
+    elapsedMs: Date.now() - activeLiveJob.startedAtMs,
+    recentLines: [...activeLiveJob.recentLines],
+    commandPreview: activeLiveJob.commandPreview,
+  };
+}
+
 export function sanitizeGameProjectSlug(raw: string): string | null {
   const cleaned = raw
     .trim()
@@ -505,8 +586,26 @@ export async function runUatPackageExe(
     }, timeoutMs);
 
     const pushChunk = (buf: Buffer) => {
-      chunks.push(buf.toString('utf8'));
+      const text = buf.toString('utf8');
+      chunks.push(text);
       if (chunks.length > 160) chunks.splice(0, chunks.length - 120);
+      for (const rawLine of text.split(/\r?\n/)) {
+        const line = rawLine.trim();
+        if (!line) continue;
+        const nextStage =
+          /compiling|building|clang|cl\.exe|action \[/i.test(line)
+            ? 'Compiling C++ with Visual Studio'
+            : /cooking|cooked|savepackage/i.test(line)
+              ? 'Cooking maps & assets'
+              : /staging|stage/i.test(line)
+                ? 'Staging build files'
+                : /unrealpak|\.pak|packing/i.test(line)
+                  ? 'Creating .pak archive'
+                  : /archiving|archive/i.test(line)
+                    ? 'Archiving standalone .exe'
+                    : activeLiveJob?.stage || 'Running RunUAT BuildCookRun';
+        updateLiveJob(nextStage, line);
+      }
     };
     child.stdout.on('data', pushChunk);
     child.stderr.on('data', pushChunk);
@@ -594,6 +693,7 @@ export async function packageProjectToExe(opts: {
 
   await fs.mkdir(archiveDir, { recursive: true });
   const runner = opts.runUat ?? ((exe, a) => runUatPackageExe(exe, a));
+  beginLiveJob('package_exe', safeUproject, hasSource ? 'Starting C++ compile & package (RunUAT)…' : 'Starting Blueprint cook & package (RunUAT)…', commandPreview);
 
   try {
     const res = await runner(runUatPath, args);
@@ -625,9 +725,11 @@ export async function packageProjectToExe(opts: {
       durationMs: Date.now() - started,
       exitCode: null,
       commandPreview,
-      output: '',
+      output: activeLiveJob?.recentLines.join('\n') || '',
       error: err instanceof Error ? err.message : 'Packaging failed.',
     };
+  } finally {
+    endLiveJob();
   }
 }
 
@@ -683,6 +785,13 @@ export async function launchPackagedExe(
   return { exePath: exeInfo.exePath, launched: true };
 }
 
+export interface InstallCppStepLog {
+  step: string;
+  ok: boolean;
+  detail: string;
+  durationMs: number;
+}
+
 export interface InstallCppModuleResult {
   ok: true;
   moduleName: string;
@@ -690,6 +799,10 @@ export interface InstallCppModuleResult {
   filesWritten: string[];
   projectDir: string;
   uprojectPath: string;
+  templateDir: string;
+  uprojectUpdated: boolean;
+  durationMs: number;
+  steps: InstallCppStepLog[];
 }
 
 const CPP_TEMPLATE_MAP: ReadonlyArray<[string, string]> = [
@@ -754,101 +867,179 @@ export async function installC2cCppModule(
   uprojectPath: string,
   repoRoot: string = process.cwd(),
 ): Promise<InstallCppModuleResult> {
+  const startedAll = Date.now();
+  const steps: InstallCppStepLog[] = [];
+  const runStep = async <T>(step: string, fn: () => Promise<T>, summarize: (v: T) => string): Promise<T> => {
+    const t0 = Date.now();
+    updateLiveJob(step);
+    const val = await fn();
+    const ms = Date.now() - t0;
+    const detail = summarize(val);
+    steps.push({ step, ok: true, detail, durationMs: ms });
+    updateLiveJob(step, `[OK ${ms}ms] ${step}: ${detail}`);
+    return val;
+  };
+
   const safeUproject = validateUnrealProjectPath(uprojectPath);
   if (!safeUproject) {
     throw new Error('Select a valid .uproject file before installing the standalone C++ module.');
   }
-  const st = await statIfExists(safeUproject);
-  if (!st.isFile) {
-    throw new Error(`Project file not found: ${safeUproject}`);
-  }
 
-  const projectDir = path.dirname(safeUproject);
-  const rawBase = path.basename(safeUproject, path.extname(safeUproject));
-  const moduleName = rawBase.replace(/[^A-Za-z0-9_]/g, '');
-  if (!moduleName || !/^[A-Za-z]/.test(moduleName)) {
-    throw new Error(`Invalid UE C++ module name derived from .uproject: ${rawBase}`);
-  }
-  const apiMacro = `${moduleName.toUpperCase()}_API`;
-  const gamemodeRef = `/Script/${moduleName}.C2CGameMode`;
-  const templateDir = path.join(repoRoot, 'scripts', 'c2c_ue59_cpp', 'template');
-
-  const filesWritten: string[] = [];
-  for (const [srcName, dstPattern] of CPP_TEMPLATE_MAP) {
-    const srcPath = path.join(templateDir, srcName);
-    const content = (await fs.readFile(srcPath, 'utf8'))
-      .replaceAll('__C2C_MODULE__', moduleName)
-      .replaceAll('__C2C_API__', apiMacro);
-    const relDst = dstPattern.replaceAll('{M}', moduleName);
-    const dstPath = path.join(projectDir, ...relDst.split('/'));
-    await fs.mkdir(path.dirname(dstPath), { recursive: true });
-    await fs.writeFile(dstPath, content, 'utf8');
-    filesWritten.push(relDst);
-  }
-
-  // Merge Modules[] additively into .uproject
-  const uproj = JSON.parse(await fs.readFile(safeUproject, 'utf8')) as Record<string, unknown>;
-  const existingModules = Array.isArray(uproj.Modules) ? (uproj.Modules as Array<Record<string, unknown>>) : [];
-  if (!existingModules.some((m) => m && m.Name === moduleName)) {
-    existingModules.push({ Name: moduleName, Type: 'Runtime', LoadingPhase: 'Default' });
-    uproj.Modules = existingModules;
-    await fs.writeFile(safeUproject, JSON.stringify(uproj, null, 2), 'utf8');
-  }
-
-  // Update DefaultEngine.ini GlobalDefaultGameMode & desktop startup map
-  const engineIniPath = path.join(projectDir, 'Config', 'DefaultEngine.ini');
-  let existingIni = '';
+  beginLiveJob('install_cpp', safeUproject, 'Validating target .uproject…');
   try {
-    existingIni = await fs.readFile(engineIniPath, 'utf8');
-  } catch {
-    // Fresh ini
-  }
-  const patchedIni = upsertIniKeysSimple(existingIni, '[/Script/EngineSettings.GameMapsSettings]', {
-    EditorStartupMap: '/Game/Maps/L_Stage1_Couch.L_Stage1_Couch',
-    GameDefaultMap: '/Game/Maps/L_Stage1_Couch.L_Stage1_Couch',
-    GlobalDefaultGameMode: gamemodeRef,
-  });
-  await fs.mkdir(path.dirname(engineIniPath), { recursive: true });
-  await fs.writeFile(engineIniPath, patchedIni, 'utf8');
-
-  // Clear mobile touch sticks in DefaultInput.ini
-  const inputIniPath = path.join(projectDir, 'Config', 'DefaultInput.ini');
-  let existingInput = '';
-  try {
-    existingInput = await fs.readFile(inputIniPath, 'utf8');
-  } catch {
-    // Fresh ini
-  }
-  const patchedInput = upsertIniKeysSimple(existingInput, '[/Script/Engine.InputSettings]', {
-    DefaultTouchInterface: 'None',
-  });
-  await fs.writeFile(inputIniPath, patchedInput, 'utf8');
-
-  // Write Config/C2C/cpp_module.json so build_c2c_ue59_hud_and_systems.py preserves C++ GameMode
-  const metaPath = path.join(projectDir, 'Config', 'C2C', 'cpp_module.json');
-  await fs.mkdir(path.dirname(metaPath), { recursive: true });
-  await fs.writeFile(
-    metaPath,
-    JSON.stringify(
-      {
-        schema_version: 1,
-        module_name: moduleName,
-        gamemode_ref: gamemodeRef,
-        files: filesWritten,
+    await runStep(
+      'Validate .uproject',
+      async () => {
+        const st = await statIfExists(safeUproject);
+        if (!st.isFile) throw new Error(`Project file not found: ${safeUproject}`);
+        return st.sizeBytes;
       },
-      null,
-      2,
-    ),
-    'utf8',
-  );
+      (bytes) => `${safeUproject} (${bytes} bytes)`,
+    );
 
-  return {
-    ok: true,
-    moduleName,
-    gamemodeRef,
-    filesWritten,
-    projectDir,
-    uprojectPath: safeUproject,
-  };
+    const projectDir = path.dirname(safeUproject);
+    const rawBase = path.basename(safeUproject, path.extname(safeUproject));
+    const moduleName = rawBase.replace(/[^A-Za-z0-9_]/g, '');
+    if (!moduleName || !/^[A-Za-z]/.test(moduleName)) {
+      throw new Error(`Invalid UE C++ module name derived from .uproject: ${rawBase}`);
+    }
+    const apiMacro = `${moduleName.toUpperCase()}_API`;
+    const gamemodeRef = `/Script/${moduleName}.C2CGameMode`;
+    const templateDir = path.join(repoRoot, 'scripts', 'c2c_ue59_cpp', 'template');
+
+    await runStep(
+      'Check C++ template folder',
+      async () => {
+        const st = await statIfExists(templateDir);
+        if (!st.isDir) {
+          throw new Error(`Template folder missing at ${templateDir}. Sync scripts/c2c_ue59_cpp/template/ into C:\\PanelForge.`);
+        }
+        return templateDir;
+      },
+      (dir) => dir,
+    );
+
+    const filesWritten = await runStep(
+      'Copy & customize 12 C++/C# source files',
+      async () => {
+        const out: string[] = [];
+        for (const [srcName, dstPattern] of CPP_TEMPLATE_MAP) {
+          const srcPath = path.join(templateDir, srcName);
+          const content = (await fs.readFile(srcPath, 'utf8'))
+            .replaceAll('__C2C_MODULE__', moduleName)
+            .replaceAll('__C2C_API__', apiMacro);
+          const relDst = dstPattern.replaceAll('{M}', moduleName);
+          const dstPath = path.join(projectDir, ...relDst.split('/'));
+          await fs.mkdir(path.dirname(dstPath), { recursive: true });
+          await fs.writeFile(dstPath, content, 'utf8');
+          out.push(relDst);
+        }
+        return out;
+      },
+      (files) => `${files.length} files written into ${path.join(projectDir, 'Source')}`,
+    );
+
+    // Merge Modules[] additively into .uproject (strip UTF-8 BOM if present)
+    const uprojectUpdated = await runStep(
+      'Register C++ module in .uproject',
+      async () => {
+        const raw = (await fs.readFile(safeUproject, 'utf8')).replace(/^\uFEFF/, '');
+        const uproj = JSON.parse(raw) as Record<string, unknown>;
+        const existingModules = Array.isArray(uproj.Modules) ? (uproj.Modules as Array<Record<string, unknown>>) : [];
+        if (!existingModules.some((m) => m && m.Name === moduleName)) {
+          existingModules.push({ Name: moduleName, Type: 'Runtime', LoadingPhase: 'Default' });
+          uproj.Modules = existingModules;
+          await fs.writeFile(safeUproject, JSON.stringify(uproj, null, 2), 'utf8');
+          return true;
+        }
+        return false;
+      },
+      (changed) => (changed ? `Added Modules entry "${moduleName}"` : `Modules entry "${moduleName}" already registered`),
+    );
+
+    // Update DefaultEngine.ini GlobalDefaultGameMode & desktop startup map
+    const engineIniPath = path.join(projectDir, 'Config', 'DefaultEngine.ini');
+    await runStep(
+      'Update Config/DefaultEngine.ini',
+      async () => {
+        let existingIni = '';
+        try {
+          existingIni = await fs.readFile(engineIniPath, 'utf8');
+        } catch {
+          // Fresh ini
+        }
+        const patchedIni = upsertIniKeysSimple(existingIni, '[/Script/EngineSettings.GameMapsSettings]', {
+          EditorStartupMap: '/Game/Maps/L_Stage1_Couch.L_Stage1_Couch',
+          GameDefaultMap: '/Game/Maps/L_Stage1_Couch.L_Stage1_Couch',
+          GlobalDefaultGameMode: gamemodeRef,
+        });
+        await fs.mkdir(path.dirname(engineIniPath), { recursive: true });
+        await fs.writeFile(engineIniPath, patchedIni, 'utf8');
+        return engineIniPath;
+      },
+      (p) => `${p} -> GlobalDefaultGameMode=${gamemodeRef}`,
+    );
+
+    // Clear mobile touch sticks in DefaultInput.ini
+    const inputIniPath = path.join(projectDir, 'Config', 'DefaultInput.ini');
+    await runStep(
+      'Update Config/DefaultInput.ini',
+      async () => {
+        let existingInput = '';
+        try {
+          existingInput = await fs.readFile(inputIniPath, 'utf8');
+        } catch {
+          // Fresh ini
+        }
+        const patchedInput = upsertIniKeysSimple(existingInput, '[/Script/Engine.InputSettings]', {
+          DefaultTouchInterface: 'None',
+        });
+        await fs.mkdir(path.dirname(inputIniPath), { recursive: true });
+        await fs.writeFile(inputIniPath, patchedInput, 'utf8');
+        return inputIniPath;
+      },
+      (p) => `${p} -> DefaultTouchInterface=None`,
+    );
+
+    // Write Config/C2C/cpp_module.json so build_c2c_ue59_hud_and_systems.py preserves C++ GameMode
+    const metaPath = path.join(projectDir, 'Config', 'C2C', 'cpp_module.json');
+    await runStep(
+      'Write Config/C2C/cpp_module.json',
+      async () => {
+        await fs.mkdir(path.dirname(metaPath), { recursive: true });
+        await fs.writeFile(
+          metaPath,
+          JSON.stringify(
+            {
+              schema_version: 1,
+              module_name: moduleName,
+              gamemode_ref: gamemodeRef,
+              files: filesWritten,
+            },
+            null,
+            2,
+          ),
+          'utf8',
+        );
+        return metaPath;
+      },
+      (p) => p,
+    );
+
+    return {
+      ok: true,
+      moduleName,
+      gamemodeRef,
+      filesWritten,
+      projectDir,
+      uprojectPath: safeUproject,
+      templateDir,
+      uprojectUpdated,
+      durationMs: Date.now() - startedAll,
+      steps,
+    };
+  } finally {
+    endLiveJob();
+  }
 }
 

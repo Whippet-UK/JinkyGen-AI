@@ -1,3 +1,22 @@
+## v1.6.424 — 2026-12-28 — Live Game Builder activity feed, step-by-step install timings & HTTP/timeout diagnostics (PENDING LOCAL / NOT CONFIRMED UPLOADED)
+
+### Intent
+Surface real-time stage progress, streaming RunUAT/compiler lines, per-step `install-cpp` timings, timeouts, HTTP status/HTML diagnostics, and server console logs inside **Project & Packaging Log**.
+
+### Files changed
+- `server/services/jinky-game-projects.ts`
+- `server/services/jinky-c2c-pipeline.ts`
+- `src/components/jinky/JinkyGameProjectsSection.tsx`
+- `tests/jinky-game-projects.test.ts`
+- `docs/project/C2C_UE59_BUILD_STATUS.md`
+- `docs/project/PROJECT_CHANGELOG.md`
+- `docs/project/PHASE_DELIVERY_LOG.md`
+- `docs/history/INDEX.md`
+- `docs/WORK_SESSION_HANDOVER.md`
+
+### Validation
+`11/11` targeted Node tests passed, `compile_applet` succeeded, and `lint_applet` (`tsc --noEmit`) passed in Linux; Windows sync & live verification pending.
+
 ## v1.6.423 — 2026-12-28 — Standalone UE 5.9 C++ game module, Help menu, Queued Jobs & instant feedback HUD (PENDING LOCAL / NOT CONFIRMED UPLOADED)
 
 ### Intent

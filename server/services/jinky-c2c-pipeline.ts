@@ -51,6 +51,7 @@ import { getExternalToolStatus, type ExternalToolStatus } from './jinky-external
 import {
   createGameProject,
   deleteGameProject,
+  getLiveGameBuilderStatus,
   installC2cCppModule,
   launchPackagedExe,
   listGameProjects,
@@ -1160,21 +1161,31 @@ export function registerJinkyC2cPipelineServices(app: Express, deps: JinkyC2cPip
     }
   });
 
+  app.get('/api/jinky/game-builder/projects/live-status', (req, res) => {
+    if (!deps.isLocalRequest(req)) return res.status(403).json({ error: 'Local access only.' });
+    return res.json(getLiveGameBuilderStatus());
+  });
+
   app.post('/api/jinky/game-builder/projects/install-cpp', async (req, res) => {
     if (!deps.isLocalRequest(req)) return res.status(403).json({ error: 'Local access only.' });
     if (req.body?.confirmed !== true) {
       return res.status(400).json({ error: 'Explicit approval (confirmed: true) is required before installing the standalone C++ module.' });
     }
+    const t0 = Date.now();
     try {
       const cfg = await readConfiguredUnrealProject(storageDir);
       const targetPath = validateUnrealProjectPath(req.body?.uprojectPath) || cfg.projectPath;
       if (!targetPath) {
         return res.status(400).json({ error: 'Select a valid .uproject file first.' });
       }
+      console.log(`[GameBuilder] install-cpp START -> ${targetPath} (repoRoot=${repoRoot})`);
       const outcome = await installC2cCppModule(targetPath, repoRoot);
+      console.log(`[GameBuilder] install-cpp OK (${outcome.durationMs}ms) -> ${outcome.filesWritten.length} files, ${outcome.gamemodeRef}`);
       return res.json(outcome);
     } catch (err) {
-      return res.status(400).json({ error: err instanceof Error ? err.message : 'Could not install standalone C++ module.' });
+      const msg = err instanceof Error ? err.message : 'Could not install standalone C++ module.';
+      console.error(`[GameBuilder] install-cpp FAILED (${Date.now() - t0}ms): ${msg}`);
+      return res.status(400).json({ ok: false, durationMs: Date.now() - t0, error: msg });
     }
   });
 

@@ -1,3 +1,19 @@
+## 132. Live Game Builder background logging, step timings & HTTP/timeout diagnostics — 2026-12-28 (v1.6.424)
+
+- **User report / questions addressed**:
+  1. Clicking **Install C++ Game** on `CouchToCartel59` stayed on the single `[INFO] Installing standalone C++ module: CouchToCartel59` line with no follow-up output.
+  2. Asked whether **Jinky / a local LLM model** needs to be started first (**No** — `install-cpp` is a local async `fs` copy taking `<0.5s` and needs neither Jinky, a loaded model, Blender, nor UE).
+  3. Requested much more background detail in **Project & Packaging Log**.
+- **Root cause of silent hang UI**: `elapsedMs` previously ticked only for `busyKey.startsWith('pkg:')`, `installCppModule()` had no `AbortController` timeout, no `response.text()` safe parse (so HTML/404 from an un-restarted server could fail ambiguously), no server-side live status polling, no per-step timings, and no server terminal logging.
+- **Built & changed (VERIFIED Linux only — Windows sync & re-run pending)**:
+  - `server/services/jinky-game-projects.ts`: added in-memory `activeLiveJob` tracker + `LiveGameBuilderStatus` / `getLiveGameBuilderStatus()`; classified RunUAT output into live stages (`Compiling C++ with Visual Studio`, `Cooking maps & assets`, `Staging build files`, `Creating .pak archive`, `Archiving standalone .exe`) keeping last 40 lines; wrapped `packageProjectToExe()` and `installC2cCppModule()` in `beginLiveJob`/`endLiveJob`; upgraded `installC2cCppModule()` to return `steps: InstallCppStepLog[]` (`step`, `ok`, `detail`, `durationMs`), `durationMs`, `templateDir`, `uprojectUpdated`, strip UTF-8 BOM (`\uFEFF`) before `JSON.parse` on `.uproject`, and report explicit missing-template errors.
+  - `server/services/jinky-c2c-pipeline.ts`: added `GET /api/jinky/game-builder/projects/live-status` (local only) and `[GameBuilder] install-cpp START / OK / FAILED` console logs in `Start-PanelForge.bat` terminal.
+  - `src/components/jinky/JinkyGameProjectsSection.tsx`: added `fetchJsonWithDiagnostics<T>()` (`AbortController` timeout + `response.text()` + HTTP status + elapsed ms), `250ms` elapsed clock for **every** `busyKey`, `1.2s` `/live-status` polling during `pkg:`/`cpp:`, spinning **Live Activity Bar** with scrolling last 12 lines & **Cancel Wait**, `20s` install timeout (`960s` package timeout), button text `Installing (X.Xs)…`, tooltip clarifying Jinky/model is not needed, and auto-expanded diagnostics (`HTTP status`, endpoint, exit code, `steps[]`, written files, raw preview).
+  - `tests/jinky-game-projects.test.ts`: verified `getLiveGameBuilderStatus()` idle shape, UTF-8 BOM `.uproject` parsing, `steps[]` (`step`, `ok`, `detail`, `durationMs`), `templateDir`, `uprojectUpdated`, and `durationMs`.
+- **Validation (Linux container)**: `11/11` Node tests passed (`tests/jinky-game-projects.test.ts` + `tests/jinky-c2c-pipeline.test.ts`), `compile_applet` succeeded, and `lint_applet` (`tsc --noEmit`) passed. No dependency changes.
+- **Git / Delivery status**: No `.git` remote in Linux container; `v1.6.398`–`v1.6.424` remain pending sync to `C:\PanelForge`. `C:\Gina_AI`, `.gguf`, `llama-server.exe`, and `server/services/jinky-unreal-mcp.ts` untouched.
+- **Exact next action**: Sync `v1.6.424` into `C:\PanelForge`, close & re-run `C:\PanelForge\Start-PanelForge.bat`, hard-refresh `http://localhost:3000`, click **Install C++ Game** on **CouchToCartel59**, confirm instant `[OK]` with timed steps + 12 written files and **C++ Standalone** badge, then run **Package .exe → Start Packaging** and **Play .exe**.
+
 ## 131. Standalone UE 5.9 C++ game module, Help menu, Queued Jobs & instant visual feedback — 2026-12-28 (v1.6.423)
 
 - **User requests addressed**:

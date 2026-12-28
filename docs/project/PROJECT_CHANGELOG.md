@@ -7,6 +7,16 @@
 
 ---
 
+## v1.6.424 — 2026-12-28 — Live Game Builder activity feed, step-by-step install timings & HTTP/timeout diagnostics
+
+- **Why**: Clicking **Install C++ Game** could appear stuck on the initial `[INFO]` line with no elapsed timer, no timeout, no HTTP/HTML diagnostics, and no live server-side stage output.
+- **Backend live tracker & step logs (`server/services/jinky-game-projects.ts`, `server/services/jinky-c2c-pipeline.ts`)**: Added `activeLiveJob` + `getLiveGameBuilderStatus()`, RunUAT stage classification & 40-line rolling buffer, `GET /api/jinky/game-builder/projects/live-status`, `[GameBuilder]` console logging for `install-cpp`, per-step `InstallCppStepLog[]` (`step`, `ok`, `detail`, `durationMs`), `durationMs`, `templateDir`, `uprojectUpdated`, UTF-8 BOM stripping before `JSON.parse` on `.uproject`, and explicit missing-template error messages.
+- **Frontend live diagnostics (`src/components/jinky/JinkyGameProjectsSection.tsx`)**: Added `fetchJsonWithDiagnostics<T>()` (`AbortController` timeout + safe `response.text()` parse + HTTP status + elapsed ms), `250ms` elapsed ticker for every busy action, `1.2s` `/live-status` polling during `pkg:`/`cpp:`, spinning **Live Activity Bar** with scrolling RunUAT/compiler lines & **Cancel Wait**, `Installing (X.Xs)…` button label, `20s` install timeout, tooltip noting Jinky/model is not required, and auto-expanded step/error details.
+- **Tests (`tests/jinky-game-projects.test.ts`)**: Added assertions for idle `getLiveGameBuilderStatus()`, UTF-8 BOM `.uproject` parsing, `steps[]`, `durationMs`, `templateDir`, and `uprojectUpdated`.
+- Files: `server/services/jinky-game-projects.ts`, `server/services/jinky-c2c-pipeline.ts`, `src/components/jinky/JinkyGameProjectsSection.tsx`, `tests/jinky-game-projects.test.ts`, `docs/project/C2C_UE59_BUILD_STATUS.md`, `docs/project/PROJECT_CHANGELOG.md`, `docs/project/PHASE_DELIVERY_LOG.md`, `docs/history/INDEX.md`, `docs/WORK_SESSION_HANDOVER.md`.
+- Validation: `11/11` Node tests passed (`jinky-game-projects` + `jinky-c2c-pipeline`), `compile_applet` succeeded, and `lint_applet` (`tsc --noEmit`) passed in Linux; Windows sync/re-run pending.
+- Dependencies: none.
+
 ## v1.6.423 — 2026-12-28 — Standalone UE 5.9 C++ game module, Help menu, Queued Jobs & instant feedback HUD
 
 - **Standalone C++ game module (`scripts/c2c_ue59_cpp/template/*`)**: Added 12 single-source UE 5.9 C++/C# template files implementing `AC2CGameMode`, `AC2CPlayerController` (`F1`/`H` Help, `R` Camera, `Esc` Close), `UC2CGameSubsystem` (persistent across T1–T5 maps, `PostLoadMapWithWorld` auto-HUD attach, `Saved/C2C/save_state.json`, tag/name/editor-label prop visibility), and `SC2CHudWidget` (top counters, 8-bar Heat Meter, live **FPS / ms** badge, **`NEXT STEP`** bar, **`NEXT DAY EST`** forecast, instant color-coded **Toast Banner**, **`ACTIVE TODAY (QUEUED JOBS)`** panel with `Undo`, collapsible **`RECENT ACTIVITY LOG`**, and **Routes / Tiers / Crew / Market / Turf / `? Help`** drawers).

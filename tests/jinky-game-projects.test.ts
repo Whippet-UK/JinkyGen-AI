@@ -8,6 +8,7 @@ import {
   buildRunUatSpawnSpec,
   createGameProject,
   deleteGameProject,
+  getLiveGameBuilderStatus,
   installC2cCppModule,
   launchPackagedExe,
   listGameProjects,
@@ -154,19 +155,46 @@ test('create, list, package, launch, and safely delete UE 5.9 projects', async (
   }
 });
 
-test('installC2cCppModule installs standalone C++ module, merges .uproject Modules, and updates INIs', async () => {
+test('installC2cCppModule installs standalone C++ module, handles UTF-8 BOM .uproject, returns step timings, and clears live status', async () => {
   const baseDir = await fs.mkdtemp(path.join(os.tmpdir(), 'pf-c2c-cpp-'));
   try {
+    const idleBefore = getLiveGameBuilderStatus();
+    assert.equal(idleBefore.active, false);
+    assert.equal(idleBefore.kind, null);
+    assert.ok(Array.isArray(idleBefore.recentLines));
+
     const created = await createGameProject(baseDir, {
       name: 'Couch To Cartel 59',
       slug: 'couch-to-cartel-59',
       recipeId: 'couch_to_cartel_ue59',
     });
+
+    // Prefix .uproject with UTF-8 BOM to simulate Windows editors/PowerShell writers
+    const rawUproj = await fs.readFile(created.uprojectPath, 'utf8');
+    await fs.writeFile(created.uprojectPath, `\uFEFF${rawUproj}`, 'utf8');
+
     const res = await installC2cCppModule(created.uprojectPath, process.cwd());
     assert.equal(res.ok, true);
     assert.equal(res.moduleName, 'CouchToCartel59');
     assert.equal(res.gamemodeRef, '/Script/CouchToCartel59.C2CGameMode');
     assert.equal(res.filesWritten.length, 12);
+    assert.equal(res.uprojectUpdated, true);
+    assert.ok(res.templateDir.includes('c2c_ue59_cpp'));
+    assert.equal(typeof res.durationMs, 'number');
+    assert.ok(res.durationMs >= 0);
+    assert.ok(res.steps.length >= 6);
+    for (const step of res.steps) {
+      assert.equal(typeof step.step, 'string');
+      assert.equal(typeof step.durationMs, 'number');
+      assert.ok(step.durationMs >= 0);
+      assert.equal(step.ok, true);
+      assert.equal(typeof step.detail, 'string');
+    }
+
+    // Live job tracker must reset cleanly back to idle after completion
+    const idleAfter = getLiveGameBuilderStatus();
+    assert.equal(idleAfter.active, false);
+    assert.equal(idleAfter.kind, null);
 
     // Every installed file must have zero leftover template placeholders
     for (const rel of res.filesWritten) {

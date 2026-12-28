@@ -1,10 +1,11 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ChevronDown,
   ChevronUp,
   Cpu,
   ExternalLink,
   FolderPlus,
+  Loader2,
   Package,
   Play,
   RefreshCw,
@@ -56,6 +57,22 @@ interface PackageExeResult {
   error: string | null;
 }
 
+interface InstallCppStepLog {
+  step: string;
+  ok: boolean;
+  detail: string;
+  durationMs: number;
+}
+
+interface LiveStatusPayload {
+  active: boolean;
+  kind: 'install_cpp' | 'package_exe' | null;
+  stage: string;
+  elapsedMs: number;
+  recentLines: string[];
+  commandPreview: string | null;
+}
+
 interface ProjectLogEntry {
   id: string;
   timestamp: string;
@@ -64,6 +81,36 @@ interface ProjectLogEntry {
   durationMs?: number;
   summary: string;
   detail?: string;
+}
+
+async function fetchJsonWithDiagnostics<T>(
+  url: string,
+  options: RequestInit,
+  timeoutMs: number,
+  externalSignal?: AbortSignal,
+): Promise<{ status: number; ok: boolean; durationMs: number; data: T | null; rawText: string }> {
+  const controller = new AbortController();
+  const t0 = Date.now();
+  const timer = window.setTimeout(() => controller.abort(new Error(`Timed out after ${Math.round(timeoutMs / 1000)}s`)), timeoutMs);
+  const onExternalAbort = () => controller.abort(new Error('Cancelled by user'));
+  if (externalSignal) {
+    if (externalSignal.aborted) onExternalAbort();
+    else externalSignal.addEventListener('abort', onExternalAbort, { once: true });
+  }
+  try {
+    const response = await fetch(url, { ...options, signal: controller.signal });
+    const rawText = await response.text();
+    let data: T | null = null;
+    try {
+      data = rawText ? (JSON.parse(rawText) as T) : null;
+    } catch {
+      data = null;
+    }
+    return { status: response.status, ok: response.ok, durationMs: Date.now() - t0, data, rawText };
+  } finally {
+    window.clearTimeout(timer);
+    if (externalSignal) externalSignal.removeEventListener('abort', onExternalAbort);
+  }
 }
 
 function formatBytes(bytes: number): string {
@@ -106,17 +153,24 @@ export const JinkyGameProjectsSection: React.FC<{
   const [logOpen, setLogOpen] = useState(false);
   const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>({});
   const [logs, setLogs] = useState<ProjectLogEntry[]>([]);
+  const [liveStatus, setLiveStatus] = useState<LiveStatusPayload | null>(null);
+  const [activeLabel, setActiveLabel] = useState<string | null>(null);
+  const activeAbortRef = useRef<AbortController | null>(null);
 
-  const pushLog = useCallback((entry: Omit<ProjectLogEntry, 'id' | 'timestamp'>) => {
+  const pushLog = useCallback((entry: Omit<ProjectLogEntry, 'id' | 'timestamp'>, autoExpand = false) => {
     const now = new Date();
+    const id = `${now.getTime()}-${Math.random().toString(36).slice(2, 7)}`;
     setLogs((prev) => [
       {
         ...entry,
-        id: `${now.getTime()}-${Math.random().toString(36).slice(2, 7)}`,
+        id,
         timestamp: now.toLocaleTimeString(),
       },
       ...prev,
-    ].slice(0, 40));
+    ].slice(0, 60));
+    if (autoExpand) {
+      setExpandedIds((prev) => ({ ...prev, [id]: true }));
+    }
   }, []);
 
   const refreshProjects = useCallback(async () => {
@@ -147,14 +201,41 @@ export const JinkyGameProjectsSection: React.FC<{
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Elapsed timer runs for EVERY active action (not just packaging)
   useEffect(() => {
-    if (!busyKey || !busyKey.startsWith('pkg:')) {
+    if (!busyKey) {
       setElapsedMs(0);
+      setLiveStatus(null);
+      setActiveLabel(null);
       return;
     }
     const start = Date.now();
-    const id = window.setInterval(() => setElapsedMs(Date.now() - start), 500);
+    const id = window.setInterval(() => setElapsedMs(Date.now() - start), 250);
     return () => window.clearInterval(id);
+  }, [busyKey]);
+
+  // Poll real server progress & RunUAT/compiler output lines while cpp/package job runs
+  useEffect(() => {
+    if (!busyKey || (!busyKey.startsWith('pkg:') && !busyKey.startsWith('cpp:'))) {
+      return;
+    }
+    let cancelled = false;
+    const poll = async () => {
+      try {
+        const res = await fetch('/api/jinky/game-builder/projects/live-status', { cache: 'no-store' });
+        if (!res.ok) return;
+        const payload = (await res.json()) as LiveStatusPayload;
+        if (!cancelled) setLiveStatus(payload);
+      } catch {
+        // Ignore transient poll errors; main fetch reports final error
+      }
+    };
+    void poll();
+    const id = window.setInterval(() => void poll(), 1200);
+    return () => {
+      cancelled = true;
+      window.clearInterval(id);
+    };
   }, [busyKey]);
 
   const selectProject = async (proj: GameProjectRecord) => {
@@ -274,34 +355,60 @@ export const JinkyGameProjectsSection: React.FC<{
   const runPackageExe = async (proj: GameProjectRecord) => {
     setPendingPackage(null);
     setBusyKey(`pkg:${proj.slug}`);
+    setActiveLabel(`Packaging ${proj.name}.exe (${packageConfig}, ${proj.hasSource ? 'C++ Visual Studio build' : 'Blueprint-only'})`);
     setLogOpen(true);
+    const abortCtrl = new AbortController();
+    activeAbortRef.current = abortCtrl;
     pushLog({
-      label: `Packaging ${proj.name} (.exe)`,
+      label: `Packaging started: ${proj.name}.exe`,
       status: 'info',
-      summary: `Running UE 5.9 RunUAT BuildCookRun (${packageConfig}, ${proj.hasSource ? 'C++ build' : 'Blueprint-only — no C++ compiler needed'}). This can take a few minutes…`,
+      summary: `POST /api/jinky/game-builder/projects/package-exe · ${packageConfig} · ${proj.hasSource ? 'C++ build (-build)' : 'Blueprint-only (-skipbuildeditor)'}`,
+      detail: `Target: ${proj.uprojectPath}\nWaiting for UE 5.9 RunUAT BuildCookRun output (live output streams in the active bar above)…`,
     });
     try {
-      const response = await fetch('/api/jinky/game-builder/projects/package-exe', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          confirmed: true,
-          uprojectPath: proj.uprojectPath,
-          clientConfig: packageConfig,
-        }),
-      });
-      const data = (await response.json()) as PackageExeResult & { error?: string };
+      const res = await fetchJsonWithDiagnostics<PackageExeResult & { error?: string }>(
+        '/api/jinky/game-builder/projects/package-exe',
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            confirmed: true,
+            uprojectPath: proj.uprojectPath,
+            clientConfig: packageConfig,
+          }),
+        },
+        960_000,
+        abortCtrl.signal,
+      );
+      if (!res.data) {
+        const hint = res.status === 404
+          ? 'Route not found on local server — close and re-run C:\\PanelForge\\Start-PanelForge.bat after syncing.'
+          : 'Server returned non-JSON response.';
+        pushLog({
+          label: `Package failed: ${proj.name} (HTTP ${res.status})`,
+          status: 'error',
+          durationMs: res.durationMs,
+          summary: hint,
+          detail: `HTTP ${res.status}\n${res.rawText.slice(0, 1200)}`,
+        }, true);
+        return;
+      }
+      const data = res.data;
       pushLog({
-        label: data.ok ? `Packaged ${proj.name}.exe` : `Package failed: ${proj.name}`,
+        label: data.ok ? `Packaged ${proj.name}.exe` : `Package failed: ${proj.name} (HTTP ${res.status})`,
         status: data.ok ? 'ok' : 'error',
-        durationMs: data.durationMs,
+        durationMs: data.durationMs ?? res.durationMs,
         summary: data.ok
           ? data.exePath
             ? `Ready at ${data.exePath} (${formatBytes(data.exeSizeBytes)}). Click Play .exe to run outside Unreal!`
             : 'BuildCookRun completed. Check archive folder for executable.'
           : data.error || 'RunUAT failed.',
-        detail: `${data.commandPreview || ''}\n\n${data.output || ''}`.trim(),
-      });
+        detail: [
+          `HTTP: ${res.status} · Exit code: ${data.exitCode ?? 'none'} · Elapsed: ${((data.durationMs ?? res.durationMs) / 1000).toFixed(1)}s`,
+          data.commandPreview ? `Command:\n${data.commandPreview}` : '',
+          data.output ? `\nRunUAT Output (tail):\n${data.output}` : '',
+        ].filter(Boolean).join('\n'),
+      }, !data.ok);
       onActivity?.(
         data.ok ? `Packaged standalone .exe: ${proj.name}` : `Packaging failed: ${proj.name}`,
         data.exePath ?? data.error ?? undefined,
@@ -310,8 +417,14 @@ export const JinkyGameProjectsSection: React.FC<{
       await refreshProjects();
     } catch (cause) {
       const msg = cause instanceof Error ? cause.message : 'Packaging failed.';
-      pushLog({ label: `Package failed: ${proj.name}`, status: 'error', summary: msg });
+      pushLog({
+        label: `Package failed: ${proj.name}`,
+        status: 'error',
+        summary: msg,
+        detail: `Endpoint: POST /api/jinky/game-builder/projects/package-exe\nTarget: ${proj.uprojectPath}\nCheck the Start-PanelForge.bat console window for details.`,
+      }, true);
     } finally {
+      activeAbortRef.current = null;
       setBusyKey(null);
     }
   };
@@ -343,38 +456,95 @@ export const JinkyGameProjectsSection: React.FC<{
 
   const installCppModule = async (proj: GameProjectRecord) => {
     setBusyKey(`cpp:${proj.slug}`);
+    setActiveLabel(`Installing standalone C++ module for ${proj.name} (local file copy, ~0.2s — Jinky model NOT needed)`);
     setLogOpen(true);
+    const abortCtrl = new AbortController();
+    activeAbortRef.current = abortCtrl;
     pushLog({
       label: `Installing standalone C++ module: ${proj.name}`,
       status: 'info',
-      summary: 'Adding Source/ C++ game loop, clickable Slate HUD, ? Help menu, Queued Jobs, Toast alerts, and FPS counter…',
+      summary: 'Sending POST /api/jinky/game-builder/projects/install-cpp (copies 12 C++/C# files into Source/ — no Jinky/LLM required)…',
+      detail: `Target: ${proj.uprojectPath}\nTimeout: 20s`,
     });
     try {
-      const response = await fetch('/api/jinky/game-builder/projects/install-cpp', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ confirmed: true, uprojectPath: proj.uprojectPath }),
-      });
-      const data = (await response.json()) as {
+      const res = await fetchJsonWithDiagnostics<{
         ok?: boolean;
         moduleName?: string;
         gamemodeRef?: string;
+        templateDir?: string;
         filesWritten?: string[];
+        uprojectUpdated?: boolean;
+        durationMs?: number;
+        steps?: InstallCppStepLog[];
         error?: string;
-      };
-      if (!response.ok || !data.ok) throw new Error(data.error || 'Could not install standalone C++ module.');
+      }>(
+        '/api/jinky/game-builder/projects/install-cpp',
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ confirmed: true, uprojectPath: proj.uprojectPath }),
+        },
+        20_000,
+        abortCtrl.signal,
+      );
+
+      if (!res.data) {
+        const hint = res.status === 404 || res.rawText.trim().startsWith('<!')
+          ? 'Backend route missing or returning HTML — sync v1.6.423+ and restart C:\\PanelForge\\Start-PanelForge.bat.'
+          : 'Server returned an unreadable response.';
+        pushLog({
+          label: `Install C++ failed: ${proj.name} (HTTP ${res.status})`,
+          status: 'error',
+          durationMs: res.durationMs,
+          summary: hint,
+          detail: `Endpoint: POST /api/jinky/game-builder/projects/install-cpp\nHTTP Status: ${res.status}\nResponse preview:\n${res.rawText.slice(0, 800) || '(empty body)'}`,
+        }, true);
+        return;
+      }
+
+      const data = res.data;
+      if (!res.ok || !data.ok) {
+        pushLog({
+          label: `Install C++ failed: ${proj.name} (HTTP ${res.status})`,
+          status: 'error',
+          durationMs: data.durationMs ?? res.durationMs,
+          summary: data.error || `Server returned HTTP ${res.status}.`,
+          detail: `Endpoint: POST /api/jinky/game-builder/projects/install-cpp\nTarget: ${proj.uprojectPath}\nRaw response:\n${res.rawText.slice(0, 1000)}`,
+        }, true);
+        return;
+      }
+
+      const stepLines = (data.steps ?? []).map((s) => `[${s.ok ? 'OK' : 'FAIL'} ${s.durationMs}ms] ${s.step} — ${s.detail}`);
+      const fileLines = (data.filesWritten ?? []).map((f) => `  • ${f}`);
       pushLog({
         label: `Standalone C++ ready: ${proj.name}`,
         status: 'ok',
-        summary: `Installed ${data.filesWritten?.length ?? 12} C++ files (${data.moduleName}) → ${data.gamemodeRef}. Now click Package .exe to compile & play standalone!`,
-        detail: (data.filesWritten ?? []).join('\n'),
-      });
+        durationMs: data.durationMs ?? res.durationMs,
+        summary: `Installed ${data.filesWritten?.length ?? 12} files (${data.moduleName}) → ${data.gamemodeRef}. Next: close UE 5.9 and click Package .exe!`,
+        detail: [
+          `HTTP ${res.status} · Total: ${data.durationMs ?? res.durationMs}ms`,
+          `Template dir: ${data.templateDir ?? '(unknown)'}`,
+          `uproject Modules updated: ${data.uprojectUpdated ? 'yes (added)' : 'already present'}`,
+          '',
+          'Steps:',
+          ...stepLines,
+          '',
+          'Files written:',
+          ...fileLines,
+        ].join('\n'),
+      }, true);
       onActivity?.(`Installed standalone C++ module for ${proj.name}`, data.gamemodeRef);
       await refreshProjects();
     } catch (cause) {
       const msg = cause instanceof Error ? cause.message : 'Install failed.';
-      pushLog({ label: `Install C++ failed: ${proj.name}`, status: 'error', summary: msg });
+      pushLog({
+        label: `Install C++ failed: ${proj.name}`,
+        status: 'error',
+        summary: `${msg} — check that Start-PanelForge.bat is running and synced to v1.6.424.`,
+        detail: `Endpoint: POST /api/jinky/game-builder/projects/install-cpp\nTarget: ${proj.uprojectPath}\nHint: If this timed out, make sure you restarted Start-PanelForge.bat after syncing.`,
+      }, true);
     } finally {
+      activeAbortRef.current = null;
       setBusyKey(null);
     }
   };
@@ -558,10 +728,15 @@ export const JinkyGameProjectsSection: React.FC<{
                         type="button"
                         disabled={busyKey !== null}
                         onClick={() => void installCppModule(proj)}
-                        title="Install or update the standalone C++ game loop, clickable HUD, ? Help menu, Queued Jobs, Toast feedback, and FPS badge so the entire game runs outside Unreal Editor."
+                        title="Install or update the standalone C++ game loop, clickable HUD, ? Help menu, Queued Jobs, Toast feedback, and FPS badge so the entire game runs outside Unreal Editor. Does not require Jinky or a loaded model."
                         className="inline-flex items-center gap-1 rounded border border-amber-500/45 bg-amber-500/15 px-2 py-0.5 text-[9px] font-semibold text-amber-100 hover:bg-amber-500/30 disabled:opacity-40"
                       >
-                        <Cpu className="h-2.5 w-2.5" /> {proj.hasSource ? 'Update C++ Game' : 'Install C++ Game'}
+                        <Cpu className="h-2.5 w-2.5" />{' '}
+                        {busyKey === `cpp:${proj.slug}`
+                          ? `Installing (${(elapsedMs / 1000).toFixed(1)}s)…`
+                          : proj.hasSource
+                            ? 'Update C++ Game'
+                            : 'Install C++ Game'}
                       </button>
                     )}
                     <button
@@ -658,7 +833,7 @@ export const JinkyGameProjectsSection: React.FC<{
         </div>
       )}
 
-      {/* Docked compact activity log */}
+      {/* Docked live activity & packaging log */}
       <div className="rounded border border-slate-800 bg-[#080A0F]">
         <div className="flex items-center justify-between border-b border-slate-800/80 px-2 py-1 text-[9px] uppercase tracking-wide text-slate-400">
           <button
@@ -668,6 +843,11 @@ export const JinkyGameProjectsSection: React.FC<{
           >
             {logOpen ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
             Project &amp; Packaging Log ({logs.length})
+            {busyKey && (
+              <span className="ml-1 inline-flex items-center gap-1 text-sky-300 normal-case">
+                <Loader2 className="h-2.5 w-2.5 animate-spin" /> {(elapsedMs / 1000).toFixed(1)}s
+              </span>
+            )}
           </button>
           <button
             type="button"
@@ -678,8 +858,40 @@ export const JinkyGameProjectsSection: React.FC<{
             <Trash2 className="h-2.5 w-2.5" /> Clear
           </button>
         </div>
+
+        {/* Live active run bar with real server stage, elapsed clock, streaming lines, and Cancel */}
+        {busyKey && logOpen && (
+          <div className="border-b border-sky-500/35 bg-sky-950/30 px-2 py-1.5 text-[10px]">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="inline-flex items-center gap-1.5 font-semibold text-sky-200">
+                <Loader2 className="h-3 w-3 animate-spin" />
+                <span>{liveStatus?.active ? liveStatus.stage : activeLabel || 'Working…'}</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="font-mono text-[9px] text-sky-300">
+                  {((liveStatus?.active ? liveStatus.elapsedMs : elapsedMs) / 1000).toFixed(1)}s elapsed
+                </span>
+                {activeAbortRef.current && (
+                  <button
+                    type="button"
+                    onClick={() => activeAbortRef.current?.abort()}
+                    className="rounded border border-rose-500/45 bg-rose-950/40 px-1.5 py-0.5 text-[9px] font-semibold text-rose-200 hover:bg-rose-900/50"
+                  >
+                    Cancel Wait
+                  </button>
+                )}
+              </div>
+            </div>
+            {liveStatus?.recentLines && liveStatus.recentLines.length > 0 && (
+              <pre className="mt-1 max-h-28 overflow-auto rounded bg-[#05070A] p-1.5 font-mono text-[9px] text-emerald-200 whitespace-pre-wrap">
+                {liveStatus.recentLines.slice(-12).join('\n')}
+              </pre>
+            )}
+          </div>
+        )}
+
         {logOpen && (
-          <div className="max-h-44 overflow-y-auto divide-y divide-slate-800/70">
+          <div className="max-h-64 overflow-y-auto divide-y divide-slate-800/70">
             {logs.length === 0 ? (
               <p className="px-2 py-1.5 text-[10px] text-slate-500">No project or packaging actions yet.</p>
             ) : (
@@ -698,7 +910,7 @@ export const JinkyGameProjectsSection: React.FC<{
                       [{entry.status.toUpperCase()}] {entry.label}
                     </span>
                     <span className="font-mono text-[9px] text-slate-500">
-                      {entry.durationMs !== undefined ? `${(entry.durationMs / 1000).toFixed(1)}s · ` : ''}
+                      {entry.durationMs !== undefined ? `${(entry.durationMs / 1000).toFixed(2)}s · ` : ''}
                       {entry.timestamp}
                     </span>
                   </div>
@@ -713,7 +925,7 @@ export const JinkyGameProjectsSection: React.FC<{
                         {expandedIds[entry.id] ? 'Hide details' : 'Show details'}
                       </button>
                       {expandedIds[entry.id] && (
-                        <pre className="mt-1 max-h-32 overflow-auto rounded bg-[#05070A] p-1.5 font-mono text-[9px] text-slate-300 whitespace-pre-wrap">
+                        <pre className="mt-1 max-h-48 overflow-auto rounded bg-[#05070A] p-1.5 font-mono text-[9px] text-slate-300 whitespace-pre-wrap">
                           {entry.detail}
                         </pre>
                       )}
