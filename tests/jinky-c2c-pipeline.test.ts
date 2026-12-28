@@ -303,7 +303,21 @@ test('game-builder pipeline discovers multiple .uproject files and honors select
     assert.equal(status.project.uprojectPath, customUproject);
     assert.ok((status.project.availableProjects?.length ?? 0) >= 2);
     assert.ok(status.project.availableProjects?.some((p) => p.name === 'FutureSpaceSim'));
-    assert.ok(status.recipe?.available.length === 1);
+    assert.equal(status.recipe?.available.length, 2);
+    assert.ok(status.recipe?.available.some((r) => r.id === 'blank_ue59_game'));
+
+    const blankRun = await runC2cStage1Pipeline('build_full_project', {
+      repoRoot: process.cwd(),
+      storageDir: path.join(tempBase, 'storage'),
+      projectsBaseDir: projectsDir,
+      blenderHost: '127.0.0.1',
+      blenderPort: 1,
+      unrealEndpoint: 'http://127.0.0.1:1/mcp',
+      selectedProjectPath: customUproject,
+      recipeId: 'blank_ue59_game',
+    });
+    assert.equal(blankRun.ok, true);
+    assert.equal(blankRun.steps[0]?.id, 'blank_recipe_ready');
   } finally {
     await fs.rm(tempBase, { recursive: true, force: true });
   }

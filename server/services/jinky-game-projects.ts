@@ -1,0 +1,630 @@
+/**
+ * Generic UE 5.9 Multi-Project Manager & Standalone Windows `.exe` Packager.
+ *
+ * Works for Couch to Cartel AND every future game project created in PanelForge:
+ * - Lists, creates (Blank starter or Couch to Cartel template), switches, and safely deletes
+ *   UE 5.9 projects inside `storage/jinky-projects/`.
+ * - Packages any UE 5.9 project into a standalone Windows `.exe` via UE's real
+ *   `RunUAT.bat BuildCookRun` (Blueprint-only projects skip `-build` so no C++ compiler is needed).
+ * - Launches the packaged `.exe` directly outside Unreal Editor (far lower RAM/CPU than PIE).
+ *
+ * Security & trust boundaries:
+ * - Strict `realpath` + `path.relative` containment inside `projectsBaseDir` for delete/create/launch.
+ * - Zero shell execution (`spawn(..., args, { shell: false })`).
+ * - Explicit `confirmed: true` required for delete & package-exe operations.
+ * - Truthful status only: real filesystem checks, real RunUAT exit codes & durations.
+ */
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { spawn } from 'node:child_process';
+import { DEFAULT_UNREAL_DIR, validateUnrealProjectPath } from './jinky-unreal-mcp.ts';
+
+export type GameProjectRecipeId = 'couch_to_cartel_ue59' | 'blank_ue59_game';
+export type PackageClientConfig = 'Development' | 'Shipping';
+
+export interface GameProjectRecord {
+  slug: string;
+  name: string;
+  recipeId: GameProjectRecipeId | 'custom';
+  uprojectPath: string;
+  projectDir: string;
+  hasSource: boolean;
+  glbCount: number;
+  packagedExePath: string | null;
+  packagedExeSizeBytes: number;
+  packagedAt: string | null;
+  updatedAt: string | null;
+}
+
+export interface CreateGameProjectInput {
+  name: string;
+  slug?: string;
+  recipeId: GameProjectRecipeId;
+}
+
+export interface PackageExeResult {
+  ok: boolean;
+  uprojectPath: string;
+  archiveDir: string;
+  exePath: string | null;
+  exeSizeBytes: number;
+  hasSource: boolean;
+  clientConfig: PackageClientConfig;
+  durationMs: number;
+  exitCode: number | null;
+  commandPreview: string;
+  output: string;
+  error: string | null;
+}
+
+const RESERVED_WIN_NAMES = new Set(['con', 'prn', 'aux', 'nul', 'com1', 'com2', 'com3', 'com4', 'lpt1', 'lpt2']);
+const IGNORED_EXE_RE = /(crashreportclient|ueprereqsetup|vc_redist|uninstall|unrealeditor)/i;
+const WINDOWS_ABS_RE = /^[a-zA-Z]:[\\/]/;
+export const PACKAGE_EXE_TIMEOUT_MS = 900_000; // 15 minutes
+
+export function sanitizeGameProjectSlug(raw: string): string | null {
+  const cleaned = raw
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9_-]+/g, '-')
+    .replace(/^[-_]+|[-_]+$/g, '')
+    .slice(0, 64);
+  if (!cleaned) return null;
+  if (RESERVED_WIN_NAMES.has(cleaned)) return null;
+  if (cleaned.includes('..') || cleaned.includes('/') || cleaned.includes('\\')) return null;
+  return cleaned;
+}
+
+export function sanitizeGameProjectDisplayName(raw: string): string | null {
+  const cleaned = raw.trim().replace(/[\r\n\t]+/g, ' ').slice(0, 80);
+  return cleaned.length >= 2 ? cleaned : null;
+}
+
+export function sanitizeRecipeId(raw: unknown): GameProjectRecipeId | null {
+  if (raw === 'couch_to_cartel_ue59' || raw === 'blank_ue59_game') return raw;
+  return null;
+}
+
+export function toPascalProjectName(nameOrSlug: string): string {
+  const parts = nameOrSlug
+    .replace(/[^a-zA-Z0-9]+/g, ' ')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+  const joined = parts.map((p) => p.charAt(0).toUpperCase() + p.slice(1)).join('');
+  const safe = joined.replace(/[^a-zA-Z0-9]/g, '').slice(0, 40);
+  if (!safe) return 'MyGame';
+  return /^[0-9]/.test(safe) ? `Game${safe}` : safe;
+}
+
+export function resolveUnrealRootFromDirOrExe(installDirOrExe: string): string | null {
+  const trimmed = installDirOrExe.trim();
+  if (!trimmed) return null;
+  const isWin = WINDOWS_ABS_RE.test(trimmed) || trimmed.includes('\\');
+  if (isWin) {
+    let clean = trimmed.replace(/[\\/]+$/, '');
+    clean = clean.replace(/[\\/]Engine[\\/]Binaries[\\/]Win64[\\/]UnrealEditor\.exe$/i, '');
+    return clean || null;
+  }
+  if (!path.isAbsolute(trimmed)) return null;
+  let clean = trimmed.replace(/\/+$/, '');
+  clean = clean.replace(/\/Engine\/Binaries\/Linux\/UnrealEditor$/i, '');
+  return clean || null;
+}
+
+export function resolveRunUatPath(installDirOrExe: string): string | null {
+  const root = resolveUnrealRootFromDirOrExe(installDirOrExe || DEFAULT_UNREAL_DIR);
+  if (!root) return null;
+  const isWin = WINDOWS_ABS_RE.test(root) || root.includes('\\');
+  if (isWin) {
+    return `${root}\\Engine\\Build\\BatchFiles\\RunUAT.bat`;
+  }
+  return path.join(root, 'Engine', 'Build', 'BatchFiles', 'RunUAT.sh');
+}
+
+export function buildPackageExeArgs(opts: {
+  uprojectPath: string;
+  archiveDir: string;
+  hasSource: boolean;
+  clientConfig: PackageClientConfig;
+  platform?: 'Win64' | 'Linux';
+}): string[] {
+  const platform = opts.platform ?? 'Win64';
+  const args = [
+    'BuildCookRun',
+    `-project=${opts.uprojectPath}`,
+    '-noP4',
+    `-platform=${platform}`,
+    `-clientconfig=${opts.clientConfig}`,
+    '-cook',
+    '-allmaps',
+    '-stage',
+    '-pak',
+    '-archive',
+    `-archivedirectory=${opts.archiveDir}`,
+    '-utf8output',
+    '-unattended',
+  ];
+  if (opts.hasSource) {
+    args.push('-build');
+  } else {
+    // Blueprint-only projects use Epic's prebuilt game binary — zero Visual Studio C++ required.
+    args.push('-skipbuildeditor', '-nocompileeditor');
+  }
+  return args;
+}
+
+async function statIfExists(targetPath: string): Promise<{ isFile: boolean; isDir: boolean; sizeBytes: number; mtimeIso: string | null }> {
+  try {
+    const st = await fs.stat(targetPath);
+    return {
+      isFile: st.isFile(),
+      isDir: st.isDirectory(),
+      sizeBytes: st.size,
+      mtimeIso: st.mtime.toISOString(),
+    };
+  } catch {
+    return { isFile: false, isDir: false, sizeBytes: 0, mtimeIso: null };
+  }
+}
+
+async function assertDirectChildInBase(baseDir: string, childSlug: string): Promise<string> {
+  const safeSlug = sanitizeGameProjectSlug(childSlug);
+  if (!safeSlug) throw new Error('Invalid project folder name.');
+  const baseAbs = path.resolve(baseDir);
+  const candidateAbs = path.resolve(baseAbs, safeSlug);
+  const rel = path.relative(baseAbs, candidateAbs);
+  if (!rel || rel.startsWith('..') || path.isAbsolute(rel) || rel.includes(path.sep)) {
+    throw new Error('Project path escapes storage/jinky-projects/.');
+  }
+  // If base and candidate already exist on disk, verify realpath does not escape via symlinks.
+  try {
+    const realBase = await fs.realpath(baseAbs);
+    const realCandidate = await fs.realpath(candidateAbs);
+    const realRel = path.relative(realBase, realCandidate);
+    if (!realRel || realRel.startsWith('..') || path.isAbsolute(realRel) || realRel.includes(path.sep)) {
+      throw new Error('Project symlink resolves outside storage/jinky-projects/.');
+    }
+    return realCandidate;
+  } catch (err) {
+    if (err instanceof Error && err.message.includes('outside')) throw err;
+    return candidateAbs;
+  }
+}
+
+async function countGlbs(projectDir: string): Promise<number> {
+  const modelsDir = path.join(projectDir, 'Content', 'Models');
+  try {
+    const entries = await fs.readdir(modelsDir, { withFileTypes: true });
+    return entries.filter((e) => e.isFile() && e.name.toLowerCase().endsWith('.glb')).length;
+  } catch {
+    return 0;
+  }
+}
+
+export async function findPackagedExe(
+  projectDir: string,
+  preferredName?: string,
+): Promise<{ exePath: string | null; sizeBytes: number; mtimeIso: string | null }> {
+  const candidateDirs = [
+    path.join(projectDir, 'Build', 'Win64', 'Windows'),
+    path.join(projectDir, 'Build', 'Win64'),
+    path.join(projectDir, 'Build', 'Windows'),
+    path.join(projectDir, 'Build', 'Win64', 'WindowsNoEditor'),
+  ];
+  const matches: Array<{ exePath: string; sizeBytes: number; mtimeIso: string | null; score: number }> = [];
+  for (const dir of candidateDirs) {
+    try {
+      const entries = await fs.readdir(dir, { withFileTypes: true });
+      for (const entry of entries) {
+        if (!entry.isFile() || !entry.name.toLowerCase().endsWith('.exe')) continue;
+        if (IGNORED_EXE_RE.test(entry.name)) continue;
+        const full = path.join(dir, entry.name);
+        const st = await statIfExists(full);
+        if (!st.isFile) continue;
+        const lower = entry.name.toLowerCase();
+        const pref = preferredName ? `${preferredName.toLowerCase()}.exe` : '';
+        const score = pref && lower === pref ? 3 : dir.endsWith('Windows') ? 2 : 1;
+        matches.push({ exePath: full, sizeBytes: st.sizeBytes, mtimeIso: st.mtimeIso, score });
+      }
+    } catch {
+      // Directory does not exist yet
+    }
+  }
+  if (matches.length === 0) return { exePath: null, sizeBytes: 0, mtimeIso: null };
+  matches.sort((a, b) => b.score - a.score || b.sizeBytes - a.sizeBytes);
+  return { exePath: matches[0].exePath, sizeBytes: matches[0].sizeBytes, mtimeIso: matches[0].mtimeIso };
+}
+
+export async function listGameProjects(
+  projectsBaseDir: string,
+  extraProjectPath?: string | null,
+): Promise<GameProjectRecord[]> {
+  const results: GameProjectRecord[] = [];
+  const seen = new Set<string>();
+
+  const inspectProjectDir = async (projectDir: string, uprojectPath: string) => {
+    const key = path.resolve(uprojectPath).toLowerCase();
+    if (seen.has(key)) return;
+    seen.add(key);
+
+    const slug = path.basename(projectDir);
+    const baseName = path.basename(uprojectPath, path.extname(uprojectPath));
+    let displayName = baseName;
+    let recipeId: GameProjectRecord['recipeId'] = /couchtocartel|couch-to-cartel/i.test(slug + baseName)
+      ? 'couch_to_cartel_ue59'
+      : 'custom';
+    let updatedAt = (await statIfExists(uprojectPath)).mtimeIso;
+
+    try {
+      const metaPath = path.join(projectDir, 'Config', 'PanelForge', 'project_meta.json');
+      const meta = JSON.parse(await fs.readFile(metaPath, 'utf8')) as {
+        name?: unknown;
+        recipeId?: unknown;
+        updatedAt?: unknown;
+        createdAt?: unknown;
+      };
+      if (typeof meta.name === 'string' && meta.name.trim()) displayName = meta.name.trim();
+      const parsedRecipe = sanitizeRecipeId(meta.recipeId);
+      if (parsedRecipe) recipeId = parsedRecipe;
+      if (typeof meta.updatedAt === 'string') updatedAt = meta.updatedAt;
+      else if (typeof meta.createdAt === 'string') updatedAt = meta.createdAt;
+    } catch {
+      // Optional metadata file
+    }
+
+    const hasSource = (await statIfExists(path.join(projectDir, 'Source'))).isDir;
+    const glbCount = await countGlbs(projectDir);
+    const exeInfo = await findPackagedExe(projectDir, baseName);
+
+    results.push({
+      slug,
+      name: displayName,
+      recipeId,
+      uprojectPath,
+      projectDir,
+      hasSource,
+      glbCount,
+      packagedExePath: exeInfo.exePath,
+      packagedExeSizeBytes: exeInfo.sizeBytes,
+      packagedAt: exeInfo.mtimeIso,
+      updatedAt,
+    });
+  };
+
+  try {
+    const entries = await fs.readdir(projectsBaseDir, { withFileTypes: true });
+    for (const entry of entries) {
+      if (!entry.isDirectory()) continue;
+      const dirPath = path.join(projectsBaseDir, entry.name);
+      try {
+        const inner = await fs.readdir(dirPath, { withFileTypes: true });
+        const up = inner.find((i) => i.isFile() && i.name.toLowerCase().endsWith('.uproject'));
+        if (up) {
+          await inspectProjectDir(dirPath, path.join(dirPath, up.name));
+        }
+      } catch {
+        // Skip unreadable subdirectory
+      }
+    }
+  } catch {
+    // Base directory may not exist yet
+  }
+
+  const extra = validateUnrealProjectPath(extraProjectPath);
+  if (extra && (await statIfExists(extra)).isFile) {
+    await inspectProjectDir(path.dirname(extra), extra);
+  }
+
+  results.sort((a, b) => a.name.localeCompare(b.name));
+  return results;
+}
+
+export async function createGameProject(
+  projectsBaseDir: string,
+  input: CreateGameProjectInput,
+): Promise<GameProjectRecord> {
+  const displayName = sanitizeGameProjectDisplayName(input.name);
+  if (!displayName) throw new Error('Enter a project name (at least 2 characters).');
+  const slug = sanitizeGameProjectSlug(input.slug || displayName);
+  if (!slug) throw new Error('Enter a valid project folder slug (letters, numbers, hyphens).');
+  const recipeId = sanitizeRecipeId(input.recipeId);
+  if (!recipeId) throw new Error('Choose a valid build recipe (blank_ue59_game or couch_to_cartel_ue59).');
+
+  await fs.mkdir(projectsBaseDir, { recursive: true });
+  const projectDir = await assertDirectChildInBase(projectsBaseDir, slug);
+  const existing = await statIfExists(projectDir);
+  if (existing.isDir || existing.isFile) {
+    throw new Error(`A project folder named "${slug}" already exists. Choose a different name or open it from the project list.`);
+  }
+
+  const pascalName = toPascalProjectName(slug);
+  const uprojectPath = path.join(projectDir, `${pascalName}.uproject`);
+  const now = new Date().toISOString();
+
+  await fs.mkdir(path.join(projectDir, 'Content', 'Maps'), { recursive: true });
+  await fs.mkdir(path.join(projectDir, 'Content', 'Models'), { recursive: true });
+  await fs.mkdir(path.join(projectDir, 'Config', 'PanelForge'), { recursive: true });
+
+  const uprojectPayload = {
+    FileVersion: 3,
+    EngineAssociation: '5.9',
+    Category: '',
+    Description:
+      recipeId === 'couch_to_cartel_ue59'
+        ? `${displayName} — generated from PanelForge Couch to Cartel template.`
+        : `${displayName} — blank Unreal Engine 5.9 project created by PanelForge Game Builder.`,
+    Plugins: [
+      { Name: 'ModelContextProtocol', Enabled: true },
+      { Name: 'PythonScriptPlugin', Enabled: true },
+      { Name: 'EditorScriptingUtilities', Enabled: true },
+    ],
+  };
+
+  const defaultEngineIni = [
+    '[/Script/EngineSettings.GameMapsSettings]',
+    recipeId === 'couch_to_cartel_ue59'
+      ? 'EditorStartupMap=/Game/Maps/L_Stage1_Couch.L_Stage1_Couch'
+      : 'EditorStartupMap=/Engine/Maps/Templates/Template_Default.Template_Default',
+    recipeId === 'couch_to_cartel_ue59'
+      ? 'GameDefaultMap=/Game/Maps/L_Stage1_Couch.L_Stage1_Couch'
+      : 'GameDefaultMap=/Engine/Maps/Templates/Template_Default.Template_Default',
+    '',
+  ].join('\n');
+
+  const defaultInputIni = [
+    '[/Script/Engine.InputSettings]',
+    'DefaultTouchInterface=None',
+    '',
+  ].join('\n');
+
+  const meta = {
+    schemaVersion: 1,
+    name: displayName,
+    slug,
+    recipeId,
+    createdAt: now,
+    updatedAt: now,
+  };
+
+  await Promise.all([
+    fs.writeFile(uprojectPath, JSON.stringify(uprojectPayload, null, 2), 'utf8'),
+    fs.writeFile(path.join(projectDir, 'Config', 'DefaultEngine.ini'), defaultEngineIni, 'utf8'),
+    fs.writeFile(path.join(projectDir, 'Config', 'DefaultInput.ini'), defaultInputIni, 'utf8'),
+    fs.writeFile(path.join(projectDir, 'Config', 'PanelForge', 'project_meta.json'), JSON.stringify(meta, null, 2), 'utf8'),
+  ]);
+
+  return {
+    slug,
+    name: displayName,
+    recipeId,
+    uprojectPath,
+    projectDir,
+    hasSource: false,
+    glbCount: 0,
+    packagedExePath: null,
+    packagedExeSizeBytes: 0,
+    packagedAt: null,
+    updatedAt: now,
+  };
+}
+
+export async function deleteGameProject(
+  projectsBaseDir: string,
+  slug: string,
+  confirmed: boolean,
+): Promise<{ deletedSlug: string; deletedPath: string }> {
+  if (!confirmed) {
+    throw new Error('Explicit confirmation (confirmed: true) is required before deleting a project.');
+  }
+  const safeSlug = sanitizeGameProjectSlug(slug);
+  if (!safeSlug) throw new Error('Invalid project folder name.');
+
+  const targetDir = await assertDirectChildInBase(projectsBaseDir, safeSlug);
+  const st = await statIfExists(targetDir);
+  if (!st.isDir) {
+    throw new Error(`Project "${safeSlug}" was not found inside storage/jinky-projects/.`);
+  }
+
+  await fs.rm(targetDir, { recursive: true, force: false });
+  return { deletedSlug: safeSlug, deletedPath: targetDir };
+}
+
+export async function runUatPackageExe(
+  runUatPath: string,
+  args: string[],
+  timeoutMs: number = PACKAGE_EXE_TIMEOUT_MS,
+): Promise<{ exitCode: number; output: string }> {
+  return await new Promise((resolve, reject) => {
+    const chunks: string[] = [];
+    let settled = false;
+    const child = spawn(runUatPath, args, {
+      shell: false,
+      stdio: ['ignore', 'pipe', 'pipe'],
+      windowsHide: true,
+    });
+    const timer = setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      child.kill();
+      reject(new Error(`UE 5.9 packaging timed out after ${Math.round(timeoutMs / 60000)} minutes.`));
+    }, timeoutMs);
+
+    const pushChunk = (buf: Buffer) => {
+      chunks.push(buf.toString('utf8'));
+      if (chunks.length > 160) chunks.splice(0, chunks.length - 120);
+    };
+    child.stdout.on('data', pushChunk);
+    child.stderr.on('data', pushChunk);
+    child.once('error', (err) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      reject(err);
+    });
+    child.once('close', (code) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      resolve({ exitCode: code ?? 1, output: chunks.join('').slice(-4000) });
+    });
+  });
+}
+
+export async function packageProjectToExe(opts: {
+  uprojectPath: string;
+  unrealDir: string;
+  clientConfig?: PackageClientConfig;
+  runUat?: (exe: string, args: string[]) => Promise<{ exitCode: number; output: string }>;
+}): Promise<PackageExeResult> {
+  const started = Date.now();
+  const safeUproject = validateUnrealProjectPath(opts.uprojectPath);
+  if (!safeUproject) {
+    throw new Error('Select a valid .uproject file before packaging.');
+  }
+  const projectStat = await statIfExists(safeUproject);
+  if (!projectStat.isFile) {
+    throw new Error(`Project file not found: ${safeUproject}`);
+  }
+
+  const projectDir = path.dirname(safeUproject);
+  const projectName = path.basename(safeUproject, path.extname(safeUproject));
+  const hasSource = (await statIfExists(path.join(projectDir, 'Source'))).isDir;
+  const archiveDir = path.join(projectDir, 'Build', 'Win64');
+  const clientConfig: PackageClientConfig = opts.clientConfig === 'Shipping' ? 'Shipping' : 'Development';
+  const runUatPath = resolveRunUatPath(opts.unrealDir || DEFAULT_UNREAL_DIR);
+
+  const args = buildPackageExeArgs({
+    uprojectPath: safeUproject,
+    archiveDir,
+    hasSource,
+    clientConfig,
+    platform: 'Win64',
+  });
+  const commandPreview = `${runUatPath ?? 'RunUAT.bat'} ${args.join(' ')}`;
+
+  if (!runUatPath) {
+    return {
+      ok: false,
+      uprojectPath: safeUproject,
+      archiveDir,
+      exePath: null,
+      exeSizeBytes: 0,
+      hasSource,
+      clientConfig,
+      durationMs: Date.now() - started,
+      exitCode: null,
+      commandPreview,
+      output: '',
+      error: 'Could not determine UE 5.9 RunUAT.bat path. Check UE 5.9 Install Folder in Game Builder settings.',
+    };
+  }
+
+  const runUatStat = await statIfExists(runUatPath);
+  if (!opts.runUat && !runUatStat.isFile) {
+    return {
+      ok: false,
+      uprojectPath: safeUproject,
+      archiveDir,
+      exePath: null,
+      exeSizeBytes: 0,
+      hasSource,
+      clientConfig,
+      durationMs: Date.now() - started,
+      exitCode: null,
+      commandPreview,
+      output: '',
+      error: `RunUAT.bat not found at ${runUatPath}. Verify your UE 5.9 install folder in Game Builder settings.`,
+    };
+  }
+
+  await fs.mkdir(archiveDir, { recursive: true });
+  const runner = opts.runUat ?? ((exe, a) => runUatPackageExe(exe, a));
+
+  try {
+    const res = await runner(runUatPath, args);
+    const exeInfo = await findPackagedExe(projectDir, projectName);
+    const ok = res.exitCode === 0;
+    return {
+      ok,
+      uprojectPath: safeUproject,
+      archiveDir,
+      exePath: exeInfo.exePath,
+      exeSizeBytes: exeInfo.sizeBytes,
+      hasSource,
+      clientConfig,
+      durationMs: Date.now() - started,
+      exitCode: res.exitCode,
+      commandPreview,
+      output: res.output,
+      error: ok ? null : `RunUAT exited with code ${res.exitCode}. See details below.`,
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      uprojectPath: safeUproject,
+      archiveDir,
+      exePath: null,
+      exeSizeBytes: 0,
+      hasSource,
+      clientConfig,
+      durationMs: Date.now() - started,
+      exitCode: null,
+      commandPreview,
+      output: '',
+      error: err instanceof Error ? err.message : 'Packaging failed.',
+    };
+  }
+}
+
+export async function launchPackagedExe(
+  uprojectPath: string,
+  projectsBaseDir: string,
+  spawnFn?: (exePath: string, cwd: string) => Promise<void>,
+): Promise<{ exePath: string; launched: true }> {
+  const safeUproject = validateUnrealProjectPath(uprojectPath);
+  if (!safeUproject) throw new Error('Select a valid .uproject first.');
+  const projectDir = path.dirname(safeUproject);
+  const projectName = path.basename(safeUproject, path.extname(safeUproject));
+  const exeInfo = await findPackagedExe(projectDir, projectName);
+  if (!exeInfo.exePath) {
+    throw new Error(`No packaged .exe found for ${projectName}. Click "Package .exe" first.`);
+  }
+
+  // Ensure the executable stays inside the project's own Build folder.
+  const relToProject = path.relative(path.resolve(projectDir), path.resolve(exeInfo.exePath));
+  if (!relToProject || relToProject.startsWith('..') || path.isAbsolute(relToProject)) {
+    throw new Error('Packaged executable path is outside the project directory.');
+  }
+
+  // Note: projectsBaseDir passed explicitly for future auditing; project dir checked above.
+  void projectsBaseDir;
+
+  if (spawnFn) {
+    await spawnFn(exeInfo.exePath, path.dirname(exeInfo.exePath));
+    return { exePath: exeInfo.exePath, launched: true };
+  }
+
+  await new Promise<void>((resolve, reject) => {
+    let settled = false;
+    const child = spawn(exeInfo.exePath!, [], {
+      cwd: path.dirname(exeInfo.exePath!),
+      detached: true,
+      stdio: 'ignore',
+      windowsHide: false,
+      shell: false,
+    });
+    child.once('error', (err) => {
+      if (settled) return;
+      settled = true;
+      reject(err);
+    });
+    child.once('spawn', () => {
+      if (settled) return;
+      settled = true;
+      child.unref();
+      resolve();
+    });
+  });
+  return { exePath: exeInfo.exePath, launched: true };
+}

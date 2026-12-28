@@ -7,6 +7,16 @@
 
 ---
 
+## v1.6.421 — 2026-12-28 — Multi-project Game Builder CRUD, Blank Starter Template & standalone Windows .exe packaging
+
+- **Standalone Windows `.exe` packaging & launching (`server/services/jinky-game-projects.ts`)**: Added `resolveRunUatPath()`, `buildPackageExeArgs()` (`RunUAT.bat BuildCookRun -platform=Win64 -cook -allmaps -stage -pak -archive`; skips `-build` for Blueprint-only projects so no Visual Studio C++ compiler is required), `packageProjectToExe()` (`shell: false`, 15-min timeout), and `launchPackagedExe()` (detached launch outside Unreal Editor).
+- **Multi-project management & blank starter template (`server/services/jinky-game-projects.ts`, `server/services/jinky-c2c-pipeline.ts`)**: Added `listGameProjects()`, `createGameProject()` (metadata stored in `Config/PanelForge/project_meta.json`, avoiding `Content/Data/` DataTable popups), `deleteGameProject()` (`confirmed === true` + `realpath` direct-child containment), `saveSelectedProject()`, `blank_ue59_game` starter recipe with C2C pipeline guard, and 6 routes under `/api/jinky/game-builder/projects`.
+- **Game Projects UI & live packaging log (`src/components/jinky/JinkyGameProjectsSection.tsx`, `src/components/jinky/JinkyGameBuilderPanel.tsx`, `src/components/jinky/JinkyC2cPipelineCard.tsx`)**: Added top collapsible **Game Projects & Standalone .exe** section (default open; other sections collapsed, storage key bumped to `v2`) with inline `+ New Game`, **Switch**, **Edit in UE**, **Package `.exe`** (`Development`/`Shipping`), **Play `.exe`**, inline **Confirm Delete**, docked **Project & Packaging Log**, and synced project/recipe selection into the pipeline card.
+- **Tests (`tests/jinky-game-projects.test.ts`, `tests/jinky-c2c-pipeline.test.ts`)**: Added unit tests for slug sanitization, RunUAT arg generation (Blueprint-only vs C++), project create/list/delete safety, and updated recipe assertions (`2` recipes + `blank_ue59_game` guard).
+- Files: `server/services/jinky-game-projects.ts`, `server/services/jinky-c2c-pipeline.ts`, `src/components/jinky/JinkyGameProjectsSection.tsx`, `src/components/jinky/JinkyC2cPipelineCard.tsx`, `src/components/jinky/JinkyGameBuilderPanel.tsx`, `tests/jinky-game-projects.test.ts`, `tests/jinky-c2c-pipeline.test.ts`, `docs/project/C2C_UE59_BUILD_STATUS.md`, `docs/project/PROJECT_CHANGELOG.md`, `docs/project/PHASE_DELIVERY_LOG.md`, `docs/history/INDEX.md`, `docs/WORK_SESSION_HANDOVER.md`.
+- Validation: `20/20` targeted Node tests passed, `compile_applet` succeeded, and `lint_applet` (`tsc --noEmit`) passed in Linux; Windows sync/live packaging pending.
+- Dependencies: none.
+
 ## v1.6.420 — 2026-12-25 — Fix duplicate React keys in JinkyProjectManager
 
 - Gave each sibling panel in `src/components/jinky/JinkyProjectManager.tsx` a unique React `key` suffix (`-action-feed`, `-game-starter`, `-workspace-browser`, `-route-planner`, `-website-planner`) to eliminate the 4 duplicate-key console errors on `activeProject.id` and `activeProject.id + '@' + activeSessionId`.

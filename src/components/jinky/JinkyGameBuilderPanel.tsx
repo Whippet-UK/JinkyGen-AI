@@ -4,6 +4,7 @@ import {
   ChevronDown,
   ChevronRight,
   Cpu,
+  FolderKanban,
   Hammer,
   Plug,
   Rocket,
@@ -13,17 +14,19 @@ import { InfoTooltip } from '../help/InfoTooltip';
 import { JinkyBlenderPreset } from './JinkyBlenderPreset.tsx';
 import { JinkyC2cPipelineCard } from './JinkyC2cPipelineCard';
 import { JinkyExternalToolsPanel } from './JinkyExternalToolsPanel.tsx';
+import { JinkyGameProjectsSection } from './JinkyGameProjectsSection';
 import { JinkyMcpAdapterPanel } from './JinkyMcpAdapterPanel';
 import { JinkyUnrealMcpPanel } from './JinkyUnrealMcpPanel';
 
-type SectionId = 'pipeline' | 'unreal' | 'blender' | 'mcp' | 'tools';
+type SectionId = 'projects' | 'pipeline' | 'unreal' | 'blender' | 'mcp' | 'tools';
 
 type SectionState = Record<SectionId, boolean>;
 
-const STORAGE_KEY = 'panelforge.gameBuilder.sections.v1';
+const STORAGE_KEY = 'panelforge.gameBuilder.sections.v2';
 
 const DEFAULT_SECTIONS: SectionState = {
-  pipeline: true,
+  projects: true,
+  pipeline: false,
   unreal: false,
   blender: false,
   mcp: false,
@@ -36,6 +39,7 @@ function loadSavedSections(): SectionState {
     if (!raw) return DEFAULT_SECTIONS;
     const parsed = JSON.parse(raw) as Partial<SectionState>;
     return {
+      projects: typeof parsed.projects === 'boolean' ? parsed.projects : DEFAULT_SECTIONS.projects,
       pipeline: typeof parsed.pipeline === 'boolean' ? parsed.pipeline : DEFAULT_SECTIONS.pipeline,
       unreal: typeof parsed.unreal === 'boolean' ? parsed.unreal : DEFAULT_SECTIONS.unreal,
       blender: typeof parsed.blender === 'boolean' ? parsed.blender : DEFAULT_SECTIONS.blender,
@@ -118,6 +122,9 @@ export const JinkyGameBuilderPanel: React.FC<{
 }) => {
   const [sections, setSections] = useState<SectionState>(loadSavedSections);
   const [internalRefreshTick, setInternalRefreshTick] = useState(0);
+  const [pipelineRefreshTick, setPipelineRefreshTick] = useState(0);
+  const [activeUprojectPath, setActiveUprojectPath] = useState<string | null>(null);
+  const [activeRecipeId, setActiveRecipeId] = useState<string | null>(null);
 
   useEffect(() => {
     try {
@@ -133,6 +140,7 @@ export const JinkyGameBuilderPanel: React.FC<{
 
   const setAllSections = useCallback((open: boolean) => {
     setSections({
+      projects: open,
       pipeline: open,
       unreal: open,
       blender: open,
@@ -145,6 +153,15 @@ export const JinkyGameBuilderPanel: React.FC<{
     setInternalRefreshTick((n) => n + 1);
     onMcpRegistered?.();
   }, [onMcpRegistered]);
+
+  const handleActiveProjectChange = useCallback(
+    (uprojectPath: string | null, recipeId?: string) => {
+      setActiveUprojectPath(uprojectPath);
+      if (recipeId) setActiveRecipeId(recipeId);
+      setPipelineRefreshTick((n) => n + 1);
+    },
+    [],
+  );
 
   const defaultSlug = slugifyProjectName(projectName);
 
@@ -159,7 +176,7 @@ export const JinkyGameBuilderPanel: React.FC<{
           <span>Game Builder</span>
           <InfoTooltip
             label="Game Builder"
-            description="Unified local game-production workspace for any project: run the full Blender + UE 5.9 build pipeline, configure engine paths, manage Blender assets/presets, wire local MCP servers, and launch external creative tools — each section collapses independently."
+            description="Unified local game-production workspace for any UE 5.9 project: create/switch/delete games, package & launch standalone Windows .exe builds outside Unreal Editor, run the Blender + UE 5.9 pipeline, configure engine paths, manage MCP servers, and launch creative tools."
           />
           {projectName && (
             <span className="rounded border border-slate-700 bg-slate-900/70 px-1.5 py-0.5 text-[9px] font-normal text-slate-300">
@@ -186,18 +203,38 @@ export const JinkyGameBuilderPanel: React.FC<{
       </div>
 
       <p className="text-[10px] text-slate-400">
-        Reusable pipeline for UE 5.9, Blender 5.x, and local MCP bridges across any project. Once <code>.glb</code> assets are exported, Blender does not need to stay open.
+        Create, switch, delete, edit, and package any UE 5.9 game to a standalone <code>.exe</code> (plays outside Unreal Editor with far lower lag). Once <code>.glb</code> assets are exported, Blender does not need to stay open.
       </p>
+
+      <CollapsibleSection
+        id="projects"
+        title="Game Projects & Standalone .exe"
+        subtitle="Create new games, switch between projects, delete abandoned ones, package to Windows .exe, and launch standalone."
+        icon={<FolderKanban className="h-3.5 w-3.5 text-emerald-400" />}
+        open={sections.projects}
+        onToggle={toggleSection}
+      >
+        <JinkyGameProjectsSection
+          activeProjectPath={activeUprojectPath}
+          onActiveProjectChange={handleActiveProjectChange}
+          onActivity={onActivity}
+        />
+      </CollapsibleSection>
 
       <CollapsibleSection
         id="pipeline"
         title="Build Full Project"
-        subtitle="Select your project & recipe, run Blender + UE 5.9 (or UE 5.9 only), and monitor live steps."
+        subtitle="Run Blender + UE 5.9 (or UE 5.9 only) for the active project and selected build recipe."
         icon={<Rocket className="h-3.5 w-3.5 text-violet-400" />}
         open={sections.pipeline}
         onToggle={toggleSection}
       >
-        <JinkyC2cPipelineCard onActivity={onActivity} />
+        <JinkyC2cPipelineCard
+          onActivity={onActivity}
+          externalActiveProjectPath={activeUprojectPath}
+          externalRecipeId={activeRecipeId}
+          refreshTick={pipelineRefreshTick}
+        />
       </CollapsibleSection>
 
       <CollapsibleSection

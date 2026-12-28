@@ -115,10 +115,13 @@ const MODE_LABELS: Record<PipelineMode, string> = {
 
 export const JinkyC2cPipelineCard: React.FC<{
   onActivity?: (message: string, detail?: string, tone?: 'normal' | 'error') => void;
-}> = ({ onActivity }) => {
+  externalActiveProjectPath?: string | null;
+  externalRecipeId?: string | null;
+  refreshTick?: number;
+}> = ({ onActivity, externalActiveProjectPath, externalRecipeId, refreshTick = 0 }) => {
   const [status, setStatus] = useState<PipelineStatus | null>(null);
-  const [selectedProjectPath, setSelectedProjectPath] = useState<string>('');
-  const [selectedRecipeId, setSelectedRecipeId] = useState<string>('');
+  const [selectedProjectPath, setSelectedProjectPath] = useState<string>(externalActiveProjectPath || '');
+  const [selectedRecipeId, setSelectedRecipeId] = useState<string>(externalRecipeId || '');
   const [checking, setChecking] = useState(false);
   const [pendingMode, setPendingMode] = useState<PipelineMode | null>(null);
   const [runningMode, setRunningMode] = useState<PipelineMode | null>(null);
@@ -174,9 +177,23 @@ export const JinkyC2cPipelineCard: React.FC<{
   }, [pushLog, selectedProjectPath, selectedRecipeId]);
 
   useEffect(() => {
-    void refreshStatus(false);
+    void refreshStatus(false, externalActiveProjectPath ?? undefined);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [refreshTick]);
+
+  useEffect(() => {
+    if (externalActiveProjectPath && externalActiveProjectPath !== selectedProjectPath) {
+      setSelectedProjectPath(externalActiveProjectPath);
+      void refreshStatus(false, externalActiveProjectPath);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [externalActiveProjectPath]);
+
+  useEffect(() => {
+    if (externalRecipeId === 'blank_ue59_game' || externalRecipeId === 'couch_to_cartel_ue59') {
+      setSelectedRecipeId(externalRecipeId);
+    }
+  }, [externalRecipeId]);
 
   useEffect(() => {
     if (!runningMode) {
@@ -206,6 +223,7 @@ export const JinkyC2cPipelineCard: React.FC<{
           confirmed: true,
           mode,
           ...(selectedProjectPath ? { projectPath: selectedProjectPath } : {}),
+          ...(selectedRecipeId ? { recipeId: selectedRecipeId } : {}),
         }),
       });
       const data = (await response.json()) as PipelineRunResult;

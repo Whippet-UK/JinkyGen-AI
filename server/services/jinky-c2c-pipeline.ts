@@ -48,6 +48,15 @@ import {
   validateUnrealProjectPath,
 } from './jinky-unreal-mcp.ts';
 import { getExternalToolStatus, type ExternalToolStatus } from './jinky-external-tools.ts';
+import {
+  createGameProject,
+  deleteGameProject,
+  launchPackagedExe,
+  listGameProjects,
+  packageProjectToExe,
+  resolveRunUatPath,
+  sanitizeRecipeId,
+} from './jinky-game-projects.ts';
 
 export type C2cPipelineMode =
   | 'build_full_project'
@@ -149,6 +158,7 @@ export interface C2cPipelineRuntimeDeps {
   blenderPort: number;
   unrealEndpoint: string;
   selectedProjectPath?: string | null;
+  recipeId?: string | null;
   getToolStatus?: (tool: 'blender' | 'unreal') => Promise<ExternalToolStatus>;
   runHeadlessBlender?: (exePath: string, scriptPath: string) => Promise<{ exitCode: number; output: string }>;
   launchUnrealWithScript?: (exePath: string, uprojectPath: string, scriptPath: string) => Promise<void>;
@@ -336,6 +346,13 @@ export const BUILTIN_GAME_BUILDER_RECIPES: readonly GameBuilderRecipeOption[] = 
     description: 'Builds all 6 Blender 5.x prop packs (28 GLBs) and all 5 UE 5.9 diorama maps, HUD, GameMode, and live menu.',
     blenderPackCount: C2C_BLENDER_PACKS.length,
     glbCount: C2C_ALL_GLB_FILES.length,
+  },
+  {
+    id: 'blank_ue59_game',
+    label: 'Blank UE 5.9 Game (Starter Template)',
+    description: 'Clean Blueprint-only UE 5.9 starter with MCP, Python, desktop input defaults, and standalone .exe packaging ready.',
+    blenderPackCount: 0,
+    glbCount: 0,
   },
 ];
 
@@ -679,6 +696,30 @@ export async function runC2cStage1Pipeline(
     deps.projectsBaseDir,
     deps.selectedProjectPath,
   );
+
+  // Guard: never overwrite a Blank starter / future custom project with Couch to Cartel's 6 packs / 5 maps.
+  if (deps.recipeId === 'blank_ue59_game') {
+    return {
+      ok: Boolean(uprojectPath),
+      mode,
+      totalDurationMs: Date.now() - startedAll,
+      uprojectPath,
+      steps: [
+        {
+          id: 'blank_recipe_ready',
+          label: 'Blank UE 5.9 Starter Project',
+          status: uprojectPath ? 'ok' : 'error',
+          durationMs: Date.now() - startedAll,
+          summary: uprojectPath
+            ? 'Blank starter project is ready — Couch to Cartel assets were skipped safely. Open it in UE 5.9 Editor to build your game, or click Package .exe to test standalone outside Unreal.'
+            : 'No target .uproject selected yet. Create a new project in the Game Projects section above first.',
+          detail: uprojectPath ?? undefined,
+        },
+      ],
+      manualFallbackPath: null,
+      checkedAt,
+    };
+  }
   if (wantsUnreal) {
     const t0 = Date.now();
     if (uprojectPath) {
@@ -998,13 +1039,125 @@ export function registerJinkyC2cPipelineServices(app: Express, deps: JinkyC2cPip
       return res.status(400).json({ error: 'Invalid mode. Use build_full_project, full, blender_only, ue59_only, or fix_ue59_layout.' });
     }
     const projectPath = typeof req.body?.projectPath === 'string' ? validateUnrealProjectPath(req.body.projectPath) : null;
-    const outcome = await runC2cStage1Pipeline(mode, { ...runtimeDeps, selectedProjectPath: projectPath });
+    const recipeId = sanitizeRecipeId(req.body?.recipeId);
+    const outcome = await runC2cStage1Pipeline(mode, { ...runtimeDeps, selectedProjectPath: projectPath, recipeId });
     return res.status(outcome.ok ? 200 : 207).json(outcome);
+  };
+
+  const saveSelectedProject = async (uprojectPath: string): Promise<void> => {
+    const cfgPath = path.join(storageDir, 'jinky-unreal-mcp-config.json');
+    let existing: Record<string, unknown> = {
+      schemaVersion: 1,
+      unrealDir: DEFAULT_UNREAL_DIR,
+      mcpEndpoint: unrealEndpoint,
+    };
+    try {
+      existing = { ...existing, ...(JSON.parse(await fs.readFile(cfgPath, 'utf8')) as Record<string, unknown>) };
+    } catch {
+      // Fresh config file
+    }
+    await fs.mkdir(storageDir, { recursive: true });
+    await fs.writeFile(
+      cfgPath,
+      JSON.stringify({ ...existing, projectPath: uprojectPath, updatedAt: new Date().toISOString() }, null, 2),
+      'utf8',
+    );
   };
 
   // Generic Game Builder pipeline routes
   app.get('/api/jinky/game-builder/pipeline/status', handleStatus);
   app.post('/api/jinky/game-builder/pipeline/run', handleRun);
+
+  // Generic multi-project CRUD + standalone Windows .exe packaging & launch
+  app.get('/api/jinky/game-builder/projects', async (req, res) => {
+    if (!deps.isLocalRequest(req)) return res.status(403).json({ error: 'Local access only.' });
+    const cfg = await readConfiguredUnrealProject(storageDir);
+    const projects = await listGameProjects(projectsBaseDir, cfg.projectPath);
+    const runUatPath = resolveRunUatPath(cfg.unrealDir);
+    const runUatAvailable = runUatPath ? (await fileSizeIfExists(runUatPath)).exists : false;
+    return res.json({
+      activeProjectPath: cfg.projectPath ?? projects[0]?.uprojectPath ?? null,
+      unrealDir: cfg.unrealDir,
+      runUatPath,
+      runUatAvailable,
+      recipes: BUILTIN_GAME_BUILDER_RECIPES,
+      projects,
+    });
+  });
+
+  app.post('/api/jinky/game-builder/projects', async (req, res) => {
+    if (!deps.isLocalRequest(req)) return res.status(403).json({ error: 'Local access only.' });
+    try {
+      const name = typeof req.body?.name === 'string' ? req.body.name : '';
+      const slug = typeof req.body?.slug === 'string' ? req.body.slug : undefined;
+      const recipeId = sanitizeRecipeId(req.body?.recipeId ?? 'blank_ue59_game') ?? 'blank_ue59_game';
+      const created = await createGameProject(projectsBaseDir, { name, slug, recipeId });
+      await saveSelectedProject(created.uprojectPath);
+      return res.status(201).json({ ok: true, project: created });
+    } catch (err) {
+      return res.status(400).json({ error: err instanceof Error ? err.message : 'Could not create project.' });
+    }
+  });
+
+  app.post('/api/jinky/game-builder/projects/select', async (req, res) => {
+    if (!deps.isLocalRequest(req)) return res.status(403).json({ error: 'Local access only.' });
+    const safePath = validateUnrealProjectPath(req.body?.uprojectPath);
+    if (!safePath || !(await fileSizeIfExists(safePath)).exists) {
+      return res.status(400).json({ error: 'Selected .uproject file was not found.' });
+    }
+    await saveSelectedProject(safePath);
+    return res.json({ ok: true, activeProjectPath: safePath });
+  });
+
+  app.delete('/api/jinky/game-builder/projects/:slug', async (req, res) => {
+    if (!deps.isLocalRequest(req)) return res.status(403).json({ error: 'Local access only.' });
+    try {
+      const confirmed = req.body?.confirmed === true;
+      const deleted = await deleteGameProject(projectsBaseDir, req.params.slug, confirmed);
+      const cfg = await readConfiguredUnrealProject(storageDir);
+      if (cfg.projectPath && cfg.projectPath.toLowerCase().includes(deleted.deletedSlug.toLowerCase())) {
+        const remaining = await listGameProjects(projectsBaseDir);
+        await saveSelectedProject(remaining[0]?.uprojectPath ?? '');
+      }
+      return res.json({ ok: true, ...deleted });
+    } catch (err) {
+      return res.status(400).json({ error: err instanceof Error ? err.message : 'Could not delete project.' });
+    }
+  });
+
+  app.post('/api/jinky/game-builder/projects/package-exe', async (req, res) => {
+    if (!deps.isLocalRequest(req)) return res.status(403).json({ error: 'Local access only.' });
+    if (req.body?.confirmed !== true) {
+      return res.status(400).json({ error: 'Explicit approval (confirmed: true) is required before packaging a standalone .exe.' });
+    }
+    const cfg = await readConfiguredUnrealProject(storageDir);
+    const targetPath = validateUnrealProjectPath(req.body?.uprojectPath) || cfg.projectPath;
+    if (!targetPath) {
+      return res.status(400).json({ error: 'Select a valid .uproject file before packaging.' });
+    }
+    const clientConfig = req.body?.clientConfig === 'Shipping' ? 'Shipping' : 'Development';
+    const result = await packageProjectToExe({
+      uprojectPath: targetPath,
+      unrealDir: cfg.unrealDir,
+      clientConfig,
+    });
+    return res.status(result.ok ? 200 : 207).json(result);
+  });
+
+  app.post('/api/jinky/game-builder/projects/launch-exe', async (req, res) => {
+    if (!deps.isLocalRequest(req)) return res.status(403).json({ error: 'Local access only.' });
+    try {
+      const cfg = await readConfiguredUnrealProject(storageDir);
+      const targetPath = validateUnrealProjectPath(req.body?.uprojectPath) || cfg.projectPath;
+      if (!targetPath) {
+        return res.status(400).json({ error: 'Select a valid .uproject file first.' });
+      }
+      const outcome = await launchPackagedExe(targetPath, projectsBaseDir);
+      return res.json({ ok: true, ...outcome });
+    } catch (err) {
+      return res.status(400).json({ error: err instanceof Error ? err.message : 'Could not launch packaged .exe.' });
+    }
+  });
 
   // Backwards-compatible C2C route aliases
   app.get('/api/jinky/c2c/pipeline/status', handleStatus);

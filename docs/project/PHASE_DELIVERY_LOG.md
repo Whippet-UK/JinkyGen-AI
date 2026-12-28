@@ -1,3 +1,25 @@
+## v1.6.421 — 2026-12-28 — Multi-project Game Builder CRUD, Blank Starter Template & standalone Windows .exe packaging (PENDING LOCAL / NOT CONFIRMED UPLOADED)
+
+### Intent
+Support standalone Windows `.exe` packaging/launching outside Unreal Editor for all UE 5.9 projects and full multi-project management (create Blank or C2C projects, switch/edit, safe confirmed delete).
+
+### Files changed
+- `server/services/jinky-game-projects.ts`
+- `server/services/jinky-c2c-pipeline.ts`
+- `src/components/jinky/JinkyGameProjectsSection.tsx`
+- `src/components/jinky/JinkyC2cPipelineCard.tsx`
+- `src/components/jinky/JinkyGameBuilderPanel.tsx`
+- `tests/jinky-game-projects.test.ts`
+- `tests/jinky-c2c-pipeline.test.ts`
+- `docs/project/C2C_UE59_BUILD_STATUS.md`
+- `docs/project/PROJECT_CHANGELOG.md`
+- `docs/project/PHASE_DELIVERY_LOG.md`
+- `docs/history/INDEX.md`
+- `docs/WORK_SESSION_HANDOVER.md`
+
+### Validation
+`20/20` targeted Node tests passed, `compile_applet` succeeded, and `lint_applet` (`tsc --noEmit`) passed in Linux; Windows sync & live RunUAT packaging pending.
+
 ## v1.6.420 — 2026-12-25 — Fix duplicate React keys in JinkyProjectManager (PENDING LOCAL / NOT CONFIRMED UPLOADED)
 
 ### Intent

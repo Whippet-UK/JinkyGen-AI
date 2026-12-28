@@ -1,3 +1,7 @@
+## 2026-12-28 — v1.6.421 Multi-project Game Builder CRUD, Blank Starter Template & standalone Windows .exe packaging
+
+- Added `server/services/jinky-game-projects.ts`, `JinkyGameProjectsSection.tsx`, `blank_ue59_game` starter recipe with C2C pipeline guard, 6 `/api/jinky/game-builder/projects` routes, RunUAT Blueprint-only/C++ `.exe` packaging + launcher, inline confirmations, and unit tests (`20/20` pass).
+
 ## 2026-12-25 — v1.6.420 Fix duplicate React keys in JinkyProjectManager
 
 - Added unique component suffixes to sibling React keys inside `src/components/jinky/JinkyProjectManager.tsx` to fix the 4 duplicate-key runtime warnings.
