@@ -9,10 +9,10 @@
 
 ## 0. Active / Interrupted Task (UPDATE THIS FIRST)
 
-- **Last updated:** 2026-12-28 (`v1.6.424` — live Game Builder activity feed, step-by-step `install-cpp` timings, RunUAT streaming stage lines, HTTP/timeout diagnostics & server console logs)
-- **Current build point:** **Windows confirmed `UE59-002`, `UE59-003`, `UE59-005`, and live Editor menu bar. `v1.6.422` fixed `UE59-008` (`spawn EINVAL` on `RunUAT.bat`). `v1.6.423` added the standalone C++ game module (`Install C++ Game`). `v1.6.424` adds rich live diagnostics: in-memory `GET /api/jinky/game-builder/projects/live-status` polling (`1.2s`), spinning live activity bar with RunUAT/compiler line streaming & **Cancel Wait**, per-step `install-cpp` timings, UTF-8 BOM stripping on `.uproject`, `20s` install timeout, `250ms` live elapsed clock for every action, auto-expanded HTTP/HTML/404 error diagnostics, and `[GameBuilder]` console logs in `Start-PanelForge.bat`.**
+- **Last updated:** 2026-12-28 (`v1.6.425` — smart plain-English RunUAT/UBT error hints; **Windows confirmed** `Install C++ Game`, `UE59-008` `RunUAT.bat` launch, and `v1.6.424` live logging)
+- **Current build point:** **Windows confirmed (`HTTP 207`, `40.16s` RunUAT log): `Install C++ Game` installed `Source/` (`-build` auto-enabled), `UE59-008` (`spawn EINVAL`) is fixed, `v1.6.424` live logging/details work, and Visual Studio 2026 (`MSVC 14.52.37032`) was detected. Packaging paused at `UE59-009` (`Could not find NetFxSDK install dir` for `SwarmInterface`). `v1.6.425` adds automatic plain-English error diagnosis in `packageProjectToExe()`.**
 - **In-progress / interrupted work:** None.
-- **Exact next action:** Sync `v1.6.424` into `C:\PanelForge`, close & re-run `C:\PanelForge\Start-PanelForge.bat`, hard-refresh `http://localhost:3000`, close Unreal Editor, click **Install C++ Game** on **CouchToCartel59** (confirm instant `[OK]` with timed steps + 12 files and **C++ Standalone** badge), then click **Package .exe → Start Packaging** (watch live RunUAT/MSVC stages stream) and **Play .exe**.
+- **Exact next action:** On Windows, open **Visual Studio Installer → Modify → Individual components**, check **`.NET Framework 4.8 SDK`** (and **4.8.1 SDK** / targeting pack if listed), click **Modify**, restart Windows (or close/reopen PanelForge), optionally sync `v1.6.425`, then click **Package .exe → Start Packaging** on **CouchToCartel59** and **Play .exe**.
 
 ---
 

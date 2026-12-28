@@ -8,6 +8,7 @@ import {
   buildRunUatSpawnSpec,
   createGameProject,
   deleteGameProject,
+  diagnosePackageFailure,
   getLiveGameBuilderStatus,
   installC2cCppModule,
   launchPackagedExe,
@@ -84,6 +85,24 @@ test('buildRunUatSpawnSpec wraps Windows .bat via cmd.exe /d /s /c and rejects u
   assert.equal(linuxSpec.command, linuxSh);
   assert.equal(linuxSpec.windowsVerbatimArguments, false);
   assert.deepEqual(linuxSpec.args, args);
+});
+
+test('diagnosePackageFailure explains NetFxSDK, locked files, and first compiler error', () => {
+  const netFx = diagnosePackageFailure(
+    8,
+    "Unable to instantiate module 'SwarmInterface': Could not find NetFxSDK install dir",
+  );
+  assert.ok(netFx.includes('.NET Framework 4.8 SDK'));
+  assert.ok(netFx.includes('Visual Studio Installer'));
+
+  const locked = diagnosePackageFailure(6, 'LINK : fatal error LNK1104: cannot open file Foo.exe');
+  assert.ok(locked.includes('Close Unreal Editor'));
+
+  const compile = diagnosePackageFailure(6, 'foo.cpp(12): error C2065: undeclared identifier');
+  assert.ok(compile.includes('error C2065'));
+
+  const unknown = diagnosePackageFailure(2, 'Something unexpected happened');
+  assert.equal(unknown, 'RunUAT exited with code 2. See details below.');
 });
 
 test('create, list, package, launch, and safely delete UE 5.9 projects', async () => {

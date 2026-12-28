@@ -1,3 +1,21 @@
+## v1.6.425 — 2026-12-28 — Plain-English RunUAT/UBT error hints & Windows confirmation of UE59-008 + live logs (PENDING LOCAL / NOT CONFIRMED UPLOADED)
+
+### Intent
+Automatically explain common UE 5.9 Windows RunUAT/UBT build errors (such as missing `NetFxSDK` for `SwarmInterface`) inside **Project & Packaging Log**, and record Windows confirmation of `UE59-008` + `v1.6.424` live logs.
+
+### Files changed
+- `server/services/jinky-game-projects.ts`
+- `tests/jinky-game-projects.test.ts`
+- `docs/project/PROJECT_ISSUES_AND_FIXES.md`
+- `docs/project/C2C_UE59_BUILD_STATUS.md`
+- `docs/project/PROJECT_CHANGELOG.md`
+- `docs/project/PHASE_DELIVERY_LOG.md`
+- `docs/history/INDEX.md`
+- `docs/WORK_SESSION_HANDOVER.md`
+
+### Validation
+`12/12` targeted Node tests passed, `compile_applet` succeeded, and `lint_applet` (`tsc --noEmit`) passed in Linux.
+
 ## v1.6.424 — 2026-12-28 — Live Game Builder activity feed, step-by-step install timings & HTTP/timeout diagnostics (PENDING LOCAL / NOT CONFIRMED UPLOADED)
 
 ### Intent

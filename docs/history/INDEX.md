@@ -1,3 +1,7 @@
+## 2026-12-28 — v1.6.425 Plain-English RunUAT/UBT error hints & Windows confirmation of UE59-008
+
+- Confirmed `Install C++ Game`, `UE59-008`, and `v1.6.424` live logging on Windows; recorded `UE59-009` (missing `.NET Framework SDK` for `SwarmInterface`) and added `diagnosePackageFailure()` (`12/12` Node tests pass).
+
 ## 2026-12-28 — v1.6.424 Live Game Builder activity feed, step-by-step install timings & HTTP/timeout diagnostics
 
 - Added `activeLiveJob` + `GET /api/jinky/game-builder/projects/live-status`, RunUAT stage streaming, timed `install-cpp` steps with UTF-8 BOM `.uproject` stripping, `[GameBuilder]` console logs, spinning **Live Activity Bar** with **Cancel Wait**, `20s` timeout, and auto-expanded HTTP diagnostics (`11/11` Node tests pass).

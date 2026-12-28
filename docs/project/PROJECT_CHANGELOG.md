@@ -7,6 +7,15 @@
 
 ---
 
+## v1.6.425 — 2026-12-28 — Plain-English RunUAT/UBT error hints & Windows confirmation of UE59-008 + live logs
+
+- **Windows confirmations**: User's `CouchToCartel59` packaging run (`HTTP 207`, `40.16s`) confirmed `Install C++ Game`, `UE59-008` (`spawn EINVAL` fix), and `v1.6.424` live logging/details all work on Windows. Packaging stopped on missing `.NET Framework SDK` (`UE59-009`: `SwarmInterface` / `NetFxSDK`).
+- **Improved (`server/services/jinky-game-projects.ts`)**: Added `diagnosePackageFailure()` turning common UE 5.9 Windows build errors (`NetFxSDK`/`SwarmInterface`, missing MSVC, missing Windows SDK, locked `.exe`/Editor files, first `C`/`LNK`/`CS`/`MSB` compiler error) into plain-English fix hints right in the log summary.
+- **Tests (`tests/jinky-game-projects.test.ts`)**: Added unit tests for `diagnosePackageFailure()`.
+- Files: `server/services/jinky-game-projects.ts`, `tests/jinky-game-projects.test.ts`, `docs/project/PROJECT_ISSUES_AND_FIXES.md`, `docs/project/C2C_UE59_BUILD_STATUS.md`, `docs/project/PROJECT_CHANGELOG.md`, `docs/project/PHASE_DELIVERY_LOG.md`, `docs/history/INDEX.md`, `docs/WORK_SESSION_HANDOVER.md`.
+- Validation: `12/12` Node tests passed, `compile_applet` succeeded, and `lint_applet` (`tsc --noEmit`) passed in Linux; user Visual Studio `.NET Framework 4.8 SDK` install & re-package pending.
+- Dependencies: none.
+
 ## v1.6.424 — 2026-12-28 — Live Game Builder activity feed, step-by-step install timings & HTTP/timeout diagnostics
 
 - **Why**: Clicking **Install C++ Game** could appear stuck on the initial `[INFO]` line with no elapsed timer, no timeout, no HTTP/HTML diagnostics, and no live server-side stage output.

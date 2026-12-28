@@ -624,6 +624,30 @@ export async function runUatPackageExe(
   });
 }
 
+export function diagnosePackageFailure(exitCode: number | null, output: string): string {
+  const base = `RunUAT exited with code ${exitCode ?? 'unknown'}.`;
+  if (/Could not find NetFxSDK install dir|SwarmInterface/i.test(output)) {
+    return `${base} Missing .NET Framework SDK (required by UE Editor's SwarmInterface). Open Visual Studio Installer → Modify → Individual components, check ".NET Framework 4.8 SDK" (or "4.8.1 SDK"), click Modify, then retry.`;
+  }
+  if (/No valid Visual C\+\+ toolchain|Could not find.*MSVC|cl\.exe.*not found/i.test(output)) {
+    return `${base} Missing Visual C++ build tools. Open Visual Studio Installer → Modify, check "Game development with C++" (with MSVC v143/v144 x64 build tools), click Modify, then retry.`;
+  }
+  if (/Windows SDK.*not installed|Unable to find.*Windows SDK|WindowsSdkDir/i.test(output)) {
+    return `${base} Missing Windows 10/11 SDK. Open Visual Studio Installer → Modify → Individual components, check the latest "Windows 11 SDK" (or "Windows 10 SDK"), click Modify, then retry.`;
+  }
+  if (/being used by another process|cannot open output file|LNK1104|LNK1168/i.test(output)) {
+    return `${base} A file is locked by another program. Close Unreal Editor and any running copy of the game .exe, then retry.`;
+  }
+  const compilerErr = output
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .find((line) => /(error\s+(?:C|LNK|CS|MSB)\d{4}|Result:\s*Failed\s*\([^)]+\))/i.test(line));
+  if (compilerErr) {
+    return `${base} ${compilerErr.slice(0, 220)}`;
+  }
+  return `${base} See details below.`;
+}
+
 export async function packageProjectToExe(opts: {
   uprojectPath: string;
   unrealDir: string;
@@ -711,7 +735,7 @@ export async function packageProjectToExe(opts: {
       exitCode: res.exitCode,
       commandPreview,
       output: res.output,
-      error: ok ? null : `RunUAT exited with code ${res.exitCode}. See details below.`,
+      error: ok ? null : diagnosePackageFailure(res.exitCode, res.output),
     };
   } catch (err) {
     return {

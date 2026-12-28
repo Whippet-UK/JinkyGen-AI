@@ -1,3 +1,14 @@
+## 133. Windows confirmed RunUAT + live logging; diagnose UE59-009 (missing NetFxSDK) — 2026-12-28 (v1.6.425)
+
+- **Windows test evidence received (`CouchToCartel59`, `HTTP 207`, `40.16s`, `ExitCode=8`)**:
+  - **CONFIRMED (Windows):** `Install C++ Game` worked (`-build` auto-enabled), **`UE59-008`** (`spawn EINVAL`) is **fixed**, **`v1.6.424` live logging/details worked**, and Visual Studio 2026 (`MSVC 14.52.37032`) was detected.
+  - **Blocked on `UE59-009` (Windows component missing):** UnrealBuildTool hit `RulesError`: `Unable to instantiate module 'SwarmInterface': Could not find NetFxSDK install dir`. Installing **`.NET Framework 4.8 SDK`** (and/or **4.8.1 SDK**) in **Visual Studio Installer → Modify → Individual components** resolves it. (Harmless warnings noted: `MSVC 14.52.37032` newer than preferred `14.50.35717`, and `UbaServer - bind 0.0.0.0:1345 failed`.)
+- **Built & changed (VERIFIED Linux only)**:
+  - `server/services/jinky-game-projects.ts`: added `diagnosePackageFailure(exitCode, output)` and wired it into `packageProjectToExe()` so `NetFxSDK`/`SwarmInterface`, missing MSVC, missing Windows SDK, locked `.exe`/Editor files, and first `C`/`LNK`/`CS`/`MSB` compiler error lines surface plain-English fix hints right at the top of the error message.
+  - `tests/jinky-game-projects.test.ts`: added unit test for `diagnosePackageFailure()`.
+- **Validation (Linux container)**: `12/12` Node tests passed (`jinky-game-projects` + `jinky-c2c-pipeline`), `compile_applet` succeeded, and `lint_applet` (`tsc --noEmit`) passed. No dependency changes.
+- **Exact next action**: User installs **`.NET Framework 4.8 SDK`** (plus **4.8.1 SDK** / targeting pack) in **Visual Studio Installer**, restarts PC (or closes/reopens PanelForge), optionally syncs `v1.6.425`, and retries **Package .exe → Start Packaging** on **CouchToCartel59**.
+
 ## 132. Live Game Builder background logging, step timings & HTTP/timeout diagnostics — 2026-12-28 (v1.6.424)
 
 - **User report / questions addressed**:

@@ -4,12 +4,19 @@
 
 ---
 
+## UE59-009 — C++ `.exe` package stopped with `RulesError`: `Could not find NetFxSDK install dir` (`SwarmInterface`) (2026-12-28)
+
+- **Symptom (user Windows log, `HTTP 207`, `40.16s`, `ExitCode=8`):** `Install C++ Game`, `RunUAT.bat`, and Visual Studio 2026 (`MSVC 14.52.37032`) all ran cleanly; UnrealBuildTool stopped with `Unable to instantiate module 'SwarmInterface': Could not find NetFxSDK install dir; this will prevent SwarmInterface from installing. Install a version of .NET Framework SDK at 4.6.0 or higher.`
+- **Evidence / Root cause:** `CouchToCartel59Editor` pulls in `UnrealEd -> SwarmInterface`, which requires the Windows **.NET Framework 4.8 SDK** (or **4.8.1 SDK**) registry directory (`NetFxSDK`) — an unchecked Individual Component in Visual Studio 2026 Community. (Separate non-blocking warnings seen: `MSVC 14.52.37032 is newer than latest preferred version 14.50.35717` and `UbaServer - bind 0.0.0.0:1345 failed`.)
+- **App improvement (`v1.6.425`):** Added `diagnosePackageFailure()` in `server/services/jinky-game-projects.ts` so **Project & Packaging Log** automatically translates `NetFxSDK`/`SwarmInterface`, missing MSVC, missing Windows SDK, locked files, and first `C`/`LNK`/`CS`/`MSB` compiler error lines into plain-English fix hints.
+- **Validation status:** **User environment action pending** (install `.NET Framework 4.8 SDK` / `4.8.1 SDK` in Visual Studio Installer → Modify → Individual components, then re-run **Package .exe**). `diagnosePackageFailure()` verified in Linux (`12/12` Node tests, `compile_applet`, `lint_applet` passed).
+
 ## UE59-008 — Package `.exe` failed immediately with `spawn EINVAL` on Windows (2026-12-28)
 
 - **Symptom (user Windows log):** Clicking **Package .exe → Start Packaging** on `CouchToCartel59` failed in `0.0s` with `spawn EINVAL` on `D:\Epic Games\UE_5.9\Engine\Build\BatchFiles\RunUAT.bat`.
 - **Evidence / Root cause:** `server/services/jinky-game-projects.ts` called `spawn(runUatPath, args, { shell: false })` directly on a `.bat` file. Modern Node.js on Windows rejects spawning `.bat`/`.cmd` files directly without a command interpreter (`CVE-2024-27980`), throwing `EINVAL` before `RunUAT.bat` starts.
-- **Attempted fix (`v1.6.422`):** Added `buildRunUatSpawnSpec()` in `server/services/jinky-game-projects.ts` to run Windows `.bat`/`.cmd` files via `cmd.exe /d /s /c "<quoted command>"` with `windowsVerbatimArguments: true`, `shell: false`, path/arg quoting for spaces/parens/`=`, and strict metacharacter rejection (`\r`, `\n`, `\0`, `"`, `&`, `|`, `<`, `>`, `^`, `%`, `!`). Non-Windows `.sh` runners continue to spawn directly. Added unit tests in `tests/jinky-game-projects.test.ts`.
-- **Validation status:** Attempted fix verified in Linux (`10/10` Node tests, `compile_applet`, and `lint_applet` passed); live Windows **Package .exe** confirmation pending.
+- **Fix that worked (`v1.6.422`):** Added `buildRunUatSpawnSpec()` in `server/services/jinky-game-projects.ts` to run Windows `.bat`/`.cmd` files via `cmd.exe /d /s /c "<quoted command>"` with `windowsVerbatimArguments: true`, `shell: false`, path/arg quoting for spaces/parens/`=`, and strict metacharacter rejection (`\r`, `\n`, `\0`, `"`, `&`, `|`, `<`, `>`, `^`, `%`, `!`). Non-Windows `.sh` runners continue to spawn directly. Added unit tests in `tests/jinky-game-projects.test.ts`.
+- **Validation status:** **CONFIRMED (Windows, 2026-12-28):** User's `HTTP 207` packaging log ran `RunUAT.bat BuildCookRun` through MSBuild/UnrealBuildTool for `40.16s` with live output streaming (stopped only at missing `NetFxSDK` in Visual Studio — tracked as `UE59-009`).
 
 ## UE59-007 — Stage 1 couch still glowing white in `image_ceb55c3a.png` (2026-12-25)
 
