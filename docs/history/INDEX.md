@@ -1,3 +1,7 @@
+## 2026-12-28 — v1.6.423 Standalone UE 5.9 C++ game module, Help menu, Queued Jobs & instant feedback HUD
+
+- Added reusable 12-file UE 5.9 C++ Slate game module under `scripts/c2c_ue59_cpp/template/` with Python/TS installers, `install-cpp` route, **`Install C++ Game`** button, `? Help` menu (`F1`/`H`), Queued Jobs with Undo, Toast alerts, Activity Feed, `NEXT DAY EST`, and live FPS/ms badge (`22/22` Node tests pass).
+
 ## 2026-12-28 — v1.6.422 Fix UE59-008 (Windows spawn EINVAL on RunUAT.bat)
 
 - Added `buildRunUatSpawnSpec()` in `server/services/jinky-game-projects.ts` to run Windows `.bat`/`.cmd` via `cmd.exe /d /s /c` with `windowsVerbatimArguments: true` and strict metacharacter rejection (`10/10` Node tests pass).

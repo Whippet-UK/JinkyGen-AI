@@ -1,3 +1,36 @@
+## v1.6.423 — 2026-12-28 — Standalone UE 5.9 C++ game module, Help menu, Queued Jobs & instant feedback HUD (PENDING LOCAL / NOT CONFIRMED UPLOADED)
+
+### Intent
+Make Couch to Cartel fully playable inside a standalone Windows `.exe` without Unreal Editor, with a built-in `? Help` guide, live FPS/ms counter, Queued Jobs with Undo, instant Toast feedback, and Recent Activity Log.
+
+### Files changed
+- `scripts/c2c_ue59_cpp/install_c2c_cpp_module.py`
+- `scripts/c2c_ue59_cpp/template/Module.Target.cs`
+- `scripts/c2c_ue59_cpp/template/ModuleEditor.Target.cs`
+- `scripts/c2c_ue59_cpp/template/Module.Build.cs`
+- `scripts/c2c_ue59_cpp/template/Module.h`
+- `scripts/c2c_ue59_cpp/template/Module.cpp`
+- `scripts/c2c_ue59_cpp/template/C2CTypes.h`
+- `scripts/c2c_ue59_cpp/template/C2CGameMode.h`
+- `scripts/c2c_ue59_cpp/template/C2CGameMode.cpp`
+- `scripts/c2c_ue59_cpp/template/C2CGameSubsystem.h`
+- `scripts/c2c_ue59_cpp/template/C2CGameSubsystem.cpp`
+- `scripts/c2c_ue59_cpp/template/SC2CHudWidget.h`
+- `scripts/c2c_ue59_cpp/template/SC2CHudWidget.cpp`
+- `scripts/build_c2c_ue59_hud_and_systems.py`
+- `server/services/jinky-game-projects.ts`
+- `server/services/jinky-c2c-pipeline.ts`
+- `src/components/jinky/JinkyGameProjectsSection.tsx`
+- `tests/jinky-game-projects.test.ts`
+- `docs/project/C2C_UE59_BUILD_STATUS.md`
+- `docs/project/PROJECT_CHANGELOG.md`
+- `docs/project/PHASE_DELIVERY_LOG.md`
+- `docs/history/INDEX.md`
+- `docs/WORK_SESSION_HANDOVER.md`
+
+### Validation
+`22/22` targeted Node tests passed, all 12 C++/C# templates passed lexer balance + `.generated.h` ordering + Python installer smoke test, `compile_applet` succeeded, and `lint_applet` (`tsc --noEmit`) passed in Linux; Windows Visual Studio compile & live `.exe` playtest pending.
+
 ## v1.6.422 — 2026-12-28 — Fix UE59-008 (Windows `spawn EINVAL` on `RunUAT.bat`) (PENDING LOCAL / NOT CONFIRMED UPLOADED)
 
 ### Intent

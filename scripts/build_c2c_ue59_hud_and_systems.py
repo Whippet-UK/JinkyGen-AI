@@ -110,6 +110,16 @@ def configure_project_ini_and_plugins() -> None:
 
     # 1. Config/DefaultEngine.ini (startup map + default game map + global game mode)
     engine_ini = os.path.join(proj_dir, "Config", "DefaultEngine.ini")
+    gamemode_ref = sys_data.DEFAULT_GAMEMODE_REF
+    cpp_meta_path = os.path.join(proj_dir, "Config", "C2C", "cpp_module.json")
+    if os.path.isfile(cpp_meta_path):
+        try:
+            with open(cpp_meta_path, "r", encoding="utf-8") as fh:
+                cpp_meta = json.load(fh)
+            if isinstance(cpp_meta.get("gamemode_ref"), str) and cpp_meta["gamemode_ref"].startswith("/Script/"):
+                gamemode_ref = cpp_meta["gamemode_ref"]
+        except Exception:
+            pass
     try:
         existing = ""
         if os.path.isfile(engine_ini):
@@ -118,12 +128,12 @@ def configure_project_ini_and_plugins() -> None:
         updated = sys_data.update_default_engine_ini_maps(
             existing,
             sys_data.DEFAULT_GAME_MAP_REF,
-            sys_data.DEFAULT_GAMEMODE_REF,
+            gamemode_ref,
         )
         os.makedirs(os.path.dirname(engine_ini), exist_ok=True)
         with open(engine_ini, "w", encoding="utf-8") as fh:
             fh.write(updated)
-        h.log("Systems", f"Patched {engine_ini} -> map={sys_data.DEFAULT_GAME_MAP_REF}, gamemode={sys_data.DEFAULT_GAMEMODE_REF}")
+        h.log("Systems", f"Patched {engine_ini} -> map={sys_data.DEFAULT_GAME_MAP_REF}, gamemode={gamemode_ref}")
     except Exception as exc:
         h.log("Systems", f"Skipped DefaultEngine.ini update: {exc}")
 

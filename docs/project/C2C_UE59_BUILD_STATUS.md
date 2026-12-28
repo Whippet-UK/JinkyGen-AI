@@ -9,10 +9,10 @@
 
 ## 0. Active / Interrupted Task (UPDATE THIS FIRST)
 
-- **Last updated:** 2026-12-28 (`v1.6.422` — fix Windows `spawn EINVAL` when packaging `.exe` via `RunUAT.bat`)
-- **Current build point:** **Windows confirmed `UE59-002`, `UE59-003`, `UE59-005`, and live `Couch to Cartel` top menu bar. `v1.6.421` added multi-project Game Builder CRUD + Blank starter + standalone `.exe` packaging. User ran **Package .exe** on Windows and hit `UE59-008` (`spawn EINVAL` spawning `RunUAT.bat` with `shell: false` on Windows); `v1.6.422` fixes this via `cmd.exe /d /s /c` + `windowsVerbatimArguments: true` + metacharacter rejection.**
+- **Last updated:** 2026-12-28 (`v1.6.423` — standalone UE 5.9 C++ game module with clickable Slate HUD, `? Help` menu, Queued Jobs, Toast alerts, Activity Log & live FPS badge)
+- **Current build point:** **Windows confirmed `UE59-002`, `UE59-003`, `UE59-005`, and live Editor menu bar. `v1.6.422` fixed `UE59-008` (`spawn EINVAL` on `RunUAT.bat`). `v1.6.423` adds the full standalone C++ game module (`scripts/c2c_ue59_cpp/template/` + pure-Python & pure-TS installers + **`Install C++ Game`** button in Game Projects) so the entire game loop (Routes, Tiers 1–5, Crew, Market, Turf Wars, save/load, `? Help`, Queued Jobs with Undo, instant Toast banners, Activity Feed, `NEXT DAY EST`, and live FPS/ms readout) runs inside the standalone `.exe` with Unreal Editor completely closed.**
 - **In-progress / interrupted work:** None.
-- **Exact next action:** Sync `server/services/jinky-game-projects.ts` (`v1.6.422`) into `C:\PanelForge`, restart `Start-PanelForge.bat`, close Unreal Editor, and click **Game Builder → Game Projects & Standalone .exe → CouchToCartel59 → Package .exe → Start Packaging**.
+- **Exact next action:** Sync `v1.6.422`–`v1.6.423` into `C:\PanelForge`, restart `Start-PanelForge.bat`, close Unreal Editor, open **Game Builder → Game Projects & Standalone .exe**, click **Install C++ Game** on **CouchToCartel59**, click **Package .exe → Start Packaging** (first Visual Studio compile adds `-build` automatically), then click **Play .exe** to test gameplay & performance standalone.
 
 ---
 

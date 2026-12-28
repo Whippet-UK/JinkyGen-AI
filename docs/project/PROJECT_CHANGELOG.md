@@ -7,6 +7,15 @@
 
 ---
 
+## v1.6.423 — 2026-12-28 — Standalone UE 5.9 C++ game module, Help menu, Queued Jobs & instant feedback HUD
+
+- **Standalone C++ game module (`scripts/c2c_ue59_cpp/template/*`)**: Added 12 single-source UE 5.9 C++/C# template files implementing `AC2CGameMode`, `AC2CPlayerController` (`F1`/`H` Help, `R` Camera, `Esc` Close), `UC2CGameSubsystem` (persistent across T1–T5 maps, `PostLoadMapWithWorld` auto-HUD attach, `Saved/C2C/save_state.json`, tag/name/editor-label prop visibility), and `SC2CHudWidget` (top counters, 8-bar Heat Meter, live **FPS / ms** badge, **`NEXT STEP`** bar, **`NEXT DAY EST`** forecast, instant color-coded **Toast Banner**, **`ACTIVE TODAY (QUEUED JOBS)`** panel with `Undo`, collapsible **`RECENT ACTIVITY LOG`**, and **Routes / Tiers / Crew / Market / Turf / `? Help`** drawers).
+- **Installers & pipeline wiring (`scripts/c2c_ue59_cpp/install_c2c_cpp_module.py`, `server/services/jinky-game-projects.ts`, `server/services/jinky-c2c-pipeline.ts`, `scripts/build_c2c_ue59_hud_and_systems.py`, `src/components/jinky/JinkyGameProjectsSection.tsx`)**: Added single-source Python + TypeScript installers writing `Source/<Module>/...`, merging `.uproject` `Modules[]`, patching `DefaultEngine.ini` + `Config/C2C/cpp_module.json` (preserved on rebuilds), exposing `POST /api/jinky/game-builder/projects/install-cpp`, and adding the **`Install C++ Game` / `Update C++ Game`** button + `C++ Standalone` badge.
+- **Tests (`tests/jinky-game-projects.test.ts`)**: Added `installC2cCppModule` integration test.
+- Files: `scripts/c2c_ue59_cpp/install_c2c_cpp_module.py`, `scripts/c2c_ue59_cpp/template/Module.Target.cs`, `ModuleEditor.Target.cs`, `Module.Build.cs`, `Module.h`, `Module.cpp`, `C2CTypes.h`, `C2CGameMode.h`, `C2CGameMode.cpp`, `C2CGameSubsystem.h`, `C2CGameSubsystem.cpp`, `SC2CHudWidget.h`, `SC2CHudWidget.cpp`, `scripts/build_c2c_ue59_hud_and_systems.py`, `server/services/jinky-game-projects.ts`, `server/services/jinky-c2c-pipeline.ts`, `src/components/jinky/JinkyGameProjectsSection.tsx`, `tests/jinky-game-projects.test.ts`, `docs/project/C2C_UE59_BUILD_STATUS.md`, `docs/project/PROJECT_CHANGELOG.md`, `docs/project/PHASE_DELIVERY_LOG.md`, `docs/history/INDEX.md`, `docs/WORK_SESSION_HANDOVER.md`.
+- Validation: `22/22` targeted Node tests passed, all 12 C++/C# templates passed lexer balance + UHT `.generated.h` ordering + Python installer smoke test, `compile_applet` succeeded, and `lint_applet` (`tsc --noEmit`) passed in Linux; Windows MSVC compile & live `.exe` test pending.
+- Dependencies: none.
+
 ## v1.6.422 — 2026-12-28 — Fix UE59-008 (Windows `spawn EINVAL` when running `RunUAT.bat`)
 
 - **Fixed (`server/services/jinky-game-projects.ts`)**: Added `buildRunUatSpawnSpec()` so Windows `.bat`/`.cmd` scripts (such as `RunUAT.bat`) run via `cmd.exe /d /s /c "<quoted>"` with `windowsVerbatimArguments: true`, `shell: false`, proper path/argument quoting, and strict metacharacter rejection instead of direct `spawn(runUatPath, args, { shell: false })` (which throws `spawn EINVAL` on modern Node.js on Windows). Non-Windows `.sh` runners still spawn directly.

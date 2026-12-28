@@ -51,6 +51,7 @@ import { getExternalToolStatus, type ExternalToolStatus } from './jinky-external
 import {
   createGameProject,
   deleteGameProject,
+  installC2cCppModule,
   launchPackagedExe,
   listGameProjects,
   packageProjectToExe,
@@ -1156,6 +1157,24 @@ export function registerJinkyC2cPipelineServices(app: Express, deps: JinkyC2cPip
       return res.json({ ok: true, ...outcome });
     } catch (err) {
       return res.status(400).json({ error: err instanceof Error ? err.message : 'Could not launch packaged .exe.' });
+    }
+  });
+
+  app.post('/api/jinky/game-builder/projects/install-cpp', async (req, res) => {
+    if (!deps.isLocalRequest(req)) return res.status(403).json({ error: 'Local access only.' });
+    if (req.body?.confirmed !== true) {
+      return res.status(400).json({ error: 'Explicit approval (confirmed: true) is required before installing the standalone C++ module.' });
+    }
+    try {
+      const cfg = await readConfiguredUnrealProject(storageDir);
+      const targetPath = validateUnrealProjectPath(req.body?.uprojectPath) || cfg.projectPath;
+      if (!targetPath) {
+        return res.status(400).json({ error: 'Select a valid .uproject file first.' });
+      }
+      const outcome = await installC2cCppModule(targetPath, repoRoot);
+      return res.json(outcome);
+    } catch (err) {
+      return res.status(400).json({ error: err instanceof Error ? err.message : 'Could not install standalone C++ module.' });
     }
   });
 

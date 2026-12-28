@@ -1,3 +1,21 @@
+## 131. Standalone UE 5.9 C++ game module, Help menu, Queued Jobs & instant visual feedback — 2026-12-28 (v1.6.423)
+
+- **User requests addressed**:
+  1. Run the entire Couch to Cartel game loop directly inside the standalone `.exe` (using Visual Studio automatically) to test performance without Unreal Editor overhead.
+  2. Add a built-in **`? Help`** / How to Play guide (`F1` / `H` or top-bar button).
+  3. Add immediate visual confirmation so players see actions & queued jobs right away instead of waiting until **Next Day**.
+- **Built & changed (VERIFIED Linux only — Windows MSVC compile & `.exe` playtest pending)**:
+  - `scripts/c2c_ue59_cpp/template/` (12 single-source files: `Module.Target.cs`, `ModuleEditor.Target.cs`, `Module.Build.cs`, `Module.h/.cpp`, `C2CTypes.h`, `C2CGameMode.h/.cpp`, `C2CGameSubsystem.h/.cpp`, `SC2CHudWidget.h/.cpp`):
+    - `UGameInstanceSubsystem` (`UC2CGameSubsystem`) survives all T1–T5 `OpenLevel` transitions, hooks `PostLoadMapWithWorld` so the Slate HUD attaches even if an old map still stores `BP_C2C_GameMode`, loads/saves `Saved/C2C/save_state.json`, matches `SM_C2C_*` props via tags/name/`WITH_EDITOR` labels, and implements full gameplay rules matching Python.
+    - Full Slate HUD (`SC2CHudWidget`): top bar with live **Dirty/Clean/Stash/Rep/Power/8-bar Heat/Day** and clickable **FPS / ms** badge; gold **`NEXT STEP`** bar + **`NEXT DAY EST`** forecast; instant color-coded **Toast Banner** on every action; **`ACTIVE TODAY (QUEUED JOBS)`** sidebar with `Undo`; collapsible **`RECENT ACTIVITY LOG`** bottom-right; **Routes**, **Tiers (1–5)**, **Crew**, **Market**, **Turf Wars**, and **`? Help`** drawers (with Save Now, inline-confirmed New Game, and Quit Game).
+  - `scripts/c2c_ue59_cpp/install_c2c_cpp_module.py` (pure Python CLI installer) & `installC2cCppModule()` in `server/services/jinky-game-projects.ts` (pure TS using the exact same template files — zero Python dependency needed on Windows).
+  - `scripts/build_c2c_ue59_hud_and_systems.py`: preserves `/Script/<Module>.C2CGameMode` in `DefaultEngine.ini` when `Config/C2C/cpp_module.json` exists.
+  - `server/services/jinky-c2c-pipeline.ts`: mounted `POST /api/jinky/game-builder/projects/install-cpp` (`confirmed: true`, local only).
+  - `src/components/jinky/JinkyGameProjectsSection.tsx`: added **`Install C++ Game` / `Update C++ Game`** button on Couch to Cartel projects and `C++ Standalone` badge when `hasSource` is true.
+  - `tests/jinky-game-projects.test.ts`: added `installC2cCppModule` unit test verifying all 12 files, zero leftover placeholders, `.uproject` `Modules[]`, `DefaultEngine.ini`, and `hasSource === true`.
+- **Validation (Linux container)**: `22/22` targeted Node tests passed, all 12 C++/C# templates passed lexer-based brace/paren/bracket balance + `.generated.h` ordering + Python installer smoke test, `compile_applet` succeeded, and `lint_applet` (`tsc --noEmit`) passed. Windows Visual Studio compile + live `.exe` playtest pending (no MSVC compiler in Linux container).
+- **Exact next action**: User syncs `v1.6.422`–`v1.6.423` into `C:\PanelForge`, restarts PanelForge, closes UE 5.9, clicks **Install C++ Game** on **CouchToCartel59**, clicks **Package .exe → Start Packaging**, then clicks **Play .exe** and shares UI/gameplay feedback after testing.
+
 ## 130. Fix UE59-008: Windows `spawn EINVAL` on `RunUAT.bat` `.exe` packaging — 2026-12-28 (v1.6.422)
 
 - **User-reported Windows error**: Clicking **Package .exe → Start Packaging** on `CouchToCartel59` failed in `0.0s` with `spawn EINVAL` on `D:\Epic Games\UE_5.9\Engine\Build\BatchFiles\RunUAT.bat`.

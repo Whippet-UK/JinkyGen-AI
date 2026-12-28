@@ -682,3 +682,173 @@ export async function launchPackagedExe(
   });
   return { exePath: exeInfo.exePath, launched: true };
 }
+
+export interface InstallCppModuleResult {
+  ok: true;
+  moduleName: string;
+  gamemodeRef: string;
+  filesWritten: string[];
+  projectDir: string;
+  uprojectPath: string;
+}
+
+const CPP_TEMPLATE_MAP: ReadonlyArray<[string, string]> = [
+  ['Module.Target.cs', 'Source/{M}.Target.cs'],
+  ['ModuleEditor.Target.cs', 'Source/{M}Editor.Target.cs'],
+  ['Module.Build.cs', 'Source/{M}/{M}.Build.cs'],
+  ['Module.h', 'Source/{M}/{M}.h'],
+  ['Module.cpp', 'Source/{M}/{M}.cpp'],
+  ['C2CTypes.h', 'Source/{M}/C2CTypes.h'],
+  ['C2CGameMode.h', 'Source/{M}/C2CGameMode.h'],
+  ['C2CGameMode.cpp', 'Source/{M}/C2CGameMode.cpp'],
+  ['C2CGameSubsystem.h', 'Source/{M}/C2CGameSubsystem.h'],
+  ['C2CGameSubsystem.cpp', 'Source/{M}/C2CGameSubsystem.cpp'],
+  ['SC2CHudWidget.h', 'Source/{M}/SC2CHudWidget.h'],
+  ['SC2CHudWidget.cpp', 'Source/{M}/SC2CHudWidget.cpp'],
+];
+
+function upsertIniKeysSimple(iniText: string, sectionHeader: string, targets: Record<string, string>): string {
+  const newline = iniText.includes('\r\n') ? '\r\n' : '\n';
+  const lines = iniText ? iniText.split(/\r?\n/) : [];
+  let sectionIdx = lines.findIndex((l) => l.trim().toLowerCase() === sectionHeader.toLowerCase());
+
+  if (sectionIdx === -1) {
+    if (lines.length > 0 && lines[lines.length - 1].trim() !== '') lines.push('');
+    lines.push(sectionHeader);
+    for (const [k, v] of Object.entries(targets)) lines.push(`${k}=${v}`);
+    return `${lines.join(newline)}${newline}`;
+  }
+
+  let endIdx = lines.length;
+  for (let i = sectionIdx + 1; i < lines.length; i += 1) {
+    const t = lines[i].trim();
+    if (t.startsWith('[') && t.endsWith(']')) {
+      endIdx = i;
+      break;
+    }
+  }
+
+  const found = new Set<string>();
+  for (let i = sectionIdx + 1; i < endIdx; i += 1) {
+    const t = lines[i].trim();
+    if (!t.includes('=') || t.startsWith(';') || t.startsWith('#')) continue;
+    const key = t.split('=', 1)[0].trim();
+    if (key in targets) {
+      lines[i] = `${key}=${targets[key]}`;
+      found.add(key);
+    }
+  }
+
+  let insertAt = endIdx;
+  while (insertAt > sectionIdx + 1 && lines[insertAt - 1].trim() === '') insertAt -= 1;
+  for (const [k, v] of Object.entries(targets)) {
+    if (!found.has(k)) {
+      lines.splice(insertAt, 0, `${k}=${v}`);
+      insertAt += 1;
+    }
+  }
+  return `${lines.join(newline)}${newline}`;
+}
+
+export async function installC2cCppModule(
+  uprojectPath: string,
+  repoRoot: string = process.cwd(),
+): Promise<InstallCppModuleResult> {
+  const safeUproject = validateUnrealProjectPath(uprojectPath);
+  if (!safeUproject) {
+    throw new Error('Select a valid .uproject file before installing the standalone C++ module.');
+  }
+  const st = await statIfExists(safeUproject);
+  if (!st.isFile) {
+    throw new Error(`Project file not found: ${safeUproject}`);
+  }
+
+  const projectDir = path.dirname(safeUproject);
+  const rawBase = path.basename(safeUproject, path.extname(safeUproject));
+  const moduleName = rawBase.replace(/[^A-Za-z0-9_]/g, '');
+  if (!moduleName || !/^[A-Za-z]/.test(moduleName)) {
+    throw new Error(`Invalid UE C++ module name derived from .uproject: ${rawBase}`);
+  }
+  const apiMacro = `${moduleName.toUpperCase()}_API`;
+  const gamemodeRef = `/Script/${moduleName}.C2CGameMode`;
+  const templateDir = path.join(repoRoot, 'scripts', 'c2c_ue59_cpp', 'template');
+
+  const filesWritten: string[] = [];
+  for (const [srcName, dstPattern] of CPP_TEMPLATE_MAP) {
+    const srcPath = path.join(templateDir, srcName);
+    const content = (await fs.readFile(srcPath, 'utf8'))
+      .replaceAll('__C2C_MODULE__', moduleName)
+      .replaceAll('__C2C_API__', apiMacro);
+    const relDst = dstPattern.replaceAll('{M}', moduleName);
+    const dstPath = path.join(projectDir, ...relDst.split('/'));
+    await fs.mkdir(path.dirname(dstPath), { recursive: true });
+    await fs.writeFile(dstPath, content, 'utf8');
+    filesWritten.push(relDst);
+  }
+
+  // Merge Modules[] additively into .uproject
+  const uproj = JSON.parse(await fs.readFile(safeUproject, 'utf8')) as Record<string, unknown>;
+  const existingModules = Array.isArray(uproj.Modules) ? (uproj.Modules as Array<Record<string, unknown>>) : [];
+  if (!existingModules.some((m) => m && m.Name === moduleName)) {
+    existingModules.push({ Name: moduleName, Type: 'Runtime', LoadingPhase: 'Default' });
+    uproj.Modules = existingModules;
+    await fs.writeFile(safeUproject, JSON.stringify(uproj, null, 2), 'utf8');
+  }
+
+  // Update DefaultEngine.ini GlobalDefaultGameMode & desktop startup map
+  const engineIniPath = path.join(projectDir, 'Config', 'DefaultEngine.ini');
+  let existingIni = '';
+  try {
+    existingIni = await fs.readFile(engineIniPath, 'utf8');
+  } catch {
+    // Fresh ini
+  }
+  const patchedIni = upsertIniKeysSimple(existingIni, '[/Script/EngineSettings.GameMapsSettings]', {
+    EditorStartupMap: '/Game/Maps/L_Stage1_Couch.L_Stage1_Couch',
+    GameDefaultMap: '/Game/Maps/L_Stage1_Couch.L_Stage1_Couch',
+    GlobalDefaultGameMode: gamemodeRef,
+  });
+  await fs.mkdir(path.dirname(engineIniPath), { recursive: true });
+  await fs.writeFile(engineIniPath, patchedIni, 'utf8');
+
+  // Clear mobile touch sticks in DefaultInput.ini
+  const inputIniPath = path.join(projectDir, 'Config', 'DefaultInput.ini');
+  let existingInput = '';
+  try {
+    existingInput = await fs.readFile(inputIniPath, 'utf8');
+  } catch {
+    // Fresh ini
+  }
+  const patchedInput = upsertIniKeysSimple(existingInput, '[/Script/Engine.InputSettings]', {
+    DefaultTouchInterface: 'None',
+  });
+  await fs.writeFile(inputIniPath, patchedInput, 'utf8');
+
+  // Write Config/C2C/cpp_module.json so build_c2c_ue59_hud_and_systems.py preserves C++ GameMode
+  const metaPath = path.join(projectDir, 'Config', 'C2C', 'cpp_module.json');
+  await fs.mkdir(path.dirname(metaPath), { recursive: true });
+  await fs.writeFile(
+    metaPath,
+    JSON.stringify(
+      {
+        schema_version: 1,
+        module_name: moduleName,
+        gamemode_ref: gamemodeRef,
+        files: filesWritten,
+      },
+      null,
+      2,
+    ),
+    'utf8',
+  );
+
+  return {
+    ok: true,
+    moduleName,
+    gamemodeRef,
+    filesWritten,
+    projectDir,
+    uprojectPath: safeUproject,
+  };
+}
+

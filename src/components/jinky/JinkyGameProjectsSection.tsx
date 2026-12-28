@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import {
   ChevronDown,
   ChevronUp,
+  Cpu,
   ExternalLink,
   FolderPlus,
   Package,
@@ -340,6 +341,44 @@ export const JinkyGameProjectsSection: React.FC<{
     }
   };
 
+  const installCppModule = async (proj: GameProjectRecord) => {
+    setBusyKey(`cpp:${proj.slug}`);
+    setLogOpen(true);
+    pushLog({
+      label: `Installing standalone C++ module: ${proj.name}`,
+      status: 'info',
+      summary: 'Adding Source/ C++ game loop, clickable Slate HUD, ? Help menu, Queued Jobs, Toast alerts, and FPS counter…',
+    });
+    try {
+      const response = await fetch('/api/jinky/game-builder/projects/install-cpp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ confirmed: true, uprojectPath: proj.uprojectPath }),
+      });
+      const data = (await response.json()) as {
+        ok?: boolean;
+        moduleName?: string;
+        gamemodeRef?: string;
+        filesWritten?: string[];
+        error?: string;
+      };
+      if (!response.ok || !data.ok) throw new Error(data.error || 'Could not install standalone C++ module.');
+      pushLog({
+        label: `Standalone C++ ready: ${proj.name}`,
+        status: 'ok',
+        summary: `Installed ${data.filesWritten?.length ?? 12} C++ files (${data.moduleName}) → ${data.gamemodeRef}. Now click Package .exe to compile & play standalone!`,
+        detail: (data.filesWritten ?? []).join('\n'),
+      });
+      onActivity?.(`Installed standalone C++ module for ${proj.name}`, data.gamemodeRef);
+      await refreshProjects();
+    } catch (cause) {
+      const msg = cause instanceof Error ? cause.message : 'Install failed.';
+      pushLog({ label: `Install C++ failed: ${proj.name}`, status: 'error', summary: msg });
+    } finally {
+      setBusyKey(null);
+    }
+  };
+
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -475,8 +514,8 @@ export const JinkyGameProjectsSection: React.FC<{
                       <span className="rounded border border-slate-700 bg-slate-900 px-1 py-0 text-[8px] font-normal uppercase text-slate-300">
                         {recipeBadge(proj.recipeId)}
                       </span>
-                      <span className="rounded border border-slate-800 px-1 py-0 text-[8px] font-normal text-slate-400">
-                        {proj.hasSource ? 'C++' : 'Blueprint-only'}
+                      <span className={`rounded border px-1 py-0 text-[8px] font-normal ${proj.hasSource ? 'border-amber-500/45 bg-amber-950/30 text-amber-200' : 'border-slate-800 text-slate-400'}`}>
+                        {proj.hasSource ? 'C++ Standalone' : 'Blueprint-only'}
                       </span>
                       {proj.glbCount > 0 && (
                         <span className="text-[9px] font-normal text-sky-300">{proj.glbCount} GLBs</span>
@@ -514,6 +553,17 @@ export const JinkyGameProjectsSection: React.FC<{
                     >
                       <ExternalLink className="h-2.5 w-2.5" /> Edit in UE
                     </button>
+                    {proj.recipeId === 'couch_to_cartel_ue59' && (
+                      <button
+                        type="button"
+                        disabled={busyKey !== null}
+                        onClick={() => void installCppModule(proj)}
+                        title="Install or update the standalone C++ game loop, clickable HUD, ? Help menu, Queued Jobs, Toast feedback, and FPS badge so the entire game runs outside Unreal Editor."
+                        className="inline-flex items-center gap-1 rounded border border-amber-500/45 bg-amber-500/15 px-2 py-0.5 text-[9px] font-semibold text-amber-100 hover:bg-amber-500/30 disabled:opacity-40"
+                      >
+                        <Cpu className="h-2.5 w-2.5" /> {proj.hasSource ? 'Update C++ Game' : 'Install C++ Game'}
+                      </button>
+                    )}
                     <button
                       type="button"
                       disabled={busyKey !== null}

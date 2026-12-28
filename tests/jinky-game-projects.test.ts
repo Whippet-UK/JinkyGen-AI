@@ -8,6 +8,7 @@ import {
   buildRunUatSpawnSpec,
   createGameProject,
   deleteGameProject,
+  installC2cCppModule,
   launchPackagedExe,
   listGameProjects,
   packageProjectToExe,
@@ -148,6 +149,40 @@ test('create, list, package, launch, and safely delete UE 5.9 projects', async (
     const deleted = await deleteGameProject(baseDir, 'harbor-heist', true);
     assert.equal(deleted.deletedSlug, 'harbor-heist');
     assert.equal((await listGameProjects(baseDir)).length, 0);
+  } finally {
+    await fs.rm(baseDir, { recursive: true, force: true });
+  }
+});
+
+test('installC2cCppModule installs standalone C++ module, merges .uproject Modules, and updates INIs', async () => {
+  const baseDir = await fs.mkdtemp(path.join(os.tmpdir(), 'pf-c2c-cpp-'));
+  try {
+    const created = await createGameProject(baseDir, {
+      name: 'Couch To Cartel 59',
+      slug: 'couch-to-cartel-59',
+      recipeId: 'couch_to_cartel_ue59',
+    });
+    const res = await installC2cCppModule(created.uprojectPath, process.cwd());
+    assert.equal(res.ok, true);
+    assert.equal(res.moduleName, 'CouchToCartel59');
+    assert.equal(res.gamemodeRef, '/Script/CouchToCartel59.C2CGameMode');
+    assert.equal(res.filesWritten.length, 12);
+
+    // Every installed file must have zero leftover template placeholders
+    for (const rel of res.filesWritten) {
+      const content = await fs.readFile(path.join(created.projectDir, ...rel.split('/')), 'utf8');
+      assert.ok(!content.includes('__C2C_MODULE__'), `Leftover __C2C_MODULE__ in ${rel}`);
+      assert.ok(!content.includes('__C2C_API__'), `Leftover __C2C_API__ in ${rel}`);
+    }
+
+    const uproj = JSON.parse(await fs.readFile(created.uprojectPath, 'utf8')) as { Modules?: Array<{ Name: string }> };
+    assert.ok(uproj.Modules?.some((m) => m.Name === 'CouchToCartel59'));
+
+    const engineIni = await fs.readFile(path.join(created.projectDir, 'Config', 'DefaultEngine.ini'), 'utf8');
+    assert.ok(engineIni.includes('GlobalDefaultGameMode=/Script/CouchToCartel59.C2CGameMode'));
+
+    const listed = await listGameProjects(baseDir);
+    assert.equal(listed[0]?.hasSource, true);
   } finally {
     await fs.rm(baseDir, { recursive: true, force: true });
   }
