@@ -1,3 +1,7 @@
+## 2026-12-28 — v1.6.422 Fix UE59-008 (Windows spawn EINVAL on RunUAT.bat)
+
+- Added `buildRunUatSpawnSpec()` in `server/services/jinky-game-projects.ts` to run Windows `.bat`/`.cmd` via `cmd.exe /d /s /c` with `windowsVerbatimArguments: true` and strict metacharacter rejection (`10/10` Node tests pass).
+
 ## 2026-12-28 — v1.6.421 Multi-project Game Builder CRUD, Blank Starter Template & standalone Windows .exe packaging
 
 - Added `server/services/jinky-game-projects.ts`, `JinkyGameProjectsSection.tsx`, `blank_ue59_game` starter recipe with C2C pipeline guard, 6 `/api/jinky/game-builder/projects` routes, RunUAT Blueprint-only/C++ `.exe` packaging + launcher, inline confirmations, and unit tests (`20/20` pass).

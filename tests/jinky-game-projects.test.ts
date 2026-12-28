@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {
   buildPackageExeArgs,
+  buildRunUatSpawnSpec,
   createGameProject,
   deleteGameProject,
   launchPackagedExe,
@@ -51,6 +52,36 @@ test('buildPackageExeArgs skips -build for Blueprint-only projects and adds -bui
   });
   assert.ok(cppArgs.includes('-build'));
   assert.ok(cppArgs.includes('-clientconfig=Shipping'));
+});
+
+test('buildRunUatSpawnSpec wraps Windows .bat via cmd.exe /d /s /c and rejects unsafe chars', () => {
+  const winBat = 'D:\\Epic Games\\UE_5.9\\Engine\\Build\\BatchFiles\\RunUAT.bat';
+  const args = [
+    'BuildCookRun',
+    '-project=C:\\PanelForge\\storage\\jinky-projects\\CouchToCartel59\\CouchToCartel59.uproject',
+    '-platform=Win64',
+    '-noP4',
+  ];
+  const winSpec = buildRunUatSpawnSpec(winBat, args, 'win32', 'C:\\Windows\\System32\\cmd.exe');
+  assert.equal(winSpec.command, 'C:\\Windows\\System32\\cmd.exe');
+  assert.equal(winSpec.windowsVerbatimArguments, true);
+  assert.deepEqual(winSpec.args.slice(0, 3), ['/d', '/s', '/c']);
+  assert.ok(winSpec.args[3].startsWith('""D:\\Epic Games\\UE_5.9\\Engine\\Build\\BatchFiles\\RunUAT.bat" BuildCookRun'));
+  assert.ok(winSpec.args[3].includes('"-project=C:\\PanelForge\\storage\\jinky-projects\\CouchToCartel59\\CouchToCartel59.uproject"'));
+  assert.ok(winSpec.args[3].includes('-noP4'));
+  assert.ok(winSpec.args[3].endsWith('"'));
+
+  // Rejects command-injection metacharacters on Windows batch invocation
+  assert.throws(() => buildRunUatSpawnSpec(winBat, ['BuildCookRun', '-project=C:\\bad&calc.exe'], 'win32'), /Unsafe character/i);
+  assert.throws(() => buildRunUatSpawnSpec(winBat, ['BuildCookRun', '-project=C:\\bad%PATH%'], 'win32'), /Unsafe character/i);
+  assert.throws(() => buildRunUatSpawnSpec(winBat, ['BuildCookRun', '-project=C:\\bad"quote'], 'win32'), /Unsafe character/i);
+
+  // Non-Windows .sh spawns directly
+  const linuxSh = '/opt/UE_5.9/Engine/Build/BatchFiles/RunUAT.sh';
+  const linuxSpec = buildRunUatSpawnSpec(linuxSh, args, 'linux');
+  assert.equal(linuxSpec.command, linuxSh);
+  assert.equal(linuxSpec.windowsVerbatimArguments, false);
+  assert.deepEqual(linuxSpec.args, args);
 });
 
 test('create, list, package, launch, and safely delete UE 5.9 projects', async () => {

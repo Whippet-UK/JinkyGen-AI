@@ -1,3 +1,13 @@
+## 130. Fix UE59-008: Windows `spawn EINVAL` on `RunUAT.bat` `.exe` packaging — 2026-12-28 (v1.6.422)
+
+- **User-reported Windows error**: Clicking **Package .exe → Start Packaging** on `CouchToCartel59` failed in `0.0s` with `spawn EINVAL` on `D:\Epic Games\UE_5.9\Engine\Build\BatchFiles\RunUAT.bat`.
+- **Root cause**: Node.js on Windows (`CVE-2024-27980`) refuses to spawn `.bat`/`.cmd` files directly with `shell: false`.
+- **Fixed (VERIFIED Linux only — Windows re-run pending)**:
+  - `server/services/jinky-game-projects.ts`: added `buildRunUatSpawnSpec()` invoking Windows `.bat`/`.cmd` via `cmd.exe /d /s /c "<quoted>"` with `windowsVerbatimArguments: true`, `shell: false`, quoting tokens with spaces/parens/`=`, and rejecting unsafe `cmd.exe` metacharacters (`\r`, `\n`, `\0`, `"`, `&`, `|`, `<`, `>`, `^`, `%`, `!`). Updated `runUatPackageExe()` to use it; confirmed `blender.exe`, `UnrealEditor.exe`, and packaged `.exe` launches are unaffected binaries.
+  - `tests/jinky-game-projects.test.ts`: added unit tests for Windows `.bat` quoting/wrapping, metacharacter rejection, and non-Windows `.sh` direct spawn.
+- **Validation (Linux container)**: `10/10` Node tests passed (`jinky-game-projects` + `jinky-c2c-pipeline`), `compile_applet` succeeded, and `lint_applet` (`tsc --noEmit`) passed. No dependency changes.
+- **Exact next action**: User syncs `v1.6.422` into `C:\PanelForge`, restarts PanelForge, closes UE 5.9, and retries **Package .exe → Start Packaging** on `CouchToCartel59`.
+
 ## 129. Multi-project Game Builder CRUD, Blank Starter Template & standalone Windows .exe packaging — 2026-12-28 (v1.6.421)
 
 - **User requests addressed**:

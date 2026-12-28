@@ -1,3 +1,21 @@
+## v1.6.422 — 2026-12-28 — Fix UE59-008 (Windows `spawn EINVAL` on `RunUAT.bat`) (PENDING LOCAL / NOT CONFIRMED UPLOADED)
+
+### Intent
+Fix immediate `spawn EINVAL` when packaging UE 5.9 projects to `.exe` on Windows via `RunUAT.bat`.
+
+### Files changed
+- `server/services/jinky-game-projects.ts`
+- `tests/jinky-game-projects.test.ts`
+- `docs/project/PROJECT_ISSUES_AND_FIXES.md`
+- `docs/project/C2C_UE59_BUILD_STATUS.md`
+- `docs/project/PROJECT_CHANGELOG.md`
+- `docs/project/PHASE_DELIVERY_LOG.md`
+- `docs/history/INDEX.md`
+- `docs/WORK_SESSION_HANDOVER.md`
+
+### Validation
+`10/10` targeted Node tests passed, `compile_applet` succeeded, and `lint_applet` (`tsc --noEmit`) passed in Linux; Windows re-run confirmation pending.
+
 ## v1.6.421 — 2026-12-28 — Multi-project Game Builder CRUD, Blank Starter Template & standalone Windows .exe packaging (PENDING LOCAL / NOT CONFIRMED UPLOADED)
 
 ### Intent

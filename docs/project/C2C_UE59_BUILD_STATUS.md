@@ -9,10 +9,10 @@
 
 ## 0. Active / Interrupted Task (UPDATE THIS FIRST)
 
-- **Last updated:** 2026-12-28 (`v1.6.421` — multi-project Game Builder CRUD, Blank UE 5.9 Starter Template & standalone `.exe` packaging/launching)
-- **Current build point:** **Windows screenshot (`image_ceb55c3a.png`) confirmed `UE59-002`, `UE59-003`, `UE59-005`, and the live `Couch to Cartel` top menu bar. `v1.6.417`–`v1.6.418` fixed Play under floor (`UE59-006`), white couch glare (`UE59-007`), `DefaultPawn.static_class()`, `Next Goal`, **Focus Diorama Camera**, and Tier 2–5 ambient `SkyLight`. `v1.6.419`–`v1.6.420` consolidated the pipeline into the project-generic collapsible **`JinkyGameBuilderPanel`** and fixed duplicate React keys. `v1.6.421` adds full multi-project management (create, switch, edit in UE, safe confirmed delete, `blank_ue59_game` starter template) and standalone Windows `.exe` packaging & launching (`RunUAT.bat BuildCookRun`, zero C++ compiler needed for Blueprint-only projects) for C2C and all future UE 5.9 games.**
+- **Last updated:** 2026-12-28 (`v1.6.422` — fix Windows `spawn EINVAL` when packaging `.exe` via `RunUAT.bat`)
+- **Current build point:** **Windows confirmed `UE59-002`, `UE59-003`, `UE59-005`, and live `Couch to Cartel` top menu bar. `v1.6.421` added multi-project Game Builder CRUD + Blank starter + standalone `.exe` packaging. User ran **Package .exe** on Windows and hit `UE59-008` (`spawn EINVAL` spawning `RunUAT.bat` with `shell: false` on Windows); `v1.6.422` fixes this via `cmd.exe /d /s /c` + `windowsVerbatimArguments: true` + metacharacter rejection.**
 - **In-progress / interrupted work:** None.
-- **Exact next action:** Sync `v1.6.417`–`v1.6.421` into `C:\PanelForge`, restart PanelForge, open **Game Builder → Game Projects & Standalone .exe**, click **Package .exe → Start Packaging** on `CouchToCartel59` (and test **Play .exe** outside Unreal Editor), or create/switch/delete projects. Note: Couch to Cartel's Editor top Python menu does not run inside a packaged `.exe` (standalone `.exe` launches the 3D scene/fly-camera and visual HUD frame without Editor overhead).
+- **Exact next action:** Sync `server/services/jinky-game-projects.ts` (`v1.6.422`) into `C:\PanelForge`, restart `Start-PanelForge.bat`, close Unreal Editor, and click **Game Builder → Game Projects & Standalone .exe → CouchToCartel59 → Package .exe → Start Packaging**.
 
 ---
 

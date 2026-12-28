@@ -7,6 +7,14 @@
 
 ---
 
+## v1.6.422 — 2026-12-28 — Fix UE59-008 (Windows `spawn EINVAL` when running `RunUAT.bat`)
+
+- **Fixed (`server/services/jinky-game-projects.ts`)**: Added `buildRunUatSpawnSpec()` so Windows `.bat`/`.cmd` scripts (such as `RunUAT.bat`) run via `cmd.exe /d /s /c "<quoted>"` with `windowsVerbatimArguments: true`, `shell: false`, proper path/argument quoting, and strict metacharacter rejection instead of direct `spawn(runUatPath, args, { shell: false })` (which throws `spawn EINVAL` on modern Node.js on Windows). Non-Windows `.sh` runners still spawn directly.
+- **Tests (`tests/jinky-game-projects.test.ts`)**: Added unit tests verifying Windows `.bat` wrapping/quoting, unsafe character rejection, and direct `.sh` invocation.
+- Files: `server/services/jinky-game-projects.ts`, `tests/jinky-game-projects.test.ts`, `docs/project/PROJECT_ISSUES_AND_FIXES.md`, `docs/project/C2C_UE59_BUILD_STATUS.md`, `docs/project/PROJECT_CHANGELOG.md`, `docs/project/PHASE_DELIVERY_LOG.md`, `docs/history/INDEX.md`, `docs/WORK_SESSION_HANDOVER.md`.
+- Validation: `10/10` targeted Node tests passed, `compile_applet` succeeded, and `lint_applet` (`tsc --noEmit`) passed in Linux; Windows re-run confirmation pending.
+- Dependencies: none.
+
 ## v1.6.421 — 2026-12-28 — Multi-project Game Builder CRUD, Blank Starter Template & standalone Windows .exe packaging
 
 - **Standalone Windows `.exe` packaging & launching (`server/services/jinky-game-projects.ts`)**: Added `resolveRunUatPath()`, `buildPackageExeArgs()` (`RunUAT.bat BuildCookRun -platform=Win64 -cook -allmaps -stage -pak -archive`; skips `-build` for Blueprint-only projects so no Visual Studio C++ compiler is required), `packageProjectToExe()` (`shell: false`, 15-min timeout), and `launchPackagedExe()` (detached launch outside Unreal Editor).

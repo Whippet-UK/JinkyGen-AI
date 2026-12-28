@@ -10,7 +10,9 @@
  *
  * Security & trust boundaries:
  * - Strict `realpath` + `path.relative` containment inside `projectsBaseDir` for delete/create/launch.
- * - Zero shell execution (`spawn(..., args, { shell: false })`).
+ * - Zero shell execution for binaries (`shell: false`); Windows `.bat`/`.cmd` runners use
+ *   `cmd.exe /d /s /c` with `windowsVerbatimArguments: true` and strict metacharacter rejection
+ *   (required on modern Node.js to avoid `spawn EINVAL` for CVE-2024-27980).
  * - Explicit `confirmed: true` required for delete & package-exe operations.
  * - Truthful status only: real filesystem checks, real RunUAT exit codes & durations.
  */
@@ -60,6 +62,8 @@ export interface PackageExeResult {
 const RESERVED_WIN_NAMES = new Set(['con', 'prn', 'aux', 'nul', 'com1', 'com2', 'com3', 'com4', 'lpt1', 'lpt2']);
 const IGNORED_EXE_RE = /(crashreportclient|ueprereqsetup|vc_redist|uninstall|unrealeditor)/i;
 const WINDOWS_ABS_RE = /^[a-zA-Z]:[\\/]/;
+const WINDOWS_BATCH_RE = /\.(bat|cmd)$/i;
+const WINDOWS_CMD_UNSAFE_RE = /[\r\n\0"&|<>^%!]/;
 export const PACKAGE_EXE_TIMEOUT_MS = 900_000; // 15 minutes
 
 export function sanitizeGameProjectSlug(raw: string): string | null {
@@ -430,18 +434,68 @@ export async function deleteGameProject(
   return { deletedSlug: safeSlug, deletedPath: targetDir };
 }
 
+export interface RunUatSpawnSpec {
+  command: string;
+  args: string[];
+  windowsVerbatimArguments: boolean;
+}
+
+function quoteWindowsCmdToken(token: string, forceQuote: boolean = false): string {
+  if (WINDOWS_CMD_UNSAFE_RE.test(token)) {
+    throw new Error('Unsafe character detected in Unreal packaging command argument.');
+  }
+  if (token.length === 0) return '""';
+  if (forceQuote || /[\s\t()=]/.test(token)) {
+    return `"${token}"`;
+  }
+  return token;
+}
+
+/**
+ * Builds a spawn specification for `RunUAT.bat` / `RunUAT.sh`.
+ * On Windows, Node.js refuses to spawn `.bat`/`.cmd` directly with `shell: false`
+ * (throwing `spawn EINVAL`). Invoking `cmd.exe /d /s /c "<quoted>"` with
+ * `windowsVerbatimArguments: true` avoids `EINVAL` and preserves spaces in paths
+ * like `D:\Epic Games\UE_5.9\...` without enabling Node's `shell: true` warning.
+ */
+export function buildRunUatSpawnSpec(
+  runUatPath: string,
+  args: string[],
+  platform: NodeJS.Platform = process.platform,
+  comSpec: string = process.env.ComSpec || 'cmd.exe',
+): RunUatSpawnSpec {
+  const isWinBatch = platform === 'win32' && WINDOWS_BATCH_RE.test(runUatPath);
+  if (isWinBatch) {
+    const quotedExe = quoteWindowsCmdToken(runUatPath, true);
+    const quotedArgs = args.map((arg) => quoteWindowsCmdToken(arg, false));
+    const innerCommand = [quotedExe, ...quotedArgs].join(' ');
+    return {
+      command: comSpec || 'cmd.exe',
+      args: ['/d', '/s', '/c', `"${innerCommand}"`],
+      windowsVerbatimArguments: true,
+    };
+  }
+  return {
+    command: runUatPath,
+    args,
+    windowsVerbatimArguments: false,
+  };
+}
+
 export async function runUatPackageExe(
   runUatPath: string,
   args: string[],
   timeoutMs: number = PACKAGE_EXE_TIMEOUT_MS,
 ): Promise<{ exitCode: number; output: string }> {
+  const spec = buildRunUatSpawnSpec(runUatPath, args);
   return await new Promise((resolve, reject) => {
     const chunks: string[] = [];
     let settled = false;
-    const child = spawn(runUatPath, args, {
+    const child = spawn(spec.command, spec.args, {
       shell: false,
       stdio: ['ignore', 'pipe', 'pipe'],
       windowsHide: true,
+      windowsVerbatimArguments: spec.windowsVerbatimArguments,
     });
     const timer = setTimeout(() => {
       if (settled) return;

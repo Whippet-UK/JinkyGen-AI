@@ -4,6 +4,13 @@
 
 ---
 
+## UE59-008 — Package `.exe` failed immediately with `spawn EINVAL` on Windows (2026-12-28)
+
+- **Symptom (user Windows log):** Clicking **Package .exe → Start Packaging** on `CouchToCartel59` failed in `0.0s` with `spawn EINVAL` on `D:\Epic Games\UE_5.9\Engine\Build\BatchFiles\RunUAT.bat`.
+- **Evidence / Root cause:** `server/services/jinky-game-projects.ts` called `spawn(runUatPath, args, { shell: false })` directly on a `.bat` file. Modern Node.js on Windows rejects spawning `.bat`/`.cmd` files directly without a command interpreter (`CVE-2024-27980`), throwing `EINVAL` before `RunUAT.bat` starts.
+- **Attempted fix (`v1.6.422`):** Added `buildRunUatSpawnSpec()` in `server/services/jinky-game-projects.ts` to run Windows `.bat`/`.cmd` files via `cmd.exe /d /s /c "<quoted command>"` with `windowsVerbatimArguments: true`, `shell: false`, path/arg quoting for spaces/parens/`=`, and strict metacharacter rejection (`\r`, `\n`, `\0`, `"`, `&`, `|`, `<`, `>`, `^`, `%`, `!`). Non-Windows `.sh` runners continue to spawn directly. Added unit tests in `tests/jinky-game-projects.test.ts`.
+- **Validation status:** Attempted fix verified in Linux (`10/10` Node tests, `compile_applet`, and `lint_applet` passed); live Windows **Package .exe** confirmation pending.
+
 ## UE59-007 — Stage 1 couch still glowing white in `image_ceb55c3a.png` (2026-12-25)
 
 - **Symptom (Windows screenshot `image_ceb55c3a.png`):** All 8 Stage 1 props + exterior sedan are flat, cleanly positioned, and non-overlapping, with no red-`X` bulb icons; however, `SM_C2C_FriendsCouch` still appears bright white beside the floor lamp.
