@@ -1,3 +1,12 @@
+## 134. Fix UE59-010 (`C2CGameSubsystem.cpp` `error C7595` `%d` with `int64`) — 2026-12-28 (v1.6.426)
+
+- **Windows test evidence received (`CouchToCartel59`, `HTTP 207`, `92.75s`, `ExitCode=6`)**:
+  - **CONFIRMED (Windows):** `UE59-009` (`NetFxSDK`) is resolved, `v1.6.425` `diagnosePackageFailure()` surfaced the exact compiler line, and `24/29` compile steps succeeded (`SC2CHudWidget.cpp`, `C2CGameMode.cpp`, `CouchToCartel59.cpp`, `Module.CouchToCartel59.gen.cpp` across both Game & Editor targets).
+  - Single compiler error: `C2CGameSubsystem.cpp(727)` passed `FMath::RoundToInt(Produced)` (`int64` in UE 5.9) to `%d`.
+- **Fixed (`scripts/c2c_ue59_cpp/template/C2CGameSubsystem.cpp`)**: Cast `FMath::RoundToInt(Produced)` to `int32` (`ProducedInt`) in `AdvanceDay()` and `FMath::RoundToInt((State.Heat / 100.0) * 8.0)` to `int32` in `GetHeatSegments()`. Scanned all other `Printf` and `RoundToInt` calls across the template — zero other mismatches.
+- **Validation (Linux container)**: `7/7` Node tests passed (`tests/jinky-game-projects.test.ts`), `compile_applet` succeeded, and `lint_applet` (`tsc --noEmit`) passed. No dependency changes.
+- **Exact next action**: User syncs `v1.6.426` into `C:\PanelForge`, clicks **Update C++ Game** on **CouchToCartel59**, clicks **Package .exe → Start Packaging** (incremental compile will finish in seconds + cook/stage/pak/archive), then clicks **Play .exe**.
+
 ## 133. Windows confirmed RunUAT + live logging; diagnose UE59-009 (missing NetFxSDK) — 2026-12-28 (v1.6.425)
 
 - **Windows test evidence received (`CouchToCartel59`, `HTTP 207`, `40.16s`, `ExitCode=8`)**:

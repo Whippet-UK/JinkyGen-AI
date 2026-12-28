@@ -9,10 +9,10 @@
 
 ## 0. Active / Interrupted Task (UPDATE THIS FIRST)
 
-- **Last updated:** 2026-12-28 (`v1.6.425` — smart plain-English RunUAT/UBT error hints; **Windows confirmed** `Install C++ Game`, `UE59-008` `RunUAT.bat` launch, and `v1.6.424` live logging)
-- **Current build point:** **Windows confirmed (`HTTP 207`, `40.16s` RunUAT log): `Install C++ Game` installed `Source/` (`-build` auto-enabled), `UE59-008` (`spawn EINVAL`) is fixed, `v1.6.424` live logging/details work, and Visual Studio 2026 (`MSVC 14.52.37032`) was detected. Packaging paused at `UE59-009` (`Could not find NetFxSDK install dir` for `SwarmInterface`). `v1.6.425` adds automatic plain-English error diagnosis in `packageProjectToExe()`.**
+- **Last updated:** 2026-12-28 (`v1.6.426` — fix `UE59-010` `error C7595` in `C2CGameSubsystem.cpp`; **Windows confirmed** `UE59-009` resolved & `24/29` C++ steps compiled!)
+- **Current build point:** **Windows confirmed: `NetFxSDK` is installed, `v1.6.425` `diagnosePackageFailure()` surfaced the exact compiler line, and `24/29` MSVC compile steps succeeded (`SC2CHudWidget.cpp`, `C2CGameMode.cpp`, etc.). Only `C2CGameSubsystem.cpp(727)` failed (`error C7595`: `FMath::RoundToInt(double)` returns `int64` passed to `%d`). `v1.6.426` casts it cleanly to `int32` (and in `GetHeatSegments()`).**
 - **In-progress / interrupted work:** None.
-- **Exact next action:** On Windows, open **Visual Studio Installer → Modify → Individual components**, check **`.NET Framework 4.8 SDK`** (and **4.8.1 SDK** / targeting pack if listed), click **Modify**, restart Windows (or close/reopen PanelForge), optionally sync `v1.6.425`, then click **Package .exe → Start Packaging** on **CouchToCartel59** and **Play .exe**.
+- **Exact next action:** Sync `scripts/c2c_ue59_cpp/template/C2CGameSubsystem.cpp` (or all of `v1.6.426`) into `C:\PanelForge`, click **Update C++ Game** on **CouchToCartel59**, then click **Package .exe → Start Packaging** and **Play .exe**. (Or apply the 2-line fix directly to `C:\PanelForge\storage\jinky-projects\CouchToCartel59\Source\CouchToCartel59\C2CGameSubsystem.cpp` line 731.)
 
 ---
 

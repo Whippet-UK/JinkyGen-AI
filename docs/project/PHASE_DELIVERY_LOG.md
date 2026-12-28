@@ -1,3 +1,20 @@
+## v1.6.426 — 2026-12-28 — Fix UE59-010 (`C2CGameSubsystem.cpp` `error C7595` `int64` `%d` format mismatch) (PENDING LOCAL / NOT CONFIRMED UPLOADED)
+
+### Intent
+Fix the lone MSVC/UE 5.9 compile error (`C2CGameSubsystem.cpp(727)`) hit on step 19/29 when packaging `CouchToCartel59`.
+
+### Files changed
+- `scripts/c2c_ue59_cpp/template/C2CGameSubsystem.cpp`
+- `docs/project/PROJECT_ISSUES_AND_FIXES.md`
+- `docs/project/C2C_UE59_BUILD_STATUS.md`
+- `docs/project/PROJECT_CHANGELOG.md`
+- `docs/project/PHASE_DELIVERY_LOG.md`
+- `docs/history/INDEX.md`
+- `docs/WORK_SESSION_HANDOVER.md`
+
+### Validation
+Template `Printf`/`RoundToInt` audit clean, `7/7` Node tests passed, `compile_applet` succeeded, and `lint_applet` (`tsc --noEmit`) passed in Linux.
+
 ## v1.6.425 — 2026-12-28 — Plain-English RunUAT/UBT error hints & Windows confirmation of UE59-008 + live logs (PENDING LOCAL / NOT CONFIRMED UPLOADED)
 
 ### Intent

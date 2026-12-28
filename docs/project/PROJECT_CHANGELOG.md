@@ -7,6 +7,14 @@
 
 ---
 
+## v1.6.426 — 2026-12-28 — Fix UE59-010 (`C2CGameSubsystem.cpp` `error C7595` `int64` `%d` format mismatch)
+
+- **Windows progress**: `UE59-009` (`NetFxSDK`) confirmed resolved; `24/29` MSVC compile steps succeeded and `v1.6.425` `diagnosePackageFailure()` surfaced the lone compiler error in `C2CGameSubsystem.cpp(727)`.
+- **Fixed (`scripts/c2c_ue59_cpp/template/C2CGameSubsystem.cpp`)**: Cast `FMath::RoundToInt(double)` (returns `int64` in UE 5.9) to `int32` in `AdvanceDay()` (`ProducedInt`) and `GetHeatSegments()`. Audited all remaining `Printf`/`RoundToInt` calls across the 12-file template.
+- Files: `scripts/c2c_ue59_cpp/template/C2CGameSubsystem.cpp`, `docs/project/PROJECT_ISSUES_AND_FIXES.md`, `docs/project/C2C_UE59_BUILD_STATUS.md`, `docs/project/PROJECT_CHANGELOG.md`, `docs/project/PHASE_DELIVERY_LOG.md`, `docs/history/INDEX.md`, `docs/WORK_SESSION_HANDOVER.md`.
+- Validation: `7/7` Node tests passed, `compile_applet` succeeded, and `lint_applet` (`tsc --noEmit`) passed in Linux; Windows re-package pending.
+- Dependencies: none.
+
 ## v1.6.425 — 2026-12-28 — Plain-English RunUAT/UBT error hints & Windows confirmation of UE59-008 + live logs
 
 - **Windows confirmations**: User's `CouchToCartel59` packaging run (`HTTP 207`, `40.16s`) confirmed `Install C++ Game`, `UE59-008` (`spawn EINVAL` fix), and `v1.6.424` live logging/details all work on Windows. Packaging stopped on missing `.NET Framework SDK` (`UE59-009`: `SwarmInterface` / `NetFxSDK`).

@@ -1,3 +1,7 @@
+## 2026-12-28 — v1.6.426 Fix UE59-010 (`C2CGameSubsystem.cpp` `error C7595` `int64` `%d`)
+
+- Confirmed `UE59-009` resolved on Windows (`24/29` compile steps passed); cast `FMath::RoundToInt(double)` to `int32` in `C2CGameSubsystem.cpp` `AdvanceDay()` and `GetHeatSegments()`.
+
 ## 2026-12-28 — v1.6.425 Plain-English RunUAT/UBT error hints & Windows confirmation of UE59-008
 
 - Confirmed `Install C++ Game`, `UE59-008`, and `v1.6.424` live logging on Windows; recorded `UE59-009` (missing `.NET Framework SDK` for `SwarmInterface`) and added `diagnosePackageFailure()` (`12/12` Node tests pass).

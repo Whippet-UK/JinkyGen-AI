@@ -437,7 +437,7 @@ double UC2CGameSubsystem::GetPlayerTurfPower() const
 
 int32 UC2CGameSubsystem::GetHeatSegments() const
 {
-	return FMath::Clamp(FMath::RoundToInt((State.Heat / 100.0) * 8.0), 0, 8);
+	return FMath::Clamp(static_cast<int32>(FMath::RoundToInt((State.Heat / 100.0) * 8.0)), 0, 8);
 }
 
 int32 UC2CGameSubsystem::CountQueuedUnitsForRoute(const FString& RouteId) const
@@ -720,7 +720,8 @@ void UC2CGameSubsystem::AdvanceDay()
 		State.CashDirty = FMath::Max(0, State.CashDirty - Rem);
 	}
 
-	State.StashUnits = FMath::Min(GetTotalStashCapacity(), State.StashUnits + FMath::RoundToInt(Produced));
+	const int32 ProducedInt = static_cast<int32>(FMath::RoundToInt(Produced));
+	State.StashUnits = FMath::Min(GetTotalStashCapacity(), State.StashUnits + ProducedInt);
 	State.Heat = FMath::Clamp(State.Heat + NetHeatDelta, 0.0, 100.0);
 
 	FString Summary = FString::Printf(
@@ -728,7 +729,7 @@ void UC2CGameSubsystem::AdvanceDay()
 		State.Day,
 		JobCount,
 		*FormatMoney(RouteDirtyEarned),
-		FMath::RoundToInt(Produced),
+		ProducedInt,
 		*FormatMoney(LaunderedGross),
 		*FormatMoney(LaunderingFees),
 		*FormatMoney(Wages),

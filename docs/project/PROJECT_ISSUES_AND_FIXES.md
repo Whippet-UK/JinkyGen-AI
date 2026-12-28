@@ -4,12 +4,19 @@
 
 ---
 
+## UE59-010 — `C2CGameSubsystem.cpp(727)`: `error C7595` (`'%d' expects 32-bit integral arg`) (2026-12-28)
+
+- **Symptom (user Windows log, `HTTP 207`, `92.75s`, `ExitCode=6`, `24/29` steps compiled):** `SC2CHudWidget.cpp`, `C2CGameMode.cpp`, `CouchToCartel59.cpp`, and `Module.CouchToCartel59.gen.cpp` all compiled cleanly; only `C2CGameSubsystem.cpp(727)` failed in UE 5.9's compile-time `TCheckedFormatStringPrivate` with `DNeedsSmallerIntegerArg: '%d' expects 32-bit integral arg`.
+- **Evidence / Root cause:** In UE 5.9, `FMath::RoundToInt(double)` returns `int64` (`__int64`). Passing `FMath::RoundToInt(Produced)` directly to `%d` inside `FString::Printf` triggered compile-time format checking.
+- **Attempted fix (`v1.6.426`):** Cast `FMath::RoundToInt(Produced)` to `int32` (`const int32 ProducedInt = static_cast<int32>(FMath::RoundToInt(Produced));`) in `AdvanceDay()` and `FMath::RoundToInt((State.Heat / 100.0) * 8.0)` in `GetHeatSegments()` in `scripts/c2c_ue59_cpp/template/C2CGameSubsystem.cpp`. Scanned all other `Printf` and `RoundToInt` calls in `scripts/c2c_ue59_cpp/template/`.
+- **Validation status:** Attempted fix verified via template scan + `7/7` Node tests + `compile_applet` + `lint_applet` in Linux; live Windows re-install & **Package .exe** confirmation pending.
+
 ## UE59-009 — C++ `.exe` package stopped with `RulesError`: `Could not find NetFxSDK install dir` (`SwarmInterface`) (2026-12-28)
 
 - **Symptom (user Windows log, `HTTP 207`, `40.16s`, `ExitCode=8`):** `Install C++ Game`, `RunUAT.bat`, and Visual Studio 2026 (`MSVC 14.52.37032`) all ran cleanly; UnrealBuildTool stopped with `Unable to instantiate module 'SwarmInterface': Could not find NetFxSDK install dir; this will prevent SwarmInterface from installing. Install a version of .NET Framework SDK at 4.6.0 or higher.`
-- **Evidence / Root cause:** `CouchToCartel59Editor` pulls in `UnrealEd -> SwarmInterface`, which requires the Windows **.NET Framework 4.8 SDK** (or **4.8.1 SDK**) registry directory (`NetFxSDK`) — an unchecked Individual Component in Visual Studio 2026 Community. (Separate non-blocking warnings seen: `MSVC 14.52.37032 is newer than latest preferred version 14.50.35717` and `UbaServer - bind 0.0.0.0:1345 failed`.)
-- **App improvement (`v1.6.425`):** Added `diagnosePackageFailure()` in `server/services/jinky-game-projects.ts` so **Project & Packaging Log** automatically translates `NetFxSDK`/`SwarmInterface`, missing MSVC, missing Windows SDK, locked files, and first `C`/`LNK`/`CS`/`MSB` compiler error lines into plain-English fix hints.
-- **Validation status:** **User environment action pending** (install `.NET Framework 4.8 SDK` / `4.8.1 SDK` in Visual Studio Installer → Modify → Individual components, then re-run **Package .exe**). `diagnosePackageFailure()` verified in Linux (`12/12` Node tests, `compile_applet`, `lint_applet` passed).
+- **Evidence / Root cause:** `CouchToCartel59Editor` pulls in `UnrealEd -> SwarmInterface`, which requires the Windows **.NET Framework 4.8 SDK** (or **4.8.1 SDK**) registry directory (`NetFxSDK`) — an unchecked Individual Component in Visual Studio 2026 Community.
+- **App improvement (`v1.6.425`):** Added `diagnosePackageFailure()` in `server/services/jinky-game-projects.ts` so **Project & Packaging Log** translates `NetFxSDK`, missing MSVC, missing Windows SDK, locked files, and first compiler error lines into plain-English fix hints.
+- **Validation status:** **CONFIRMED RESOLVED (Windows, 2026-12-28):** After installing `.NET Framework SDK`, UnrealBuildTool passed rules evaluation and compiled `24/29` steps (`SC2CHudWidget.cpp`, `C2CGameMode.cpp`, etc.), and `v1.6.425` `diagnosePackageFailure()` surfaced the next single C++ format line (`UE59-010`).
 
 ## UE59-008 — Package `.exe` failed immediately with `spawn EINVAL` on Windows (2026-12-28)
 
