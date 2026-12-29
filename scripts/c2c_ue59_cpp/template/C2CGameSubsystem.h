@@ -21,6 +21,7 @@ public:
 
 	FC2CSimpleEvent OnStateChanged;
 	FC2CSimpleEvent OnToggleHelpRequested;
+	FC2CSimpleEvent OnToggleDevRequested;
 	FC2CSimpleEvent OnCloseDrawerRequested;
 
 	// Static game catalog
@@ -48,11 +49,14 @@ public:
 	FString GetNextGoalText() const;
 	static FString FormatMoney(int32 Value);
 	int32 CountQueuedUnitsForRoute(const FString& RouteId) const;
+	FString GetSaveFilePathPublic() const { return GetSaveFilePath(); }
+	FString GetWorldPropDebugSummary() const { return LastPropDebugSummary; }
 
 	static constexpr int32 BoatCostClean = 12000;
 	static constexpr int32 PlaneCostClean = 85000;
 	static constexpr int32 WeaponCostDirty = 2500;
 	static constexpr int32 MaxWeapons = 10;
+	static constexpr double StreetExchangeFeePct = 0.30;
 
 	// Player actions — every action gives immediate toast + activity log confirmation
 	void QueueRouteJob(const FString& RouteId, int32 Units);
@@ -63,18 +67,29 @@ public:
 	void CycleRecruitAssignment(const FString& RecruitId);
 	void BuyVehicle(const FString& Kind);
 	void BuyWeapon();
+	void BuyStashSupply(int32 Units, int32 CostDirty);
+	void StreetLaunderCash(int32 DirtyAmount);
 	void ResolveTurfWar(const FString& RivalId);
 	void StartNewGame();
 	void SaveNow(bool bShowToast = true);
+	void LoadFromDisk(bool bShowToast = true);
 	void ClearActivityLog();
 	void DismissToast();
 	void PushToast(const FString& Title, const FString& Message, EC2CToastTone Tone, double DurationSec = 6.0);
+
+	// Dev Panel actions (F2 / Dev button)
+	void DevAddCash(int32 DirtyDelta, int32 CleanDelta);
+	void DevAddStashAndRep(int32 StashDelta, int32 RepDelta);
+	void DevSetHeat(double NewHeat);
+	void DevUnlockVehicles();
+	void DevUnlockAllHubs();
 
 	// Camera / World / UI actions
 	void FocusDioramaCamera();
 	void ApplySlotVisibilityInWorld();
 	void EnsureHudAttached();
 	void RequestToggleHelp() { OnToggleHelpRequested.Broadcast(); }
+	void RequestToggleDev() { OnToggleDevRequested.Broadcast(); }
 	void RequestCloseDrawer() { OnCloseDrawerRequested.Broadcast(); }
 	void QuitStandaloneGame();
 
@@ -98,6 +113,7 @@ private:
 	FC2CGameState State;
 	FC2CToastState Toast;
 	int32 NextJobSeq = 1;
+	FString LastPropDebugSummary = TEXT("Not scanned yet.");
 
 	TSharedPtr<SC2CHudWidget> HudWidget;
 	TSharedPtr<SWidget> HudOverlayWrapper;

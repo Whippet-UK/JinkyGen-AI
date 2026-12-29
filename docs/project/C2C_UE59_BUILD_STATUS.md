@@ -9,10 +9,10 @@
 
 ## 0. Active / Interrupted Task (UPDATE THIS FIRST)
 
-- **Last updated:** 2026-12-28 (`v1.6.426` — fix `UE59-010` `error C7595` in `C2CGameSubsystem.cpp`; **Windows confirmed** `UE59-009` resolved & `24/29` C++ steps compiled!)
-- **Current build point:** **Windows confirmed: `NetFxSDK` is installed, `v1.6.425` `diagnosePackageFailure()` surfaced the exact compiler line, and `24/29` MSVC compile steps succeeded (`SC2CHudWidget.cpp`, `C2CGameMode.cpp`, etc.). Only `C2CGameSubsystem.cpp(727)` failed (`error C7595`: `FMath::RoundToInt(double)` returns `int64` passed to `%d`). `v1.6.426` casts it cleanly to `int32` (and in `GetHeatSegments()`).**
+- **Last updated:** 2026-12-28 (`v1.6.428` — **CartelLife3D Phase 1 built**: fresh separate walkable 1st/3rd-person UE 5.9 game + zero-manual-download ambientCG CC0 PBR fetcher + Game Builder recipe/installer)
+- **Current build point:** **VERIFIED (Linux only) — Built Phase 1 of `CartelLife3D` (keeping `CouchToCartel59` untouched): 16-file UE 5.9 C++ template under `scripts/cartel_life_3d/template/` (`WASD`, `Shift` sprint, `C` crouch, `Space` jump, `E` interact, `V` 1st/3rd camera toggle, articulated animated Buyers/Police/Crew, curfew `21:00–05:00`, Burner Phone `Tab`, Help `F1`, Dev Panel `F2`, 3-slot saves `F5`/`F9`, playable built-in fallback block + `CL_Spawn_*` marker binding), `scripts/cartel_life_3d/fetch_pbr_textures.py` (CC0 `1K` JPG ambientCG auto-fetcher with safe offline fallback), `scripts/cartel_life_3d/build_cartel_life_world.py` (zero-bake UE 5.9 realistic PBR neighborhood builder), and full Game Builder integration (`cartel_life_3d` recipe, `installCartelLifeModule()`, `POST /api/jinky/game-builder/projects/install-cartel-life`, **`Install CartelLife3D`** button).**
 - **In-progress / interrupted work:** None.
-- **Exact next action:** Sync `scripts/c2c_ue59_cpp/template/C2CGameSubsystem.cpp` (or all of `v1.6.426`) into `C:\PanelForge`, click **Update C++ Game** on **CouchToCartel59**, then click **Package .exe → Start Packaging** and **Play .exe**. (Or apply the 2-line fix directly to `C:\PanelForge\storage\jinky-projects\CouchToCartel59\Source\CouchToCartel59\C2CGameSubsystem.cpp` line 731.)
+- **Exact next action:** Sync `v1.6.428` into `C:\PanelForge`, restart `Start-PanelForge.bat`, create **`CartelLife3D`** in **Game Projects**, click **Install CartelLife3D**, optionally run `build_cartel_life_world.py` for CC0 PBR textures (or play right away on the built-in block!), then click **Package .exe → Play .exe**.
 
 ---
 

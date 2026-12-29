@@ -69,7 +69,7 @@ void UC2CGameSubsystem::Deinitialize()
 void UC2CGameSubsystem::InitCatalog()
 {
 	Properties.Reset();
-	Properties.Add({ TEXT("friends_couch"), 1, TEXT("Friend's Couch"), TEXT("/Game/Maps/L_Stage1_Couch"), 0, 0, 40, 1, 0.0, 0, 0.0, 0.2, 0.0, TEXT("Starter stash & local runs") });
+	Properties.Add({ TEXT("friends_couch"), 1, TEXT("Friend's Couch"), TEXT("/Game/Maps/L_Stage1_Couch"), 0, 0, 40, 1, 4.0, 0, 0.0, 0.2, 0.0, TEXT("Starter stash (+4/d hustle) & local runs") });
 	Properties.Add({ TEXT("downtown_laundromat"), 2, TEXT("Downtown Laundromat"), TEXT("/Game/Maps/L_Tier2_Laundromat"), 0, 14000, 25, 2, 0.0, 2800, 0.12, 0.0, 1.1, TEXT("Launders $2,800/day & cools heat") });
 	Properties.Add({ TEXT("suburban_grow_house"), 3, TEXT("Suburban Grow House"), TEXT("/Game/Maps/L_Tier3_GrowHouse"), 9500, 6000, 160, 3, 14.0, 0, 0.0, 1.6, 0.0, TEXT("Produces +14 stash/day") });
 	Properties.Add({ TEXT("distribution_warehouse"), 4, TEXT("Distribution Warehouse"), TEXT("/Game/Maps/L_Tier4_Warehouse"), 28000, 24000, 420, 4, 24.0, 4500, 0.14, 2.2, 0.4, TEXT("Big stash (+24/d) & launders $4,500/d") });
@@ -137,7 +137,8 @@ void UC2CGameSubsystem::LoadOrCreateSave()
 	if (!FJsonSerializer::Deserialize(Reader, Root) || !Root.IsValid())
 	{
 		CreateDefaultState();
-		SaveGameState();
+		AddActivity(FString::Printf(TEXT("Save unreadable at %s — started defaults without overwriting until you save."), *SavePath), EC2CToastTone::Warning);
+		PushToast(TEXT("Save File Unreadable"), TEXT("Could not parse save_state.json. Started a fresh session in memory (use Dev -> Save to overwrite)."), EC2CToastTone::Warning, 8.0);
 		return;
 	}
 
@@ -148,13 +149,14 @@ void UC2CGameSubsystem::LoadOrCreateSave()
 	State.Recruits.Reset();
 	State.DefeatedRivalIds.Reset();
 
-	State.Day = FMath::Max(1, static_cast<int32>(Root->GetNumberField(TEXT("day"))));
-	State.CashDirty = FMath::Max(0, static_cast<int32>(Root->GetNumberField(TEXT("cash_dirty"))));
-	State.CashClean = FMath::Max(0, static_cast<int32>(Root->GetNumberField(TEXT("cash_clean"))));
-	State.Reputation = FMath::Max(0, static_cast<int32>(Root->GetNumberField(TEXT("reputation"))));
-	State.Heat = FMath::Clamp(Root->GetNumberField(TEXT("heat")), 0.0, 100.0);
-	State.StashUnits = FMath::Max(0, static_cast<int32>(Root->GetNumberField(TEXT("stash_units"))));
-	State.OwnedWeapons = FMath::Clamp(static_cast<int32>(Root->GetNumberField(TEXT("owned_weapons"))), 0, MaxWeapons);
+	double TmpNum = 0.0;
+	if (Root->TryGetNumberField(TEXT("day"), TmpNum)) State.Day = FMath::Max(1, static_cast<int32>(TmpNum));
+	if (Root->TryGetNumberField(TEXT("cash_dirty"), TmpNum)) State.CashDirty = FMath::Max(0, static_cast<int32>(TmpNum));
+	if (Root->TryGetNumberField(TEXT("cash_clean"), TmpNum)) State.CashClean = FMath::Max(0, static_cast<int32>(TmpNum));
+	if (Root->TryGetNumberField(TEXT("reputation"), TmpNum)) State.Reputation = FMath::Max(0, static_cast<int32>(TmpNum));
+	if (Root->TryGetNumberField(TEXT("heat"), TmpNum)) State.Heat = FMath::Clamp(TmpNum, 0.0, 100.0);
+	if (Root->TryGetNumberField(TEXT("stash_units"), TmpNum)) State.StashUnits = FMath::Max(0, static_cast<int32>(TmpNum));
+	if (Root->TryGetNumberField(TEXT("owned_weapons"), TmpNum)) State.OwnedWeapons = FMath::Clamp(static_cast<int32>(TmpNum), 0, MaxWeapons);
 	Root->TryGetBoolField(TEXT("owns_boat"), State.bOwnsBoat);
 	Root->TryGetBoolField(TEXT("owns_plane"), State.bOwnsPlane);
 	Root->TryGetBoolField(TEXT("victory"), State.bVictory);
@@ -265,10 +267,9 @@ void UC2CGameSubsystem::LoadOrCreateSave()
 		}
 	}
 
-	if (State.ActivityLog.Num() == 0)
-	{
-		AddActivity(FString::Printf(TEXT("Loaded save — Day %d at %s."), State.Day, *GetActiveProperty().DisplayName), EC2CToastTone::Info);
-	}
+	AddActivity(
+		FString::Printf(TEXT("Loaded save: Day %d | Dirty %s | Clean %s | Stash %d"), State.Day, *FormatMoney(State.CashDirty), *FormatMoney(State.CashClean), State.StashUnits),
+		EC2CToastTone::Info);
 	CheckVictory();
 }
 
@@ -504,7 +505,7 @@ FString UC2CGameSubsystem::GetNextGoalText() const
 	}
 	if (!IsPropertyOwned(TEXT("downtown_laundromat")))
 	{
-		return TEXT("1) Open Routes -> Queue Local Street run  2) Click NEXT DAY to collect cash  3) Save $14,000 Clean Cash -> Buy T2 Laundromat.");
+		return TEXT("1) Routes -> Re-Up Stash / Queue Local Street  2) Click NEXT DAY  3) Market -> Street Exchange (30% fee) to clean cash -> Buy T2 Laundromat ($14k Clean).");
 	}
 	if (!State.bOwnsBoat)
 	{
@@ -968,14 +969,152 @@ void UC2CGameSubsystem::StartNewGame()
 	OpenMapForProperty(Properties[0]);
 }
 
+void UC2CGameSubsystem::BuyStashSupply(int32 Units, int32 CostDirty)
+{
+	const int32 Cap = GetTotalStashCapacity();
+	const int32 Space = Cap - State.StashUnits;
+	if (Space <= 0)
+	{
+		PushToast(TEXT("Stash Full"), FString::Printf(TEXT("Your stash is full (%d/%d). Queue routes or buy a bigger hub."), State.StashUnits, Cap), EC2CToastTone::Info);
+		OnStateChanged.Broadcast();
+		return;
+	}
+	if (State.CashDirty < CostDirty)
+	{
+		PushToast(TEXT("Need More Dirty Cash"), FString::Printf(TEXT("Need %s Dirty Cash to re-up +%d stash."), *FormatMoney(CostDirty), Units), EC2CToastTone::Warning);
+		OnStateChanged.Broadcast();
+		return;
+	}
+	const int32 Added = FMath::Min(Units, Space);
+	State.CashDirty -= CostDirty;
+	State.StashUnits += Added;
+	State.Heat = FMath::Clamp(State.Heat + 1.0, 0.0, 100.0);
+
+	const FString Msg = FString::Printf(TEXT("Re-upped +%d stash for %s Dirty (%d/%d stored, +1.0 heat)."), Added, *FormatMoney(CostDirty), State.StashUnits, Cap);
+	PushToast(TEXT("Stash Restocked"), Msg, EC2CToastTone::Success);
+	AddActivity(Msg, EC2CToastTone::Success);
+	ApplySlotVisibilityInWorld();
+	SaveGameState();
+	OnStateChanged.Broadcast();
+}
+
+void UC2CGameSubsystem::StreetLaunderCash(int32 DirtyAmount)
+{
+	if (DirtyAmount <= 0 || State.CashDirty < DirtyAmount)
+	{
+		PushToast(TEXT("Need More Dirty Cash"), FString::Printf(TEXT("Need %s Dirty Cash to wash via Street Exchange."), *FormatMoney(DirtyAmount)), EC2CToastTone::Warning);
+		OnStateChanged.Broadcast();
+		return;
+	}
+	const int32 Fee = static_cast<int32>(FMath::RoundToInt(static_cast<double>(DirtyAmount) * StreetExchangeFeePct));
+	const int32 CleanOut = FMath::Max(0, DirtyAmount - Fee);
+	State.CashDirty -= DirtyAmount;
+	State.CashClean += CleanOut;
+	State.Heat = FMath::Clamp(State.Heat + 2.0, 0.0, 100.0);
+
+	const FString Msg = FString::Printf(TEXT("Street Exchange: washed %s Dirty -> +%s Clean (-%s fee, +2.0 heat)."), *FormatMoney(DirtyAmount), *FormatMoney(CleanOut), *FormatMoney(Fee));
+	PushToast(TEXT("Cash Cleaned"), Msg, EC2CToastTone::Success);
+	AddActivity(Msg, EC2CToastTone::Success);
+	ApplySlotVisibilityInWorld();
+	SaveGameState();
+	OnStateChanged.Broadcast();
+}
+
+void UC2CGameSubsystem::DevAddCash(int32 DirtyDelta, int32 CleanDelta)
+{
+	State.CashDirty = FMath::Max(0, State.CashDirty + DirtyDelta);
+	State.CashClean = FMath::Max(0, State.CashClean + CleanDelta);
+	const FString Msg = FString::Printf(TEXT("[DEV] Adjusted cash (Dirty %s, Clean %s)."), *FormatMoney(State.CashDirty), *FormatMoney(State.CashClean));
+	PushToast(TEXT("DEV: Cash Updated"), Msg, EC2CToastTone::Info, 3.5);
+	AddActivity(Msg, EC2CToastTone::Info);
+	ApplySlotVisibilityInWorld();
+	SaveGameState();
+	OnStateChanged.Broadcast();
+}
+
+void UC2CGameSubsystem::DevAddStashAndRep(int32 StashDelta, int32 RepDelta)
+{
+	State.StashUnits = FMath::Clamp(State.StashUnits + StashDelta, 0, GetTotalStashCapacity());
+	State.Reputation = FMath::Max(0, State.Reputation + RepDelta);
+	const FString Msg = FString::Printf(TEXT("[DEV] Stash -> %d/%d | Rep -> %d."), State.StashUnits, GetTotalStashCapacity(), State.Reputation);
+	PushToast(TEXT("DEV: Stash / Rep"), Msg, EC2CToastTone::Info, 3.5);
+	AddActivity(Msg, EC2CToastTone::Info);
+	ApplySlotVisibilityInWorld();
+	SaveGameState();
+	OnStateChanged.Broadcast();
+}
+
+void UC2CGameSubsystem::DevSetHeat(double NewHeat)
+{
+	State.Heat = FMath::Clamp(NewHeat, 0.0, 100.0);
+	const FString Msg = FString::Printf(TEXT("[DEV] Heat set to %.0f%%."), State.Heat);
+	PushToast(TEXT("DEV: Heat Set"), Msg, EC2CToastTone::Warning, 3.5);
+	AddActivity(Msg, EC2CToastTone::Warning);
+	SaveGameState();
+	OnStateChanged.Broadcast();
+}
+
+void UC2CGameSubsystem::DevUnlockVehicles()
+{
+	State.bOwnsBoat = true;
+	State.bOwnsPlane = true;
+	const FString Msg = TEXT("[DEV] Unlocked Boat & Plane (Sea + Air routes ready).");
+	PushToast(TEXT("DEV: Vehicles Unlocked"), Msg, EC2CToastTone::Success, 4.0);
+	AddActivity(Msg, EC2CToastTone::Success);
+	SaveGameState();
+	OnStateChanged.Broadcast();
+}
+
+void UC2CGameSubsystem::DevUnlockAllHubs()
+{
+	for (const FC2CPropertyDef& P : Properties)
+	{
+		if (!State.OwnedPropertyIds.Contains(P.PropertyId))
+		{
+			State.OwnedPropertyIds.Add(P.PropertyId);
+		}
+	}
+	CheckVictory();
+	const FString Msg = TEXT("[DEV] Unlocked all 5 hubs (T1-T5). Open Tiers to teleport between maps.");
+	PushToast(TEXT("DEV: All Hubs Unlocked"), Msg, EC2CToastTone::Success, 4.0);
+	AddActivity(Msg, EC2CToastTone::Success);
+	ApplySlotVisibilityInWorld();
+	SaveGameState();
+	OnStateChanged.Broadcast();
+}
+
 void UC2CGameSubsystem::SaveNow(bool bShowToast)
 {
 	SaveGameState();
 	if (bShowToast)
 	{
-		PushToast(TEXT("Game Saved"), TEXT("Progress saved to Saved/C2C/save_state.json."), EC2CToastTone::Success, 3.5);
+		const FString FullPath = GetSaveFilePath();
+		PushToast(TEXT("Game Saved"), FString::Printf(TEXT("Saved Day %d | Dirty %s | Clean %s to %s"), State.Day, *FormatMoney(State.CashDirty), *FormatMoney(State.CashClean), *FullPath), EC2CToastTone::Success, 5.0);
+		AddActivity(FString::Printf(TEXT("Saved Day %d to %s"), State.Day, *FullPath), EC2CToastTone::Success);
 		OnStateChanged.Broadcast();
 	}
+}
+
+void UC2CGameSubsystem::LoadFromDisk(bool bShowToast)
+{
+	const FString SavePath = GetSaveFilePath();
+	FString RawJson;
+	if (!FFileHelper::LoadFileToString(RawJson, *SavePath))
+	{
+		if (bShowToast)
+		{
+			PushToast(TEXT("No Save Found"), FString::Printf(TEXT("No save file at %s yet. Click Save Now first."), *SavePath), EC2CToastTone::Warning, 5.0);
+			OnStateChanged.Broadcast();
+		}
+		return;
+	}
+	LoadOrCreateSave();
+	ApplySlotVisibilityInWorld();
+	if (bShowToast)
+	{
+		PushToast(TEXT("Save Loaded"), FString::Printf(TEXT("Loaded Day %d | Dirty %s | Clean %s"), State.Day, *FormatMoney(State.CashDirty), *FormatMoney(State.CashClean)), EC2CToastTone::Success, 5.0);
+	}
+	OnStateChanged.Broadcast();
 }
 
 void UC2CGameSubsystem::CheckVictory()
@@ -1039,15 +1178,21 @@ void UC2CGameSubsystem::ApplySlotVisibilityInWorld()
 		if (R.AssignedPropertyId == Active.PropertyId) ++AssignedCount;
 	}
 
-	const bool bShowCash = State.CashDirty >= 1000;
-	const bool bShowCrate = State.StashUnits >= 5;
-	const bool bShowGrow = Active.ProductionRatePerDay > 0.0;
-	const bool bShowWeapon = State.OwnedWeapons >= 1;
-	const bool bShowVehicle = Active.Tier >= 1;
-	const bool bShowCrew = AssignedCount >= 1;
+	const bool bIsOwnedHere = IsPropertyOwned(Active.PropertyId);
+	const bool bIsLaunderingHub = Active.LaunderingRatePerDay > 0;
+	const bool bIsOwnedHouse = bIsOwnedHere && (Active.PropertyId == TEXT("suburban_grow_house") || Active.PropertyId == TEXT("fortified_hillside_mansion"));
+	// Cash stacks appear ONLY in owned laundering hubs and owned houses (never on unrelated maps).
+	const bool bShowCash = bIsOwnedHere && (bIsLaunderingHub || bIsOwnedHouse) && State.CashDirty >= 1000;
+	const bool bShowCrate = bIsOwnedHere && State.StashUnits >= 5;
+	const bool bShowGrow = bIsOwnedHere && Active.ProductionRatePerDay > 0.0;
+	const bool bShowWeapon = bIsOwnedHere && State.OwnedWeapons >= 1;
+	const bool bShowVehicle = bIsOwnedHere && Active.Tier >= 1;
+	const bool bShowCrew = bIsOwnedHere && AssignedCount >= 1;
 
 	const double CashScale = 0.85 + FMath::Clamp(static_cast<double>(State.CashDirty) / 100000.0, 0.0, 1.0) * 0.33;
 	const double StashScale = 0.85 + FMath::Clamp(static_cast<double>(State.StashUnits) / 400.0, 0.0, 1.0) * 0.33;
+
+	int32 MatchedCash = 0, MatchedCrate = 0, MatchedGrow = 0, MatchedWeapon = 0, MatchedVehicle = 0, MatchedCrew = 0;
 
 	TArray<AActor*> Actors;
 	UGameplayStatics::GetAllActorsOfClass(World, AActor::StaticClass(), Actors);
@@ -1070,29 +1215,42 @@ void UC2CGameSubsystem::ApplySlotVisibilityInWorld()
 		{
 			Actor->SetActorHiddenInGame(!bShowCash);
 			if (bShowCash) Actor->SetActorScale3D(FVector(CashScale));
+			++MatchedCash;
 		}
 		else if (MatchesPrefix(C2CPropPrefixes::ProductCrate))
 		{
 			Actor->SetActorHiddenInGame(!bShowCrate);
 			if (bShowCrate) Actor->SetActorScale3D(FVector(StashScale));
+			++MatchedCrate;
 		}
 		else if (MatchesPrefix(C2CPropPrefixes::GrowRack))
 		{
 			Actor->SetActorHiddenInGame(!bShowGrow);
+			++MatchedGrow;
 		}
 		else if (MatchesPrefix(C2CPropPrefixes::WeaponWall))
 		{
 			Actor->SetActorHiddenInGame(!bShowWeapon);
+			++MatchedWeapon;
 		}
 		else if (MatchesPrefix(C2CPropPrefixes::CargoVan))
 		{
 			Actor->SetActorHiddenInGame(!bShowVehicle);
+			++MatchedVehicle;
 		}
 		else if (MatchesPrefix(C2CPropPrefixes::CrewPawn))
 		{
 			Actor->SetActorHiddenInGame(!bShowCrew);
+			++MatchedCrew;
 		}
 	}
+
+	LastPropDebugSummary = FString::Printf(
+		TEXT("Map: %s | CashPallet=%d (%s) | Crate=%d (%s) | Grow=%d | Weapon=%d | Van=%d | Crew=%d"),
+		*Active.DisplayName,
+		MatchedCash, bShowCash ? TEXT("SHOWN") : TEXT("HIDDEN"),
+		MatchedCrate, bShowCrate ? TEXT("SHOWN") : TEXT("HIDDEN"),
+		MatchedGrow, MatchedWeapon, MatchedVehicle, MatchedCrew);
 }
 
 void UC2CGameSubsystem::ApplyCursorModeForWorld(UWorld* World)

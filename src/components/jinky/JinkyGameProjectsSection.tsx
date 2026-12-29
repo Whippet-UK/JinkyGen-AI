@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import { InfoTooltip } from '../help/InfoTooltip';
 
-type RecipeId = 'couch_to_cartel_ue59' | 'blank_ue59_game';
+type RecipeId = 'couch_to_cartel_ue59' | 'cartel_life_3d' | 'blank_ue59_game';
 type ClientConfig = 'Development' | 'Shipping';
 
 interface GameProjectRecord {
@@ -54,6 +54,7 @@ interface PackageExeResult {
   exitCode: number | null;
   commandPreview: string;
   output: string;
+  warnings?: string[];
   error: string | null;
 }
 
@@ -121,6 +122,7 @@ function formatBytes(bytes: number): string {
 
 function recipeBadge(recipeId: GameProjectRecord['recipeId']): string {
   if (recipeId === 'couch_to_cartel_ue59') return 'Couch to Cartel';
+  if (recipeId === 'cartel_life_3d') return 'CartelLife 3D';
   if (recipeId === 'blank_ue59_game') return 'Blank Starter';
   return 'Custom';
 }
@@ -394,21 +396,24 @@ export const JinkyGameProjectsSection: React.FC<{
         return;
       }
       const data = res.data;
+      const warnings = Array.isArray(data.warnings) ? data.warnings : [];
+      const warnSuffix = warnings.length > 0 ? ` (${warnings.length} warning${warnings.length === 1 ? '' : 's'})` : '';
       pushLog({
-        label: data.ok ? `Packaged ${proj.name}.exe` : `Package failed: ${proj.name} (HTTP ${res.status})`,
+        label: data.ok ? `Packaged ${proj.name}.exe${warnSuffix}` : `Package failed: ${proj.name} (HTTP ${res.status})`,
         status: data.ok ? 'ok' : 'error',
         durationMs: data.durationMs ?? res.durationMs,
         summary: data.ok
           ? data.exePath
-            ? `Ready at ${data.exePath} (${formatBytes(data.exeSizeBytes)}). Click Play .exe to run outside Unreal!`
-            : 'BuildCookRun completed. Check archive folder for executable.'
+            ? `Ready at ${data.exePath} (${formatBytes(data.exeSizeBytes)})${warnings.length > 0 ? ` — ${warnings.length} warning/cache notice(s) captured below.` : '. Click Play .exe to run outside Unreal!'}`
+            : `BuildCookRun completed${warnSuffix}. Check archive folder for executable.`
           : data.error || 'RunUAT failed.',
         detail: [
           `HTTP: ${res.status} · Exit code: ${data.exitCode ?? 'none'} · Elapsed: ${((data.durationMs ?? res.durationMs) / 1000).toFixed(1)}s`,
-          data.commandPreview ? `Command:\n${data.commandPreview}` : '',
+          warnings.length > 0 ? `\nWarnings / Cache notices (${warnings.length}):\n${warnings.map((w) => `  - ${w}`).join('\n')}` : '',
+          data.commandPreview ? `\nCommand:\n${data.commandPreview}` : '',
           data.output ? `\nRunUAT Output (tail):\n${data.output}` : '',
         ].filter(Boolean).join('\n'),
-      }, !data.ok);
+      }, !data.ok || warnings.length > 0);
       onActivity?.(
         data.ok ? `Packaged standalone .exe: ${proj.name}` : `Packaging failed: ${proj.name}`,
         data.exePath ?? data.error ?? undefined,
@@ -549,6 +554,101 @@ export const JinkyGameProjectsSection: React.FC<{
     }
   };
 
+  const installCartelLife = async (proj: GameProjectRecord) => {
+    setBusyKey(`cpp:${proj.slug}`);
+    setActiveLabel(`Installing CartelLife3D C++ module for ${proj.name} (16 files + WASD/mouse axes, ~0.2s — Jinky model NOT needed)`);
+    setLogOpen(true);
+    const abortCtrl = new AbortController();
+    activeAbortRef.current = abortCtrl;
+    pushLog({
+      label: `Installing CartelLife3D: ${proj.name}`,
+      status: 'info',
+      summary: 'Sending POST /api/jinky/game-builder/projects/install-cartel-life (copies 16 C++/C# files & configures WASD/mouse axes)…',
+      detail: `Target: ${proj.uprojectPath}\nTimeout: 20s`,
+    });
+    try {
+      const res = await fetchJsonWithDiagnostics<{
+        ok?: boolean;
+        moduleName?: string;
+        gamemodeRef?: string;
+        templateDir?: string;
+        filesWritten?: string[];
+        uprojectUpdated?: boolean;
+        durationMs?: number;
+        steps?: InstallCppStepLog[];
+        error?: string;
+      }>(
+        '/api/jinky/game-builder/projects/install-cartel-life',
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ confirmed: true, uprojectPath: proj.uprojectPath }),
+        },
+        20_000,
+        abortCtrl.signal,
+      );
+
+      if (!res.data) {
+        const hint = res.status === 404 || res.rawText.trim().startsWith('<!')
+          ? 'Backend route missing or returning HTML — sync v1.6.428+ and restart C:\\PanelForge\\Start-PanelForge.bat.'
+          : 'Server returned an unreadable response.';
+        pushLog({
+          label: `Install CartelLife3D failed: ${proj.name} (HTTP ${res.status})`,
+          status: 'error',
+          durationMs: res.durationMs,
+          summary: hint,
+          detail: `Endpoint: POST /api/jinky/game-builder/projects/install-cartel-life\nHTTP Status: ${res.status}\nResponse preview:\n${res.rawText.slice(0, 800) || '(empty body)'}`,
+        }, true);
+        return;
+      }
+
+      const data = res.data;
+      if (!res.ok || !data.ok) {
+        pushLog({
+          label: `Install CartelLife3D failed: ${proj.name} (HTTP ${res.status})`,
+          status: 'error',
+          durationMs: data.durationMs ?? res.durationMs,
+          summary: data.error || `Server returned HTTP ${res.status}.`,
+          detail: `Endpoint: POST /api/jinky/game-builder/projects/install-cartel-life\nTarget: ${proj.uprojectPath}\nRaw response:\n${res.rawText.slice(0, 1000)}`,
+        }, true);
+        return;
+      }
+
+      const stepLines = (data.steps ?? []).map((s) => `[${s.ok ? 'OK' : 'FAIL'} ${s.durationMs}ms] ${s.step} — ${s.detail}`);
+      const fileLines = (data.filesWritten ?? []).map((f) => `  • ${f}`);
+      pushLog({
+        label: `CartelLife3D ready: ${proj.name}`,
+        status: 'ok',
+        durationMs: data.durationMs ?? res.durationMs,
+        summary: `Installed ${data.filesWritten?.length ?? 16} files (${data.moduleName}) → ${data.gamemodeRef}. Next: close UE 5.9 and click Package .exe (or run build_cartel_life_world.py for CC0 PBR textures)!`,
+        detail: [
+          `HTTP ${res.status} · Total: ${data.durationMs ?? res.durationMs}ms`,
+          `Template dir: ${data.templateDir ?? '(unknown)'}`,
+          `uproject Modules updated: ${data.uprojectUpdated ? 'yes (added)' : 'already present'}`,
+          '',
+          'Steps:',
+          ...stepLines,
+          '',
+          'Files written:',
+          ...fileLines,
+        ].join('\n'),
+      }, true);
+      onActivity?.(`Installed CartelLife3D module for ${proj.name}`, data.gamemodeRef);
+      await refreshProjects();
+    } catch (cause) {
+      const msg = cause instanceof Error ? cause.message : 'Install failed.';
+      pushLog({
+        label: `Install CartelLife3D failed: ${proj.name}`,
+        status: 'error',
+        summary: `${msg} — check that Start-PanelForge.bat is running and synced to v1.6.428.`,
+        detail: `Endpoint: POST /api/jinky/game-builder/projects/install-cartel-life\nTarget: ${proj.uprojectPath}`,
+      }, true);
+    } finally {
+      activeAbortRef.current = null;
+      setBusyKey(null);
+    }
+  };
+
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -613,8 +713,9 @@ export const JinkyGameProjectsSection: React.FC<{
                 {(recipes.length > 0
                   ? recipes
                   : [
-                      { id: 'blank_ue59_game' as RecipeId, label: 'Blank UE 5.9 Game (Starter Template)', description: '' },
+                      { id: 'cartel_life_3d' as RecipeId, label: 'CartelLife3D (1st/3rd-Person · Fast PBR)', description: '' },
                       { id: 'couch_to_cartel_ue59' as RecipeId, label: 'Couch to Cartel (6 packs · 5 maps)', description: '' },
+                      { id: 'blank_ue59_game' as RecipeId, label: 'Blank UE 5.9 Game (Starter Template)', description: '' },
                     ]
                 ).map((rec) => (
                   <option key={rec.id} value={rec.id}>
@@ -737,6 +838,22 @@ export const JinkyGameProjectsSection: React.FC<{
                           : proj.hasSource
                             ? 'Update C++ Game'
                             : 'Install C++ Game'}
+                      </button>
+                    )}
+                    {proj.recipeId === 'cartel_life_3d' && (
+                      <button
+                        type="button"
+                        disabled={busyKey !== null}
+                        onClick={() => void installCartelLife(proj)}
+                        title="Install or update the CartelLife3D playable 1st/3rd-person C++ game (16 files, WASD/mouse axes, Buyers, patrolling Police, curfew, Burner Phone, 3-slot saves, Help [F1], Dev panel [F2]). Does not require Jinky or a loaded model."
+                        className="inline-flex items-center gap-1 rounded border border-emerald-500/50 bg-emerald-500/15 px-2 py-0.5 text-[9px] font-semibold text-emerald-100 hover:bg-emerald-500/30 disabled:opacity-40"
+                      >
+                        <Cpu className="h-2.5 w-2.5" />{' '}
+                        {busyKey === `cpp:${proj.slug}`
+                          ? `Installing (${(elapsedMs / 1000).toFixed(1)}s)…`
+                          : proj.hasSource
+                            ? 'Update CartelLife3D'
+                            : 'Install CartelLife3D'}
                       </button>
                     )}
                     <button

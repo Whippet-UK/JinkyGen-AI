@@ -53,6 +53,7 @@ import {
   deleteGameProject,
   getLiveGameBuilderStatus,
   installC2cCppModule,
+  installCartelLifeModule,
   launchPackagedExe,
   listGameProjects,
   packageProjectToExe,
@@ -342,6 +343,13 @@ async function readConfiguredUnrealProject(storageDir: string): Promise<{ projec
 }
 
 export const BUILTIN_GAME_BUILDER_RECIPES: readonly GameBuilderRecipeOption[] = [
+  {
+    id: 'cartel_life_3d',
+    label: 'CartelLife3D (1st/3rd-Person · Fast PBR)',
+    description: 'Walkable 3D street game with WASD, 1st/3rd camera [V], Buyers, patrolling Police, curfew, Burner Phone, 3-slot saves, Dev panel, and automatic CC0 ambientCG PBR textures.',
+    blenderPackCount: 0,
+    glbCount: 0,
+  },
   {
     id: 'couch_to_cartel_ue59',
     label: 'Couch to Cartel (6 packs · 5 maps)',
@@ -634,7 +642,7 @@ export async function getC2cPipelineStatus(deps: C2cPipelineRuntimeDeps): Promis
       availableProjects,
     },
     recipe: {
-      activeId: BUILTIN_GAME_BUILDER_RECIPES[0].id,
+      activeId: deps.recipeId ?? 'couch_to_cartel_ue59',
       available: [...BUILTIN_GAME_BUILDER_RECIPES],
     },
     blender: {
@@ -699,8 +707,9 @@ export async function runC2cStage1Pipeline(
     deps.selectedProjectPath,
   );
 
-  // Guard: never overwrite a Blank starter / future custom project with Couch to Cartel's 6 packs / 5 maps.
-  if (deps.recipeId === 'blank_ue59_game') {
+  // Guard: never overwrite a Blank starter or CartelLife3D project with Couch to Cartel's 6 packs / 5 maps.
+  if (deps.recipeId === 'blank_ue59_game' || deps.recipeId === 'cartel_life_3d') {
+    const isCartelLife = deps.recipeId === 'cartel_life_3d';
     return {
       ok: Boolean(uprojectPath),
       mode,
@@ -708,12 +717,14 @@ export async function runC2cStage1Pipeline(
       uprojectPath,
       steps: [
         {
-          id: 'blank_recipe_ready',
-          label: 'Blank UE 5.9 Starter Project',
+          id: isCartelLife ? 'cartel_life_recipe_ready' : 'blank_recipe_ready',
+          label: isCartelLife ? 'CartelLife3D Project Guard' : 'Blank UE 5.9 Starter Project',
           status: uprojectPath ? 'ok' : 'error',
           durationMs: Date.now() - startedAll,
           summary: uprojectPath
-            ? 'Blank starter project is ready — Couch to Cartel assets were skipped safely. Open it in UE 5.9 Editor to build your game, or click Package .exe to test standalone outside Unreal.'
+            ? isCartelLife
+              ? 'CartelLife3D project protected — Couch to Cartel assets were skipped safely. Click "Install CartelLife3D" on the project card, then click "Package .exe".'
+              : 'Blank starter project is ready — Couch to Cartel assets were skipped safely. Open it in UE 5.9 Editor to build your game, or click Package .exe to test standalone outside Unreal.'
             : 'No target .uproject selected yet. Create a new project in the Game Projects section above first.',
           detail: uprojectPath ?? undefined,
         },
@@ -1185,6 +1196,29 @@ export function registerJinkyC2cPipelineServices(app: Express, deps: JinkyC2cPip
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Could not install standalone C++ module.';
       console.error(`[GameBuilder] install-cpp FAILED (${Date.now() - t0}ms): ${msg}`);
+      return res.status(400).json({ ok: false, durationMs: Date.now() - t0, error: msg });
+    }
+  });
+
+  app.post('/api/jinky/game-builder/projects/install-cartel-life', async (req, res) => {
+    if (!deps.isLocalRequest(req)) return res.status(403).json({ error: 'Local access only.' });
+    if (req.body?.confirmed !== true) {
+      return res.status(400).json({ error: 'Explicit approval (confirmed: true) is required before installing CartelLife3D.' });
+    }
+    const t0 = Date.now();
+    try {
+      const cfg = await readConfiguredUnrealProject(storageDir);
+      const targetPath = validateUnrealProjectPath(req.body?.uprojectPath) || cfg.projectPath;
+      if (!targetPath) {
+        return res.status(400).json({ error: 'Select a valid .uproject file first.' });
+      }
+      console.log(`[GameBuilder] install-cartel-life START -> ${targetPath} (repoRoot=${repoRoot})`);
+      const outcome = await installCartelLifeModule(targetPath, repoRoot);
+      console.log(`[GameBuilder] install-cartel-life OK (${outcome.durationMs}ms) -> ${outcome.filesWritten.length} files, ${outcome.gamemodeRef}`);
+      return res.json(outcome);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Could not install CartelLife3D module.';
+      console.error(`[GameBuilder] install-cartel-life FAILED (${Date.now() - t0}ms): ${msg}`);
       return res.status(400).json({ ok: false, durationMs: Date.now() - t0, error: msg });
     }
   });

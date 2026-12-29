@@ -9,8 +9,10 @@ import {
   createGameProject,
   deleteGameProject,
   diagnosePackageFailure,
+  extractPackageWarnings,
   getLiveGameBuilderStatus,
   installC2cCppModule,
+  installCartelLifeModule,
   launchPackagedExe,
   listGameProjects,
   packageProjectToExe,
@@ -103,6 +105,21 @@ test('diagnosePackageFailure explains NetFxSDK, locked files, and first compiler
 
   const unknown = diagnosePackageFailure(2, 'Something unexpected happened');
   assert.equal(unknown, 'RunUAT exited with code 2. See details below.');
+});
+
+test('extractPackageWarnings captures cache notices, compiler warnings, and deduplicates lines', () => {
+  const sample = [
+    'LogDerivedDataCache: Warning: Failed to load cache entry Foo',
+    'LogDerivedDataCache: Warning: Failed to load cache entry Foo',
+    'Visual Studio compiler version 14.52.37032 is newer than latest preferred version 14.50.35717',
+    'UbaServer - bind 0.0.0.0:1345 failed',
+    'Normal info line',
+  ].join('\n');
+  const warnings = extractPackageWarnings(sample);
+  assert.equal(warnings.length, 3);
+  assert.ok(warnings[0]?.includes('LogDerivedDataCache'));
+  assert.ok(warnings[1]?.includes('newer than latest preferred'));
+  assert.ok(warnings[2]?.includes('UbaServer'));
 });
 
 test('create, list, package, launch, and safely delete UE 5.9 projects', async () => {
@@ -230,6 +247,52 @@ test('installC2cCppModule installs standalone C++ module, handles UTF-8 BOM .upr
 
     const listed = await listGameProjects(baseDir);
     assert.equal(listed[0]?.hasSource, true);
+  } finally {
+    await fs.rm(baseDir, { recursive: true, force: true });
+  }
+});
+
+test('installCartelLifeModule installs 16 files, replaces placeholders, merges BOM .uproject, and binds WASD/mouse axes idempotently', async () => {
+  const baseDir = await fs.mkdtemp(path.join(os.tmpdir(), 'pf-cartel-life-'));
+  try {
+    const created = await createGameProject(baseDir, {
+      name: 'Cartel Life 3D',
+      slug: 'cartel-life-3d',
+      recipeId: 'cartel_life_3d',
+    });
+    assert.equal(created.recipeId, 'cartel_life_3d');
+    assert.ok(created.uprojectPath.endsWith('CartelLife3d.uproject') || created.uprojectPath.endsWith('CartelLife3D.uproject'));
+
+    const rawUproj = await fs.readFile(created.uprojectPath, 'utf8');
+    await fs.writeFile(created.uprojectPath, `\uFEFF${rawUproj}`, 'utf8');
+
+    const res = await installCartelLifeModule(created.uprojectPath, process.cwd());
+    assert.equal(res.ok, true);
+    assert.equal(res.filesWritten.length, 16);
+    assert.ok(res.gamemodeRef.endsWith('.CartelGameMode'));
+    assert.equal(res.uprojectUpdated, true);
+    assert.equal(getLiveGameBuilderStatus().active, false);
+
+    for (const rel of res.filesWritten) {
+      const content = await fs.readFile(path.join(created.projectDir, ...rel.split('/')), 'utf8');
+      assert.ok(!content.includes('__CL_MODULE__'), `Leftover __CL_MODULE__ in ${rel}`);
+      assert.ok(!content.includes('__CL_API__'), `Leftover __CL_API__ in ${rel}`);
+    }
+
+    const inputIni = await fs.readFile(path.join(created.projectDir, 'Config', 'DefaultInput.ini'), 'utf8');
+    assert.ok(inputIni.includes('AxisName="MoveForward"'));
+    assert.ok(inputIni.includes('AxisName="MoveRight"'));
+    assert.ok(inputIni.includes('AxisName="Turn"'));
+    assert.ok(inputIni.includes('AxisName="LookUp"'));
+
+    // Re-running must be idempotent (no duplicate axis lines, uprojectUpdated = false)
+    const res2 = await installCartelLifeModule(created.uprojectPath, process.cwd());
+    assert.equal(res2.uprojectUpdated, false);
+    const inputIni2 = await fs.readFile(path.join(created.projectDir, 'Config', 'DefaultInput.ini'), 'utf8');
+    assert.equal(inputIni2.match(/Key=W\)/g)?.length, 1);
+
+    const engineIni = await fs.readFile(path.join(created.projectDir, 'Config', 'DefaultEngine.ini'), 'utf8');
+    assert.ok(engineIni.includes(`GlobalDefaultGameMode=${res.gamemodeRef}`));
   } finally {
     await fs.rm(baseDir, { recursive: true, force: true });
   }

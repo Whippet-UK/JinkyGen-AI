@@ -16,7 +16,8 @@ enum class EC2CDrawerTab : uint8
 	Crew,
 	Market,
 	TurfWars,
-	Help
+	Help,
+	Dev
 };
 
 class SC2CHudWidget : public SCompoundWidget
@@ -34,6 +35,7 @@ public:
 	void RefreshAll();
 	void OpenTab(EC2CDrawerTab Tab);
 	void ToggleHelpTab();
+	void ToggleDevTab();
 	void CloseDrawer();
 
 private:
@@ -56,6 +58,7 @@ private:
 	TSharedRef<SWidget> BuildMarketPanel(UC2CGameSubsystem* Sub);
 	TSharedRef<SWidget> BuildTurfWarsPanel(UC2CGameSubsystem* Sub);
 	TSharedRef<SWidget> BuildHelpPanel(UC2CGameSubsystem* Sub);
+	TSharedRef<SWidget> BuildDevPanel(UC2CGameSubsystem* Sub);
 
 	TSharedRef<SWidget> MakeSectionHeader(const FString& Title, const FString& Subtitle);
 	TSharedRef<SWidget> MakeBadge(const FString& Text, const FLinearColor& Bg, const FLinearColor& Fg);
@@ -64,6 +67,7 @@ private:
 	TWeakObjectPtr<UC2CGameSubsystem> SubsystemPtr;
 	FDelegateHandle StateChangedHandle;
 	FDelegateHandle ToggleHelpHandle;
+	FDelegateHandle ToggleDevHandle;
 	FDelegateHandle CloseDrawerHandle;
 
 	EC2CDrawerTab ActiveTab = EC2CDrawerTab::None;

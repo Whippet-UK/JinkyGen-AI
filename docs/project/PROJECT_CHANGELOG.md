@@ -7,6 +7,26 @@
 
 ---
 
+## v1.6.428 — 2026-12-28 — CartelLife3D Phase 1 (playable 1st/3rd-person UE 5.9 game, auto ambientCG PBR fetcher, Game Builder recipe)
+
+- **New standalone 3D game (`scripts/cartel_life_3d/template/*`)**: Added 16 single-source UE 5.9 C++/C# template files (`Module.*`, `CartelTypes.h`, `CartelEntities.{h,cpp}`, `CartelCharacter.{h,cpp}`, `CartelGameMode.{h,cpp}`, `CartelGameSubsystem.{h,cpp}`, `SCartelHudWidget.{h,cpp}`) with `WASD`/mouse look, `Shift` sprint, `C` crouch, `Space` jump, `E` interact, `V` 1st/3rd-person camera toggle, animated Buyers/Police/Crew, curfew (`21:00–05:00`), chase/bust + flashing beacon, Burner Phone (`Tab`/`P`), Help (`F1`/`H`), Dev Panel (`F2`), 3-slot JSON saves (`F5`/`F9`), day/night dynamic sun, strict owned-hub Cash Pallet visibility, playable fallback street block, and `CL_Spawn_*` marker binding.
+- **Zero-manual-download PBR & zero-bake map builder (`scripts/cartel_life_3d/fetch_pbr_textures.py`, `scripts/cartel_life_3d/build_cartel_life_world.py`)**: Added CC0 `1K` JPG ambientCG fetcher (HTTPS-only, 25 MB cap, zip-traversal check, offline fallback) and UE 5.9 dynamic zero-bake neighborhood builder wiring real PBR materials, `NavMeshBoundsVolume`, `PlayerStart`, and `CL_Spawn_*` markers.
+- **Game Builder integration (`server/services/jinky-game-projects.ts`, `server/services/jinky-c2c-pipeline.ts`, `src/components/jinky/JinkyGameProjectsSection.tsx`)**: Added `cartel_life_3d` recipe, C2C pipeline guard, `installCartelLifeModule()` (16 files, UTF-8 BOM safe `.uproject`, idempotent `DefaultInput.ini` axes), `POST /api/jinky/game-builder/projects/install-cartel-life`, and **`Install CartelLife3D` / `Update CartelLife3D`** button.
+- **Tests (`tests/jinky-game-projects.test.ts`, `tests/jinky-c2c-pipeline.test.ts`)**: Added `installCartelLifeModule()` unit test and updated recipe count (`3`) + guard test.
+- Files: `scripts/cartel_life_3d/template/*` (16 files), `scripts/cartel_life_3d/fetch_pbr_textures.py`, `scripts/cartel_life_3d/build_cartel_life_world.py`, `server/services/jinky-game-projects.ts`, `server/services/jinky-c2c-pipeline.ts`, `src/components/jinky/JinkyGameProjectsSection.tsx`, `tests/jinky-game-projects.test.ts`, `tests/jinky-c2c-pipeline.test.ts`, `docs/project/C2C_UE59_BUILD_STATUS.md`, `docs/project/PROJECT_CHANGELOG.md`, `docs/project/PHASE_DELIVERY_LOG.md`, `docs/history/INDEX.md`, `docs/WORK_SESSION_HANDOVER.md`.
+- Validation: `0` lexer/include/`RoundToInt`/`py_compile` errors, `14/14` Node tests passed, `compile_applet` succeeded, and `lint_applet` (`tsc --noEmit`) passed in Linux; Windows MSVC compile & playtest pending.
+- Dependencies: none.
+
+## v1.6.427 — 2026-12-28 — First Windows `.exe` milestone; fix UE59-011 (soft-lock, stash dead-end, Dev Panel, Save/Load, Cash Stack rule, hidden build warnings)
+
+- **Windows milestone**: First standalone **`CouchToCartel59.exe`** compiled and ran outside Unreal Editor (`UE59-010` confirmed resolved).
+- **Build warning visibility (`server/services/jinky-game-projects.ts`, `src/components/jinky/JinkyGameProjectsSection.tsx`)**: Added `extractPackageWarnings()`, widened RunUAT tail to `8000` chars, and auto-expanded **`Warnings / Cache notices`** even on successful `[OK]` `.exe` builds.
+- **Gameplay & Dev Panel fixes (`scripts/c2c_ue59_cpp/template/C2CGameMode.{h,cpp}`, `C2CGameSubsystem.{h,cpp}`, `SC2CHudWidget.{h,cpp}`)**: Added **Street Exchange (30% fee)** in Market, **Supplier Re-Up (+10/+25)** in Routes + `+4/day` couch hustle, **Dev Panel (`F2` / `DEV`)**, **Load Save** in Help/Dev, non-destructive save loading + startup cash readout, and strict Cash Stack visibility (owned laundering hubs & owned houses only).
+- **Tests (`tests/jinky-game-projects.test.ts`)**: Added `extractPackageWarnings()` unit test.
+- Files: `server/services/jinky-game-projects.ts`, `src/components/jinky/JinkyGameProjectsSection.tsx`, `scripts/c2c_ue59_cpp/template/C2CGameMode.h`, `scripts/c2c_ue59_cpp/template/C2CGameMode.cpp`, `scripts/c2c_ue59_cpp/template/C2CGameSubsystem.h`, `scripts/c2c_ue59_cpp/template/C2CGameSubsystem.cpp`, `scripts/c2c_ue59_cpp/template/SC2CHudWidget.h`, `scripts/c2c_ue59_cpp/template/SC2CHudWidget.cpp`, `tests/jinky-game-projects.test.ts`, `docs/project/PROJECT_ISSUES_AND_FIXES.md`, `docs/project/C2C_UE59_BUILD_STATUS.md`, `docs/project/PROJECT_CHANGELOG.md`, `docs/project/PHASE_DELIVERY_LOG.md`, `docs/history/INDEX.md`, `docs/WORK_SESSION_HANDOVER.md`.
+- Validation: `0` lexer errors across 12 C++/C# files, `13/13` Node tests passed, `compile_applet` succeeded, and `lint_applet` (`tsc --noEmit`) passed in Linux; Windows re-test pending.
+- Dependencies: none.
+
 ## v1.6.426 — 2026-12-28 — Fix UE59-010 (`C2CGameSubsystem.cpp` `error C7595` `int64` `%d` format mismatch)
 
 - **Windows progress**: `UE59-009` (`NetFxSDK`) confirmed resolved; `24/29` MSVC compile steps succeeded and `v1.6.425` `diagnosePackageFailure()` surfaced the lone compiler error in `C2CGameSubsystem.cpp(727)`.

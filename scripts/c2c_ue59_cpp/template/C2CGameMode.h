@@ -19,6 +19,7 @@ protected:
 
 private:
 	void OnToggleHelp();
+	void OnToggleDev();
 	void OnFocusCamera();
 	void OnCloseDrawer();
 	void ApplyUiInputMode();

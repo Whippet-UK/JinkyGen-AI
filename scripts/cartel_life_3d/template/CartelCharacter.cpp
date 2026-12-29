@@ -1,0 +1,336 @@
+#include "CartelCharacter.h"
+#include "CartelEntities.h"
+#include "CartelGameSubsystem.h"
+
+#include "Camera/CameraComponent.h"
+#include "Components/CapsuleComponent.h"
+#include "Components/InputComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/GameInstance.h"
+#include "Engine/StaticMesh.h"
+#include "Engine/World.h"
+#include "GameFramework/CharacterMovementComponent.h"
+#include "GameFramework/SpringArmComponent.h"
+#include "Kismet/GameplayStatics.h"
+#include "Materials/MaterialInstanceDynamic.h"
+
+static UMaterialInstanceDynamic* MakePlayerMat(UPrimitiveComponent* Comp, const FLinearColor& Color)
+{
+	if (!Comp) return nullptr;
+	UMaterialInterface* BaseMat = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
+	if (!BaseMat) return nullptr;
+	UMaterialInstanceDynamic* MID = UMaterialInstanceDynamic::Create(BaseMat, Comp);
+	if (MID)
+	{
+		MID->SetVectorParameterValue(TEXT("Color"), Color);
+		MID->SetScalarParameterValue(TEXT("Roughness"), 0.55f);
+		Comp->SetMaterial(0, MID);
+	}
+	return MID;
+}
+
+ACartelCharacter::ACartelCharacter()
+{
+	PrimaryActorTick.bCanEverTick = true;
+
+	GetCapsuleComponent()->InitCapsuleSize(34.f, 88.f);
+
+	bUseControllerRotationPitch = false;
+	bUseControllerRotationYaw = false;
+	bUseControllerRotationRoll = false;
+
+	GetCharacterMovement()->bOrientRotationToMovement = true;
+	GetCharacterMovement()->RotationRate = FRotator(0.f, 540.f, 0.f);
+	GetCharacterMovement()->JumpZVelocity = 430.f;
+	GetCharacterMovement()->AirControl = 0.25f;
+	GetCharacterMovement()->MaxWalkSpeed = 340.f;
+
+	CameraBoom = CreateDefaultSubobject<USpringArmComponent>(TEXT("CameraBoom"));
+	CameraBoom->SetupAttachment(GetCapsuleComponent());
+	CameraBoom->TargetArmLength = 310.f;
+	CameraBoom->SocketOffset = FVector(0.f, 55.f, 52.f);
+	CameraBoom->bUsePawnControlRotation = true;
+	CameraBoom->bDoCollisionTest = true;
+
+	FollowCamera = CreateDefaultSubobject<UCameraComponent>(TEXT("FollowCamera"));
+	FollowCamera->SetupAttachment(CameraBoom, USpringArmComponent::SocketName);
+	FollowCamera->bUsePawnControlRotation = false;
+
+	BodyPivot = CreateDefaultSubobject<USceneComponent>(TEXT("BodyPivot"));
+	BodyPivot->SetupAttachment(GetCapsuleComponent());
+	BodyPivot->SetRelativeLocation(FVector(0.f, 0.f, -88.f));
+
+	TorsoMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("TorsoMesh"));
+	TorsoMesh->SetupAttachment(BodyPivot);
+	TorsoMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+
+	HeadMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("HeadMesh"));
+	HeadMesh->SetupAttachment(BodyPivot);
+	HeadMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+
+	LeftLegMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("LeftLegMesh"));
+	LeftLegMesh->SetupAttachment(BodyPivot);
+	LeftLegMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+
+	RightLegMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("RightLegMesh"));
+	RightLegMesh->SetupAttachment(BodyPivot);
+	RightLegMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+
+	LeftArmMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("LeftArmMesh"));
+	LeftArmMesh->SetupAttachment(BodyPivot);
+	LeftArmMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+
+	RightArmMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("RightArmMesh"));
+	RightArmMesh->SetupAttachment(BodyPivot);
+	RightArmMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+}
+
+void ACartelCharacter::BeginPlay()
+{
+	Super::BeginPlay();
+	BuildVisualBody();
+	ApplyCameraState();
+}
+
+void ACartelCharacter::BuildVisualBody()
+{
+	UStaticMesh* Cube = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube"));
+	UStaticMesh* Sphere = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Sphere.Sphere"));
+	if (!Cube || !Sphere) return;
+
+	const FLinearColor HoodieColor(0.11f, 0.13f, 0.16f, 1.f); // Dark street hoodie
+	const FLinearColor TrimColor(0.95f, 0.65f, 0.10f, 1.f);   // Gold player accent
+	const FLinearColor SkinColor(0.76f, 0.58f, 0.45f, 1.f);
+
+	TorsoMesh->SetStaticMesh(Cube);
+	TorsoMesh->SetRelativeLocation(FVector(0.f, 0.f, 118.f));
+	TorsoMesh->SetRelativeScale3D(FVector(0.32f, 0.48f, 0.62f));
+	MakePlayerMat(TorsoMesh, HoodieColor);
+
+	HeadMesh->SetStaticMesh(Sphere);
+	HeadMesh->SetRelativeLocation(FVector(0.f, 0.f, 162.f));
+	HeadMesh->SetRelativeScale3D(FVector(0.27f, 0.27f, 0.29f));
+	MakePlayerMat(HeadMesh, SkinColor);
+
+	auto InitLimb = [&](UStaticMeshComponent* M, const FVector& Loc, const FVector& Scale, const FLinearColor& Col) {
+		M->SetStaticMesh(Cube);
+		M->SetRelativeLocation(Loc);
+		M->SetRelativeScale3D(Scale);
+		MakePlayerMat(M, Col);
+	};
+	InitLimb(LeftLegMesh, FVector(0.f, -12.f, 44.f), FVector(0.18f, 0.18f, 0.86f), FLinearColor(0.08f, 0.12f, 0.20f, 1.f));
+	InitLimb(RightLegMesh, FVector(0.f, 12.f, 44.f), FVector(0.18f, 0.18f, 0.86f), FLinearColor(0.08f, 0.12f, 0.20f, 1.f));
+	InitLimb(LeftArmMesh, FVector(0.f, -31.f, 118.f), FVector(0.14f, 0.14f, 0.60f), TrimColor);
+	InitLimb(RightArmMesh, FVector(0.f, 31.f, 118.f), FVector(0.14f, 0.14f, 0.60f), HoodieColor);
+}
+
+void ACartelCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
+{
+	Super::SetupPlayerInputComponent(PlayerInputComponent);
+	if (!PlayerInputComponent) return;
+
+	PlayerInputComponent->BindAxis(TEXT("MoveForward"), this, &ACartelCharacter::MoveForward);
+	PlayerInputComponent->BindAxis(TEXT("MoveRight"), this, &ACartelCharacter::MoveRight);
+	PlayerInputComponent->BindAxis(TEXT("Turn"), this, &ACartelCharacter::Turn);
+	PlayerInputComponent->BindAxis(TEXT("LookUp"), this, &ACartelCharacter::LookUp);
+
+	PlayerInputComponent->BindKey(EKeys::SpaceBar, IE_Pressed, this, &ACharacter::Jump);
+	PlayerInputComponent->BindKey(EKeys::SpaceBar, IE_Released, this, &ACharacter::StopJumping);
+	PlayerInputComponent->BindKey(EKeys::LeftShift, IE_Pressed, this, &ACartelCharacter::StartSprint);
+	PlayerInputComponent->BindKey(EKeys::LeftShift, IE_Released, this, &ACartelCharacter::StopSprint);
+	PlayerInputComponent->BindKey(EKeys::C, IE_Pressed, this, &ACartelCharacter::ToggleCrouchMode);
+	PlayerInputComponent->BindKey(EKeys::E, IE_Pressed, this, &ACartelCharacter::HandleInteract);
+	PlayerInputComponent->BindKey(EKeys::V, IE_Pressed, this, &ACartelCharacter::ToggleCameraMode);
+}
+
+void ACartelCharacter::MoveForward(float Value)
+{
+	if (Controller && FMath::Abs(Value) > 0.01f)
+	{
+		const FRotator YawRot(0.f, Controller->GetControlRotation().Yaw, 0.f);
+		const FVector Dir = FRotationMatrix(YawRot).GetUnitAxis(EAxis::X);
+		AddMovementInput(Dir, Value);
+	}
+}
+
+void ACartelCharacter::MoveRight(float Value)
+{
+	if (Controller && FMath::Abs(Value) > 0.01f)
+	{
+		const FRotator YawRot(0.f, Controller->GetControlRotation().Yaw, 0.f);
+		const FVector Dir = FRotationMatrix(YawRot).GetUnitAxis(EAxis::Y);
+		AddMovementInput(Dir, Value);
+	}
+}
+
+void ACartelCharacter::Turn(float Value)
+{
+	if (UGameInstance* GI = GetGameInstance())
+	{
+		if (UCartelGameSubsystem* Sub = GI->GetSubsystem<UCartelGameSubsystem>())
+		{
+			if (Sub->IsAnyDrawerOpen()) return;
+		}
+	}
+	AddControllerYawInput(Value);
+}
+
+void ACartelCharacter::LookUp(float Value)
+{
+	if (UGameInstance* GI = GetGameInstance())
+	{
+		if (UCartelGameSubsystem* Sub = GI->GetSubsystem<UCartelGameSubsystem>())
+		{
+			if (Sub->IsAnyDrawerOpen()) return;
+		}
+	}
+	AddControllerPitchInput(Value);
+}
+
+void ACartelCharacter::StartSprint()
+{
+	bSprinting = true;
+	bCrouchingMode = false;
+	GetCharacterMovement()->MaxWalkSpeed = 540.f;
+}
+
+void ACartelCharacter::StopSprint()
+{
+	bSprinting = false;
+	GetCharacterMovement()->MaxWalkSpeed = bCrouchingMode ? 175.f : 340.f;
+}
+
+void ACartelCharacter::ToggleCrouchMode()
+{
+	bCrouchingMode = !bCrouchingMode;
+	GetCharacterMovement()->MaxWalkSpeed = bCrouchingMode ? 175.f : (bSprinting ? 540.f : 340.f);
+	ApplyCameraState();
+}
+
+void ACartelCharacter::ToggleCameraMode()
+{
+	bFirstPerson = !bFirstPerson;
+	ApplyCameraState();
+	if (UGameInstance* GI = GetGameInstance())
+	{
+		if (UCartelGameSubsystem* Sub = GI->GetSubsystem<UCartelGameSubsystem>())
+		{
+			Sub->PushToast(
+				bFirstPerson ? TEXT("1st-Person View") : TEXT("3rd-Person View"),
+				TEXT("Press V anytime to toggle between 1st-Person and 3rd-Person camera."),
+				ECartelToastTone::Info,
+				2.5);
+		}
+	}
+}
+
+void ACartelCharacter::ApplyCameraState()
+{
+	if (!CameraBoom || !BodyPivot) return;
+	if (bFirstPerson)
+	{
+		CameraBoom->TargetArmLength = 0.f;
+		CameraBoom->SocketOffset = FVector(18.f, 0.f, bCrouchingMode ? 34.f : 64.f);
+		bUseControllerRotationYaw = true;
+		GetCharacterMovement()->bOrientRotationToMovement = false;
+		BodyPivot->SetVisibility(false, true);
+	}
+	else
+	{
+		CameraBoom->TargetArmLength = 310.f;
+		CameraBoom->SocketOffset = FVector(0.f, 55.f, bCrouchingMode ? 28.f : 52.f);
+		bUseControllerRotationYaw = false;
+		GetCharacterMovement()->bOrientRotationToMovement = true;
+		BodyPivot->SetVisibility(true, true);
+	}
+}
+
+bool ACartelCharacter::IsInsideApartment() const
+{
+	// Apartment interior zone (matches build_cartel_life_world.py & fallback block)
+	const FVector Loc = GetActorLocation();
+	return Loc.X >= -950.f && Loc.X <= -150.f && Loc.Y >= -450.f && Loc.Y <= 450.f;
+}
+
+void ACartelCharacter::Tick(float DeltaTime)
+{
+	Super::Tick(DeltaTime);
+
+	// Procedural walk / crouch animation on player body
+	const float Speed = GetVelocity().Size2D();
+	const bool bMoving = Speed > 12.f;
+	WalkPhase += DeltaTime * (bMoving ? (Speed / 38.f) : 2.0);
+
+	if (BodyPivot)
+	{
+		const float CrouchDrop = bCrouchingMode ? -28.f : 0.f;
+		const float Bob = FMath::Sin(WalkPhase * (bMoving ? 2.0 : 1.0)) * (bMoving ? 4.f : 1.f);
+		BodyPivot->SetRelativeLocation(FVector(0.f, 0.f, -88.f + CrouchDrop + Bob));
+		const float LegSwing = bMoving ? FMath::Sin(WalkPhase) * 34.f : 0.f;
+		if (LeftLegMesh) LeftLegMesh->SetRelativeRotation(FRotator(LegSwing, 0.f, 0.f));
+		if (RightLegMesh) RightLegMesh->SetRelativeRotation(FRotator(-LegSwing, 0.f, 0.f));
+		if (LeftArmMesh) LeftArmMesh->SetRelativeRotation(FRotator(-LegSwing * 0.85f, 0.f, 0.f));
+		if (RightArmMesh) RightArmMesh->SetRelativeRotation(FRotator(LegSwing * 0.85f, 0.f, 0.f));
+	}
+
+	RefreshInteractTarget();
+}
+
+void ACartelCharacter::RefreshInteractTarget()
+{
+	CurrentInteractActor.Reset();
+	CurrentInteractPrompt.Reset();
+
+	UWorld* World = GetWorld();
+	UGameInstance* GI = GetGameInstance();
+	UCartelGameSubsystem* Sub = GI ? GI->GetSubsystem<UCartelGameSubsystem>() : nullptr;
+	if (!World || !Sub) return;
+
+	const FVector MyLoc = GetActorLocation();
+	float BestDist = 270.f;
+
+	TArray<AActor*> Stations;
+	UGameplayStatics::GetAllActorsOfClass(World, ACartelStation::StaticClass(), Stations);
+	for (AActor* A : Stations)
+	{
+		if (!A || A->IsHidden()) continue;
+		const float D = FVector::Dist(MyLoc, A->GetActorLocation());
+		if (D < BestDist)
+		{
+			BestDist = D;
+			CurrentInteractActor = A;
+			CurrentInteractPrompt = Cast<ACartelStation>(A)->GetPromptText(Sub);
+		}
+	}
+
+	TArray<AActor*> Npcs;
+	UGameplayStatics::GetAllActorsOfClass(World, ACartelNPC::StaticClass(), Npcs);
+	for (AActor* A : Npcs)
+	{
+		if (!A || A->IsHidden()) continue;
+		const float D = FVector::Dist(MyLoc, A->GetActorLocation());
+		if (D < BestDist)
+		{
+			BestDist = D;
+			CurrentInteractActor = A;
+			CurrentInteractPrompt = Cast<ACartelNPC>(A)->GetPromptText(Sub);
+		}
+	}
+}
+
+void ACartelCharacter::HandleInteract()
+{
+	UGameInstance* GI = GetGameInstance();
+	UCartelGameSubsystem* Sub = GI ? GI->GetSubsystem<UCartelGameSubsystem>() : nullptr;
+	AActor* Target = CurrentInteractActor.Get();
+	if (!Sub || !Target) return;
+
+	if (ACartelStation* Station = Cast<ACartelStation>(Target))
+	{
+		Sub->InteractWithStation(Station);
+	}
+	else if (ACartelNPC* Npc = Cast<ACartelNPC>(Target))
+	{
+		Sub->InteractWithNpc(Npc);
+	}
+}

@@ -1,0 +1,96 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "CartelTypes.generated.h"
+
+UENUM(BlueprintType)
+enum class ECartelToastTone : uint8
+{
+	Info,
+	Success,
+	Warning,
+	Error
+};
+
+UENUM(BlueprintType)
+enum class ECartelNpcRole : uint8
+{
+	Buyer,
+	Police,
+	Crew
+};
+
+UENUM(BlueprintType)
+enum class ECartelStationKind : uint8
+{
+	PackingTable,
+	DeadDrop,
+	StreetExchange,
+	LaundromatCounter,
+	ApartmentBed,
+	CashPallet,
+	LaundromatBuySign
+};
+
+USTRUCT()
+struct FCartelBuyerOrder
+{
+	GENERATED_BODY()
+
+	FString OrderId;
+	FString BuyerName;
+	int32 BagsWanted = 2;
+	int32 PayoutDirty = 260;
+	bool bAccepted = false;
+	bool bCompleted = false;
+	FString SpotHint = TEXT("Street Corner");
+};
+
+USTRUCT()
+struct FCartelActivityEntry
+{
+	GENERATED_BODY()
+
+	int32 Day = 1;
+	FString TimeLabel;
+	FString Message;
+	ECartelToastTone Tone = ECartelToastTone::Info;
+};
+
+USTRUCT()
+struct FCartelToastState
+{
+	GENERATED_BODY()
+
+	bool bVisible = false;
+	FString Title;
+	FString Message;
+	ECartelToastTone Tone = ECartelToastTone::Info;
+	double ExpiresAtSeconds = 0.0;
+};
+
+USTRUCT()
+struct FCartelGameState
+{
+	GENERATED_BODY()
+
+	int32 Day = 1;
+	double TimeOfDayHours = 9.5; // 0..24 (21:00 - 05:00 = Police Curfew!)
+	int32 CashDirty = 1200;
+	int32 CashClean = 600;
+	int32 RawUnits = 6;
+	int32 BaggedUnits = 2;
+	int32 DeadDropReadyUnits = 4; // Starter dead drop waiting in the alley!
+	int32 Reputation = 1;
+	double Heat = 10.0; // 0..100
+	double Suspicion = 0.0; // 0..100 while cop sees you
+	bool bOwnsLaundromat = false;
+	bool bOwnsGrowHouse = false;
+	int32 LaundromatPendingDirty = 0;
+	int32 ActiveSaveSlot = 1;
+	int32 CompletedDeals = 0;
+	int32 TimesBusted = 0;
+
+	TArray<FCartelBuyerOrder> Orders;
+	TArray<FCartelActivityEntry> ActivityLog;
+};

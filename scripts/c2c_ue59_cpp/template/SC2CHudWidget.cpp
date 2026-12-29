@@ -54,6 +54,7 @@ void SC2CHudWidget::Construct(const FArguments& InArgs)
 	{
 		StateChangedHandle = Sub->OnStateChanged.AddSP(this, &SC2CHudWidget::RefreshAll);
 		ToggleHelpHandle = Sub->OnToggleHelpRequested.AddSP(this, &SC2CHudWidget::ToggleHelpTab);
+		ToggleDevHandle = Sub->OnToggleDevRequested.AddSP(this, &SC2CHudWidget::ToggleDevTab);
 		CloseDrawerHandle = Sub->OnCloseDrawerRequested.AddSP(this, &SC2CHudWidget::CloseDrawer);
 	}
 
@@ -226,6 +227,15 @@ void SC2CHudWidget::Construct(const FArguments& InArgs)
 						.OnClicked(this, &SC2CHudWidget::HandleTabClick, EC2CDrawerTab::Help)
 						[
 							SNew(STextBlock).Text(FText::FromString(TEXT("? Help")))
+							.Font(FCoreStyle::GetDefaultFontStyle("Bold", 10)).ColorAndOpacity(FSlateColor(C2CColors::TextPrimary))
+						]
+					]
+					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(FMargin(2.f, 0.f))
+					[
+						SNew(SButton).ButtonColorAndOpacity(C2CColors::BtnAmber).ContentPadding(FMargin(8.f, 5.f))
+						.OnClicked(this, &SC2CHudWidget::HandleTabClick, EC2CDrawerTab::Dev)
+						[
+							SNew(STextBlock).Text(FText::FromString(TEXT("DEV")))
 							.Font(FCoreStyle::GetDefaultFontStyle("Bold", 10)).ColorAndOpacity(FSlateColor(C2CColors::TextPrimary))
 						]
 					]
@@ -508,7 +518,7 @@ void SC2CHudWidget::Construct(const FArguments& InArgs)
 			.Padding(FMargin(10.f, 5.f))
 			[
 				SNew(STextBlock)
-				.Text(FText::FromString(TEXT("Hold Right-Click + WASD / Q-E to fly   |   F1 / H: Help   |   R: Focus Camera   |   Esc: Close Panel")))
+				.Text(FText::FromString(TEXT("Hold Right-Click + WASD / Q-E to fly   |   F1/H: Help   |   F2: Dev   |   R: Cam   |   Esc: Close")))
 				.Font(FCoreStyle::GetDefaultFontStyle("Regular", 9))
 				.ColorAndOpacity(FSlateColor(C2CColors::TextMuted))
 			]
@@ -524,6 +534,7 @@ SC2CHudWidget::~SC2CHudWidget()
 	{
 		if (StateChangedHandle.IsValid()) Sub->OnStateChanged.Remove(StateChangedHandle);
 		if (ToggleHelpHandle.IsValid()) Sub->OnToggleHelpRequested.Remove(ToggleHelpHandle);
+		if (ToggleDevHandle.IsValid()) Sub->OnToggleDevRequested.Remove(ToggleDevHandle);
 		if (CloseDrawerHandle.IsValid()) Sub->OnCloseDrawerRequested.Remove(CloseDrawerHandle);
 	}
 }
@@ -581,6 +592,12 @@ void SC2CHudWidget::ToggleHelpTab()
 {
 	if (ActiveTab == EC2CDrawerTab::Help) CloseDrawer();
 	else OpenTab(EC2CDrawerTab::Help);
+}
+
+void SC2CHudWidget::ToggleDevTab()
+{
+	if (ActiveTab == EC2CDrawerTab::Dev) CloseDrawer();
+	else OpenTab(EC2CDrawerTab::Dev);
 }
 
 void SC2CHudWidget::CloseDrawer()
@@ -867,6 +884,10 @@ void SC2CHudWidget::RebuildDrawerContent()
 		DrawerTitle->SetText(FText::FromString(TEXT("? HELP — How to Play Couch to Cartel")));
 		DrawerContentBox->AddSlot().AutoHeight()[ BuildHelpPanel(Sub) ];
 		break;
+	case EC2CDrawerTab::Dev:
+		DrawerTitle->SetText(FText::FromString(TEXT("DEV PANEL (F2) — Testing, Cheats & Diagnostics")));
+		DrawerContentBox->AddSlot().AutoHeight()[ BuildDevPanel(Sub) ];
+		break;
 	default:
 		break;
 	}
@@ -929,7 +950,42 @@ TSharedRef<SWidget> SC2CHudWidget::BuildRoutesPanel(UC2CGameSubsystem* Sub)
 	[
 		MakeSectionHeader(
 			TEXT("Queue stash shipments for today"),
-			TEXT("Click a quantity to queue a run right now. You will see it appear immediately in ACTIVE TODAY on the left. Click NEXT DAY to collect Dirty Cash and update heat."))
+			TEXT("Restock stash anytime with Dirty Cash below (or wait for daily production). Queue runs here, then click NEXT DAY to collect Dirty Cash and update heat."))
+	];
+
+	const int32 StashCap = Sub->GetTotalStashCapacity();
+	Box->AddSlot().AutoHeight().Padding(FMargin(0.f, 0.f, 0.f, 8.f))
+	[
+		SNew(SBorder).BorderImage(White).BorderBackgroundColor(FLinearColor(0.06f, 0.14f, 0.10f, 0.96f)).Padding(FMargin(10.f, 8.f))
+		[
+			SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)
+			[
+				SNew(SVerticalBox)
+				+ SVerticalBox::Slot().AutoHeight()
+				[
+					SNew(STextBlock).Text(FText::FromString(FString::Printf(TEXT("Supplier Re-Up (Stash: %d / %d)"), St.StashUnits, StashCap)))
+					.Font(FCoreStyle::GetDefaultFontStyle("Bold", 10)).ColorAndOpacity(FSlateColor(C2CColors::DirtyGreen))
+				]
+				+ SVerticalBox::Slot().AutoHeight()
+				[
+					SNew(STextBlock).Text(FText::FromString(TEXT("Buy wholesale stock with Dirty Cash so you never run out between days (+1.0 heat).")))
+					.Font(FCoreStyle::GetDefaultFontStyle("Regular", 9)).ColorAndOpacity(FSlateColor(C2CColors::TextMuted))
+				]
+			]
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(FMargin(6.f, 0.f))
+			[
+				MakeActionButton(TEXT("+10 ($350 Dirty)"), C2CColors::BtnGreen, [this]() {
+					if (UC2CGameSubsystem* S = SubsystemPtr.Get()) S->BuyStashSupply(10, 350);
+				}, St.CashDirty >= 350 && St.StashUnits < StashCap)
+			]
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+			[
+				MakeActionButton(TEXT("+25 ($800 Dirty)"), C2CColors::BtnGreen, [this]() {
+					if (UC2CGameSubsystem* S = SubsystemPtr.Get()) S->BuyStashSupply(25, 800);
+				}, St.CashDirty >= 800 && St.StashUnits < StashCap)
+			]
+		]
 	];
 
 	for (const FC2CRouteDef& R : Sub->GetRoutes())
@@ -1182,8 +1238,49 @@ TSharedRef<SWidget> SC2CHudWidget::BuildMarketPanel(UC2CGameSubsystem* Sub)
 	Box->AddSlot().AutoHeight()
 	[
 		MakeSectionHeader(
-			TEXT("Vehicles & Weapons"),
-			TEXT("Vehicles use Clean Cash and permanently unlock high-value routes. Weapons use Dirty Cash and add +10 Turf Power immediately."))
+			TEXT("Street Exchange, Vehicles & Weapons"),
+			TEXT("Use Street Exchange to turn Dirty Cash into Clean Cash right away (30% fee) so you can buy T2 Downtown Laundromat (drops fee to 12% & automates daily)."))
+	];
+
+	// Street Exchange laundering card (fixes T1 -> T2 Clean Cash soft-lock)
+	Box->AddSlot().AutoHeight().Padding(FMargin(0.f, 0.f, 0.f, 8.f))
+	[
+		SNew(SBorder).BorderImage(White).BorderBackgroundColor(FLinearColor(0.14f, 0.11f, 0.04f, 0.96f)).Padding(FMargin(10.f, 8.f))
+		[
+			SNew(SVerticalBox)
+			+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 0.f, 0.f, 3.f))
+			[
+				SNew(STextBlock).Text(FText::FromString(TEXT("Street Exchange — Clean Cash Now (30% fee, +2 heat)")))
+				.Font(FCoreStyle::GetDefaultFontStyle("Bold", 11)).ColorAndOpacity(FSlateColor(C2CColors::CleanGold))
+			]
+			+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 0.f, 0.f, 6.f))
+			[
+				SNew(STextBlock).Text(FText::FromString(TEXT("Swap Dirty Cash for Clean Cash immediately before owning T2 Laundromat.")))
+				.Font(FCoreStyle::GetDefaultFontStyle("Regular", 9)).ColorAndOpacity(FSlateColor(C2CColors::TextMuted))
+			]
+			+ SVerticalBox::Slot().AutoHeight()
+			[
+				SNew(SHorizontalBox)
+				+ SHorizontalBox::Slot().AutoWidth().Padding(FMargin(0.f, 0.f, 6.f, 0.f))
+				[
+					MakeActionButton(TEXT("$1k -> $700"), C2CColors::BtnAmber, [this]() {
+						if (UC2CGameSubsystem* S = SubsystemPtr.Get()) S->StreetLaunderCash(1000);
+					}, St.CashDirty >= 1000)
+				]
+				+ SHorizontalBox::Slot().AutoWidth().Padding(FMargin(0.f, 0.f, 6.f, 0.f))
+				[
+					MakeActionButton(TEXT("$5k -> $3.5k"), C2CColors::BtnAmber, [this]() {
+						if (UC2CGameSubsystem* S = SubsystemPtr.Get()) S->StreetLaunderCash(5000);
+					}, St.CashDirty >= 5000)
+				]
+				+ SHorizontalBox::Slot().AutoWidth()
+				[
+					MakeActionButton(TEXT("$10k -> $7k"), C2CColors::BtnAmber, [this]() {
+						if (UC2CGameSubsystem* S = SubsystemPtr.Get()) S->StreetLaunderCash(10000);
+					}, St.CashDirty >= 10000)
+				]
+			]
+		]
 	];
 
 	auto AddItem = [&](const FString& Title, const FString& Desc, const FString& BtnText, bool bOwned, bool bCanBuy, TFunction<void()> OnBuy) {
@@ -1349,10 +1446,10 @@ TSharedRef<SWidget> SC2CHudWidget::BuildHelpPanel(UC2CGameSubsystem* Sub)
 
 	AddGuideCard(
 		TEXT("5. CAMERA & KEYBOARD CONTROLS"),
-		TEXT("- Hold Right-Click + move mouse: Look around the 3D diorama\n- WASD: Move forward/back/left/right   |   Q / E: Move down / up\n- R or Cam button: Snap back to the hero diorama view\n- F1 or H: Toggle this Help guide   |   Esc: Close the open panel\n- FPS pill (top bar): Toggle live FPS & frame-time ms for standalone performance checks"),
+		TEXT("- Hold Right-Click + move mouse: Look around the 3D diorama\n- WASD: Move forward/back/left/right   |   Q / E: Move down / up\n- R or Cam button: Snap back to the hero diorama view\n- F1 or H: Toggle this Help guide   |   F2 or DEV: Open Dev Panel\n- Esc: Close the open panel   |   FPS pill: Toggle live FPS / frame ms"),
 		C2CColors::Sky);
 
-	// Standalone Utility Controls (Save, Reset, Quit)
+	// Standalone Utility Controls (Save, Load, Reset, Quit)
 	Box->AddSlot().AutoHeight().Padding(FMargin(0.f, 4.f, 0.f, 0.f))
 	[
 		SNew(SBorder).BorderImage(White).BorderBackgroundColor(C2CColors::CardBg).Padding(FMargin(10.f, 8.f))
@@ -1362,6 +1459,12 @@ TSharedRef<SWidget> SC2CHudWidget::BuildHelpPanel(UC2CGameSubsystem* Sub)
 			[
 				MakeActionButton(TEXT("Save Now"), C2CColors::BtnGreen, [this]() {
 					if (UC2CGameSubsystem* S = SubsystemPtr.Get()) S->SaveNow(true);
+				})
+			]
+			+ SHorizontalBox::Slot().AutoWidth().Padding(FMargin(0.f, 0.f, 6.f, 0.f))
+			[
+				MakeActionButton(TEXT("Load Save"), C2CColors::BtnSky, [this]() {
+					if (UC2CGameSubsystem* S = SubsystemPtr.Get()) S->LoadFromDisk(true);
 				})
 			]
 			+ SHorizontalBox::Slot().AutoWidth().Padding(FMargin(0.f, 0.f, 6.f, 0.f))
@@ -1382,6 +1485,105 @@ TSharedRef<SWidget> SC2CHudWidget::BuildHelpPanel(UC2CGameSubsystem* Sub)
 				MakeActionButton(TEXT("Quit Game"), C2CColors::BtnRed, [this]() {
 					if (UC2CGameSubsystem* S = SubsystemPtr.Get()) S->QuitStandaloneGame();
 				})
+			]
+		]
+	];
+
+	return Box;
+}
+
+TSharedRef<SWidget> SC2CHudWidget::BuildDevPanel(UC2CGameSubsystem* Sub)
+{
+	TSharedRef<SVerticalBox> Box = SNew(SVerticalBox);
+	const FSlateBrush* White = FCoreStyle::Get().GetBrush("WhiteBrush");
+
+	Box->AddSlot().AutoHeight()
+	[
+		MakeSectionHeader(
+			TEXT("Developer & Testing Controls (F2)"),
+			TEXT("Use these buttons to test all 5 hubs, laundering, raids, saves, and prop visibility without grinding."))
+	];
+
+	// Cash / Stash / Rep Row
+	Box->AddSlot().AutoHeight().Padding(FMargin(0.f, 0.f, 0.f, 8.f))
+	[
+		SNew(SBorder).BorderImage(White).BorderBackgroundColor(C2CColors::CardBg).Padding(FMargin(10.f, 8.f))
+		[
+			SNew(SVerticalBox)
+			+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 0.f, 0.f, 5.f))
+			[
+				SNew(STextBlock).Text(FText::FromString(TEXT("ECONOMY & PROGRESSION")))
+				.Font(FCoreStyle::GetDefaultFontStyle("Bold", 10)).ColorAndOpacity(FSlateColor(C2CColors::CleanGold))
+			]
+			+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 0.f, 0.f, 6.f))
+			[
+				SNew(SHorizontalBox)
+				+ SHorizontalBox::Slot().AutoWidth().Padding(FMargin(0.f, 0.f, 6.f, 0.f))
+				[ MakeActionButton(TEXT("+$10k Dirty"), C2CColors::BtnGreen, [this]() { if (UC2CGameSubsystem* S = SubsystemPtr.Get()) S->DevAddCash(10000, 0); }) ]
+				+ SHorizontalBox::Slot().AutoWidth().Padding(FMargin(0.f, 0.f, 6.f, 0.f))
+				[ MakeActionButton(TEXT("+$10k Clean"), C2CColors::BtnAmber, [this]() { if (UC2CGameSubsystem* S = SubsystemPtr.Get()) S->DevAddCash(0, 10000); }) ]
+				+ SHorizontalBox::Slot().AutoWidth().Padding(FMargin(0.f, 0.f, 6.f, 0.f))
+				[ MakeActionButton(TEXT("+50 Stash / +20 Rep"), C2CColors::BtnSky, [this]() { if (UC2CGameSubsystem* S = SubsystemPtr.Get()) S->DevAddStashAndRep(50, 20); }) ]
+			]
+			+ SVerticalBox::Slot().AutoHeight()
+			[
+				SNew(SHorizontalBox)
+				+ SHorizontalBox::Slot().AutoWidth().Padding(FMargin(0.f, 0.f, 6.f, 0.f))
+				[ MakeActionButton(TEXT("Heat -> 0%"), C2CColors::BtnGreen, [this]() { if (UC2CGameSubsystem* S = SubsystemPtr.Get()) S->DevSetHeat(0.0); }) ]
+				+ SHorizontalBox::Slot().AutoWidth().Padding(FMargin(0.f, 0.f, 6.f, 0.f))
+				[ MakeActionButton(TEXT("Heat -> 85% (Raid Test)"), C2CColors::BtnRed, [this]() { if (UC2CGameSubsystem* S = SubsystemPtr.Get()) S->DevSetHeat(85.0); }) ]
+				+ SHorizontalBox::Slot().AutoWidth().Padding(FMargin(0.f, 0.f, 6.f, 0.f))
+				[ MakeActionButton(TEXT("Unlock Boat & Plane"), C2CColors::BtnSky, [this]() { if (UC2CGameSubsystem* S = SubsystemPtr.Get()) S->DevUnlockVehicles(); }) ]
+				+ SHorizontalBox::Slot().AutoWidth()
+				[ MakeActionButton(TEXT("Unlock T1-T5"), C2CColors::BtnAmber, [this]() { if (UC2CGameSubsystem* S = SubsystemPtr.Get()) S->DevUnlockAllHubs(); }) ]
+			]
+		]
+	];
+
+	// Save File & Prop Diagnostics
+	Box->AddSlot().AutoHeight().Padding(FMargin(0.f, 0.f, 0.f, 8.f))
+	[
+		SNew(SBorder).BorderImage(White).BorderBackgroundColor(C2CColors::CardBg).Padding(FMargin(10.f, 8.f))
+		[
+			SNew(SVerticalBox)
+			+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 0.f, 0.f, 4.f))
+			[
+				SNew(STextBlock).Text(FText::FromString(TEXT("SAVE FILE & WORLD PROP DIAGNOSTICS")))
+				.Font(FCoreStyle::GetDefaultFontStyle("Bold", 10)).ColorAndOpacity(FSlateColor(C2CColors::Sky))
+			]
+			+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 0.f, 0.f, 4.f))
+			[
+				SNew(STextBlock).AutoWrapText(true)
+				.Text(FText::FromString(FString::Printf(TEXT("Save Path:\n%s"), *Sub->GetSaveFilePathPublic())))
+				.Font(FCoreStyle::GetDefaultFontStyle("Regular", 9)).ColorAndOpacity(FSlateColor(C2CColors::TextPrimary))
+			]
+			+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 0.f, 0.f, 8.f))
+			[
+				SNew(STextBlock).AutoWrapText(true)
+				.Text(FText::FromString(FString::Printf(TEXT("Active Props:\n%s"), *Sub->GetWorldPropDebugSummary())))
+				.Font(FCoreStyle::GetDefaultFontStyle("Regular", 9)).ColorAndOpacity(FSlateColor(C2CColors::TextMuted))
+			]
+			+ SVerticalBox::Slot().AutoHeight()
+			[
+				SNew(SHorizontalBox)
+				+ SHorizontalBox::Slot().AutoWidth().Padding(FMargin(0.f, 0.f, 6.f, 0.f))
+				[ MakeActionButton(TEXT("Save Now"), C2CColors::BtnGreen, [this]() { if (UC2CGameSubsystem* S = SubsystemPtr.Get()) S->SaveNow(true); }) ]
+				+ SHorizontalBox::Slot().AutoWidth().Padding(FMargin(0.f, 0.f, 6.f, 0.f))
+				[ MakeActionButton(TEXT("Load Save"), C2CColors::BtnSky, [this]() { if (UC2CGameSubsystem* S = SubsystemPtr.Get()) S->LoadFromDisk(true); }) ]
+				+ SHorizontalBox::Slot().AutoWidth().Padding(FMargin(0.f, 0.f, 6.f, 0.f))
+				[ MakeActionButton(TEXT("Refresh Props"), C2CColors::BtnSlate, [this]() { if (UC2CGameSubsystem* S = SubsystemPtr.Get()) { S->ApplySlotVisibilityInWorld(); S->OnStateChanged.Broadcast(); } }) ]
+				+ SHorizontalBox::Slot().AutoWidth()
+				[
+					bConfirmNewGame
+						? MakeActionButton(TEXT("Confirm Reset"), C2CColors::BtnRed, [this]() {
+							bConfirmNewGame = false;
+							if (UC2CGameSubsystem* S = SubsystemPtr.Get()) S->StartNewGame();
+						})
+						: MakeActionButton(TEXT("Reset Day 1"), C2CColors::BtnAmber, [this]() {
+							bConfirmNewGame = true;
+							RebuildDrawerContent();
+						})
+				]
 			]
 		]
 	];

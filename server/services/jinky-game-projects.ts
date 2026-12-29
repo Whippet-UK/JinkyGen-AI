@@ -21,7 +21,7 @@ import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { DEFAULT_UNREAL_DIR, validateUnrealProjectPath } from './jinky-unreal-mcp.ts';
 
-export type GameProjectRecipeId = 'couch_to_cartel_ue59' | 'blank_ue59_game';
+export type GameProjectRecipeId = 'couch_to_cartel_ue59' | 'cartel_life_3d' | 'blank_ue59_game';
 export type PackageClientConfig = 'Development' | 'Shipping';
 
 export interface GameProjectRecord {
@@ -56,6 +56,7 @@ export interface PackageExeResult {
   exitCode: number | null;
   commandPreview: string;
   output: string;
+  warnings: string[];
   error: string | null;
 }
 
@@ -166,7 +167,7 @@ export function sanitizeGameProjectDisplayName(raw: string): string | null {
 }
 
 export function sanitizeRecipeId(raw: unknown): GameProjectRecipeId | null {
-  if (raw === 'couch_to_cartel_ue59' || raw === 'blank_ue59_game') return raw;
+  if (raw === 'couch_to_cartel_ue59' || raw === 'cartel_life_3d' || raw === 'blank_ue59_game') return raw;
   return null;
 }
 
@@ -338,7 +339,9 @@ export async function listGameProjects(
     let displayName = baseName;
     let recipeId: GameProjectRecord['recipeId'] = /couchtocartel|couch-to-cartel/i.test(slug + baseName)
       ? 'couch_to_cartel_ue59'
-      : 'custom';
+      : /cartellife|cartel-life/i.test(slug + baseName)
+        ? 'cartel_life_3d'
+        : 'custom';
     let updatedAt = (await statIfExists(uprojectPath)).mtimeIso;
 
     try {
@@ -414,7 +417,7 @@ export async function createGameProject(
   const slug = sanitizeGameProjectSlug(input.slug || displayName);
   if (!slug) throw new Error('Enter a valid project folder slug (letters, numbers, hyphens).');
   const recipeId = sanitizeRecipeId(input.recipeId);
-  if (!recipeId) throw new Error('Choose a valid build recipe (blank_ue59_game or couch_to_cartel_ue59).');
+  if (!recipeId) throw new Error('Choose a valid build recipe (cartel_life_3d, couch_to_cartel_ue59, or blank_ue59_game).');
 
   await fs.mkdir(projectsBaseDir, { recursive: true });
   const projectDir = await assertDirectChildInBase(projectsBaseDir, slug);
@@ -438,7 +441,9 @@ export async function createGameProject(
     Description:
       recipeId === 'couch_to_cartel_ue59'
         ? `${displayName} — generated from PanelForge Couch to Cartel template.`
-        : `${displayName} — blank Unreal Engine 5.9 project created by PanelForge Game Builder.`,
+        : recipeId === 'cartel_life_3d'
+          ? `${displayName} — CartelLife3D playable 1st/3rd-person UE 5.9 game with zero-bake realistic PBR.`
+          : `${displayName} — blank Unreal Engine 5.9 project created by PanelForge Game Builder.`,
     Plugins: [
       { Name: 'ModelContextProtocol', Enabled: true },
       { Name: 'PythonScriptPlugin', Enabled: true },
@@ -619,9 +624,27 @@ export async function runUatPackageExe(
       if (settled) return;
       settled = true;
       clearTimeout(timer);
-      resolve({ exitCode: code ?? 1, output: chunks.join('').slice(-4000) });
+      resolve({ exitCode: code ?? 1, output: chunks.join('').slice(-8000) });
     });
   });
+}
+
+export function extractPackageWarnings(output: string): string[] {
+  const seen = new Set<string>();
+  const hits: string[] = [];
+  for (const raw of output.split(/\r?\n/)) {
+    const line = raw.trim();
+    if (!line) continue;
+    if (/(?:\bwarning\b|\bLogDerivedDataCache\b|\bLogShaderCompilers\b|cache error|failed to load.*cache|is newer than latest preferred|bind 0\.0\.0\.0:\d+ failed)/i.test(line)) {
+      const clipped = line.slice(0, 260);
+      if (!seen.has(clipped)) {
+        seen.add(clipped);
+        hits.push(clipped);
+        if (hits.length >= 30) break;
+      }
+    }
+  }
+  return hits;
 }
 
 export function diagnosePackageFailure(exitCode: number | null, output: string): string {
@@ -693,6 +716,7 @@ export async function packageProjectToExe(opts: {
       exitCode: null,
       commandPreview,
       output: '',
+      warnings: [],
       error: 'Could not determine UE 5.9 RunUAT.bat path. Check UE 5.9 Install Folder in Game Builder settings.',
     };
   }
@@ -711,6 +735,7 @@ export async function packageProjectToExe(opts: {
       exitCode: null,
       commandPreview,
       output: '',
+      warnings: [],
       error: `RunUAT.bat not found at ${runUatPath}. Verify your UE 5.9 install folder in Game Builder settings.`,
     };
   }
@@ -723,6 +748,7 @@ export async function packageProjectToExe(opts: {
     const res = await runner(runUatPath, args);
     const exeInfo = await findPackagedExe(projectDir, projectName);
     const ok = res.exitCode === 0;
+    const warnings = extractPackageWarnings(res.output);
     return {
       ok,
       uprojectPath: safeUproject,
@@ -735,9 +761,11 @@ export async function packageProjectToExe(opts: {
       exitCode: res.exitCode,
       commandPreview,
       output: res.output,
+      warnings,
       error: ok ? null : diagnosePackageFailure(res.exitCode, res.output),
     };
   } catch (err) {
+    const recentOutput = activeLiveJob?.recentLines.join('\n') || '';
     return {
       ok: false,
       uprojectPath: safeUproject,
@@ -749,7 +777,8 @@ export async function packageProjectToExe(opts: {
       durationMs: Date.now() - started,
       exitCode: null,
       commandPreview,
-      output: activeLiveJob?.recentLines.join('\n') || '',
+      output: recentOutput,
+      warnings: extractPackageWarnings(recentOutput),
       error: err instanceof Error ? err.message : 'Packaging failed.',
     };
   } finally {
@@ -1036,6 +1065,249 @@ export async function installC2cCppModule(
           JSON.stringify(
             {
               schema_version: 1,
+              module_name: moduleName,
+              gamemode_ref: gamemodeRef,
+              files: filesWritten,
+            },
+            null,
+            2,
+          ),
+          'utf8',
+        );
+        return metaPath;
+      },
+      (p) => p,
+    );
+
+    return {
+      ok: true,
+      moduleName,
+      gamemodeRef,
+      filesWritten,
+      projectDir,
+      uprojectPath: safeUproject,
+      templateDir,
+      uprojectUpdated,
+      durationMs: Date.now() - startedAll,
+      steps,
+    };
+  } finally {
+    endLiveJob();
+  }
+}
+
+const CARTEL_LIFE_TEMPLATE_MAP: ReadonlyArray<[string, string]> = [
+  ['Module.Target.cs', 'Source/{M}.Target.cs'],
+  ['ModuleEditor.Target.cs', 'Source/{M}Editor.Target.cs'],
+  ['Module.Build.cs', 'Source/{M}/{M}.Build.cs'],
+  ['Module.h', 'Source/{M}/{M}.h'],
+  ['Module.cpp', 'Source/{M}/{M}.cpp'],
+  ['CartelTypes.h', 'Source/{M}/CartelTypes.h'],
+  ['CartelEntities.h', 'Source/{M}/CartelEntities.h'],
+  ['CartelEntities.cpp', 'Source/{M}/CartelEntities.cpp'],
+  ['CartelCharacter.h', 'Source/{M}/CartelCharacter.h'],
+  ['CartelCharacter.cpp', 'Source/{M}/CartelCharacter.cpp'],
+  ['CartelGameMode.h', 'Source/{M}/CartelGameMode.h'],
+  ['CartelGameMode.cpp', 'Source/{M}/CartelGameMode.cpp'],
+  ['CartelGameSubsystem.h', 'Source/{M}/CartelGameSubsystem.h'],
+  ['CartelGameSubsystem.cpp', 'Source/{M}/CartelGameSubsystem.cpp'],
+  ['SCartelHudWidget.h', 'Source/{M}/SCartelHudWidget.h'],
+  ['SCartelHudWidget.cpp', 'Source/{M}/SCartelHudWidget.cpp'],
+];
+
+const CARTEL_LIFE_AXIS_MAPPINGS: ReadonlyArray<string> = [
+  '+AxisMappings=(AxisName="MoveForward",Scale=1.000000,Key=W)',
+  '+AxisMappings=(AxisName="MoveForward",Scale=-1.000000,Key=S)',
+  '+AxisMappings=(AxisName="MoveForward",Scale=1.000000,Key=Up)',
+  '+AxisMappings=(AxisName="MoveForward",Scale=-1.000000,Key=Down)',
+  '+AxisMappings=(AxisName="MoveRight",Scale=1.000000,Key=D)',
+  '+AxisMappings=(AxisName="MoveRight",Scale=-1.000000,Key=A)',
+  '+AxisMappings=(AxisName="MoveRight",Scale=1.000000,Key=Right)',
+  '+AxisMappings=(AxisName="MoveRight",Scale=-1.000000,Key=Left)',
+  '+AxisMappings=(AxisName="Turn",Scale=1.000000,Key=MouseX)',
+  '+AxisMappings=(AxisName="LookUp",Scale=-1.000000,Key=MouseY)',
+];
+
+function upsertInputAxisMappings(iniText: string, linesToEnsure: ReadonlyArray<string>): string {
+  const newline = iniText.includes('\r\n') ? '\r\n' : '\n';
+  const withTouch = upsertIniKeysSimple(iniText, '[/Script/Engine.InputSettings]', {
+    DefaultTouchInterface: 'None',
+  });
+  const lines = withTouch.split(/\r?\n/);
+  const existing = new Set(lines.map((l) => l.trim()));
+  let sectionIdx = lines.findIndex((l) => l.trim().toLowerCase() === '[/script/engine.inputsettings]');
+  if (sectionIdx === -1) return withTouch;
+
+  let endIdx = lines.length;
+  for (let i = sectionIdx + 1; i < lines.length; i += 1) {
+    const t = lines[i].trim();
+    if (t.startsWith('[') && t.endsWith(']')) {
+      endIdx = i;
+      break;
+    }
+  }
+  while (endIdx > sectionIdx + 1 && lines[endIdx - 1].trim() === '') endIdx -= 1;
+
+  for (const mapping of linesToEnsure) {
+    if (!existing.has(mapping)) {
+      lines.splice(endIdx, 0, mapping);
+      existing.add(mapping);
+      endIdx += 1;
+    }
+  }
+  return `${lines.join(newline).replace(/\n+$/, '')}${newline}`;
+}
+
+export async function installCartelLifeModule(
+  uprojectPath: string,
+  repoRoot: string = process.cwd(),
+): Promise<InstallCppModuleResult> {
+  const startedAll = Date.now();
+  const steps: InstallCppStepLog[] = [];
+  const runStep = async <T>(step: string, fn: () => Promise<T>, summarize: (v: T) => string): Promise<T> => {
+    const t0 = Date.now();
+    updateLiveJob(step);
+    const val = await fn();
+    const ms = Date.now() - t0;
+    const detail = summarize(val);
+    steps.push({ step, ok: true, detail, durationMs: ms });
+    updateLiveJob(step, `[OK ${ms}ms] ${step}: ${detail}`);
+    return val;
+  };
+
+  const safeUproject = validateUnrealProjectPath(uprojectPath);
+  if (!safeUproject) {
+    throw new Error('Select a valid .uproject file before installing CartelLife3D.');
+  }
+
+  beginLiveJob('install_cpp', safeUproject, 'Validating target .uproject…');
+  try {
+    await runStep(
+      'Validate .uproject',
+      async () => {
+        const st = await statIfExists(safeUproject);
+        if (!st.isFile) throw new Error(`Project file not found: ${safeUproject}`);
+        return st.sizeBytes;
+      },
+      (bytes) => `${safeUproject} (${bytes} bytes)`,
+    );
+
+    const projectDir = path.dirname(safeUproject);
+    const rawBase = path.basename(safeUproject, path.extname(safeUproject));
+    const moduleName = rawBase.replace(/[^A-Za-z0-9_]/g, '');
+    if (!moduleName || !/^[A-Za-z]/.test(moduleName)) {
+      throw new Error(`Invalid UE C++ module name derived from .uproject: ${rawBase}`);
+    }
+    const apiMacro = `${moduleName.toUpperCase()}_API`;
+    const gamemodeRef = `/Script/${moduleName}.CartelGameMode`;
+    const templateDir = path.join(repoRoot, 'scripts', 'cartel_life_3d', 'template');
+
+    await runStep(
+      'Check CartelLife3D template folder',
+      async () => {
+        const st = await statIfExists(templateDir);
+        if (!st.isDir) {
+          throw new Error(`Template folder missing at ${templateDir}. Sync scripts/cartel_life_3d/template/ into C:\\PanelForge.`);
+        }
+        return templateDir;
+      },
+      (dir) => dir,
+    );
+
+    const filesWritten = await runStep(
+      `Copy & customize ${CARTEL_LIFE_TEMPLATE_MAP.length} CartelLife3D C++/C# files`,
+      async () => {
+        const out: string[] = [];
+        for (const [srcName, dstPattern] of CARTEL_LIFE_TEMPLATE_MAP) {
+          const srcPath = path.join(templateDir, srcName);
+          const content = (await fs.readFile(srcPath, 'utf8'))
+            .replaceAll('__CL_MODULE__', moduleName)
+            .replaceAll('__CL_API__', apiMacro);
+          const relDst = dstPattern.replaceAll('{M}', moduleName);
+          const dstPath = path.join(projectDir, ...relDst.split('/'));
+          await fs.mkdir(path.dirname(dstPath), { recursive: true });
+          await fs.writeFile(dstPath, content, 'utf8');
+          out.push(relDst);
+        }
+        return out;
+      },
+      (files) => `${files.length} files written into ${path.join(projectDir, 'Source')}`,
+    );
+
+    const uprojectUpdated = await runStep(
+      'Register CartelLife3D C++ module in .uproject',
+      async () => {
+        const raw = (await fs.readFile(safeUproject, 'utf8')).replace(/^\uFEFF/, '');
+        const uproj = JSON.parse(raw) as Record<string, unknown>;
+        const existingModules = Array.isArray(uproj.Modules) ? (uproj.Modules as Array<Record<string, unknown>>) : [];
+        if (!existingModules.some((m) => m && m.Name === moduleName)) {
+          existingModules.push({ Name: moduleName, Type: 'Runtime', LoadingPhase: 'Default' });
+          uproj.Modules = existingModules;
+          await fs.writeFile(safeUproject, JSON.stringify(uproj, null, 2), 'utf8');
+          return true;
+        }
+        return false;
+      },
+      (changed) => (changed ? `Added Modules entry "${moduleName}"` : `Modules entry "${moduleName}" already registered`),
+    );
+
+    const engineIniPath = path.join(projectDir, 'Config', 'DefaultEngine.ini');
+    const customMapPath = path.join(projectDir, 'Content', 'Maps', 'L_CartelBlock_Main.umap');
+    const hasCustomMap = (await statIfExists(customMapPath)).isFile;
+    const startupMap = hasCustomMap
+      ? '/Game/Maps/L_CartelBlock_Main.L_CartelBlock_Main'
+      : '/Engine/Maps/Templates/Template_Default.Template_Default';
+
+    await runStep(
+      'Update Config/DefaultEngine.ini',
+      async () => {
+        let existingIni = '';
+        try {
+          existingIni = await fs.readFile(engineIniPath, 'utf8');
+        } catch {
+          // Fresh ini
+        }
+        const patchedIni = upsertIniKeysSimple(existingIni, '[/Script/EngineSettings.GameMapsSettings]', {
+          EditorStartupMap: startupMap,
+          GameDefaultMap: startupMap,
+          GlobalDefaultGameMode: gamemodeRef,
+        });
+        await fs.mkdir(path.dirname(engineIniPath), { recursive: true });
+        await fs.writeFile(engineIniPath, patchedIni, 'utf8');
+        return engineIniPath;
+      },
+      (p) => `${p} -> GlobalDefaultGameMode=${gamemodeRef} (Map=${startupMap})`,
+    );
+
+    const inputIniPath = path.join(projectDir, 'Config', 'DefaultInput.ini');
+    await runStep(
+      'Configure WASD + Mouse axes in Config/DefaultInput.ini',
+      async () => {
+        let existingInput = '';
+        try {
+          existingInput = await fs.readFile(inputIniPath, 'utf8');
+        } catch {
+          // Fresh ini
+        }
+        const patchedInput = upsertInputAxisMappings(existingInput, CARTEL_LIFE_AXIS_MAPPINGS);
+        await fs.mkdir(path.dirname(inputIniPath), { recursive: true });
+        await fs.writeFile(inputIniPath, patchedInput, 'utf8');
+        return inputIniPath;
+      },
+      (p) => `${p} -> MoveForward/MoveRight/Turn/LookUp bound`,
+    );
+
+    const metaPath = path.join(projectDir, 'Config', 'CartelLife', 'module.json');
+    await runStep(
+      'Write Config/CartelLife/module.json',
+      async () => {
+        await fs.mkdir(path.dirname(metaPath), { recursive: true });
+        await fs.writeFile(
+          metaPath,
+          JSON.stringify(
+            {
+              schema_version: 1,
+              recipe_id: 'cartel_life_3d',
               module_name: moduleName,
               gamemode_ref: gamemodeRef,
               files: filesWritten,

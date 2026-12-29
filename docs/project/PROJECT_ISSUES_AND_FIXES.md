@@ -4,12 +4,26 @@
 
 ---
 
+## UE59-011 — First `.exe` playtest: T1→T2 Clean Cash soft-lock, Day 1 stash dead-end, missing Dev Panel, hidden build warnings, Save/Load clarity & Cash Stack map rule (2026-12-28)
+
+- **Symptom (user Windows playtest after first successful `CouchToCartel59.exe` build):**
+  1. Cache/warning lines were hidden after a successful compile (`exitCode === 0`).
+  2. No in-game **Dev Panel**.
+  3. After Day 1 routes, Stash hit `0` with `friends_couch` producing `0/day` and no Supplier Re-Up option.
+  4. Tier 2 Laundromat required `$14,000 Clean Cash`, with no way to launder cash in Tier 1 (soft-lock).
+  5. Unclear Save/Load state & full save file path (user wanted explicit Save/Load and suspected money reset).
+  6. `SM_C2C_CashPallet` showed on non-laundering/unowned maps instead of only owned laundering hubs & owned houses.
+- **Attempted fix (`v1.6.427`):**
+  - `server/services/jinky-game-projects.ts` + `src/components/jinky/JinkyGameProjectsSection.tsx`: added `extractPackageWarnings()`, bumped output tail to `8000` chars, and auto-expanded **`Warnings / Cache notices`** even on green `[OK]` `.exe` builds.
+  - `scripts/c2c_ue59_cpp/template/C2CGameMode.{h,cpp}`, `C2CGameSubsystem.{h,cpp}`, `SC2CHudWidget.{h,cpp}`: added **Street Exchange (30% fee)** in Market, **Supplier Re-Up (+10 / +25 Stash)** in Routes + `+4/day` couch hustle trickle, **Dev Panel (`F2` / `DEV`)** with economy cheats + Save/Load + Reset + full save path + live prop debug readout, **Load Save** button in Help & Dev, non-destructive `TryGetNumberField` save loading + startup activity summary, and strict Cash Stack visibility rule (owned laundering hubs + owned houses only).
+- **Validation status:** Attempted fix verified in Linux (`0` lexer errors across 12 C++/C# templates, `13/13` Node tests, `compile_applet`, `lint_applet` passed); Windows **Update C++ Game → Package .exe** re-test pending.
+
 ## UE59-010 — `C2CGameSubsystem.cpp(727)`: `error C7595` (`'%d' expects 32-bit integral arg`) (2026-12-28)
 
 - **Symptom (user Windows log, `HTTP 207`, `92.75s`, `ExitCode=6`, `24/29` steps compiled):** `SC2CHudWidget.cpp`, `C2CGameMode.cpp`, `CouchToCartel59.cpp`, and `Module.CouchToCartel59.gen.cpp` all compiled cleanly; only `C2CGameSubsystem.cpp(727)` failed in UE 5.9's compile-time `TCheckedFormatStringPrivate` with `DNeedsSmallerIntegerArg: '%d' expects 32-bit integral arg`.
 - **Evidence / Root cause:** In UE 5.9, `FMath::RoundToInt(double)` returns `int64` (`__int64`). Passing `FMath::RoundToInt(Produced)` directly to `%d` inside `FString::Printf` triggered compile-time format checking.
-- **Attempted fix (`v1.6.426`):** Cast `FMath::RoundToInt(Produced)` to `int32` (`const int32 ProducedInt = static_cast<int32>(FMath::RoundToInt(Produced));`) in `AdvanceDay()` and `FMath::RoundToInt((State.Heat / 100.0) * 8.0)` in `GetHeatSegments()` in `scripts/c2c_ue59_cpp/template/C2CGameSubsystem.cpp`. Scanned all other `Printf` and `RoundToInt` calls in `scripts/c2c_ue59_cpp/template/`.
-- **Validation status:** Attempted fix verified via template scan + `7/7` Node tests + `compile_applet` + `lint_applet` in Linux; live Windows re-install & **Package .exe** confirmation pending.
+- **Fix that worked (`v1.6.426`):** Cast `FMath::RoundToInt(Produced)` to `int32` (`const int32 ProducedInt = static_cast<int32>(FMath::RoundToInt(Produced));`) in `AdvanceDay()` and `FMath::RoundToInt((State.Heat / 100.0) * 8.0)` in `GetHeatSegments()` in `scripts/c2c_ue59_cpp/template/C2CGameSubsystem.cpp`.
+- **Validation status:** **CONFIRMED RESOLVED (Windows, 2026-12-28):** User confirmed first standalone **`CouchToCartel59.exe`** compiled and launched outside Unreal Editor.
 
 ## UE59-009 — C++ `.exe` package stopped with `RulesError`: `Could not find NetFxSDK install dir` (`SwarmInterface`) (2026-12-28)
 

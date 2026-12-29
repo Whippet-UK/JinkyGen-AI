@@ -1,0 +1,108 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Subsystems/GameInstanceSubsystem.h"
+#include "Containers/Ticker.h"
+#include "CartelTypes.h"
+#include "CartelGameSubsystem.generated.h"
+
+class ACartelStation;
+class ACartelNPC;
+class SCartelHudWidget;
+
+UCLASS()
+class __CL_API__ UCartelGameSubsystem : public UGameInstanceSubsystem
+{
+	GENERATED_BODY()
+
+public:
+	virtual void Initialize(FSubsystemCollectionBase& Collection) override;
+	virtual void Deinitialize() override;
+
+	const FCartelGameState& GetState() const { return State; }
+	const FCartelToastState& GetToast() const { return Toast; }
+
+	bool IsHelpOpen() const { return bHelpOpen; }
+	bool IsDevOpen() const { return bDevOpen; }
+	bool IsPhoneOpen() const { return bPhoneOpen; }
+	bool IsAnyDrawerOpen() const { return bHelpOpen || bDevOpen || bPhoneOpen; }
+
+	void ToggleHelp();
+	void ToggleDevPanel();
+	void TogglePhone();
+	void CloseAllDrawers();
+
+	void EnsureWorldAndHudReady(UWorld* World);
+	void PushToast(const FString& Title, const FString& Message, ECartelToastTone Tone = ECartelToastTone::Info, double DurationSec = 6.0);
+
+	// Gameplay actions
+	void InteractWithStation(ACartelStation* Station);
+	void InteractWithNpc(ACartelNPC* Npc);
+	void OrderRawToDeadDrop(int32 Units, int32 CostClean);
+	void AcceptOrder(int32 OrderIndex);
+	void SleepNextDay();
+	void AddSuspicion(double Delta);
+	void HandlePlayerBusted();
+
+	// Save / Load (3 slots)
+	bool SaveSlot(int32 SlotIndex);
+	bool LoadSlot(int32 SlotIndex);
+	bool DoesSlotExist(int32 SlotIndex) const;
+	FString GetSlotPath(int32 SlotIndex) const;
+	FString GetActiveSaveSummary() const;
+	void ResetNewGame();
+
+	// Dev cheats
+	void DevAddDirtyCash(int32 Amount);
+	void DevAddCleanCash(int32 Amount);
+	void DevAddRawAndBags(int32 RawAmount, int32 BagAmount);
+	void DevClearHeat();
+	void DevToggleLaundromat();
+	void DevAdvanceTimeHours(double DeltaHours);
+	void DevTriggerPoliceChase();
+	void DevTeleportToZone(const FString& ZoneName);
+	void DevSpawnFreshOrders();
+
+	// Formatting & HUD helpers
+	static FString FormatMoney(int32 Amount);
+	FString FormatClock() const;
+	bool IsCurfewActive() const;
+	FString GetNextStepHint() const;
+	FString GetDebugSummary() const;
+	int32 GetUiRevision() const { return UiRevision; }
+
+private:
+	void OnPostLoadMap(UWorld* LoadedWorld);
+	bool HandleTick(float DeltaTime);
+	void AttachHudWidget(UWorld* World);
+	void PopulateWorldEntities(UWorld* World);
+	void BuildFallbackStreetBlock(UWorld* World);
+	void SpawnDailyOrders();
+	void ApplyCashPalletVisibility();
+	void ApplyCrewVisibility();
+	void UpdateSunLighting(UWorld* World);
+	void LogActivity(const FString& Message, ECartelToastTone Tone = ECartelToastTone::Info);
+	void SyncPlayerInputMode();
+	void BumpRevision() { ++UiRevision; }
+
+	UPROPERTY()
+	FCartelGameState State;
+
+	UPROPERTY()
+	FCartelToastState Toast;
+
+	bool bHelpOpen = false;
+	bool bDevOpen = false;
+	bool bPhoneOpen = false;
+	bool bWorldPopulatedForCurrentMap = false;
+	int32 UiRevision = 1;
+	double TimeAccumSeconds = 0.0;
+	double AutoSaveTimerSeconds = 0.0;
+	FString LastSaveStatus = TEXT("No save loaded yet");
+
+	TWeakObjectPtr<UWorld> CachedWorld;
+	TSharedPtr<SCartelHudWidget> HudWidget;
+	TSharedPtr<SWidget> HudRootOverlay;
+	FDelegateHandle PostLoadMapHandle;
+	FTSTicker::FDelegateHandle TickerHandle;
+};

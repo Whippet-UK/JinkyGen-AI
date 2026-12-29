@@ -1,3 +1,11 @@
+## 2026-12-28 — v1.6.428 CartelLife3D Phase 1 (playable 1st/3rd-person UE 5.9 game + auto ambientCG PBR + Game Builder recipe)
+
+- Built fresh separate `CartelLife3D` UE 5.9 game template (16 C++/C# files), automatic CC0 `1K` ambientCG PBR fetcher, zero-bake map builder, `cartel_life_3d` Game Builder recipe, `install-cartel-life` route, and **`Install CartelLife3D`** button (`14/14` tests pass).
+
+## 2026-12-28 — v1.6.427 First Windows .exe milestone; fix UE59-011 & record walkable 3D game roadmap
+
+- Confirmed first standalone `CouchToCartel59.exe` built on Windows; fixed T1→T2 laundering soft-lock, Day 1 stash dead-end, added `F2` Dev Panel, Save/Load clarity, Cash Stack map rule, and surfaced RunUAT warnings on green builds (`13/13` tests pass).
+
 ## 2026-12-28 — v1.6.426 Fix UE59-010 (`C2CGameSubsystem.cpp` `error C7595` `int64` `%d`)
 
 - Confirmed `UE59-009` resolved on Windows (`24/29` compile steps passed); cast `FMath::RoundToInt(double)` to `int32` in `C2CGameSubsystem.cpp` `AdvanceDay()` and `GetHeatSegments()`.

@@ -1,3 +1,66 @@
+## v1.6.428 — 2026-12-28 — CartelLife3D Phase 1 (playable 1st/3rd-person UE 5.9 game, auto ambientCG PBR fetcher, Game Builder recipe) (PENDING LOCAL / NOT CONFIRMED UPLOADED)
+
+### Intent
+Deliver Phase 1 of a fresh separate UE 5.9 playable 3D game (`CartelLife3D`) with both 1st/3rd-person camera modes, animated NPCs, curfew/police stealth, Burner Phone, 3-slot saves, Dev Panel, automatic CC0 PBR textures (zero manual downloads), and Game Builder integration.
+
+### Files changed
+- `scripts/cartel_life_3d/template/Module.Target.cs`
+- `scripts/cartel_life_3d/template/ModuleEditor.Target.cs`
+- `scripts/cartel_life_3d/template/Module.Build.cs`
+- `scripts/cartel_life_3d/template/Module.h`
+- `scripts/cartel_life_3d/template/Module.cpp`
+- `scripts/cartel_life_3d/template/CartelTypes.h`
+- `scripts/cartel_life_3d/template/CartelEntities.h`
+- `scripts/cartel_life_3d/template/CartelEntities.cpp`
+- `scripts/cartel_life_3d/template/CartelCharacter.h`
+- `scripts/cartel_life_3d/template/CartelCharacter.cpp`
+- `scripts/cartel_life_3d/template/CartelGameMode.h`
+- `scripts/cartel_life_3d/template/CartelGameMode.cpp`
+- `scripts/cartel_life_3d/template/CartelGameSubsystem.h`
+- `scripts/cartel_life_3d/template/CartelGameSubsystem.cpp`
+- `scripts/cartel_life_3d/template/SCartelHudWidget.h`
+- `scripts/cartel_life_3d/template/SCartelHudWidget.cpp`
+- `scripts/cartel_life_3d/fetch_pbr_textures.py`
+- `scripts/cartel_life_3d/build_cartel_life_world.py`
+- `server/services/jinky-game-projects.ts`
+- `server/services/jinky-c2c-pipeline.ts`
+- `src/components/jinky/JinkyGameProjectsSection.tsx`
+- `tests/jinky-game-projects.test.ts`
+- `tests/jinky-c2c-pipeline.test.ts`
+- `docs/project/C2C_UE59_BUILD_STATUS.md`
+- `docs/project/PROJECT_CHANGELOG.md`
+- `docs/project/PHASE_DELIVERY_LOG.md`
+- `docs/history/INDEX.md`
+- `docs/WORK_SESSION_HANDOVER.md`
+
+### Validation
+`0` lexer/include/`RoundToInt`/`py_compile` errors, `14/14` Node tests passed, `compile_applet` succeeded, and `lint_applet` (`tsc --noEmit`) passed in Linux.
+
+## v1.6.427 — 2026-12-28 — First Windows `.exe` milestone; fix UE59-011 (soft-lock, stash dead-end, Dev Panel, Save/Load, Cash Stack rule, hidden build warnings) (PENDING LOCAL / NOT CONFIRMED UPLOADED)
+
+### Intent
+Fix the 6 playtest defects discovered after the first standalone `CouchToCartel59.exe` build on Windows and surface build warnings/cache notices on green builds.
+
+### Files changed
+- `server/services/jinky-game-projects.ts`
+- `src/components/jinky/JinkyGameProjectsSection.tsx`
+- `scripts/c2c_ue59_cpp/template/C2CGameMode.h`
+- `scripts/c2c_ue59_cpp/template/C2CGameMode.cpp`
+- `scripts/c2c_ue59_cpp/template/C2CGameSubsystem.h`
+- `scripts/c2c_ue59_cpp/template/C2CGameSubsystem.cpp`
+- `scripts/c2c_ue59_cpp/template/SC2CHudWidget.h`
+- `scripts/c2c_ue59_cpp/template/SC2CHudWidget.cpp`
+- `tests/jinky-game-projects.test.ts`
+- `docs/project/PROJECT_ISSUES_AND_FIXES.md`
+- `docs/project/C2C_UE59_BUILD_STATUS.md`
+- `docs/project/PROJECT_CHANGELOG.md`
+- `docs/project/PHASE_DELIVERY_LOG.md`
+- `docs/history/INDEX.md`
+- `docs/WORK_SESSION_HANDOVER.md`
+
+### Validation
+`0` lexer errors across 12 C++/C# files, `13/13` Node tests passed, `compile_applet` succeeded, and `lint_applet` (`tsc --noEmit`) passed in Linux.
+
 ## v1.6.426 — 2026-12-28 — Fix UE59-010 (`C2CGameSubsystem.cpp` `error C7595` `int64` `%d` format mismatch) (PENDING LOCAL / NOT CONFIRMED UPLOADED)
 
 ### Intent

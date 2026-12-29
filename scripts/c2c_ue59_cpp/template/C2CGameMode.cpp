@@ -35,6 +35,7 @@ void AC2CPlayerController::SetupInputComponent()
 	if (InputComponent)
 	{
 		InputComponent->BindKey(EKeys::F1, IE_Pressed, this, &AC2CPlayerController::OnToggleHelp);
+		InputComponent->BindKey(EKeys::F2, IE_Pressed, this, &AC2CPlayerController::OnToggleDev);
 		InputComponent->BindKey(EKeys::H, IE_Pressed, this, &AC2CPlayerController::OnToggleHelp);
 		InputComponent->BindKey(EKeys::R, IE_Pressed, this, &AC2CPlayerController::OnFocusCamera);
 		InputComponent->BindKey(EKeys::Escape, IE_Pressed, this, &AC2CPlayerController::OnCloseDrawer);
@@ -48,6 +49,17 @@ void AC2CPlayerController::OnToggleHelp()
 		if (UC2CGameSubsystem* Sub = GI->GetSubsystem<UC2CGameSubsystem>())
 		{
 			Sub->RequestToggleHelp();
+		}
+	}
+}
+
+void AC2CPlayerController::OnToggleDev()
+{
+	if (UGameInstance* GI = GetGameInstance())
+	{
+		if (UC2CGameSubsystem* Sub = GI->GetSubsystem<UC2CGameSubsystem>())
+		{
+			Sub->RequestToggleDev();
 		}
 	}
 }

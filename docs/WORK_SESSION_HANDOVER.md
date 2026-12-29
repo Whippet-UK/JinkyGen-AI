@@ -1,3 +1,65 @@
+## 137. Built CartelLife3D Phase 1 (playable 1st/3rd-person UE 5.9 game + zero-manual-download PBR) — 2026-12-28 (v1.6.428)
+
+- **User request**: Start building Phase 1 of the new walkable 3D game (**`CartelLife3D`**) with fast realistic PBR, zero manual downloads, and both 1st-person and 3rd-person camera modes.
+- **Built & changed (VERIFIED Linux only — Windows MSVC compile & `.exe` playtest pending; `CouchToCartel59` untouched)**:
+  - `scripts/cartel_life_3d/template/` (16 single-source C++/C# files): `Module.Target.cs`, `ModuleEditor.Target.cs`, `Module.Build.cs`, `Module.h/.cpp`, `CartelTypes.h`, `CartelEntities.h/.cpp`, `CartelCharacter.h/.cpp`, `CartelGameMode.h/.cpp`, `CartelGameSubsystem.h/.cpp`, `SCartelHudWidget.h/.cpp`.
+    - Playable `ACartelCharacter`: `WASD` movement, mouse look (locked `GameOnly` when no drawer open; `GameAndUI` unlocked when Phone/Help/Dev open), `Shift` sprint, `C` crouch, `Space` jump, `E` proximity interact, `V` 1st/3rd-person toggle, safe zone matching Apartment (`X:[-950,-150], Y:[-450,450]`).
+    - Articulated animated `ACartelNPC` (`Buyer`, `Police` w/ sight cone + curfew `21:00–05:00` + suspicion + chase/bust + flashing red/blue beacon, `Crew` Lookout at owned Laundromat) and `ACartelStation` (7 station kinds; `CashPallet` strictly hidden unless Laundromat is owned).
+    - `UCartelGameSubsystem` (`UGameInstanceSubsystem`): 3-slot non-destructive JSON save/load (`Saved/CartelLife/slot_1.json`..`slot_3.json`), day/night dynamic sun pitch, `CL_Spawn_*` marker binding with a complete playable fallback street block around `PlayerStart`, Burner Phone (`Tab`/`P`), Help (`F1`/`H`), Dev Panel (`F2` w/ cheats, teleports, chase test, 3-slot Save/Load, New Game, debug stats), and clean `SCartelHudWidget` (crosshair, center `[E]` prompt, compact top-left stats, FPS/ms pill, toast banner, Next Step pill).
+  - `scripts/cartel_life_3d/fetch_pbr_textures.py`: zero-manual-download CC0 `1K` JPG ambientCG fetcher (`asphalt`, `concrete`, `brick`, `tile`, `wood_floor`, `plaster`) with HTTPS-only URLs, 25 MB cap, zip-traversal rejection, and graceful offline fallback.
+  - `scripts/cartel_life_3d/build_cartel_life_world.py`: UE 5.9 zero-bake map builder (`/Game/Maps/L_CartelBlock_Main`, `Force No Precomputed Lighting = true`, `DirectionalLight`, `SkyAtmosphere`, `SkyLight`, `ExponentialHeightFog`, `PostProcessVolume`, auto-wired PBR materials, `NavMeshBoundsVolume`, `PlayerStart`, and `CL_Spawn_*` markers).
+  - Game Builder wiring (`server/services/jinky-game-projects.ts`, `server/services/jinky-c2c-pipeline.ts`, `src/components/jinky/JinkyGameProjectsSection.tsx`): added `cartel_life_3d` recipe, C2C pipeline guard (`cartel_life_recipe_ready`), `installCartelLifeModule()` (16 files, UTF-8 BOM safe `.uproject` merge, idempotent `DefaultInput.ini` `MoveForward`/`MoveRight`/`Turn`/`LookUp` axis mappings), `POST /api/jinky/game-builder/projects/install-cartel-life`, and **`Install CartelLife3D` / `Update CartelLife3D`** button.
+  - Tests (`tests/jinky-game-projects.test.ts`, `tests/jinky-c2c-pipeline.test.ts`): verified 16-file install, zero leftover placeholders, BOM `.uproject` merge, idempotent axis mappings, 3 built-in recipes, and pipeline guard.
+  - Bug caught during write/review: added missing `#include "Engine/GameInstance.h"` in `SCartelHudWidget.cpp` for `GetGameInstance()->GetWorld()`.
+- **Validation (Linux container)**: `0` lexer/include/`RoundToInt`/`py_compile` errors across all 16 C++/C# templates and both Python scripts (`__pycache__` removed), `14/14` Node tests passed, `compile_applet` succeeded, and `lint_applet` (`tsc --noEmit`) passed. No dependency changes.
+- **Git / Delivery status**: No `.git` remote in this Linux container; changes pending sync to `C:\PanelForge`. `CouchToCartel59`, `C:\Gina_AI`, `.gguf`, `llama-server.exe`, and `server/services/jinky-unreal-mcp.ts` untouched.
+- **Exact next action**: User syncs `v1.6.428` into `C:\PanelForge`, restarts `Start-PanelForge.bat`, creates **`CartelLife3D`** in **Game Projects**, clicks **Install CartelLife3D**, optionally runs `build_cartel_life_world.py` for CC0 PBR textures, clicks **Package .exe → Play .exe**, and reports playtest feedback.
+
+## 136. Feature research & UE 5.9 animation/plugin plan for playable 3D game — 2026-12-28 (PROPOSED — no code changed)
+
+- **User request**: Research features from *Drug Dealer Simulator* (Steam `682990`) and *Drug Dealing Game: Cartel Life* (Google Play `com.hs.drug.dealer.schedule.game`), report back with a feature menu to choose from, and explain how to build a large walkable 3D UE 5.9 project (including plugins/tools that make skins & animations easier).
+- **No code files modified** (research & decision step only).
+- **Key features surfaced for user selection (PROPOSED — NOT approved/started yet)**:
+  1. **Core Movement & Perspective**: 1st-person (*DDS*) vs. 3rd-person (*Schedule I*/mobile) vs. toggleable; sprint, crouch/sneak, jump, backpack capacity, `[E]` interact prompt.
+  2. **The Lab (Mixing & Packaging)**: Cutting/mixing workstation, scales & bagging doses into sellable units, custom recipes/purity.
+  3. **Clients, Deals & Reputation**: Text/burner-phone orders (*ShadyCom*-style), face-to-face corner deals, client preferences/loyalty, pricing/negotiation.
+  4. **Supply Chain & Dead Drops**: Hidden drop points (alleys/bins/walls) for raw supply & bulk cash to dodge cops.
+  5. **Safehouses, Tiers & Laundering**: Connected street map linking T1 Apartment/Couch → T2 Laundromat → T3 Grow House → T4 Warehouse → T5 Mansion, each with physical interactive stations (Cash Stacks only in owned laundering hubs & owned houses!).
+  6. **Crew & Delegation**: Hire NPCs that physically walk, stand, guard, pack, launder, or run street blocks.
+  7. **Police, Curfew & Stealth**: Patrols, sight cones, suspicion/heat meter, night curfew hours, hiding spots, chases/raids.
+  8. **Rival Gangs & Turf**: District territory control, rival negotiations/turf wars.
+  9. **Progression, Economy & Saves**: Skill/perk tree, multi-slot manual + auto Save/Load, built-in `F2` Dev Panel from Day 1.
+- **Recommended UE 5.9 Character/Animation Pipeline (free/built-in)**:
+  - **Built-in UE 5.9 plugins**: `Enhanced Input`, `IK Rig` & `IK Retargeter`, `Control Rig`, `AI / Behavior Trees / StateTree` + `Navigation Mesh`, `Third Person / First Person Template` (ready-made `Manny`/`Quinn` skeletal meshes & walk/run/jump AnimBP).
+  - **Free external asset sources**: **Adobe Mixamo** (free characters + hundreds of idle/walk/run/hand-off/crouch/talk FBX animations), **Fab** (Epic's marketplace — free modular city streets, apartments, props, stylized/realistic NPC packs), and **MetaHuman** (optional later for realistic lead/bosses; heavier on RAM/GPU).
+  - **Zero-manual-download constraint (user-requested 2026-12-28):** For Phase 1, do **NOT** require the user to manually visit sites or download files:
+    - Auto-fetch **CC0 `1K`/`2K` PBR photo textures** (Color + Normal + Roughness) via public no-login APIs (**ambientCG** / **Poly Haven**) using a local Windows script (recorded in `DEPENDENCIES_AND_DOWNLOADS.md` once run).
+    - Use **UE 5.9's built-in rigged/animated character** (`Manny`/`Quinn` already on disk in `D:\Epic Games\UE_5.9\`) with distinct material/uniform tints for Player, Buyers, Crew, and Cops.
+    - Note honestly: **Mixamo** and **Fab / MetaHuman** require account logins/terms, so treat those strictly as optional later swaps via `IK Retargeter` (zero code changes).
+  - **Important hardware/perf note**: Zero light baking (`Force No Precomputed Lighting = true`), moody dynamic sun/fog/streetlamps, and `1K`–`2K` textures keep shader compile fast and FPS high.
+- **Open user decisions before any build starts**:
+  1. New fresh UE 5.9 project (recommended: e.g. `CartelLife3D`) vs. modifying `CouchToCartel59` in place.
+  2. Perspective: **1st-person**, **3rd-person**, or **both (toggle with `V`)**.
+  3. Graphics: Locked in as **Fast Realistic PBR (zero manual downloads)** via auto-fetched CC0 `1K`/`2K` PBR textures + UE built-in animated characters + zero-bake dynamic lighting.
+  4. Which MVP features go in **Phase 1** (default: connected street block + T1 apartment + laundromat + packing table + `[E]` interact + roaming buyer deal + patrolling cop + laundering + multi-slot Save/Load + `F2` Dev Panel).
+- **Exact next action**: User replies with choices (`1`, `2`, `4`) and confirms allowing the auto-download of free CC0 PBR textures into the new project folder.
+
+## 135. First standalone `.exe` confirmed on Windows; fix UE59-011 & record walkable 3D game vision — 2026-12-28 (v1.6.427)
+
+- **CONFIRMED (Windows milestone):** First standalone **`CouchToCartel59.exe`** compiled and ran outside Unreal Editor (`UE59-008`, `UE59-009`, `UE59-010` resolved).
+- **Playtest defects fixed (`UE59-011`, VERIFIED Linux only — Windows re-test pending)**:
+  - `server/services/jinky-game-projects.ts` + `src/components/jinky/JinkyGameProjectsSection.tsx`: added `extractPackageWarnings()`, increased RunUAT tail to `8000` chars, and auto-expanded **`Warnings / Cache notices`** even on green `[OK]` `.exe` builds.
+  - `scripts/c2c_ue59_cpp/template/C2CGameMode.{h,cpp}`, `C2CGameSubsystem.{h,cpp}`, `SC2CHudWidget.{h,cpp}`:
+    - Fixed T1→T2 Clean Cash soft-lock via **Street Exchange (30% fee: `$1k`/`$5k`/`$10k`)** in Market.
+    - Fixed Day 1 Stash dead-end via **Supplier Re-Up (`+10` / `+25` Stash)** in Routes + `+4/day` couch hustle trickle.
+    - Added in-game **Dev Panel (`F2` / `DEV`)**: `+$10k Dirty`, `+$10k Clean`, `+50 Stash / +20 Rep`, `Heat -> 0%`, `Heat -> 85% (Raid Test)`, `Unlock Boat & Plane`, `Unlock T1-T5`, exact save file path, live prop debug summary, `Refresh Props`, `Save Now`, `Load Save`, inline-confirmed `Reset Day 1`.
+    - Hardened Save/Load: non-destructive `TryGetNumberField` parsing (no silent overwrite of unreadable JSON), startup activity readout (`Loaded save: Day X | Dirty $Y | Clean $Z | Stash N`), and **Load Save** button in both `? Help` and `DEV`.
+    - Tightened `SM_C2C_CashPallet` visibility to owned laundering hubs + owned houses only (`bIsOwnedHere && (bIsLaunderingHub || bIsOwnedHouse) && State.CashDirty >= 1000`).
+  - `tests/jinky-game-projects.test.ts`: added `extractPackageWarnings()` unit test.
+- **Proposed next-generation game direction (PROPOSED — NOT YET APPROVED/BUILT)**: User wants a proper playable 3D game inspired by *Drug Dealing Game: Cartel Life* (`com.hs.drug.dealer.schedule.game` / *Schedule I*-style) + Couch to Cartel (walkable 3rd-person character, animated skinned characters, street buyers & police patrols, physical pack/launder/deliver stations, connected city neighborhood). Waiting for user decision: start a fresh **`CartelLife3D`** UE 5.9 project (recommended so `CouchToCartel59` stays intact) or evolve `CouchToCartel59`.
+- **Validation (Linux container)**: `0` lexer errors across all 12 C++/C# files, `13/13` Node tests passed, `compile_applet` succeeded, and `lint_applet` (`tsc --noEmit`) passed. No dependency changes.
+- **Exact next action**: Sync `v1.6.427` into `C:\PanelForge`, restart `Start-PanelForge.bat`, test **Update C++ Game → Package .exe → Play .exe**, and decide whether to kick off Phase A of the new walkable 3D game.
+
 ## 134. Fix UE59-010 (`C2CGameSubsystem.cpp` `error C7595` `%d` with `int64`) — 2026-12-28 (v1.6.426)
 
 - **Windows test evidence received (`CouchToCartel59`, `HTTP 207`, `92.75s`, `ExitCode=6`)**:
