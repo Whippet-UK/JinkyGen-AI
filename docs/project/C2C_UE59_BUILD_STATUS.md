@@ -9,10 +9,10 @@
 
 ## 0. Active / Interrupted Task (UPDATE THIS FIRST)
 
-- **Last updated:** 2026-12-29 (`v1.6.432` — **CartelLife3D Phase 3**: T4 Distribution Warehouse, T5 Fortified Hillside Mansion & victory milestone, Active Crew delegation, Rival Gangs & Turf Wars, Black Market Upgrades, 3-tab Burner Phone, and expanded T1–T5 street map)
-- **Current build point:** **VERIFIED (Linux only) — `v1.6.430` (`CL3D-002` Build PBR Map fix), `v1.6.431` (Phase 2), and `v1.6.432` (Phase 3) are written and verified in Linux (`py_compile`, static C++ checks across 13 template files & 20 map markers, `16/16` Node tests, `compile_applet`, `lint_applet`). User deferred Windows build/test until final feature phase.**
+- **Last updated:** 2026-12-29 (`v1.6.433` — **CartelLife3D Phase 4 — All planned feature phases complete**: Buyer Negotiation & Loyalty, Custom Strains, Drivable Street Sedan `[F]`, Dumpster Hiding Spots, Corner Radar Minimap, Optional Audio Hooks, Victory/Endgame Stats Screen, and Mixamo/Fab Mesh Swap Guide)
+- **Current build point:** **VERIFIED (Linux only) — `v1.6.430` (`CL3D-002` Build PBR Map fix) through `v1.6.433` (Phases 1–4) are all complete and verified in Linux (`py_compile`, static C++ audit across 13 template files & 23 map markers, `16/16` Node tests, `compile_applet`, `lint_applet`). Ready for your full Windows build & playtest.**
 - **In-progress / interrupted work:** None.
-- **Exact next action:** Continue to **CartelLife3D Phase 4** (Buyer negotiation & loyalty, custom recipes/strains, drivable street car, police hiding spots + corner minimap + audio hooks, Victory/Endgame stats screen, optional Mixamo/Fab skeletal mesh drop-in guide). Windows sync/build/test deferred until final phase per user.
+- **Exact next action:** Sync `v1.6.430`–`v1.6.433` into `C:\PanelForge`, restart `Start-PanelForge.bat`, hard-refresh `http://localhost:3000`, close Unreal Editor, click **Update CartelLife3D** → **Build PBR Map** → **Package .exe** → **Play .exe**, and report any compile/playtest results.
 
 ---
 

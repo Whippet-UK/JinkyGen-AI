@@ -143,11 +143,21 @@ void ACartelCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputCom
 	PlayerInputComponent->BindKey(EKeys::LeftShift, IE_Released, this, &ACartelCharacter::StopSprint);
 	PlayerInputComponent->BindKey(EKeys::C, IE_Pressed, this, &ACartelCharacter::ToggleCrouchMode);
 	PlayerInputComponent->BindKey(EKeys::E, IE_Pressed, this, &ACartelCharacter::HandleInteract);
+	PlayerInputComponent->BindKey(EKeys::F, IE_Pressed, this, &ACartelCharacter::ToggleDriveCar);
 	PlayerInputComponent->BindKey(EKeys::V, IE_Pressed, this, &ACartelCharacter::ToggleCameraMode);
 }
 
 void ACartelCharacter::MoveForward(float Value)
 {
+	if (bDrivingCar)
+	{
+		DriveThrottle = Value;
+		return;
+	}
+	if (bHiddenInSpot && FMath::Abs(Value) > 0.25f)
+	{
+		SetHiddenInSpot(false);
+	}
 	if (Controller && FMath::Abs(Value) > 0.01f)
 	{
 		const FRotator YawRot(0.f, Controller->GetControlRotation().Yaw, 0.f);
@@ -158,6 +168,11 @@ void ACartelCharacter::MoveForward(float Value)
 
 void ACartelCharacter::MoveRight(float Value)
 {
+	if (bDrivingCar)
+	{
+		DriveSteer = Value;
+		return;
+	}
 	if (Controller && FMath::Abs(Value) > 0.01f)
 	{
 		const FRotator YawRot(0.f, Controller->GetControlRotation().Yaw, 0.f);
@@ -236,13 +251,87 @@ void ACartelCharacter::ToggleCameraMode()
 	}
 }
 
+void ACartelCharacter::SetHiddenInSpot(bool bInHidden)
+{
+	bHiddenInSpot = bInHidden;
+	if (bHiddenInSpot)
+	{
+		bSprinting = false;
+		bCrouchingMode = true;
+	}
+	ApplyCameraState();
+}
+
+void ACartelCharacter::ToggleDriveCar()
+{
+	if (bDrivingCar)
+	{
+		bDrivingCar = false;
+		DriveThrottle = 0.f;
+		DriveSteer = 0.f;
+		if (ActiveCar.IsValid())
+		{
+			ActiveCar->SetDriverOccupied(false);
+			const FVector ExitLoc = ActiveCar->GetActorLocation() + ActiveCar->GetActorRightVector() * -145.f + FVector(0.f, 0.f, 96.f);
+			SetActorLocation(ExitLoc);
+		}
+		ActiveCar.Reset();
+		SetActorEnableCollision(true);
+		ApplyCameraState();
+		if (UGameInstance* GI = GetGameInstance())
+		{
+			if (UCartelGameSubsystem* Sub = GI->GetSubsystem<UCartelGameSubsystem>())
+			{
+				Sub->PushToast(TEXT("Exited Car"), TEXT("On foot — press [F] near the sedan anytime to drive."), ECartelToastTone::Info, 2.5);
+			}
+		}
+		return;
+	}
+
+	if (UWorld* World = GetWorld())
+	{
+		TArray<AActor*> Cars;
+		UGameplayStatics::GetAllActorsOfClass(World, ACartelVehicle::StaticClass(), Cars);
+		for (AActor* A : Cars)
+		{
+			if (ACartelVehicle* Car = Cast<ACartelVehicle>(A))
+			{
+				if (FVector::Dist(GetActorLocation(), Car->GetActorLocation()) < 340.f)
+				{
+					bHiddenInSpot = false;
+					bDrivingCar = true;
+					ActiveCar = Car;
+					Car->SetDriverOccupied(true);
+					SetActorEnableCollision(false);
+					ApplyCameraState();
+					if (UGameInstance* GI = GetGameInstance())
+					{
+						if (UCartelGameSubsystem* Sub = GI->GetSubsystem<UCartelGameSubsystem>())
+						{
+							Sub->PushToast(TEXT("Driving Street Sedan"), TEXT("WASD to drive between T1–T5 hubs. Press [F] to exit."), ECartelToastTone::Success, 3.0);
+						}
+					}
+					return;
+				}
+			}
+		}
+	}
+}
+
 void ACartelCharacter::ApplyCameraState()
 {
 	if (!CameraBoom || !BodyPivot) return;
-	if (bFirstPerson)
+	if (bDrivingCar)
+	{
+		CameraBoom->TargetArmLength = 520.f;
+		CameraBoom->SocketOffset = FVector(0.f, 0.f, 110.f);
+		bUseControllerRotationYaw = false;
+		BodyPivot->SetVisibility(false, true);
+	}
+	else if (bFirstPerson || bHiddenInSpot)
 	{
 		CameraBoom->TargetArmLength = 0.f;
-		CameraBoom->SocketOffset = FVector(18.f, 0.f, bCrouchingMode ? 34.f : 64.f);
+		CameraBoom->SocketOffset = FVector(18.f, 0.f, (bCrouchingMode || bHiddenInSpot) ? 26.f : 64.f);
 		bUseControllerRotationYaw = true;
 		GetCharacterMovement()->bOrientRotationToMovement = false;
 		BodyPivot->SetVisibility(false, true);
@@ -267,6 +356,15 @@ bool ACartelCharacter::IsInsideApartment() const
 void ACartelCharacter::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
+
+	if (bDrivingCar && ActiveCar.IsValid())
+	{
+		ActiveCar->ApplyDriveInput(DriveThrottle, DriveSteer, DeltaTime);
+		SetActorLocation(ActiveCar->GetActorLocation() + FVector(0.f, 0.f, 92.f));
+		SetActorRotation(ActiveCar->GetActorRotation());
+		CurrentInteractPrompt = ActiveCar->GetPromptText();
+		return;
+	}
 
 	// Procedural walk / crouch animation on player body
 	const float Speed = GetVelocity().Size2D();
@@ -328,6 +426,20 @@ void ACartelCharacter::RefreshInteractTarget()
 			CurrentInteractPrompt = Cast<ACartelNPC>(A)->GetPromptText(Sub);
 		}
 	}
+
+	TArray<AActor*> Cars;
+	UGameplayStatics::GetAllActorsOfClass(World, ACartelVehicle::StaticClass(), Cars);
+	for (AActor* A : Cars)
+	{
+		if (!A) continue;
+		const float D = FVector::Dist(MyLoc, A->GetActorLocation());
+		if (D < 320.f && D < BestDist + 60.f)
+		{
+			BestDist = D;
+			CurrentInteractActor = A;
+			CurrentInteractPrompt = Cast<ACartelVehicle>(A)->GetPromptText();
+		}
+	}
 }
 
 void ACartelCharacter::HandleInteract()
@@ -344,5 +456,9 @@ void ACartelCharacter::HandleInteract()
 	else if (ACartelNPC* Npc = Cast<ACartelNPC>(Target))
 	{
 		Sub->InteractWithNpc(Npc);
+	}
+	else if (Cast<ACartelVehicle>(Target))
+	{
+		ToggleDriveCar();
 	}
 }

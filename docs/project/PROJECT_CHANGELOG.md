@@ -7,6 +7,15 @@
 
 ---
 
+## v1.6.433 — 2026-12-29 — CartelLife3D Phase 4 (Negotiation & Loyalty, Custom Strains, Drivable Car, Stealth/Minimap/Audio, Victory Stats & Mesh Swap Guide)
+
+- **Why**: Complete all remaining planned `CartelLife3D` Phase 4 features before the user's end-of-build Windows compile & playtest.
+- **Gameplay & entities (`scripts/cartel_life_3d/template/*`)**: Added `ECartelStrain` (`Standard`/`SilverHaze`/`MidnightGold`) + buyer `PreferredStrain` (`+15%` match bonus), repeat-customer Loyalty (`Marco`/`Nadia`/`Trev`), interactive **Street Deal Negotiation** drawer (`Fair 100%` / `Push +15%` / `Hardball +30%`), drivable `ACartelVehicle` street sedan (`[F]` enter/exit, headlights, clamped drive bounds), `HidingSpot` dumpsters (`3x` faster suspicion cooling), `PlayCartelSfx()` optional `/Game/CartelLife/Audio/S_*` drop-in hooks, **Victory / Endgame Stats** screen with lifetime tracking (`TotalDirtyEarned`, `TotalCashWashed`, `BestPuritySold`, `TimesBusted`), and non-destructive JSON save/load persistence.
+- **HUD, map & guide (`SCartelHudWidget.{h,cpp}`, `build_cartel_life_world.py`, `MIXAMO_FAB_CHARACTER_SWAP.md`)**: Added Strain buttons in Phone Tab 0, bottom-right live **Corner Minimap / Radar** (Player, Car, Police dots), Deal & Victory drawers, updated `F1` Help & `F2` Dev Panel (`Victory Stats`), 3 new `CL_Spawn_*` markers (`23` total), and an optional step-by-step Mixamo/Fab skeletal mesh + audio drop-in guide.
+- Files: `scripts/cartel_life_3d/template/CartelTypes.h`, `scripts/cartel_life_3d/template/CartelEntities.h`, `scripts/cartel_life_3d/template/CartelEntities.cpp`, `scripts/cartel_life_3d/template/CartelCharacter.h`, `scripts/cartel_life_3d/template/CartelCharacter.cpp`, `scripts/cartel_life_3d/template/CartelGameSubsystem.h`, `scripts/cartel_life_3d/template/CartelGameSubsystem.cpp`, `scripts/cartel_life_3d/template/SCartelHudWidget.h`, `scripts/cartel_life_3d/template/SCartelHudWidget.cpp`, `scripts/cartel_life_3d/build_cartel_life_world.py`, `scripts/cartel_life_3d/MIXAMO_FAB_CHARACTER_SWAP.md`, `docs/project/C2C_UE59_BUILD_STATUS.md`, `docs/project/PROJECT_CHANGELOG.md`, `docs/project/PHASE_DELIVERY_LOG.md`, `docs/history/INDEX.md`, `docs/WORK_SESSION_HANDOVER.md`.
+- Validation: `py_compile` passed, static C++ audit passed across 13 `.h/.cpp` files & 23 map markers, `16/16` Node tests passed, `compile_applet` succeeded, and `lint_applet` (`tsc --noEmit`) passed in Linux; Windows build/test now ready.
+- Dependencies: none.
+
 ## v1.6.432 — 2026-12-29 — CartelLife3D Phase 3 (T4 Warehouse, T5 Mansion, Active Crew, Rival Turf Wars, Black Market Upgrades & 3-Tab Phone)
 
 - **Why**: Complete Phase 3 empire progression, crew delegation, rival turf control, upgrades, and expanded T1–T5 neighborhood for `CartelLife3D` (Windows testing deferred until final phase per user).

@@ -27,6 +27,10 @@ public:
 	bool IsFirstPerson() const { return bFirstPerson; }
 	bool IsCrouchingNow() const { return bCrouchingMode; }
 	bool IsInsideApartment() const;
+	bool IsDrivingCar() const { return bDrivingCar; }
+	bool IsHiddenInSpot() const { return bHiddenInSpot; }
+	void SetHiddenInSpot(bool bInHidden);
+	void ToggleDriveCar();
 	void SetSprintBonusMultiplier(float Mult);
 	FString GetCurrentInteractPrompt() const { return CurrentInteractPrompt; }
 
@@ -76,9 +80,14 @@ private:
 	bool bFirstPerson = false; // Default 3rd-person so player sees character immediately; V toggles!
 	bool bSprinting = false;
 	bool bCrouchingMode = false;
+	bool bDrivingCar = false;
+	bool bHiddenInSpot = false;
 	float SprintBonusMultiplier = 1.0f;
+	float DriveThrottle = 0.f;
+	float DriveSteer = 0.f;
 	double WalkPhase = 0.0;
 
 	FString CurrentInteractPrompt;
 	TWeakObjectPtr<AActor> CurrentInteractActor;
+	TWeakObjectPtr<class ACartelVehicle> ActiveCar;
 };

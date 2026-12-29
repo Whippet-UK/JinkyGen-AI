@@ -26,6 +26,7 @@
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
 #include "Serialization/JsonWriter.h"
+#include "Sound/SoundBase.h"
 #include "UObject/UObjectGlobals.h"
 
 namespace
@@ -268,6 +269,17 @@ void UCartelGameSubsystem::PopulateWorldEntities(UWorld* World)
 	SpawnStationAt(ECartelStationKind::CashPallet, TEXT("Grow House Cash Pallet"), FindMarkerPos(TEXT("CL_Spawn_CashPallet_GrowHouse"), FVector(1080.f, 1080.f, 0.f)), 0.f, FName(TEXT("CL_Cash_GrowHouse")));
 	SpawnStationAt(ECartelStationKind::CashPallet, TEXT("Warehouse Cash Pallet"), FindMarkerPos(TEXT("CL_Spawn_CashPallet_Warehouse"), FVector(-420.f, 1260.f, 0.f)), 0.f, FName(TEXT("CL_Cash_Warehouse")));
 	SpawnStationAt(ECartelStationKind::CashPallet, TEXT("Mansion Cash Pallet"), FindMarkerPos(TEXT("CL_Spawn_CashPallet_Mansion"), FVector(-420.f, -1160.f, 0.f)), 0.f, FName(TEXT("CL_Cash_Mansion")));
+	// Stealth hiding dumpsters (Alley & North Block)
+	SpawnStationAt(ECartelStationKind::HidingSpot, TEXT("Alley Dumpster"), FindMarkerPos(TEXT("CL_Spawn_Dumpster_Alley"), FVector(80.f, -490.f, 0.f)), 90.f);
+	SpawnStationAt(ECartelStationKind::HidingSpot, TEXT("North Block Dumpster"), FindMarkerPos(TEXT("CL_Spawn_Dumpster_North"), FVector(80.f, 740.f, 0.f)), 90.f);
+
+	// Drivable player street sedan on the wet tarmac road
+	{
+		FActorSpawnParameters CarParams;
+		CarParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+		const FVector CarPos = FindMarkerPos(TEXT("CL_Spawn_PlayerCar"), FVector(410.f, -120.f, 2.f));
+		World->SpawnActor<ACartelVehicle>(CarPos, FRotator(0.f, 90.f, 0.f), CarParams);
+	}
 
 	// Street Buyers matching initial orders
 	SpawnNpcAt(ECartelNpcRole::Buyer, TEXT("Marco"), { FVector(120.f, -120.f, 0.f), FVector(260.f, 140.f, 0.f), FVector(80.f, 260.f, 0.f) }, 0);
@@ -597,6 +609,7 @@ void UCartelGameSubsystem::SpawnDailyOrders()
 		O.BagsWanted = 1 + ((State.Day + i) % 3);
 		O.PayoutDirty = O.BagsWanted * (135 + FMath::Min(State.Reputation * 10, 80));
 		O.SpotHint = Spots[i];
+		O.PreferredStrain = static_cast<ECartelStrain>((State.Day + i) % 3);
 		O.bAccepted = (i == 0);
 		O.bCompleted = false;
 		State.Orders.Add(O);
@@ -673,7 +686,9 @@ void UCartelGameSubsystem::InteractWithStation(ACartelStation* Station)
 		{
 			State.CashDirty -= 500;
 			State.CashClean += 350;
+			State.TotalCashWashed += 500;
 			State.Heat = FMath::Min(100.0, State.Heat + 3.0);
+			PlayCartelSfx(TEXT("wash"));
 			ApplyCashPalletVisibility();
 			LogActivity(TEXT("Street Exchange washed $500 dirty -> $350 clean (30% fee)."), ECartelToastTone::Success);
 			PushToast(TEXT("Street Exchange Wash"), TEXT("$500 Dirty -> $350 Clean (30% fee). Buy the Laundromat at $5,000 Clean for 12%!"), ECartelToastTone::Success, 4.5);
@@ -714,7 +729,9 @@ void UCartelGameSubsystem::InteractWithStation(ACartelStation* Station)
 			{
 				State.CashDirty -= 1000;
 				State.CashClean += 880;
+				State.TotalCashWashed += 1000;
 				State.Heat = FMath::Max(0.0, State.Heat - 2.0);
+				PlayCartelSfx(TEXT("wash"));
 				ApplyCashPalletVisibility();
 				LogActivity(TEXT("Laundromat washed $1,000 dirty -> $880 clean (12% fee)."), ECartelToastTone::Success);
 				PushToast(TEXT("Laundromat Wash"), TEXT("$1,000 Dirty -> $880 Clean (12% fee)."), ECartelToastTone::Success, 4.0);
@@ -810,9 +827,11 @@ void UCartelGameSubsystem::InteractWithStation(ACartelStation* Station)
 				State.bVictoryAchieved = true;
 				State.Reputation += 10;
 				ApplyCashPalletVisibility();
+				PlayCartelSfx(TEXT("victory"));
 				LogActivity(TEXT("EMPIRE COMPLETE! Purchased Fortified Hillside Mansion ($65,000 Clean)."), ECartelToastTone::Success);
-				PushToast(TEXT("EMPIRE VICTORY!"), TEXT("Fortified Mansion acquired! 5% laundering, $5k/day auto-wash & safe zone unlocked. Keep playing sandbox!"), ECartelToastTone::Success, 8.0);
+				PushToast(TEXT("EMPIRE VICTORY!"), TEXT("Fortified Mansion acquired! 5% laundering, $5k/day auto-wash & safe zone unlocked."), ECartelToastTone::Success, 8.0);
 				SaveSlot(State.ActiveSaveSlot);
+				OpenVictoryScreen();
 			}
 			else
 			{
@@ -832,6 +851,8 @@ void UCartelGameSubsystem::InteractWithStation(ACartelStation* Station)
 			{
 				State.CashDirty -= 2000;
 				State.CashClean += 1900;
+				State.TotalCashWashed += 2000;
+				PlayCartelSfx(TEXT("wash"));
 				ApplyCashPalletVisibility();
 				LogActivity(TEXT("Mansion Vault laundered $2,000 dirty -> $1,900 clean (5% fee)."), ECartelToastTone::Success);
 				PushToast(TEXT("Vault Wash (5% Fee)"), TEXT("$2,000 Dirty -> $1,900 Clean!"), ECartelToastTone::Success, 4.0);
@@ -857,6 +878,23 @@ void UCartelGameSubsystem::InteractWithStation(ACartelStation* Station)
 
 	case ECartelStationKind::CashPallet:
 		PushToast(TEXT("Hub Cash Stash"), FString::Printf(TEXT("%s Dirty stored inside your owned hub."), *FormatMoney(State.CashDirty)), ECartelToastTone::Info, 3.0);
+		break;
+
+	case ECartelStationKind::HidingSpot:
+		if (CachedWorld.IsValid())
+		{
+			if (ACartelCharacter* Player = Cast<ACartelCharacter>(UGameplayStatics::GetPlayerCharacter(CachedWorld.Get(), 0)))
+			{
+				const bool bNextHidden = !Player->IsHiddenInSpot();
+				Player->SetHiddenInSpot(bNextHidden);
+				PlayCartelSfx(TEXT("hide"));
+				PushToast(
+					bNextHidden ? TEXT("Hidden in Dumpster") : TEXT("Left Hiding Spot"),
+					bNextHidden ? TEXT("Low profile — Police lose sight & Suspicion cools 3x faster! Press W or E to exit.") : TEXT("Back on the street."),
+					ECartelToastTone::Info,
+					3.5);
+			}
+		}
 		break;
 	}
 	BumpRevision();
@@ -885,21 +923,15 @@ void UCartelGameSubsystem::InteractWithNpc(ACartelNPC* Npc)
 					4.5);
 				return;
 			}
-			const double PurityMult = (State.MixPurity >= 85.0) ? 1.15 : (State.MixPurity >= 72.0 ? 1.0 : 0.85);
-			const int32 FinalPayout = static_cast<int32>(FMath::RoundToInt(static_cast<double>(O.PayoutDirty) * PurityMult));
-			const double HeatGain = (State.MixPurity < 72.0) ? 8.0 : 5.5;
-			State.BaggedUnits -= O.BagsWanted;
-			State.CashDirty += FinalPayout;
-			State.CompletedDeals += 1;
-			State.Reputation += 1;
-			State.Heat = FMath::Min(100.0, State.Heat + HeatGain);
-			O.bAccepted = true;
-			O.bCompleted = true;
-			Npc->TriggerDealAnimation();
-			ApplyCashPalletVisibility();
-			const int32 PurityPct = static_cast<int32>(FMath::RoundToInt(State.MixPurity));
-			LogActivity(FString::Printf(TEXT("Sold %d bag(s) to %s for %s Dirty (%d%% purity)."), O.BagsWanted, *Npc->GetDisplayName(), *FormatMoney(FinalPayout), PurityPct), ECartelToastTone::Success);
-			PushToast(TEXT("Deal Completed!"), FString::Printf(TEXT("+%s Dirty from %s (%d%% purity, Heat +%.1f%%)"), *FormatMoney(FinalPayout), *Npc->GetDisplayName(), PurityPct, HeatGain), ECartelToastTone::Success, 4.5);
+			PendingDealOrderIndex = Idx;
+			PendingDealBuyerName = Npc->GetDisplayName();
+			PendingDealNpc = Npc;
+			bDealOpen = true;
+			bHelpOpen = false;
+			bDevOpen = false;
+			bPhoneOpen = false;
+			bVictoryOpen = false;
+			SyncPlayerInputMode();
 		}
 		else if (State.BaggedUnits >= 1)
 		{
@@ -907,9 +939,11 @@ void UCartelGameSubsystem::InteractWithNpc(ACartelNPC* Npc)
 			const int32 FinalPayout = static_cast<int32>(FMath::RoundToInt(145.0 * PurityMult));
 			State.BaggedUnits -= 1;
 			State.CashDirty += FinalPayout;
+			State.TotalDirtyEarned += FinalPayout;
 			State.CompletedDeals += 1;
-			State.Heat = FMath::Min(100.0, State.Heat + (State.MixPurity < 72.0 ? 6.5 : 4.0));
+			State.Heat = FMath::Min(100.0, State.Heat + (State.MixPurity < 72.0 ? 6.5 : 4.0) * GetHeatMultiplier());
 			Npc->TriggerDealAnimation();
+			PlayCartelSfx(TEXT("deal"));
 			ApplyCashPalletVisibility();
 			PushToast(TEXT("Quick Sale!"), FString::Printf(TEXT("Sold 1 bag for +%s Dirty."), *FormatMoney(FinalPayout)), ECartelToastTone::Success, 3.5);
 		}
@@ -953,6 +987,106 @@ void UCartelGameSubsystem::OrderCuttingAgent(int32 Units, int32 CostClean)
 	LogActivity(FString::Printf(TEXT("Ordered +%d Cutting Agent (%s Clean). Use Mixing Table inside Apartment."), Units, *FormatMoney(CostClean)), ECartelToastTone::Success);
 	PushToast(TEXT("Cutting Agent Ready!"), FString::Printf(TEXT("+%d Cut added. Walk to your Mixing Table [E] to stretch Raw stash."), Units), ECartelToastTone::Success, 4.0);
 	BumpRevision();
+}
+
+void UCartelGameSubsystem::SetBatchStrain(ECartelStrain NewStrain)
+{
+	if (State.ActiveStrain == NewStrain)
+	{
+		PushToast(TEXT("Strain Active"), FString::Printf(TEXT("Batch is already %s."), *GetStrainLabel(NewStrain)), ECartelToastTone::Info, 2.5);
+		return;
+	}
+	const int32 CutCost = (NewStrain == ECartelStrain::MidnightGold) ? 2 : (NewStrain == ECartelStrain::SilverHaze ? 1 : 0);
+	if (State.CuttingAgent < CutCost)
+	{
+		PushToast(TEXT("Need Cutting Agent"), FString::Printf(TEXT("Infusing %s requires %d Cut Agent (buy in Phone [Tab])."), *GetStrainLabel(NewStrain), CutCost), ECartelToastTone::Warning, 4.0);
+		return;
+	}
+	State.CuttingAgent -= CutCost;
+	State.ActiveStrain = NewStrain;
+	if (NewStrain == ECartelStrain::SilverHaze) State.MixPurity = FMath::Clamp(State.MixPurity + 4.0, 50.0, 100.0);
+	if (NewStrain == ECartelStrain::MidnightGold) State.MixPurity = FMath::Clamp(State.MixPurity + 8.0, 50.0, 100.0);
+	PlayCartelSfx(TEXT("mix"));
+	LogActivity(FString::Printf(TEXT("Infused batch strain -> %s (Purity %d%%)."), *GetStrainLabel(NewStrain), static_cast<int32>(FMath::RoundToInt(State.MixPurity))), ECartelToastTone::Success);
+	PushToast(TEXT("Strain Infused!"), FString::Printf(TEXT("Now selling %s (%d%% purity). Match buyer preferences for +15%%!"), *GetStrainLabel(NewStrain), static_cast<int32>(FMath::RoundToInt(State.MixPurity))), ECartelToastTone::Success, 4.0);
+	BumpRevision();
+}
+
+void UCartelGameSubsystem::ResolveDealOffer(int32 OfferTier)
+{
+	if (!bDealOpen || !State.Orders.IsValidIndex(PendingDealOrderIndex))
+	{
+		CloseAllDrawers();
+		return;
+	}
+	FCartelBuyerOrder& O = State.Orders[PendingDealOrderIndex];
+	if (O.bCompleted || State.BaggedUnits < O.BagsWanted)
+	{
+		CloseAllDrawers();
+		return;
+	}
+
+	const int32 Loyalty = GetBuyerLoyalty(O.BuyerName);
+	const bool bMatchedStrain = (State.ActiveStrain == O.PreferredStrain);
+	const double StrainMult = (State.ActiveStrain == ECartelStrain::MidnightGold) ? 1.45 : (State.ActiveStrain == ECartelStrain::SilverHaze ? 1.22 : 1.0);
+	const double PrefMult = bMatchedStrain ? 1.15 : 1.0;
+	const double LoyaltyMult = 1.0 + FMath::Min(Loyalty, 8) * 0.04;
+	const double PurityMult = (State.MixPurity >= 85.0) ? 1.15 : (State.MixPurity >= 72.0 ? 1.0 : 0.85);
+	const double OfferMult = (OfferTier == 2) ? 1.30 : (OfferTier == 1 ? 1.15 : 1.0);
+
+	// Acceptance probability rises with Loyalty, Purity, and matching preferred strain
+	int32 AcceptChance = 100;
+	if (OfferTier == 1) AcceptChance = FMath::Clamp(58 + Loyalty * 6 + (bMatchedStrain ? 18 : 0) + (State.MixPurity >= 85.0 ? 12 : 0), 30, 96);
+	if (OfferTier == 2) AcceptChance = FMath::Clamp(32 + Loyalty * 6 + (bMatchedStrain ? 20 : 0) + (State.MixPurity >= 85.0 ? 10 : 0), 15, 86);
+	const int32 Roll = FMath::RandRange(1, 100);
+
+	if (Roll <= AcceptChance)
+	{
+		const int32 FinalPayout = static_cast<int32>(FMath::RoundToInt(static_cast<double>(O.PayoutDirty) * StrainMult * PrefMult * LoyaltyMult * PurityMult * OfferMult));
+		const double HeatGain = ((State.MixPurity < 72.0) ? 8.0 : 5.5) * GetHeatMultiplier();
+		State.BaggedUnits -= O.BagsWanted;
+		State.CashDirty += FinalPayout;
+		State.TotalDirtyEarned += FinalPayout;
+		State.CompletedDeals += 1;
+		State.Reputation += 1;
+		State.Heat = FMath::Min(100.0, State.Heat + HeatGain);
+		const int32 PurityPct = static_cast<int32>(FMath::RoundToInt(State.MixPurity));
+		State.BestPuritySold = FMath::Max(State.BestPuritySold, PurityPct);
+		AddBuyerLoyalty(O.BuyerName, bMatchedStrain ? 2 : 1);
+		O.bAccepted = true;
+		O.bCompleted = true;
+		if (PendingDealNpc.IsValid()) PendingDealNpc->TriggerDealAnimation();
+		PlayCartelSfx(TEXT("deal"));
+		ApplyCashPalletVisibility();
+		LogActivity(FString::Printf(TEXT("Sold %d %s bag(s) to %s for %s Dirty (%d%% purity%s)."), O.BagsWanted, *GetStrainLabel(State.ActiveStrain), *O.BuyerName, *FormatMoney(FinalPayout), PurityPct, bMatchedStrain ? TEXT(", PREFERRED!") : TEXT("")), ECartelToastTone::Success);
+		PushToast(TEXT("Deal Accepted!"), FString::Printf(TEXT("+%s Dirty from %s! Loyalty Lv%d%s"), *FormatMoney(FinalPayout), *O.BuyerName, GetBuyerLoyalty(O.BuyerName), bMatchedStrain ? TEXT(" (Strain Bonus +15%!)") : TEXT("")), ECartelToastTone::Success, 4.5);
+	}
+	else
+	{
+		AddBuyerLoyalty(O.BuyerName, -1);
+		State.Heat = FMath::Min(100.0, State.Heat + 4.5 * GetHeatMultiplier());
+		PlayCartelSfx(TEXT("fail"));
+		LogActivity(FString::Printf(TEXT("%s rejected your +%d%% counter-offer (rolled %d vs %d%%)."), *O.BuyerName, OfferTier == 2 ? 30 : 15, Roll, AcceptChance), ECartelToastTone::Warning);
+		PushToast(TEXT("Offer Rejected!"), FString::Printf(TEXT("%s walked back (chance was %d%%). Try Fair Offer or match %s!"), *O.BuyerName, AcceptChance, *GetStrainLabel(O.PreferredStrain)), ECartelToastTone::Warning, 4.5);
+	}
+
+	bDealOpen = false;
+	PendingDealOrderIndex = -1;
+	PendingDealNpc.Reset();
+	SyncPlayerInputMode();
+	BumpRevision();
+}
+
+void UCartelGameSubsystem::PlayCartelSfx(const FString& HookName)
+{
+	if (!CachedWorld.IsValid()) return;
+	// Optional drop-in hook: place custom WAVs in /Game/CartelLife/Audio/S_<HookName> to override.
+	const FString CustomPath = FString::Printf(TEXT("/Game/CartelLife/Audio/S_%s.S_%s"), *HookName, *HookName);
+	USoundBase* Sound = LoadObject<USoundBase>(nullptr, *CustomPath);
+	if (Sound)
+	{
+		UGameplayStatics::PlaySound2D(CachedWorld.Get(), Sound, 0.7f);
+	}
 }
 
 void UCartelGameSubsystem::HireCrewMember(const FString& RoleKey)
@@ -1107,6 +1241,7 @@ void UCartelGameSubsystem::SleepNextDay()
 		const int32 CleanOut = static_cast<int32>(FMath::RoundToInt(static_cast<double>(AutoWashed) * 0.95));
 		State.CashDirty -= AutoWashed;
 		State.CashClean += CleanOut;
+		State.TotalCashWashed += AutoWashed;
 	}
 	else if (State.bOwnsLaundromat && State.CashDirty >= 500)
 	{
@@ -1114,6 +1249,7 @@ void UCartelGameSubsystem::SleepNextDay()
 		const int32 CleanOut = static_cast<int32>(FMath::RoundToInt(static_cast<double>(AutoWashed) * 0.88));
 		State.CashDirty -= AutoWashed;
 		State.CashClean += CleanOut;
+		State.TotalCashWashed += AutoWashed;
 	}
 
 	// Passive Grow House & Warehouse supply overnight
@@ -1145,6 +1281,7 @@ void UCartelGameSubsystem::SleepNextDay()
 		State.BaggedUnits -= Sold;
 		CrewSoldDirty = Sold * 165;
 		State.CashDirty += CrewSoldDirty;
+		State.TotalDirtyEarned += CrewSoldDirty;
 		State.CompletedDeals += Sold;
 	}
 
@@ -1153,6 +1290,7 @@ void UCartelGameSubsystem::SleepNextDay()
 	if (State.bTurfAlleyOwned) TurfIncome += 350;
 	if (State.bTurfNorthOwned) TurfIncome += 350;
 	State.CashDirty += TurfIncome;
+	State.TotalDirtyEarned += TurfIncome;
 
 	SpawnDailyOrders();
 	ApplyCashPalletVisibility();
@@ -1221,7 +1359,7 @@ void UCartelGameSubsystem::ToggleHelp()
 {
 	const bool bNext = !bHelpOpen;
 	bHelpOpen = bNext;
-	if (bNext) { bDevOpen = false; bPhoneOpen = false; }
+	if (bNext) { bDevOpen = false; bPhoneOpen = false; bDealOpen = false; bVictoryOpen = false; }
 	SyncPlayerInputMode();
 	BumpRevision();
 }
@@ -1230,7 +1368,7 @@ void UCartelGameSubsystem::ToggleDevPanel()
 {
 	const bool bNext = !bDevOpen;
 	bDevOpen = bNext;
-	if (bNext) { bHelpOpen = false; bPhoneOpen = false; }
+	if (bNext) { bHelpOpen = false; bPhoneOpen = false; bDealOpen = false; bVictoryOpen = false; }
 	SyncPlayerInputMode();
 	BumpRevision();
 }
@@ -1239,8 +1377,27 @@ void UCartelGameSubsystem::TogglePhone()
 {
 	const bool bNext = !bPhoneOpen;
 	bPhoneOpen = bNext;
-	if (bNext) { bHelpOpen = false; bDevOpen = false; }
+	if (bNext) { bHelpOpen = false; bDevOpen = false; bDealOpen = false; bVictoryOpen = false; }
 	SyncPlayerInputMode();
+	BumpRevision();
+}
+
+void UCartelGameSubsystem::OpenVictoryScreen()
+{
+	bVictoryOpen = true;
+	bHelpOpen = false;
+	bDevOpen = false;
+	bPhoneOpen = false;
+	bDealOpen = false;
+	SyncPlayerInputMode();
+	BumpRevision();
+}
+
+void UCartelGameSubsystem::ContinueSandbox()
+{
+	bVictoryOpen = false;
+	SyncPlayerInputMode();
+	PushToast(TEXT("Sandbox Mode Active"), TEXT("Keep expanding, washing cash, and chasing max loyalty!"), ECartelToastTone::Info, 3.5);
 	BumpRevision();
 }
 
@@ -1255,6 +1412,10 @@ void UCartelGameSubsystem::CloseAllDrawers()
 	bHelpOpen = false;
 	bDevOpen = false;
 	bPhoneOpen = false;
+	bDealOpen = false;
+	bVictoryOpen = false;
+	PendingDealOrderIndex = -1;
+	PendingDealNpc.Reset();
 	SyncPlayerInputMode();
 	BumpRevision();
 }
@@ -1337,8 +1498,15 @@ bool UCartelGameSubsystem::SaveSlot(int32 SlotIndex)
 	Obj->SetNumberField(TEXT("shoeLevel"), State.ShoeLevel);
 	Obj->SetNumberField(TEXT("scramblerLevel"), State.ScramblerLevel);
 	Obj->SetNumberField(TEXT("securityLevel"), State.SecurityLevel);
+	Obj->SetNumberField(TEXT("activeStrain"), static_cast<int32>(State.ActiveStrain));
+	Obj->SetNumberField(TEXT("loyaltyMarco"), State.LoyaltyMarco);
+	Obj->SetNumberField(TEXT("loyaltyNadia"), State.LoyaltyNadia);
+	Obj->SetNumberField(TEXT("loyaltyTrev"), State.LoyaltyTrev);
 	Obj->SetNumberField(TEXT("completedDeals"), State.CompletedDeals);
 	Obj->SetNumberField(TEXT("timesBusted"), State.TimesBusted);
+	Obj->SetNumberField(TEXT("totalDirtyEarned"), State.TotalDirtyEarned);
+	Obj->SetNumberField(TEXT("totalCashWashed"), State.TotalCashWashed);
+	Obj->SetNumberField(TEXT("bestPuritySold"), State.BestPuritySold);
 
 	FString Output;
 	TSharedRef<TJsonWriter<>> Writer = TJsonWriterFactory<>::Create(&Output);
@@ -1400,8 +1568,15 @@ bool UCartelGameSubsystem::LoadSlot(int32 SlotIndex)
 	if (Obj->TryGetNumberField(TEXT("shoeLevel"), Num)) State.ShoeLevel = FMath::Clamp(static_cast<int32>(FMath::RoundToInt(Num)), 1, 3);
 	if (Obj->TryGetNumberField(TEXT("scramblerLevel"), Num)) State.ScramblerLevel = FMath::Clamp(static_cast<int32>(FMath::RoundToInt(Num)), 1, 3);
 	if (Obj->TryGetNumberField(TEXT("securityLevel"), Num)) State.SecurityLevel = FMath::Clamp(static_cast<int32>(FMath::RoundToInt(Num)), 1, 3);
+	if (Obj->TryGetNumberField(TEXT("activeStrain"), Num)) State.ActiveStrain = static_cast<ECartelStrain>(FMath::Clamp(static_cast<int32>(FMath::RoundToInt(Num)), 0, 2));
+	if (Obj->TryGetNumberField(TEXT("loyaltyMarco"), Num)) State.LoyaltyMarco = FMath::Max(0, static_cast<int32>(FMath::RoundToInt(Num)));
+	if (Obj->TryGetNumberField(TEXT("loyaltyNadia"), Num)) State.LoyaltyNadia = FMath::Max(0, static_cast<int32>(FMath::RoundToInt(Num)));
+	if (Obj->TryGetNumberField(TEXT("loyaltyTrev"), Num)) State.LoyaltyTrev = FMath::Max(0, static_cast<int32>(FMath::RoundToInt(Num)));
 	if (Obj->TryGetNumberField(TEXT("completedDeals"), Num)) State.CompletedDeals = FMath::Max(0, static_cast<int32>(FMath::RoundToInt(Num)));
 	if (Obj->TryGetNumberField(TEXT("timesBusted"), Num)) State.TimesBusted = FMath::Max(0, static_cast<int32>(FMath::RoundToInt(Num)));
+	if (Obj->TryGetNumberField(TEXT("totalDirtyEarned"), Num)) State.TotalDirtyEarned = FMath::Max(0, static_cast<int32>(FMath::RoundToInt(Num)));
+	if (Obj->TryGetNumberField(TEXT("totalCashWashed"), Num)) State.TotalCashWashed = FMath::Max(0, static_cast<int32>(FMath::RoundToInt(Num)));
+	if (Obj->TryGetNumberField(TEXT("bestPuritySold"), Num)) State.BestPuritySold = FMath::Clamp(static_cast<int32>(FMath::RoundToInt(Num)), 50, 100);
 
 	State.ActiveSaveSlot = SafeSlot;
 	State.Suspicion = 0.0;
@@ -1603,6 +1778,76 @@ FString UCartelGameSubsystem::FormatMoney(int32 Amount)
 		++Count;
 	}
 	return bNeg ? FString::Printf(TEXT("-$%s"), *Out) : FString::Printf(TEXT("$%s"), *Out);
+}
+
+FString UCartelGameSubsystem::GetStrainLabel(ECartelStrain Strain)
+{
+	switch (Strain)
+	{
+	case ECartelStrain::SilverHaze: return TEXT("Silver Haze");
+	case ECartelStrain::MidnightGold: return TEXT("Midnight Gold");
+	default: return TEXT("Standard");
+	}
+}
+
+int32 UCartelGameSubsystem::GetBuyerLoyalty(const FString& BuyerName) const
+{
+	if (BuyerName.Contains(TEXT("Nadia"))) return State.LoyaltyNadia;
+	if (BuyerName.Contains(TEXT("Trev"))) return State.LoyaltyTrev;
+	return State.LoyaltyMarco;
+}
+
+void UCartelGameSubsystem::AddBuyerLoyalty(const FString& BuyerName, int32 Delta)
+{
+	if (BuyerName.Contains(TEXT("Nadia"))) State.LoyaltyNadia = FMath::Clamp(State.LoyaltyNadia + Delta, 0, 10);
+	else if (BuyerName.Contains(TEXT("Trev"))) State.LoyaltyTrev = FMath::Clamp(State.LoyaltyTrev + Delta, 0, 10);
+	else State.LoyaltyMarco = FMath::Clamp(State.LoyaltyMarco + Delta, 0, 10);
+}
+
+FString UCartelGameSubsystem::GetPendingDealSummary() const
+{
+	if (!State.Orders.IsValidIndex(PendingDealOrderIndex)) return TEXT("No active deal.");
+	const FCartelBuyerOrder& O = State.Orders[PendingDealOrderIndex];
+	const int32 Loyalty = GetBuyerLoyalty(O.BuyerName);
+	const bool bMatch = (State.ActiveStrain == O.PreferredStrain);
+	const double StrainMult = (State.ActiveStrain == ECartelStrain::MidnightGold) ? 1.45 : (State.ActiveStrain == ECartelStrain::SilverHaze ? 1.22 : 1.0);
+	const double PrefMult = bMatch ? 1.15 : 1.0;
+	const double LoyaltyMult = 1.0 + FMath::Min(Loyalty, 8) * 0.04;
+	const double PurityMult = (State.MixPurity >= 85.0) ? 1.15 : (State.MixPurity >= 72.0 ? 1.0 : 0.85);
+	const int32 FairPay = static_cast<int32>(FMath::RoundToInt(static_cast<double>(O.PayoutDirty) * StrainMult * PrefMult * LoyaltyMult * PurityMult));
+	const int32 MidChance = FMath::Clamp(58 + Loyalty * 6 + (bMatch ? 18 : 0) + (State.MixPurity >= 85.0 ? 12 : 0), 30, 96);
+	const int32 HighChance = FMath::Clamp(32 + Loyalty * 6 + (bMatch ? 20 : 0) + (State.MixPurity >= 85.0 ? 10 : 0), 15, 86);
+	return FString::Printf(
+		TEXT("Buyer: %s  (Loyalty Lv%d)   |   Order: %d Bag(s)\nPreferred Strain: %s   |   Your Batch: %s (%d%%)%s\nFair Offer: %s (100%%)   |   +15%% Chance: %d%%   |   +30%% Chance: %d%%"),
+		*O.BuyerName,
+		Loyalty,
+		O.BagsWanted,
+		*GetStrainLabel(O.PreferredStrain),
+		*GetStrainLabel(State.ActiveStrain),
+		static_cast<int32>(FMath::RoundToInt(State.MixPurity)),
+		bMatch ? TEXT("  [MATCH +15%!]") : TEXT(""),
+		*FormatMoney(FairPay),
+		MidChance,
+		HighChance);
+}
+
+FString UCartelGameSubsystem::GetVictoryStatsText() const
+{
+	const int32 HubsOwned = 1 + (State.bOwnsLaundromat ? 1 : 0) + (State.bOwnsGrowHouse ? 1 : 0) + (State.bOwnsWarehouse ? 1 : 0) + (State.bOwnsMansion ? 1 : 0);
+	const int32 TurfOwned = (State.bTurfAlleyOwned ? 1 : 0) + (State.bTurfNorthOwned ? 1 : 0);
+	const int32 CrewHired = (State.bCrewLookoutHired ? 1 : 0) + (State.bCrewPackerHired ? 1 : 0) + (State.bCrewRunnerHired ? 1 : 0);
+	return FString::Printf(
+		TEXT("Days Elapsed: %d   |   Rank: %s\nTotal Deals Completed: %d   |   Best Purity Sold: %d%%\nTotal Dirty Earned: %s   |   Total Cash Washed: %s\nProperties Owned: %d / 5   |   Rival Turf Held: %d / 2   |   Crew Hired: %d / 3\nTimes Busted: %d"),
+		State.Day,
+		*GetRankTitle(),
+		State.CompletedDeals,
+		State.BestPuritySold,
+		*FormatMoney(State.TotalDirtyEarned),
+		*FormatMoney(State.TotalCashWashed),
+		HubsOwned,
+		TurfOwned,
+		CrewHired,
+		State.TimesBusted);
 }
 
 FString UCartelGameSubsystem::FormatClock() const

@@ -135,3 +135,54 @@ private:
 	double WaitTimer = 0.0;
 	double BustCooldown = 0.0;
 };
+
+/**
+ * Drivable street sedan spawned on the main wet road. Press [F] near it to enter/exit.
+ */
+UCLASS()
+class __CL_API__ ACartelVehicle : public AActor
+{
+	GENERATED_BODY()
+
+public:
+	ACartelVehicle();
+
+	void ApplyDriveInput(float Throttle, float Steering, float DeltaTime);
+	void SetHeadlightsActive(bool bActive);
+	void SetDriverOccupied(bool bOccupied);
+	bool IsOccupied() const { return bDriverInside; }
+	FString GetPromptText() const;
+
+protected:
+	virtual void BeginPlay() override;
+
+private:
+	void BuildCarVisuals();
+
+	UPROPERTY()
+	TObjectPtr<USceneComponent> Root;
+
+	UPROPERTY()
+	TObjectPtr<UStaticMeshComponent> ChassisMesh;
+
+	UPROPERTY()
+	TObjectPtr<UStaticMeshComponent> CabinMesh;
+
+	UPROPERTY()
+	TObjectPtr<UStaticMeshComponent> WheelFL;
+
+	UPROPERTY()
+	TObjectPtr<UStaticMeshComponent> WheelFR;
+
+	UPROPERTY()
+	TObjectPtr<UStaticMeshComponent> WheelRL;
+
+	UPROPERTY()
+	TObjectPtr<UStaticMeshComponent> WheelRR;
+
+	UPROPERTY()
+	TObjectPtr<UPointLightComponent> HeadlightGlow;
+
+	float CurrentSpeed = 0.f;
+	bool bDriverInside = false;
+};

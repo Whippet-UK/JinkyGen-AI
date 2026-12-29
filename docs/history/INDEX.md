@@ -1,3 +1,7 @@
+## 2026-12-29 — v1.6.433 CartelLife3D Phase 4 (Negotiation, Loyalty, Strains, Drivable Car, Dumpsters, Minimap, Victory Stats & Mesh Guide)
+
+- Completed final planned feature phase: buyer negotiation & loyalty, `Standard`/`Silver Haze`/`Midnight Gold` strains, drivable `[F]` sedan, hiding dumpsters, live corner radar minimap, audio drop-in hooks, Victory/Endgame stats screen, 23 `CL_Spawn_*` markers, and Mixamo/Fab guide (`16/16` tests pass).
+
 ## 2026-12-29 — v1.6.432 CartelLife3D Phase 3 (T4 Warehouse, T5 Mansion, Crew, Rival Turf, Upgrades & 3-Tab Phone)
 
 - Added T4 Warehouse (`+8 Raw/day`), T5 Mansion victory (`5%` auto-wash), Active Crew (`Kieran`/`Dante`/`Sasha`), Rival Turf Wars (`Alley`/`North`), Black Market Upgrades (`Backpack`/`Shoes`/`Scrambler`/`Security`), 3-tab Burner Phone, Dev Panel T4/T5/Turf tools, and expanded T1–T5 street map with 20 `CL_Spawn_*` markers (`16/16` tests pass).

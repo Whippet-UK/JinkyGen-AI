@@ -413,6 +413,9 @@ def build_world() -> None:
     _spawn_marker(actor_sub, "CL_Spawn_CashPallet_GrowHouse", (1080, 1080, 0))
     _spawn_marker(actor_sub, "CL_Spawn_CashPallet_Warehouse", (-420, 1260, 0))
     _spawn_marker(actor_sub, "CL_Spawn_CashPallet_Mansion", (-420, -1160, 0))
+    _spawn_marker(actor_sub, "CL_Spawn_Dumpster_Alley", (80, -490, 0))
+    _spawn_marker(actor_sub, "CL_Spawn_Dumpster_North", (80, 740, 0))
+    _spawn_marker(actor_sub, "CL_Spawn_PlayerCar", (410, -120, 2))
 
     # NavMesh bounds covering all T1-T5 hubs & Turf markers
     nav = actor_sub.spawn_actor_from_class(unreal.NavMeshBoundsVolume, unreal.Vector(200, 70, 140), unreal.Rotator(0, 0, 0))

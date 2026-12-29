@@ -300,6 +300,21 @@ void ACartelStation::BuildVisuals()
 		LightColor = FLinearColor(0.18f, 0.88f, 0.34f, 1.f);
 		LightIntensity = 320.f;
 		break;
+	case ECartelStationKind::HidingSpot:
+		BaseColor = FLinearColor(0.11f, 0.22f, 0.14f, 1.f);
+		AccentColor = FLinearColor(0.18f, 0.20f, 0.22f, 1.f);
+		DetailColor = FLinearColor(0.32f, 0.78f, 0.94f, 1.f);
+		BaseScale = FVector(1.9f, 1.1f, 1.18f);
+		BaseLoc = FVector(0.f, 0.f, 59.f);
+		AccentScale = FVector(1.96f, 1.16f, 0.14f);
+		AccentLoc = FVector(0.f, 0.f, 120.f);
+		DetailScale = FVector(0.28f, 0.28f, 0.22f);
+		DetailLoc = FVector(0.f, 0.f, 134.f);
+		BaseRough = 0.65f;
+		BaseMetal = 0.35f;
+		LightColor = FLinearColor(0.30f, 0.76f, 0.96f, 1.f);
+		LightIntensity = 240.f;
+		break;
 	}
 
 	BaseMesh->SetRelativeLocation(BaseLoc);
@@ -365,7 +380,8 @@ void ACartelStation::Tick(float DeltaTime)
 		&& StationKind != ECartelStationKind::GrowHouseSign
 		&& StationKind != ECartelStationKind::WarehouseSign
 		&& StationKind != ECartelStationKind::MansionSign
-		&& StationKind != ECartelStationKind::TurfMarker)
+		&& StationKind != ECartelStationKind::TurfMarker
+		&& StationKind != ECartelStationKind::HidingSpot)
 	{
 		FRotator Rot = AccentMesh->GetRelativeRotation();
 		Rot.Yaw += DeltaTime * 38.f;
@@ -438,6 +454,8 @@ FString ACartelStation::GetPromptText(UCartelGameSubsystem* Sub) const
 		return FString::Printf(TEXT("[E] Sleep -> Day %d (Cool Heat, Harvest, Auto-Wash, Save)"), St.Day + 1);
 	case ECartelStationKind::CashPallet:
 		return FString::Printf(TEXT("Cash Stash (%s Dirty | Visible in owned hubs & houses)"), *UCartelGameSubsystem::FormatMoney(St.CashDirty));
+	case ECartelStationKind::HidingSpot:
+		return TEXT("[E] Hide inside Dumpster (evade Police patrols & cool Suspicion)");
 	default:
 		return DisplayLabel;
 	}
@@ -710,11 +728,12 @@ void ACartelNPC::UpdatePoliceBehavior(float DeltaTime)
 		const FVector PlayerLoc = Player->GetActorLocation();
 		const bool bInsideWarehouse = St.bOwnsWarehouse && PlayerLoc.X >= -1050.f && PlayerLoc.X <= -150.f && PlayerLoc.Y >= 760.f && PlayerLoc.Y <= 1460.f;
 		const bool bInsideMansion = St.bOwnsMansion && PlayerLoc.X >= -1050.f && PlayerLoc.X <= -150.f && PlayerLoc.Y >= -1320.f && PlayerLoc.Y <= -680.f;
-		const bool bPlayerInsideSafeZone = Player->IsInsideApartment() || bInsideWarehouse || bInsideMansion;
-		const float DetectRange = Player->IsCrouchingNow() ? 380.f : (bCurfew ? 950.f : 650.f);
+		const bool bHiddenInDumpster = Player->IsHiddenInSpot();
+		const bool bPlayerInsideSafeZone = Player->IsInsideApartment() || bInsideWarehouse || bInsideMansion || (bHiddenInDumpster && Dist > 150.f);
+		const float BaseDetect = Player->IsDrivingCar() ? 420.f : (Player->IsCrouchingNow() ? 380.f : (bCurfew ? 950.f : 650.f));
 		const bool bCarryingContraband = (St.BaggedUnits > 0 || St.RawUnits > 0 || St.Heat >= 45.0 || bCurfew);
 
-		if (!bPlayerInsideSafeZone && Dist < DetectRange && bCarryingContraband)
+		if (!bPlayerInsideSafeZone && Dist < BaseDetect && bCarryingContraband)
 		{
 			const FVector Fwd = GetActorForwardVector().GetSafeNormal2D();
 			const float Dot = FVector::DotProduct(Fwd, ToPlayer.GetSafeNormal2D());
@@ -727,13 +746,13 @@ void ACartelNPC::UpdatePoliceBehavior(float DeltaTime)
 				{
 					bChasingPlayer = true;
 					GetCharacterMovement()->MaxWalkSpeed = 335.f;
-					Sub->PushToast(TEXT("POLICE CHASE!"), TEXT("A patrol officer spotted you! Sprint inside your Apartment or an owned Hub to escape!"), ECartelToastTone::Error, 5.0);
+					Sub->PushToast(TEXT("POLICE CHASE!"), TEXT("A patrol officer spotted you! Sprint inside a Safe Hub or Dumpster to escape!"), ECartelToastTone::Error, 5.0);
 				}
 			}
 		}
 		else if (!bChasingPlayer)
 		{
-			Sub->AddSuspicion(-16.0 * DeltaTime);
+			Sub->AddSuspicion((bHiddenInDumpster ? -48.0 : -16.0) * DeltaTime);
 		}
 
 		if (bChasingPlayer)
@@ -850,4 +869,132 @@ FString ACartelNPC::GetPromptText(UCartelGameSubsystem* Sub) const
 		return FString::Printf(TEXT("[E] Confront %s (Claim Rival Turf — see Phone [Tab])"), *NpcName);
 	}
 	return FString::Printf(TEXT("%s (Crew Member — Working your empire)"), *NpcName);
+}
+
+// ============================================================================
+// ACartelVehicle
+// ============================================================================
+
+ACartelVehicle::ACartelVehicle()
+{
+	PrimaryActorTick.bCanEverTick = false;
+
+	Root = CreateDefaultSubobject<USceneComponent>(TEXT("Root"));
+	SetRootComponent(Root);
+
+	ChassisMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("ChassisMesh"));
+	ChassisMesh->SetupAttachment(Root);
+	ChassisMesh->SetCollisionProfileName(TEXT("BlockAll"));
+
+	CabinMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("CabinMesh"));
+	CabinMesh->SetupAttachment(Root);
+	CabinMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+
+	WheelFL = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("WheelFL"));
+	WheelFL->SetupAttachment(Root);
+	WheelFL->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+
+	WheelFR = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("WheelFR"));
+	WheelFR->SetupAttachment(Root);
+	WheelFR->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+
+	WheelRL = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("WheelRL"));
+	WheelRL->SetupAttachment(Root);
+	WheelRL->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+
+	WheelRR = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("WheelRR"));
+	WheelRR->SetupAttachment(Root);
+	WheelRR->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+
+	HeadlightGlow = CreateDefaultSubobject<UPointLightComponent>(TEXT("HeadlightGlow"));
+	HeadlightGlow->SetupAttachment(Root);
+	HeadlightGlow->SetRelativeLocation(FVector(240.f, 0.f, 65.f));
+	HeadlightGlow->SetAttenuationRadius(950.f);
+	HeadlightGlow->SetIntensity(0.f);
+	HeadlightGlow->SetLightColor(FLinearColor(1.0f, 0.94f, 0.78f));
+}
+
+void ACartelVehicle::BeginPlay()
+{
+	Super::BeginPlay();
+	BuildCarVisuals();
+}
+
+void ACartelVehicle::BuildCarVisuals()
+{
+	UStaticMesh* Cube = LoadBasicShape(TEXT("/Engine/BasicShapes/Cube.Cube"));
+	UStaticMesh* Cyl = LoadBasicShape(TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
+	if (!Cube) return;
+
+	ChassisMesh->SetStaticMesh(Cube);
+	ChassisMesh->SetRelativeLocation(FVector(0.f, 0.f, 52.f));
+	ChassisMesh->SetRelativeScale3D(FVector(4.1f, 1.85f, 0.68f));
+	MakeSolidDynamicMat(ChassisMesh, FLinearColor(0.11f, 0.14f, 0.20f, 1.f), 0.26f, 0.62f);
+
+	CabinMesh->SetStaticMesh(Cube);
+	CabinMesh->SetRelativeLocation(FVector(-18.f, 0.f, 106.f));
+	CabinMesh->SetRelativeScale3D(FVector(2.25f, 1.62f, 0.56f));
+	MakeSolidDynamicMat(CabinMesh, FLinearColor(0.06f, 0.08f, 0.11f, 1.f), 0.18f, 0.45f);
+
+	auto SetupWheel = [&](UStaticMeshComponent* W, const FVector& Loc) {
+		if (!W) return;
+		W->SetStaticMesh(Cyl ? Cyl : Cube);
+		W->SetRelativeLocation(Loc);
+		W->SetRelativeRotation(FRotator(0.f, 0.f, 90.f));
+		W->SetRelativeScale3D(FVector(0.62f, 0.62f, 0.24f));
+		MakeSolidDynamicMat(W, FLinearColor(0.05f, 0.05f, 0.06f, 1.f), 0.82f, 0.05f);
+	};
+	SetupWheel(WheelFL, FVector(128.f, -88.f, 30.f));
+	SetupWheel(WheelFR, FVector(128.f, 88.f, 30.f));
+	SetupWheel(WheelRL, FVector(-128.f, -88.f, 30.f));
+	SetupWheel(WheelRR, FVector(-128.f, 88.f, 30.f));
+}
+
+void ACartelVehicle::SetHeadlightsActive(bool bActive)
+{
+	if (HeadlightGlow)
+	{
+		HeadlightGlow->SetIntensity(bActive ? 3400.f : 0.f);
+	}
+}
+
+void ACartelVehicle::SetDriverOccupied(bool bOccupied)
+{
+	bDriverInside = bOccupied;
+	if (!bOccupied) CurrentSpeed = 0.f;
+	SetActorEnableCollision(!bOccupied);
+	SetHeadlightsActive(bOccupied);
+}
+
+void ACartelVehicle::ApplyDriveInput(float Throttle, float Steering, float DeltaTime)
+{
+	const float MaxFwd = 920.f;
+	const float MaxRev = -380.f;
+	if (FMath::Abs(Throttle) > 0.05f)
+	{
+		CurrentSpeed = FMath::Clamp(CurrentSpeed + Throttle * 780.f * DeltaTime, MaxRev, MaxFwd);
+	}
+	else
+	{
+		CurrentSpeed = FMath::FInterpTo(CurrentSpeed, 0.f, DeltaTime, 3.2f);
+	}
+
+	if (FMath::Abs(CurrentSpeed) > 15.f && FMath::Abs(Steering) > 0.05f)
+	{
+		const float TurnDir = CurrentSpeed >= 0.f ? 1.f : -1.f;
+		FRotator Rot = GetActorRotation();
+		Rot.Yaw += Steering * 92.f * TurnDir * DeltaTime;
+		SetActorRotation(Rot);
+	}
+
+	FVector Loc = GetActorLocation() + GetActorForwardVector() * CurrentSpeed * DeltaTime;
+	Loc.X = FMath::Clamp(Loc.X, -1060.f, 1480.f);
+	Loc.Y = FMath::Clamp(Loc.Y, -1380.f, 1520.f);
+	Loc.Z = 2.f;
+	SetActorLocation(Loc);
+}
+
+FString ACartelVehicle::GetPromptText() const
+{
+	return bDriverInside ? TEXT("[F] Exit Street Sedan") : TEXT("[F] Drive Street Sedan (WASD steer, F exit)");
 }

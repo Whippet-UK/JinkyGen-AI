@@ -1,5 +1,6 @@
 #include "SCartelHudWidget.h"
 #include "CartelCharacter.h"
+#include "CartelEntities.h"
 #include "CartelGameSubsystem.h"
 
 #include "Engine/GameInstance.h"
@@ -338,6 +339,16 @@ void SCartelHudWidget::Construct(const FArguments& InArgs)
 								MakeBtn(TEXT("+4 Cut ($120)"), FOnClicked::CreateLambda([this]() { if (Sub.IsValid()) Sub->OrderCuttingAgent(4, 120); return FReply::Handled(); }), FLinearColor(0.42f, 0.22f, 0.56f, 1.f))
 							]
 						]
+						+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 0.f, 0.f, 8.f))
+						[
+							SNew(SHorizontalBox)
+							+ SHorizontalBox::Slot().FillWidth(1.f).Padding(FMargin(0.f, 0.f, 6.f, 0.f))
+							[ MakeBtn(TEXT("Standard (0 Cut)"), FOnClicked::CreateLambda([this]() { if (Sub.IsValid()) Sub->SetBatchStrain(ECartelStrain::Standard); return FReply::Handled(); }), FLinearColor(0.20f, 0.24f, 0.28f, 1.f)) ]
+							+ SHorizontalBox::Slot().FillWidth(1.f).Padding(FMargin(0.f, 0.f, 6.f, 0.f))
+							[ MakeBtn(TEXT("Silver Haze (1 Cut)"), FOnClicked::CreateLambda([this]() { if (Sub.IsValid()) Sub->SetBatchStrain(ECartelStrain::SilverHaze); return FReply::Handled(); }), FLinearColor(0.20f, 0.42f, 0.48f, 1.f)) ]
+							+ SHorizontalBox::Slot().FillWidth(1.f)
+							[ MakeBtn(TEXT("Midnight Gold (2)"), FOnClicked::CreateLambda([this]() { if (Sub.IsValid()) Sub->SetBatchStrain(ECartelStrain::MidnightGold); return FReply::Handled(); }), FLinearColor(0.56f, 0.40f, 0.12f, 1.f)) ]
+						]
 						+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 0.f, 0.f, 6.f))
 						[
 							SNew(STextBlock)
@@ -513,14 +524,13 @@ void SCartelHudWidget::Construct(const FArguments& InArgs)
 						.Font(FontSmall)
 						.ColorAndOpacity(FLinearColor(0.90f, 0.93f, 0.97f, 1.f))
 						.Text(FText::FromString(TEXT(
-							"1. PACK & MIX: Inside your Apartment, press [E] at the Packing Table to bag Raw stash — or use the Mixing Table [E] with Cutting Agent to stretch 1 Raw + 1 Cut into 2 Raw (watch Purity!).\n"
-							"2. SUPPLY & CREW: Use Burner Phone [Tab] (3 tabs: Supply & Orders, Crew, Gear & Turf) to order Raw/Cut, hire Kieran/Dante/Sasha, buy Black Market Gear, or bribe/fight Rival Turf.\n"
-							"3. SELL: Walk out to Buyers (Marco, Nadia, Trev) and press [E]. High purity (>=85%) pays +15%; cut <72% raises Heat!\n"
-							"4. WASH: Street Exchange [E] (30% fee) or Laundromat Counter (12% fee) converts Dirty -> Clean Cash.\n"
-							"5. EMPIRE (T1-T5): Apartment (safe) -> Laundromat ($5k) -> Grow House ($12k, +4 Raw/day) -> Warehouse ($28k, +8 Raw/day, safe) -> Hillside Mansion ($65k Victory, 5% auto-wash, safe!).\n"
-							"6. TURF & SURVIVAL: Claim Alley (Redline) & North Block (Iron Jackals) for +$350 Dirty/day each. Escape patrolling Cops (curfew 21:00–05:00) inside any owned safe hub.\n"
-							"7. SLEEP: Apartment Bed [E] advances the day, triggers crew/hub income, cools Heat, and refreshes buyers.\n\n"
-							"Controls: WASD Move | Mouse Look | Shift Sprint | C Crouch | Space Jump | E Interact | V 1st/3rd Cam | Tab Phone | F1 Help | F2 Dev | F5 Save | F9 Load")))
+							"1. PACK & MIX: Apartment Packing Table [E] bags Raw. Mixing Table [E] stretches 1 Raw + 1 Cut into 2 Raw. Infuse Silver Haze or Midnight Gold in Phone [Tab]!\n"
+							"2. SUPPLY & CREW: Burner Phone [Tab] has 3 tabs (Supply & Orders, Crew, Gear & Turf) to order Raw/Cut, switch Strains, hire Crew, buy Gear, or claim Rival Turf.\n"
+							"3. NEGOTIATE: Walk to Buyers (Marco, Nadia, Trev) [E] to negotiate Fair (100%), +15%, or +30% offers. Matching preferred strain + Loyalty boosts pay!\n"
+							"4. DRIVE & HIDE: Press [F] near your Street Sedan to drive between hubs! Hide inside Dumpsters [E] to lose Police sight & cool Suspicion 3x faster.\n"
+							"5. EMPIRE (T1-T5): Apartment -> Laundromat ($5k) -> Grow House ($12k) -> Warehouse ($28k) -> Hillside Mansion ($65k Victory & Stats screen!).\n"
+							"6. SLEEP: Apartment Bed [E] advances the day, collects overnight hub/crew/turf payouts, cools Heat, and refreshes buyers.\n\n"
+							"Controls: WASD Move/Drive | Mouse Look | Shift Sprint | C Crouch | Space Jump | E Interact | F Car | V 1st/3rd | Tab Phone | F1 Help | F2 Dev | F5 Save | F9 Load")))
 					]
 					+ SVerticalBox::Slot().AutoHeight()
 					[
@@ -628,8 +638,10 @@ void SCartelHudWidget::Construct(const FArguments& InArgs)
 						[ MakeBtn(TEXT("Claim Turf"), FOnClicked::CreateLambda([this]() { if (Sub.IsValid()) Sub->DevClaimAllTurf(); return FReply::Handled(); }), FLinearColor(0.52f, 0.18f, 0.20f, 1.f)) ]
 						+ SHorizontalBox::Slot().AutoWidth().Padding(FMargin(0.f, 0.f, 6.f, 0.f))
 						[ MakeBtn(TEXT("TP Warehouse"), FOnClicked::CreateLambda([this]() { if (Sub.IsValid()) Sub->DevTeleportToZone(TEXT("Warehouse")); return FReply::Handled(); })) ]
-						+ SHorizontalBox::Slot().AutoWidth()
+						+ SHorizontalBox::Slot().AutoWidth().Padding(FMargin(0.f, 0.f, 6.f, 0.f))
 						[ MakeBtn(TEXT("TP Mansion"), FOnClicked::CreateLambda([this]() { if (Sub.IsValid()) Sub->DevTeleportToZone(TEXT("Mansion")); return FReply::Handled(); })) ]
+						+ SHorizontalBox::Slot().AutoWidth()
+						[ MakeBtn(TEXT("Victory Stats"), FOnClicked::CreateLambda([this]() { if (Sub.IsValid()) Sub->OpenVictoryScreen(); return FReply::Handled(); }), FLinearColor(0.62f, 0.46f, 0.14f, 1.f)) ]
 					]
 					+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 0.f, 0.f, 6.f))
 					[
@@ -667,6 +679,144 @@ void SCartelHudWidget::Construct(const FArguments& InArgs)
 				]
 			]
 		]
+
+		// =====================================================================
+		// Street Deal Negotiation Drawer
+		// =====================================================================
+		+ SOverlay::Slot()
+		.HAlign(HAlign_Center)
+		.VAlign(VAlign_Center)
+		[
+			SNew(SBox)
+			.WidthOverride(460.f)
+			.Visibility(this, &SCartelHudWidget::GetDealVisibility)
+			[
+				SNew(SBorder)
+				.BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush"))
+				.BorderBackgroundColor(FLinearColor(0.06f, 0.09f, 0.13f, 0.97f))
+				.Padding(FMargin(18.f))
+				[
+					SNew(SVerticalBox)
+					+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 0.f, 0.f, 8.f))
+					[
+						SNew(STextBlock)
+						.Text(FText::FromString(TEXT("STREET DEAL NEGOTIATION")))
+						.Font(FontTitle)
+						.ColorAndOpacity(FLinearColor(0.98f, 0.80f, 0.24f, 1.f))
+					]
+					+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 0.f, 0.f, 12.f))
+					[
+						SNew(STextBlock)
+						.Text(this, &SCartelHudWidget::GetPendingDealText)
+						.Font(FontSmall)
+						.AutoWrapText(true)
+						.ColorAndOpacity(FLinearColor(0.92f, 0.95f, 0.98f, 1.f))
+					]
+					+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 0.f, 0.f, 6.f))
+					[
+						SNew(SHorizontalBox)
+						+ SHorizontalBox::Slot().FillWidth(1.f).Padding(FMargin(0.f, 0.f, 6.f, 0.f))
+						[ MakeBtn(TEXT("Fair Offer (100%)"), FOnClicked::CreateLambda([this]() { if (Sub.IsValid()) Sub->ResolveDealOffer(0); return FReply::Handled(); }), FLinearColor(0.16f, 0.48f, 0.30f, 1.f)) ]
+						+ SHorizontalBox::Slot().FillWidth(1.f).Padding(FMargin(0.f, 0.f, 6.f, 0.f))
+						[ MakeBtn(TEXT("Push +15%"), FOnClicked::CreateLambda([this]() { if (Sub.IsValid()) Sub->ResolveDealOffer(1); return FReply::Handled(); }), FLinearColor(0.62f, 0.42f, 0.12f, 1.f)) ]
+						+ SHorizontalBox::Slot().FillWidth(1.f)
+						[ MakeBtn(TEXT("Hardball +30%"), FOnClicked::CreateLambda([this]() { if (Sub.IsValid()) Sub->ResolveDealOffer(2); return FReply::Handled(); }), FLinearColor(0.62f, 0.18f, 0.18f, 1.f)) ]
+					]
+					+ SVerticalBox::Slot().AutoHeight()
+					[
+						MakeBtn(TEXT("Walk Away"), FOnClicked::CreateLambda([this]() { if (Sub.IsValid()) Sub->CloseAllDrawers(); return FReply::Handled(); }))
+					]
+				]
+			]
+		]
+
+		// =====================================================================
+		// Victory / Endgame Stats Screen
+		// =====================================================================
+		+ SOverlay::Slot()
+		.HAlign(HAlign_Center)
+		.VAlign(VAlign_Center)
+		[
+			SNew(SBox)
+			.WidthOverride(480.f)
+			.Visibility(this, &SCartelHudWidget::GetVictoryVisibility)
+			[
+				SNew(SBorder)
+				.BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush"))
+				.BorderBackgroundColor(FLinearColor(0.08f, 0.07f, 0.04f, 0.98f))
+				.Padding(FMargin(22.f))
+				[
+					SNew(SVerticalBox)
+					+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 0.f, 0.f, 6.f))
+					[
+						SNew(STextBlock)
+						.Text(FText::FromString(TEXT("EMPIRE SUMMARY — CARTEL LIFE 3D")))
+						.Font(FontTitle)
+						.ColorAndOpacity(FLinearColor(1.0f, 0.84f, 0.24f, 1.f))
+					]
+					+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 0.f, 0.f, 14.f))
+					[
+						SNew(STextBlock)
+						.Text(this, &SCartelHudWidget::GetVictoryStatsText)
+						.Font(FontSmall)
+						.AutoWrapText(true)
+						.ColorAndOpacity(FLinearColor(0.95f, 0.94f, 0.90f, 1.f))
+					]
+					+ SVerticalBox::Slot().AutoHeight()
+					[
+						SNew(SHorizontalBox)
+						+ SHorizontalBox::Slot().FillWidth(1.f).Padding(FMargin(0.f, 0.f, 8.f, 0.f))
+						[ MakeBtn(TEXT("Continue Sandbox"), FOnClicked::CreateLambda([this]() { if (Sub.IsValid()) Sub->ContinueSandbox(); return FReply::Handled(); }), FLinearColor(0.16f, 0.48f, 0.30f, 1.f)) ]
+						+ SHorizontalBox::Slot().FillWidth(1.f)
+						[ MakeBtn(TEXT("New Empire (Reset)"), FOnClicked::CreateLambda([this]() { if (Sub.IsValid()) { Sub->ResetNewGame(); Sub->CloseAllDrawers(); } return FReply::Handled(); }), FLinearColor(0.56f, 0.18f, 0.18f, 1.f)) ]
+					]
+				]
+			]
+		]
+
+		// =====================================================================
+		// Corner Minimap / Radar (bottom-right)
+		// =====================================================================
+		+ SOverlay::Slot()
+		.HAlign(HAlign_Right)
+		.VAlign(VAlign_Bottom)
+		.Padding(FMargin(16.f, 14.f))
+		[
+			SNew(SBox)
+			.WidthOverride(132.f)
+			.HeightOverride(132.f)
+			.Visibility(this, &SCartelHudWidget::GetMinimapVisibility)
+			[
+				SNew(SBorder)
+				.BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush"))
+				.BorderBackgroundColor(FLinearColor(0.04f, 0.06f, 0.09f, 0.84f))
+				.Padding(FMargin(2.f))
+				[
+					SNew(SOverlay)
+					// Wet vertical road strip down the middle
+					+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Fill)
+					[
+						SNew(SBox).WidthOverride(16.f)
+						[
+							SNew(SBorder)
+							.BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush"))
+							.BorderBackgroundColor(FLinearColor(0.16f, 0.18f, 0.22f, 0.72f))
+						]
+					]
+					// Hub dots (static references around center)
+					+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
+					[ SAssignNew(MapCarDot, SBorder).BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush")).BorderBackgroundColor(FLinearColor(0.26f, 0.88f, 1.0f, 1.f)).Padding(FMargin(3.f)) ]
+					+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
+					[ SAssignNew(MapCopDot0, SBorder).BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush")).BorderBackgroundColor(FLinearColor(0.98f, 0.22f, 0.22f, 1.f)).Padding(FMargin(3.f)) ]
+					+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
+					[ SAssignNew(MapCopDot1, SBorder).BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush")).BorderBackgroundColor(FLinearColor(0.98f, 0.22f, 0.22f, 1.f)).Padding(FMargin(3.f)) ]
+					+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
+					[ SAssignNew(MapPlayerDot, SBorder).BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush")).BorderBackgroundColor(FLinearColor(1.0f, 0.86f, 0.22f, 1.f)).Padding(FMargin(4.f)) ]
+					+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(FMargin(4.f, 2.f))
+					[ SNew(STextBlock).Text(FText::FromString(TEXT("N"))).Font(FontTiny).ColorAndOpacity(FLinearColor(0.75f, 0.82f, 0.90f, 0.85f)) ]
+				]
+			]
+		]
 	];
 }
 
@@ -679,6 +829,52 @@ void SCartelHudWidget::Tick(const FGeometry& AllottedGeometry, const double InCu
 		SmoothedFps = FMath::Lerp(SmoothedFps, InstantFps, 0.08);
 		SmoothedMs = FMath::Lerp(SmoothedMs, static_cast<double>(InDeltaTime) * 1000.0, 0.08);
 	}
+	UpdateMinimapDots();
+}
+
+void SCartelHudWidget::UpdateMinimapDots()
+{
+	if (!Sub.IsValid() || !MapPlayerDot.IsValid()) return;
+	UWorld* World = Sub->GetGameInstance() ? Sub->GetGameInstance()->GetWorld() : nullptr;
+	if (!World) return;
+
+	// World bounds roughly X[-1100, 1500] (horiz) Y[-1400, 1500] (vert, north up -> -Y inverted)
+	auto WorldToMap = [](const FVector& Loc) -> FVector2D {
+		const float NX = FMath::Clamp((Loc.X - 200.f) / 1450.f, -0.92f, 0.92f);
+		const float NY = FMath::Clamp(-(Loc.Y - 60.f) / 1550.f, -0.92f, 0.92f);
+		return FVector2D(NX * 56.f, NY * 56.f);
+	};
+
+	if (ACartelCharacter* Player = Cast<ACartelCharacter>(UGameplayStatics::GetPlayerCharacter(World, 0)))
+	{
+		MapPlayerDot->SetRenderTransform(FSlateRenderTransform(WorldToMap(Player->GetActorLocation())));
+	}
+
+	if (MapCarDot.IsValid())
+	{
+		TArray<AActor*> Cars;
+		UGameplayStatics::GetAllActorsOfClass(World, ACartelVehicle::StaticClass(), Cars);
+		if (Cars.Num() > 0 && Cars[0])
+		{
+			MapCarDot->SetRenderTransform(FSlateRenderTransform(WorldToMap(Cars[0]->GetActorLocation())));
+		}
+	}
+
+	TArray<AActor*> Npcs;
+	UGameplayStatics::GetAllActorsOfClass(World, ACartelNPC::StaticClass(), Npcs);
+	int32 CopIdx = 0;
+	for (AActor* A : Npcs)
+	{
+		if (ACartelNPC* N = Cast<ACartelNPC>(A))
+		{
+			if (N->GetRole() == ECartelNpcRole::Police)
+			{
+				TSharedPtr<SBorder> Dot = (CopIdx == 0) ? MapCopDot0 : (CopIdx == 1 ? MapCopDot1 : nullptr);
+				if (Dot.IsValid()) Dot->SetRenderTransform(FSlateRenderTransform(WorldToMap(N->GetActorLocation())));
+				++CopIdx;
+			}
+		}
+	}
 }
 
 FText SCartelHudWidget::GetTopStatsText() const
@@ -686,7 +882,7 @@ FText SCartelHudWidget::GetTopStatsText() const
 	if (!Sub.IsValid()) return FText::GetEmpty();
 	const FCartelGameState& St = Sub->GetState();
 	return FText::FromString(FString::Printf(
-		TEXT("[%s]   Dirty: %s   |   Clean: %s   |   Pack: %d/%d   |   Raw: %d   |   Bags: %d   |   Cut: %d (%d%%)"),
+		TEXT("[%s]   Dirty: %s   |   Clean: %s   |   Pack: %d/%d   |   Raw: %d   |   Bags: %d   |   %s (%d%%)"),
 		*Sub->GetRankTitle(),
 		*UCartelGameSubsystem::FormatMoney(St.CashDirty),
 		*UCartelGameSubsystem::FormatMoney(St.CashClean),
@@ -694,7 +890,7 @@ FText SCartelHudWidget::GetTopStatsText() const
 		Sub->GetCarryCapacity(),
 		St.RawUnits,
 		St.BaggedUnits,
-		St.CuttingAgent,
+		*UCartelGameSubsystem::GetStrainLabel(St.ActiveStrain),
 		static_cast<int32>(FMath::RoundToInt(St.MixPurity))));
 }
 
@@ -875,6 +1071,31 @@ EVisibility SCartelHudWidget::GetDevVisibility() const
 	return (Sub.IsValid() && Sub->IsDevOpen()) ? EVisibility::Visible : EVisibility::Collapsed;
 }
 
+EVisibility SCartelHudWidget::GetDealVisibility() const
+{
+	return (Sub.IsValid() && Sub->IsDealOpen()) ? EVisibility::Visible : EVisibility::Collapsed;
+}
+
+EVisibility SCartelHudWidget::GetVictoryVisibility() const
+{
+	return (Sub.IsValid() && Sub->IsVictoryOpen()) ? EVisibility::Visible : EVisibility::Collapsed;
+}
+
+EVisibility SCartelHudWidget::GetMinimapVisibility() const
+{
+	return (Sub.IsValid() && !Sub->IsAnyDrawerOpen()) ? EVisibility::HitTestInvisible : EVisibility::Collapsed;
+}
+
+FText SCartelHudWidget::GetPendingDealText() const
+{
+	return Sub.IsValid() ? FText::FromString(Sub->GetPendingDealSummary()) : FText::GetEmpty();
+}
+
+FText SCartelHudWidget::GetVictoryStatsText() const
+{
+	return Sub.IsValid() ? FText::FromString(Sub->GetVictoryStatsText()) : FText::GetEmpty();
+}
+
 FText SCartelHudWidget::GetOrdersSummaryText() const
 {
 	if (!Sub.IsValid()) return FText::GetEmpty();
@@ -882,11 +1103,13 @@ FText SCartelHudWidget::GetOrdersSummaryText() const
 	for (const FCartelBuyerOrder& O : Sub->GetState().Orders)
 	{
 		Out += FString::Printf(
-			TEXT("• %s (%s): %d bag(s) -> %s Dirty  [%s]\n"),
+			TEXT("• %s (Lv%d, %s): %d bag(s) -> %s  [Pref: %s]  [%s]\n"),
 			*O.BuyerName,
+			Sub->GetBuyerLoyalty(O.BuyerName),
 			*O.SpotHint,
 			O.BagsWanted,
 			*UCartelGameSubsystem::FormatMoney(O.PayoutDirty),
+			*UCartelGameSubsystem::GetStrainLabel(O.PreferredStrain),
 			O.bCompleted ? TEXT("DONE") : TEXT("WAITING"));
 	}
 	return FText::FromString(Out.TrimEnd());

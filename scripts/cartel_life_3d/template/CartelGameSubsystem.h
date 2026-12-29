@@ -25,13 +25,17 @@ public:
 	bool IsHelpOpen() const { return bHelpOpen; }
 	bool IsDevOpen() const { return bDevOpen; }
 	bool IsPhoneOpen() const { return bPhoneOpen; }
-	bool IsAnyDrawerOpen() const { return bHelpOpen || bDevOpen || bPhoneOpen; }
+	bool IsDealOpen() const { return bDealOpen; }
+	bool IsVictoryOpen() const { return bVictoryOpen; }
+	bool IsAnyDrawerOpen() const { return bHelpOpen || bDevOpen || bPhoneOpen || bDealOpen || bVictoryOpen; }
 	int32 GetPhoneTab() const { return PhoneTabIndex; }
 	void SetPhoneTab(int32 TabIndex);
 
 	void ToggleHelp();
 	void ToggleDevPanel();
 	void TogglePhone();
+	void OpenVictoryScreen();
+	void ContinueSandbox();
 	void CloseAllDrawers();
 
 	void EnsureWorldAndHudReady(UWorld* World);
@@ -42,6 +46,8 @@ public:
 	void InteractWithNpc(ACartelNPC* Npc);
 	void OrderRawToDeadDrop(int32 Units, int32 CostClean);
 	void OrderCuttingAgent(int32 Units, int32 CostClean);
+	void SetBatchStrain(ECartelStrain NewStrain);
+	void ResolveDealOffer(int32 OfferTier); // 0=Fair, 1=+15%, 2=+30%
 	void HireCrewMember(const FString& RoleKey);
 	void BuyUpgrade(const FString& UpgradeKey);
 	void ClaimTurf(const FString& TurfKey, bool bBribe);
@@ -49,6 +55,7 @@ public:
 	void SleepNextDay();
 	void AddSuspicion(double Delta);
 	void HandlePlayerBusted();
+	void PlayCartelSfx(const FString& HookName);
 
 	// Save / Load (3 slots)
 	bool SaveSlot(int32 SlotIndex);
@@ -75,6 +82,11 @@ public:
 
 	// Formatting & HUD helpers
 	static FString FormatMoney(int32 Amount);
+	static FString GetStrainLabel(ECartelStrain Strain);
+	int32 GetBuyerLoyalty(const FString& BuyerName) const;
+	void AddBuyerLoyalty(const FString& BuyerName, int32 Delta);
+	FString GetPendingDealSummary() const;
+	FString GetVictoryStatsText() const;
 	FString FormatClock() const;
 	bool IsCurfewActive() const;
 	int32 GetCarryCapacity() const;
@@ -111,7 +123,12 @@ private:
 	bool bHelpOpen = false;
 	bool bDevOpen = false;
 	bool bPhoneOpen = false;
+	bool bDealOpen = false;
+	bool bVictoryOpen = false;
 	int32 PhoneTabIndex = 0;
+	int32 PendingDealOrderIndex = -1;
+	FString PendingDealBuyerName;
+	TWeakObjectPtr<ACartelNPC> PendingDealNpc;
 	bool bWorldPopulatedForCurrentMap = false;
 	int32 UiRevision = 1;
 	double TimeAccumSeconds = 0.0;

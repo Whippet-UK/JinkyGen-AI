@@ -22,6 +22,14 @@ enum class ECartelNpcRole : uint8
 };
 
 UENUM(BlueprintType)
+enum class ECartelStrain : uint8
+{
+	Standard,
+	SilverHaze,
+	MidnightGold
+};
+
+UENUM(BlueprintType)
 enum class ECartelStationKind : uint8
 {
 	PackingTable,
@@ -38,7 +46,8 @@ enum class ECartelStationKind : uint8
 	WarehouseRack,
 	MansionSign,
 	VaultDesk,
-	TurfMarker
+	TurfMarker,
+	HidingSpot
 };
 
 USTRUCT()
@@ -53,6 +62,7 @@ struct FCartelBuyerOrder
 	bool bAccepted = false;
 	bool bCompleted = false;
 	FString SpotHint = TEXT("Street Corner");
+	ECartelStrain PreferredStrain = ECartelStrain::Standard;
 };
 
 USTRUCT()
@@ -91,6 +101,7 @@ struct FCartelGameState
 	int32 BaggedUnits = 2;
 	int32 CuttingAgent = 2;
 	double MixPurity = 85.0; // 50..100%
+	ECartelStrain ActiveStrain = ECartelStrain::Standard;
 	int32 DeadDropReadyUnits = 4; // Starter dead drop waiting in the alley!
 	int32 Reputation = 1;
 	double Heat = 10.0; // 0..100
@@ -118,10 +129,18 @@ struct FCartelGameState
 	int32 ScramblerLevel = 1;  // -20% Heat gain per level above 1
 	int32 SecurityLevel = 1;   // Turf win bonus & lower bust fines
 
+	// Buyer Loyalty (indexed: 0 Marco, 1 Nadia, 2 Trev)
+	int32 LoyaltyMarco = 0;
+	int32 LoyaltyNadia = 0;
+	int32 LoyaltyTrev = 0;
+
 	int32 LaundromatPendingDirty = 0;
 	int32 ActiveSaveSlot = 1;
 	int32 CompletedDeals = 0;
 	int32 TimesBusted = 0;
+	int32 TotalDirtyEarned = 0;
+	int32 TotalCashWashed = 0;
+	int32 BestPuritySold = 85;
 
 	TArray<FCartelBuyerOrder> Orders;
 	TArray<FCartelActivityEntry> ActivityLog;
