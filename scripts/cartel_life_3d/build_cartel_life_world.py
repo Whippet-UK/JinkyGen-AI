@@ -394,32 +394,23 @@ def _build_from_downtown_west(project_dir: Path, level_sub, actor_sub) -> bool:
     src_asset = "/Game/Downtown_West/Maps/Demo_Environment"
     _log(f"Detected real city map: {src_asset} — building gameplay copy at {map_path}")
 
-    # Load original Demo_Environment read-only first (releases any lock on L_CartelBlock_Main),
-    # then duplicate to L_CartelBlock_Main and open the COPY so Demo_Environment stays untouched!
-    preloaded = level_sub.load_level(src_asset)
-    _log(f"preload read-only {src_asset} -> {preloaded}")
-    if not preloaded:
-        return False
-
-    if unreal.EditorAssetLibrary.does_asset_exist(map_path):
-        deleted = bool(unreal.EditorAssetLibrary.delete_asset(map_path))
-        _log(f"delete existing {map_path} -> {deleted}")
-        if not deleted:
-            raise RuntimeError(f"Could not replace existing {map_path} before cloning {src_asset}")
-
-    dup_ok = bool(unreal.EditorAssetLibrary.duplicate_asset(src_asset, map_path))
-    _log(f"duplicate_asset({src_asset} -> {map_path}) -> {dup_ok}")
-    if not dup_ok:
-        raise RuntimeError(f"Could not duplicate {src_asset} to {map_path}")
-
-    loaded = level_sub.load_level(map_path)
-    _log(f"load_level({map_path}) -> {loaded}")
+    # Load original Demo_Environment into memory ONLY (never saved or modified!).
+    # This also unloads any previously opened L_CartelBlock_Main so Save As can overwrite it cleanly.
+    loaded = level_sub.load_level(src_asset)
+    _log(f"load_level({src_asset}) -> {loaded}")
     if not loaded:
-        raise RuntimeError(f"Could not load cloned gameplay map {map_path}")
+        return False
 
     # Grab editor world & remove any stale CartelLife markers from previous runs
     ue_sub = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem)
     world = ue_sub.get_editor_world() if ue_sub else None
+    if world is None:
+        try:
+            world = unreal.EditorLevelLibrary.get_editor_world()
+        except Exception:  # noqa: BLE001
+            world = None
+    if world is None:
+        raise RuntimeError(f"Editor world unavailable after loading {src_asset}")
     all_actors = list(actor_sub.get_all_level_actors())
     anchor = unreal.Vector(0.0, 0.0, 0.0)
     has_player_start = False
@@ -518,22 +509,29 @@ def _build_from_downtown_west(project_dir: Path, level_sub, actor_sub) -> bool:
         nav.set_actor_label("CL_NavMeshBounds")
         nav.set_actor_scale3d(unreal.Vector(140.0, 140.0, 12.0))
 
-    # Save our cloned L_CartelBlock_Main copy directly (original Demo_Environment was never modified or saved!)
+    # Save As /Game/Maps/L_CartelBlock_Main using UE's official SaveMap API.
+    # This renames the UWorld package properly, keeps all Downtown_West streaming sub-levels,
+    # and NEVER modifies or saves the original Demo_Environment.umap!
     saved_copy = False
     try:
-        saved_copy = bool(level_sub.save_current_level())
+        saved_copy = bool(unreal.EditorLoadingAndSavingUtils.save_map(world, map_path))
+        _log(f"EditorLoadingAndSavingUtils.save_map({map_path}) -> {saved_copy}")
     except Exception as exc:  # noqa: BLE001
-        _log(f"level_sub.save_current_level warning: {exc}")
+        _log(f"save_map warning: {exc}")
+
     if not saved_copy:
+        # Retry once after removing any stale existing L_CartelBlock_Main asset
         try:
-            saved_copy = bool(unreal.EditorLevelLibrary.save_current_level())
+            if unreal.EditorAssetLibrary.does_asset_exist(map_path):
+                unreal.EditorAssetLibrary.delete_asset(map_path)
+            saved_copy = bool(unreal.EditorLoadingAndSavingUtils.save_map(world, map_path))
+            _log(f"retry save_map after delete ({map_path}) -> {saved_copy}")
         except Exception as exc:  # noqa: BLE001
-            _log(f"EditorLevelLibrary.save_current_level warning: {exc}")
-    _log(f"save_current_level({map_path}) -> {saved_copy}")
+            _log(f"retry save_map warning: {exc}")
 
     umap_file = project_dir / "Content" / "Maps" / "L_CartelBlock_Main.umap"
     if not umap_file.exists() or not saved_copy:
-        raise RuntimeError(f"Could not save cloned gameplay map {umap_file} (saved={saved_copy})")
+        raise RuntimeError(f"Could not Save As gameplay map {umap_file} from {src_asset} (saved={saved_copy})")
     _write_result(
         project_dir,
         {

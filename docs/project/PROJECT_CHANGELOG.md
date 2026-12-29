@@ -7,6 +7,14 @@
 
 ---
 
+## v1.6.437 — 2026-12-29 — Fix CL3D-004 (`build_cartel_life_world.py` Save As via `EditorLoadingAndSavingUtils.save_map`)
+
+- **Why**: Windows confirmed `Cartellife3dEditor` DLL compiled cleanly (`CL3D-003` resolved), and `build_cartel_life_world.py` detected `/Game/Downtown_West/Maps/Demo_Environment`, but `EditorAssetLibrary.duplicate_asset()` failed on the loaded `UWorld` map with streaming sub-levels.
+- **What changed**:
+  - `scripts/cartel_life_3d/build_cartel_life_world.py`: replaced `duplicate_asset()` + reload with `unreal.EditorLoadingAndSavingUtils.save_map(world, "/Game/Maps/L_CartelBlock_Main")` (UE 5.x official Save As API — keeps all streaming sub-levels, properly renames the `UWorld` package, and never saves/modifies `Demo_Environment.umap`), with `EditorLevelLibrary.get_editor_world()` fallback and delete-and-retry if needed.
+- **Validation (Linux container)**: `py_compile` passed (`__pycache__` removed), `16/16` Node tests passed, `compile_applet` and `lint_applet` passed. Windows re-test pending.
+- **Dependencies**: none added, removed, or upgraded.
+
 ## v1.6.436 — 2026-12-29 — Fix CL3D-003 (`CartelEntities.{h,cpp}` `TObjectPtr`, `CartelGameSubsystem.cpp` `FMath::Lerp` & `LaundromatBuySign`)
 
 - **Why**: Windows `Build PBR Map` Editor DLL compile (`ExitCode=6`, `33.90s`) hit 3 C++ errors (`C2664` `TObjectPtr<UAnimSequence>` binding, `C2039` `FVector::Lerp`, `C2838` `ECartelStationKind::LaundromatSign`); `SCartelHudWidget.cpp`, `CartelGameMode.cpp`, `Cartellife3d.cpp`, and `Module.Cartellife3d.gen.cpp` compiled cleanly.

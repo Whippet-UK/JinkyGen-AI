@@ -1,3 +1,10 @@
+## 146. Fix CL3D-004 — `Downtown_West` Save As via `EditorLoadingAndSavingUtils.save_map` (`v1.6.437`, 2026-12-29)
+
+- **Windows result**: **CONFIRMED (`CL3D-003` resolved)** — `Cartellife3dEditor` DLL built cleanly (`Editor DLL built: yes`, zero C++ errors, `ExitCode=0`). Only blocker was `EditorAssetLibrary.duplicate_asset()` returning `False` on the loaded `Demo_Environment` `UWorld` map (`98.33s`).
+- **Fix applied (`v1.6.437`, VERIFIED Linux only)**: `scripts/cartel_life_3d/build_cartel_life_world.py` now loads `Demo_Environment` into memory only, places all `23` grounded markers + `CL_PostProcess` + `CL_PlayerStart` + `CL_NavMeshBounds`, and saves directly to `/Game/Maps/L_CartelBlock_Main` via `unreal.EditorLoadingAndSavingUtils.save_map(world, map_path)` (never modifies `Demo_Environment.umap`, preserves streaming sub-levels, retries once after deleting stale `L_CartelBlock_Main` if needed).
+- **Validation (Linux container)**: `py_compile`, `16/16` Node tests, `compile_applet`, and `lint_applet` passed. No C++ changes, no dependency changes, no `.git` remote.
+- **Exact next action**: Push/sync `v1.6.437` into `C:\PanelForge`, click **Build PBR Map** (skips Editor DLL rebuild since C++ is unchanged!) → **Package .exe** → **Play .exe**.
+
 ## 145. Fix CL3D-003 — `CartelEntities.{h,cpp}` `TObjectPtr` Ref & `CartelGameSubsystem.cpp` `FMath::Lerp` / `LaundromatBuySign` (`v1.6.436`, 2026-12-29)
 
 - **User Windows failure log (`Cartellife3d`, `HTTP 207`, `33.90s`, `ExitCode=6`)**: `SCartelHudWidget.cpp`, `CartelGameMode.cpp`, `Cartellife3d.cpp`, and `Module.Cartellife3d.gen.cpp` compiled cleanly; 3 errors blocked Editor DLL compilation:

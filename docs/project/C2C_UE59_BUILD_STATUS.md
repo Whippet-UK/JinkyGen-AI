@@ -9,10 +9,10 @@
 
 ## 0. Active / Interrupted Task (UPDATE THIS FIRST)
 
-- **Last updated:** 2026-12-29 (`v1.6.436` — **Fixed `CL3D-003` MSVC compile errors** in `CartelEntities.{h,cpp}` (`TObjectPtr<UAnimSequence>&`) and `CartelGameSubsystem.cpp` (`FMath::Lerp` with `double` literals for UE 5.9 LWC, `ECartelStationKind::LaundromatBuySign`))
-- **Current build point:** **VERIFIED (Linux only) — `v1.6.436` passed static C++ audit (`13` `.h/.cpp` files, zero `FVector::Lerp` / `LaundromatSign` / `UAnimSequence*&`), `16/16` Node tests, `compile_applet`, and `lint_applet`. Ready for Windows re-compile (`Update CartelLife3D → Build PBR Map → Package .exe → Play .exe`).**
+- **Last updated:** 2026-12-29 (`v1.6.437` — **Fixed `CL3D-004` (`Demo_Environment` Save As)**: replaced `EditorAssetLibrary.duplicate_asset()` with `unreal.EditorLoadingAndSavingUtils.save_map(world, "/Game/Maps/L_CartelBlock_Main")` in `build_cartel_life_world.py` after Windows confirmed `CL3D-003` resolved and `Cartellife3dEditor` DLL compiled cleanly!)
+- **Current build point:** **CONFIRMED (Windows):** `Cartellife3dEditor` DLL builds cleanly (`Editor DLL built: yes`, zero C++ errors). **VERIFIED (Linux only):** `v1.6.437` `save_map` fix passed `py_compile`, `16/16` Node tests, `compile_applet`, and `lint_applet`.
 - **In-progress / interrupted work:** None.
-- **Exact next action:** Sync `v1.6.436` into `C:\PanelForge`, close Unreal Editor, click **Update CartelLife3D** → **Build PBR Map** → **Package .exe** → **Play .exe**, and report any error log or screenshot.
+- **Exact next action:** Sync `v1.6.437` into `C:\PanelForge` and click **Build PBR Map** (no C++ changes needed — skips Editor DLL rebuild!) → **Package .exe** → **Play .exe**.
 
 ---
 

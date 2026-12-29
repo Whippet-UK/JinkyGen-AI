@@ -1,3 +1,7 @@
+## 2026-12-29 — v1.6.437 Fix CL3D-004 (`save_map` Save As for `Downtown_West`)
+
+- Windows confirmed `Cartellife3dEditor` DLL compiled (`CL3D-003` resolved); replaced `EditorAssetLibrary.duplicate_asset()` with `unreal.EditorLoadingAndSavingUtils.save_map(world, map_path)` so `Demo_Environment` saves cleanly to `L_CartelBlock_Main` without touching the original.
+
 ## 2026-12-29 — v1.6.436 Fix CL3D-003 (TObjectPtr anim ref, FMath::Lerp double, LaundromatBuySign)
 
 - Fixed the 3 Windows `Build PBR Map` MSVC errors (`C2664` `TObjectPtr<UAnimSequence>&`, `C2039` `FMath::Lerp` with `double` literals for UE 5.9 `TVector<double>`, `C2838` `LaundromatBuySign`).

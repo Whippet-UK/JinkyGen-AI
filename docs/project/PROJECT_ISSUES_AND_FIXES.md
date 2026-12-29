@@ -4,6 +4,14 @@
 
 ---
 
+## CL3D-004 — `Build PBR Map`: `Could not duplicate /Game/Downtown_West/Maps/Demo_Environment to /Game/Maps/L_CartelBlock_Main` (2026-12-29)
+
+- **Symptom (user Windows log, `Cartellife3d`, `HTTP 207`, `98.33s`, `ExitCode=0`, `Editor DLL built: yes`):** `Cartellife3dEditor` compiled cleanly (confirming `CL3D-003` fixed!), `build_cartel_life_world.py` detected `/Game/Downtown_West/Maps/Demo_Environment`, and then `EditorAssetLibrary.duplicate_asset()` returned `False`.
+- **Evidence / Root cause:** `EditorAssetLibrary.duplicate_asset()` fails on a loaded `UWorld` level package (especially classic maps with streaming sub-levels like `Downtown_West/Maps/Sub-Levels/*`).
+- **Attempted fix (`v1.6.437`):**
+  - `scripts/cartel_life_3d/build_cartel_life_world.py`: replaced `duplicate_asset()` + reload with UE 5.x's official Save As API (`unreal.EditorLoadingAndSavingUtils.save_map(world, "/Game/Maps/L_CartelBlock_Main")`) after editing `Demo_Environment` in memory only (never saving/modifying the original `Demo_Environment.umap`), plus `EditorLevelLibrary.get_editor_world()` fallback and delete-and-retry if `save_map` initially returns `False`.
+- **Validation status:** Attempted fix verified in Linux (`py_compile`, `16/16` Node tests, `compile_applet`, `lint_applet`); Windows **Build PBR Map** re-test pending.
+
 ## CL3D-003 — `CartelCharacter.cpp`, `CartelEntities.cpp`, `CartelGameSubsystem.cpp`: `C2664`, `C2039`, `C2838` during `Build PBR Map` Editor DLL compile (2026-12-29)
 
 - **Symptom (user Windows log, `Cartellife3d`, `HTTP 207`, `33.90s`, `ExitCode=6`):** `SCartelHudWidget.cpp`, `CartelGameMode.cpp`, `Cartellife3d.cpp`, and `Module.Cartellife3d.gen.cpp` compiled cleanly, while 3 files hit compile errors:
@@ -13,7 +21,7 @@
 - **Attempted fix (`v1.6.436`):**
   - `scripts/cartel_life_3d/template/CartelEntities.{h,cpp}`: changed parameter 5 of `UpdateCrowdLocomotionAnim` to `TObjectPtr<UAnimSequence>& InOutActiveAnim` and compared `Target != InOutActiveAnim.Get()`.
   - `scripts/cartel_life_3d/template/CartelGameSubsystem.cpp`: replaced `FVector::Lerp(..., 0.35f/0.55f)` with `FMath::Lerp(..., 0.35/0.55)` (`double` literals for UE 5.9 LWC `TVector<double>`) and changed `LaundromatSign` to `LaundromatBuySign`.
-- **Validation status:** Attempted fix verified in Linux (`13` `.h/.cpp` files audited, `16/16` Node tests, `compile_applet`, `lint_applet`); Windows **Update CartelLife3D → Build PBR Map** re-test pending.
+- **Validation status:** **CONFIRMED (Windows)** — next run (`98.33s`) reported `Editor DLL built: yes` with zero C++ compile errors.
 
 ## CL3D-002 — `Build PBR Map` exited with code 1 in 8.53s with no visible Python error (2026-12-28)
 

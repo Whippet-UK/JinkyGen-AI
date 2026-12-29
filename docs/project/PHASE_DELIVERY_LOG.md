@@ -1,3 +1,20 @@
+## v1.6.437 — 2026-12-29 — Fix CL3D-004 (`Downtown_West` Save As via `save_map`) (PENDING LOCAL / NOT CONFIRMED UPLOADED)
+
+### Intent
+Fix `EditorAssetLibrary.duplicate_asset()` failing on the loaded `Demo_Environment` map by using UE 5.x's `EditorLoadingAndSavingUtils.save_map()`.
+
+### Files changed
+- `scripts/cartel_life_3d/build_cartel_life_world.py`
+- `docs/project/PROJECT_ISSUES_AND_FIXES.md`
+- `docs/project/C2C_UE59_BUILD_STATUS.md`
+- `docs/project/PROJECT_CHANGELOG.md`
+- `docs/project/PHASE_DELIVERY_LOG.md`
+- `docs/history/INDEX.md`
+- `docs/WORK_SESSION_HANDOVER.md`
+
+### Status
+VERIFIED (Linux only) — Windows **Build PBR Map → Package .exe → Play .exe** pending sync to `C:\PanelForge` (Editor DLL already confirmed built on Windows).
+
 ## v1.6.436 — 2026-12-29 — Fix CL3D-003 (CartelLife3D MSVC Compile Errors in v1.6.435) (PENDING LOCAL / NOT CONFIRMED UPLOADED)
 
 ### Intent
