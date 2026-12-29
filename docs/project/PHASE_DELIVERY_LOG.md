@@ -1,3 +1,21 @@
+## v1.6.438 — 2026-12-29 — Fix CL3D-005 (45-min `Package .exe` timeout for 4K Fab texture cooks) (PENDING LOCAL / NOT CONFIRMED UPLOADED)
+
+### Intent
+Allow large first-time Fab cooks (`Downtown_West` 4K textures, `CitySampleCrowd`, `CitySampleVehicles`) to complete instead of aborting at 15 minutes (`2,358 / 2,801` cooked).
+
+### Files changed
+- `server/services/jinky-game-projects.ts`
+- `src/components/jinky/JinkyGameProjectsSection.tsx`
+- `docs/project/PROJECT_ISSUES_AND_FIXES.md`
+- `docs/project/C2C_UE59_BUILD_STATUS.md`
+- `docs/project/PROJECT_CHANGELOG.md`
+- `docs/project/PHASE_DELIVERY_LOG.md`
+- `docs/history/INDEX.md`
+- `docs/WORK_SESSION_HANDOVER.md`
+
+### Status
+VERIFIED (Linux only) — Windows **Package .exe → Play .exe** pending sync to `C:\PanelForge` (`Build PBR Map` already confirmed working on Windows).
+
 ## v1.6.437 — 2026-12-29 — Fix CL3D-004 (`Downtown_West` Save As via `save_map`) (PENDING LOCAL / NOT CONFIRMED UPLOADED)
 
 ### Intent

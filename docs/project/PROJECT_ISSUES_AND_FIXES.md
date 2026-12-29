@@ -4,13 +4,21 @@
 
 ---
 
+## CL3D-005 — `Package .exe` timed out at `900s` (15 min) at `2,358 / 2,801` packages cooked (2026-12-29)
+
+- **Symptom (user Windows log, `Cartellife3d`, `HTTP 207`, `900.02s`):** `Build PBR Map` succeeded (confirming `CL3D-004` resolved!), and `Package .exe` cooked `2,358` / `2,801` packages (`84%`) with zero compile/shader/asset errors before hitting the hardcoded `15 minute` (`900_000ms`) timeout while encoding 4K (`4096x4096`) `Downtown_West` textures.
+- **Attempted fix (`v1.6.438`):**
+  - `server/services/jinky-game-projects.ts`: raised `PACKAGE_EXE_TIMEOUT_MS` from `900_000` (15 min) to `2_700_000` (45 min).
+  - `src/components/jinky/JinkyGameProjectsSection.tsx`: raised `package-exe` fetch timeout from `960_000` (16 min) to `2_760_000` (46 min).
+- **Validation status:** Attempted fix verified in Linux (`16/16` Node tests, `compile_applet`, `lint_applet`); Windows **Package .exe → Play .exe** re-test pending (UE DDC caches the first 2,358 cooked textures so the next run finishes much faster!).
+
 ## CL3D-004 — `Build PBR Map`: `Could not duplicate /Game/Downtown_West/Maps/Demo_Environment to /Game/Maps/L_CartelBlock_Main` (2026-12-29)
 
 - **Symptom (user Windows log, `Cartellife3d`, `HTTP 207`, `98.33s`, `ExitCode=0`, `Editor DLL built: yes`):** `Cartellife3dEditor` compiled cleanly (confirming `CL3D-003` fixed!), `build_cartel_life_world.py` detected `/Game/Downtown_West/Maps/Demo_Environment`, and then `EditorAssetLibrary.duplicate_asset()` returned `False`.
 - **Evidence / Root cause:** `EditorAssetLibrary.duplicate_asset()` fails on a loaded `UWorld` level package (especially classic maps with streaming sub-levels like `Downtown_West/Maps/Sub-Levels/*`).
 - **Attempted fix (`v1.6.437`):**
   - `scripts/cartel_life_3d/build_cartel_life_world.py`: replaced `duplicate_asset()` + reload with UE 5.x's official Save As API (`unreal.EditorLoadingAndSavingUtils.save_map(world, "/Game/Maps/L_CartelBlock_Main")`) after editing `Demo_Environment` in memory only (never saving/modifying the original `Demo_Environment.umap`), plus `EditorLevelLibrary.get_editor_world()` fallback and delete-and-retry if `save_map` initially returns `False`.
-- **Validation status:** Attempted fix verified in Linux (`py_compile`, `16/16` Node tests, `compile_applet`, `lint_applet`); Windows **Build PBR Map** re-test pending.
+- **Validation status:** **CONFIRMED (Windows)** — `Build PBR Map` succeeded and `Package .exe` proceeded directly into cooking `2,358 / 2,801` `Downtown_West` packages!
 
 ## CL3D-003 — `CartelCharacter.cpp`, `CartelEntities.cpp`, `CartelGameSubsystem.cpp`: `C2664`, `C2039`, `C2838` during `Build PBR Map` Editor DLL compile (2026-12-29)
 

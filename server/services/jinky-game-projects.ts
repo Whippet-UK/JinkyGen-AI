@@ -67,7 +67,7 @@ const IGNORED_EXE_RE = /(crashreportclient|ueprereqsetup|vc_redist|uninstall|unr
 const WINDOWS_ABS_RE = /^[a-zA-Z]:[\\/]/;
 const WINDOWS_BATCH_RE = /\.(bat|cmd)$/i;
 const WINDOWS_CMD_UNSAFE_RE = /[\r\n\0"&|<>^%!]/;
-export const PACKAGE_EXE_TIMEOUT_MS = 900_000; // 15 minutes
+export const PACKAGE_EXE_TIMEOUT_MS = 2_700_000; // 45 minutes (handles first-time 4K Fab texture cooks)
 
 export interface LiveGameBuilderStatus {
   active: boolean;

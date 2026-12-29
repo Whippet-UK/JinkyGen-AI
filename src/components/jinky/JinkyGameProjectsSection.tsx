@@ -381,7 +381,7 @@ export const JinkyGameProjectsSection: React.FC<{
             clientConfig: packageConfig,
           }),
         },
-        960_000,
+        2_760_000,
         abortCtrl.signal,
       );
       if (!res.data) {

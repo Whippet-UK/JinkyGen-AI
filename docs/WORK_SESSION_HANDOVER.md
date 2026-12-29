@@ -1,3 +1,10 @@
+## 147. Fix CL3D-005 — Raise `Package .exe` Timeout to 45 min for 4K Fab Cooks (`v1.6.438`, 2026-12-29)
+
+- **Windows milestone**: **CONFIRMED (`CL3D-004` resolved)** — `Build PBR Map` succeeded cleanly with `Downtown_West/Maps/Demo_Environment`, and `Package .exe` cooked **`2,358 / 2,801` packages (`84%`)** with zero compile/shader/asset errors before hitting the old `900s` (15-min) timeout while encoding 4K `Downtown_West` textures.
+- **Fix applied (`v1.6.438`, VERIFIED Linux only)**: raised `PACKAGE_EXE_TIMEOUT_MS` to `2_700_000` (45 min) in `server/services/jinky-game-projects.ts` and the UI fetch timeout to `2_760_000` (46 min) in `src/components/jinky/JinkyGameProjectsSection.tsx`.
+- **Validation (Linux container)**: `16/16` Node tests, `compile_applet`, and `lint_applet` passed. No dependency changes, no `.git` remote.
+- **Exact next action**: Push/sync `v1.6.438` into `C:\PanelForge`, restart `Start-PanelForge.bat`, hard-refresh `http://localhost:3000`, and click **Package .exe → Play .exe** (the 2,358 already-encoded textures are cached in DDC so the remaining 443 packages should finish quickly).
+
 ## 146. Fix CL3D-004 — `Downtown_West` Save As via `EditorLoadingAndSavingUtils.save_map` (`v1.6.437`, 2026-12-29)
 
 - **Windows result**: **CONFIRMED (`CL3D-003` resolved)** — `Cartellife3dEditor` DLL built cleanly (`Editor DLL built: yes`, zero C++ errors, `ExitCode=0`). Only blocker was `EditorAssetLibrary.duplicate_asset()` returning `False` on the loaded `Demo_Environment` `UWorld` map (`98.33s`).

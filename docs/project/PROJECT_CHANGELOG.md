@@ -7,6 +7,15 @@
 
 ---
 
+## v1.6.438 — 2026-12-29 — Fix CL3D-005 (Raise `Package .exe` timeout to 45 minutes for 4K Fab texture cooks)
+
+- **Why**: Windows confirmed `Build PBR Map` succeeded (`CL3D-004` resolved!), and `Package .exe` cooked `2,358 / 2,801` packages (`84%`) with zero errors before hitting the old `15 minute` (`900_000ms`) timeout while encoding 4K `Downtown_West` textures.
+- **What changed**:
+  - `server/services/jinky-game-projects.ts`: raised `PACKAGE_EXE_TIMEOUT_MS` from `900_000` (15 min) to `2_700_000` (45 min).
+  - `src/components/jinky/JinkyGameProjectsSection.tsx`: raised `package-exe` UI timeout from `960_000` (16 min) to `2_760_000` (46 min).
+- **Validation (Linux container)**: `16/16` Node tests, `compile_applet`, and `lint_applet` passed. Windows re-package pending.
+- **Dependencies**: none added, removed, or upgraded.
+
 ## v1.6.437 — 2026-12-29 — Fix CL3D-004 (`build_cartel_life_world.py` Save As via `EditorLoadingAndSavingUtils.save_map`)
 
 - **Why**: Windows confirmed `Cartellife3dEditor` DLL compiled cleanly (`CL3D-003` resolved), and `build_cartel_life_world.py` detected `/Game/Downtown_West/Maps/Demo_Environment`, but `EditorAssetLibrary.duplicate_asset()` failed on the loaded `UWorld` map with streaming sub-levels.

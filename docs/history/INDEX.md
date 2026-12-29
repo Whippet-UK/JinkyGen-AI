@@ -1,3 +1,7 @@
+## 2026-12-29 — v1.6.438 Fix CL3D-005 (45-min `Package .exe` timeout for 4K Fab cooks)
+
+- Windows confirmed `Build PBR Map` succeeded (`CL3D-004` resolved) and `Package .exe` cooked `2,358 / 2,801` packages cleanly before hitting the 15-min timeout; raised backend timeout to 45 min (`2_700_000ms`) and UI timeout to 46 min (`2_760_000ms`).
+
 ## 2026-12-29 — v1.6.437 Fix CL3D-004 (`save_map` Save As for `Downtown_West`)
 
 - Windows confirmed `Cartellife3dEditor` DLL compiled (`CL3D-003` resolved); replaced `EditorAssetLibrary.duplicate_asset()` with `unreal.EditorLoadingAndSavingUtils.save_map(world, map_path)` so `Demo_Environment` saves cleanly to `L_CartelBlock_Main` without touching the original.

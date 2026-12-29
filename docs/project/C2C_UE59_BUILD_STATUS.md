@@ -9,10 +9,10 @@
 
 ## 0. Active / Interrupted Task (UPDATE THIS FIRST)
 
-- **Last updated:** 2026-12-29 (`v1.6.437` — **Fixed `CL3D-004` (`Demo_Environment` Save As)**: replaced `EditorAssetLibrary.duplicate_asset()` with `unreal.EditorLoadingAndSavingUtils.save_map(world, "/Game/Maps/L_CartelBlock_Main")` in `build_cartel_life_world.py` after Windows confirmed `CL3D-003` resolved and `Cartellife3dEditor` DLL compiled cleanly!)
-- **Current build point:** **CONFIRMED (Windows):** `Cartellife3dEditor` DLL builds cleanly (`Editor DLL built: yes`, zero C++ errors). **VERIFIED (Linux only):** `v1.6.437` `save_map` fix passed `py_compile`, `16/16` Node tests, `compile_applet`, and `lint_applet`.
+- **Last updated:** 2026-12-29 (`v1.6.438` — **Raised `Package .exe` timeout to 45 min (`CL3D-005`)**: `Build PBR Map` confirmed working on Windows with `Downtown_West` (`CL3D-004` resolved!); `Package .exe` cooked `2,358 / 2,801` packages (84%) cleanly with zero errors before hitting the old 15-min cap)
+- **Current build point:** **CONFIRMED (Windows):** `Cartellife3dEditor` DLL compiles cleanly + `Build PBR Map` saves `Downtown_West/Maps/Demo_Environment` into `L_CartelBlock_Main` cleanly + cooks `Downtown_West` 4K textures cleanly! **VERIFIED (Linux only):** `v1.6.438` 45-min backend / 46-min UI timeout passed `16/16` Node tests, `compile_applet`, and `lint_applet`.
 - **In-progress / interrupted work:** None.
-- **Exact next action:** Sync `v1.6.437` into `C:\PanelForge` and click **Build PBR Map** (no C++ changes needed — skips Editor DLL rebuild!) → **Package .exe** → **Play .exe**.
+- **Exact next action:** Sync `v1.6.438` into `C:\PanelForge`, restart `Start-PanelForge.bat`, hard-refresh `http://localhost:3000`, and click **Package .exe** → **Play .exe** (the 2,358 already-encoded textures are cached in DDC so the retry should finish fast!).
 
 ---
 
