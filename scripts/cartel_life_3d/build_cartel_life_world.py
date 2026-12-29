@@ -40,7 +40,15 @@ def _log(msg: str) -> None:
 def _ensure_pbr_textures(project_dir: Path) -> Path:
     tex_root = project_dir / "Content" / "CartelLife" / "Textures"
     manifest = tex_root / "manifest.json"
-    if not manifest.exists():
+    needs_fetch = True
+    if manifest.exists():
+        try:
+            data = json.loads(manifest.read_text(encoding="utf-8"))
+            if int(data.get("okCount", 0)) >= 6:
+                needs_fetch = False
+        except Exception:  # noqa: BLE001
+            needs_fetch = True
+    if needs_fetch:
         script_dir = Path(__file__).resolve().parent
         fetcher = script_dir / "fetch_pbr_textures.py"
         if fetcher.exists():

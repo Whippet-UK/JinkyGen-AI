@@ -4,6 +4,17 @@
 
 ---
 
+## CL3D-001 — `CartelEntities.cpp`: `error C4458` shadowing `AActor::bHidden` & `ACharacter::Mesh` + manual PBR map step (2026-12-28)
+
+- **Symptom (user Windows log, `Cartellife3d`, `HTTP 207`, `79.42s`, `ExitCode=6`, `28/33` actions compiled):** Every other C++ file compiled cleanly in both Game and Editor targets (`Cartellife3d.cpp`, `CartelGameMode.cpp`, `CartelCharacter.cpp`, `CartelGameSubsystem.cpp`, `SCartelHudWidget.cpp`, `Module.Cartellife3d.gen.cpp`). Only `CartelEntities.cpp` failed with two MSVC `C4458` shadowing errors:
+  1. Line 174: `ACartelStation::SetStationHidden(bool bHidden)` hid `AActor::bHidden`.
+  2. Line 356: `SetupLimb` lambda parameter `UStaticMeshComponent* Mesh` hid `ACharacter::Mesh`.
+  - Also, the user requested automatic photorealistic PBR texture downloads with zero manual Command Prompt steps.
+- **Attempted fix (`v1.6.429`):**
+  - `scripts/cartel_life_3d/template/CartelEntities.{h,cpp}`: renamed `bHidden` → `bInHidden` and lambda param `Mesh` → `LimbMesh`.
+  - `server/services/jinky-game-projects.ts` + `server/services/jinky-c2c-pipeline.ts` + `src/components/jinky/JinkyGameProjectsSection.tsx` + `scripts/cartel_life_3d/build_cartel_life_world.py`: `installCartelLifeModule()` now automatically runs `fetch_pbr_textures.py` using UE 5.9's bundled Python (`Engine\Binaries\ThirdParty\Python3\Win64\python.exe`, falling back to `python`/`py`), added 1-click **`Build PBR Map`** button (`POST /api/jinky/game-builder/projects/build-cartel-life-map`) running headless `UnrealEditor-Cmd.exe` and auto-updating `DefaultEngine.ini`, added `PBR Textures` / `PBR Map` badges, and streamed progress in the Live Activity Bar.
+- **Validation status:** Attempted fix verified in Linux (`py_compile`, C4458 assertion check, `15/15` Node tests, `compile_applet`, `lint_applet` passed); Windows **Update CartelLife3D → Build PBR Map → Package .exe** re-test pending.
+
 ## UE59-011 — First `.exe` playtest: T1→T2 Clean Cash soft-lock, Day 1 stash dead-end, missing Dev Panel, hidden build warnings, Save/Load clarity & Cash Stack map rule (2026-12-28)
 
 - **Symptom (user Windows playtest after first successful `CouchToCartel59.exe` build):**

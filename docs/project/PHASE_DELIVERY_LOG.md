@@ -1,3 +1,26 @@
+## v1.6.429 — 2026-12-28 — Fix CL3D-001 (`C4458` shadowing) & automate CC0 PBR texture download + 1-click Build PBR Map button (PENDING LOCAL / NOT CONFIRMED UPLOADED)
+
+### Intent
+Fix the two MSVC `error C4458` shadowing errors in `CartelEntities.cpp` and automate CC0 PBR texture downloading + map building with zero manual commands.
+
+### Files changed
+- `scripts/cartel_life_3d/template/CartelEntities.h`
+- `scripts/cartel_life_3d/template/CartelEntities.cpp`
+- `scripts/cartel_life_3d/build_cartel_life_world.py`
+- `server/services/jinky-game-projects.ts`
+- `server/services/jinky-c2c-pipeline.ts`
+- `src/components/jinky/JinkyGameProjectsSection.tsx`
+- `tests/jinky-game-projects.test.ts`
+- `docs/project/PROJECT_ISSUES_AND_FIXES.md`
+- `docs/project/C2C_UE59_BUILD_STATUS.md`
+- `docs/project/PROJECT_CHANGELOG.md`
+- `docs/project/PHASE_DELIVERY_LOG.md`
+- `docs/history/INDEX.md`
+- `docs/WORK_SESSION_HANDOVER.md`
+
+### Validation
+`py_compile` + C4458 assertions clean, `15/15` Node tests passed, `compile_applet` succeeded, and `lint_applet` (`tsc --noEmit`) passed in Linux.
+
 ## v1.6.428 — 2026-12-28 — CartelLife3D Phase 1 (playable 1st/3rd-person UE 5.9 game, auto ambientCG PBR fetcher, Game Builder recipe) (PENDING LOCAL / NOT CONFIRMED UPLOADED)
 
 ### Intent

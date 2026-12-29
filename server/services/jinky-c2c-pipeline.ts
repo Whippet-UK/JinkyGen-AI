@@ -49,6 +49,7 @@ import {
 } from './jinky-unreal-mcp.ts';
 import { getExternalToolStatus, type ExternalToolStatus } from './jinky-external-tools.ts';
 import {
+  buildCartelLifePbrMap,
   createGameProject,
   deleteGameProject,
   getLiveGameBuilderStatus,
@@ -1212,13 +1213,40 @@ export function registerJinkyC2cPipelineServices(app: Express, deps: JinkyC2cPip
       if (!targetPath) {
         return res.status(400).json({ error: 'Select a valid .uproject file first.' });
       }
-      console.log(`[GameBuilder] install-cartel-life START -> ${targetPath} (repoRoot=${repoRoot})`);
-      const outcome = await installCartelLifeModule(targetPath, repoRoot);
-      console.log(`[GameBuilder] install-cartel-life OK (${outcome.durationMs}ms) -> ${outcome.filesWritten.length} files, ${outcome.gamemodeRef}`);
+      console.log(`[GameBuilder] install-cartel-life START -> ${targetPath} (repoRoot=${repoRoot}, unrealDir=${cfg.unrealDir})`);
+      const outcome = await installCartelLifeModule(targetPath, repoRoot, { unrealDir: cfg.unrealDir });
+      console.log(`[GameBuilder] install-cartel-life OK (${outcome.durationMs}ms) -> ${outcome.filesWritten.length} files, PBR=${outcome.pbr?.okCount ?? 0}/6, ${outcome.gamemodeRef}`);
       return res.json(outcome);
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Could not install CartelLife3D module.';
       console.error(`[GameBuilder] install-cartel-life FAILED (${Date.now() - t0}ms): ${msg}`);
+      return res.status(400).json({ ok: false, durationMs: Date.now() - t0, error: msg });
+    }
+  });
+
+  app.post('/api/jinky/game-builder/projects/build-cartel-life-map', async (req, res) => {
+    if (!deps.isLocalRequest(req)) return res.status(403).json({ error: 'Local access only.' });
+    if (req.body?.confirmed !== true) {
+      return res.status(400).json({ error: 'Explicit approval (confirmed: true) is required before building the PBR map.' });
+    }
+    const t0 = Date.now();
+    try {
+      const cfg = await readConfiguredUnrealProject(storageDir);
+      const targetPath = validateUnrealProjectPath(req.body?.uprojectPath) || cfg.projectPath;
+      if (!targetPath) {
+        return res.status(400).json({ error: 'Select a valid .uproject file first.' });
+      }
+      console.log(`[GameBuilder] build-cartel-life-map START -> ${targetPath}`);
+      const outcome = await buildCartelLifePbrMap({
+        uprojectPath: targetPath,
+        unrealDir: cfg.unrealDir,
+        repoRoot,
+      });
+      console.log(`[GameBuilder] build-cartel-life-map ${outcome.ok ? 'OK' : 'WARN'} (${outcome.durationMs}ms) -> mapExists=${outcome.mapExists}, PBR=${outcome.pbr.okCount}/6`);
+      return res.status(outcome.ok ? 200 : 207).json(outcome);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Could not build CartelLife3D PBR map.';
+      console.error(`[GameBuilder] build-cartel-life-map FAILED (${Date.now() - t0}ms): ${msg}`);
       return res.status(400).json({ ok: false, durationMs: Date.now() - t0, error: msg });
     }
   });

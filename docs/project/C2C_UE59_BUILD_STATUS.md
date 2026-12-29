@@ -9,10 +9,10 @@
 
 ## 0. Active / Interrupted Task (UPDATE THIS FIRST)
 
-- **Last updated:** 2026-12-28 (`v1.6.428` — **CartelLife3D Phase 1 built**: fresh separate walkable 1st/3rd-person UE 5.9 game + zero-manual-download ambientCG CC0 PBR fetcher + Game Builder recipe/installer)
-- **Current build point:** **VERIFIED (Linux only) — Built Phase 1 of `CartelLife3D` (keeping `CouchToCartel59` untouched): 16-file UE 5.9 C++ template under `scripts/cartel_life_3d/template/` (`WASD`, `Shift` sprint, `C` crouch, `Space` jump, `E` interact, `V` 1st/3rd camera toggle, articulated animated Buyers/Police/Crew, curfew `21:00–05:00`, Burner Phone `Tab`, Help `F1`, Dev Panel `F2`, 3-slot saves `F5`/`F9`, playable built-in fallback block + `CL_Spawn_*` marker binding), `scripts/cartel_life_3d/fetch_pbr_textures.py` (CC0 `1K` JPG ambientCG auto-fetcher with safe offline fallback), `scripts/cartel_life_3d/build_cartel_life_world.py` (zero-bake UE 5.9 realistic PBR neighborhood builder), and full Game Builder integration (`cartel_life_3d` recipe, `installCartelLifeModule()`, `POST /api/jinky/game-builder/projects/install-cartel-life`, **`Install CartelLife3D`** button).**
+- **Last updated:** 2026-12-28 (`v1.6.429` — Fixed `CL3D-001` MSVC `C4458` shadowing errors in `CartelEntities.{h,cpp}` + automatic CC0 PBR download in **Install/Update CartelLife3D** & 1-click **Build PBR Map** button)
+- **Current build point:** **VERIFIED (Linux only) — Windows `Cartellife3d` compiled `28/33` actions on first try; only 2 `C4458` parameter-shadowing errors (`bHidden`, `Mesh`) remained in `CartelEntities.cpp`. Fixed both, wired zero-manual-download ambientCG `1K` PBR texture fetching directly into **Install / Update CartelLife3D** (via UE 5.9's bundled Python), and added a 1-click **Build PBR Map** button (`POST /api/jinky/game-builder/projects/build-cartel-life-map`) that builds `/Game/Maps/L_CartelBlock_Main` and updates `DefaultEngine.ini` automatically.**
 - **In-progress / interrupted work:** None.
-- **Exact next action:** Sync `v1.6.428` into `C:\PanelForge`, restart `Start-PanelForge.bat`, create **`CartelLife3D`** in **Game Projects**, click **Install CartelLife3D**, optionally run `build_cartel_life_world.py` for CC0 PBR textures (or play right away on the built-in block!), then click **Package .exe → Play .exe**.
+- **Exact next action:** Sync `v1.6.429` into `C:\PanelForge`, restart `Start-PanelForge.bat`, click **Update CartelLife3D** (auto-downloads 6 CC0 PBR sets), click **Build PBR Map** (builds photorealistic map & sets startup map), then **Package .exe → Play .exe**.
 
 ---
 

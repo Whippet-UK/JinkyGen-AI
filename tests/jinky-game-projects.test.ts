@@ -4,6 +4,7 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import {
+  buildCartelLifePbrMap,
   buildPackageExeArgs,
   buildRunUatSpawnSpec,
   createGameProject,
@@ -17,6 +18,7 @@ import {
   listGameProjects,
   packageProjectToExe,
   resolveRunUatPath,
+  resolveUnrealPythonCandidates,
   sanitizeGameProjectSlug,
 } from '../server/services/jinky-game-projects.ts';
 
@@ -266,7 +268,7 @@ test('installCartelLifeModule installs 16 files, replaces placeholders, merges B
     const rawUproj = await fs.readFile(created.uprojectPath, 'utf8');
     await fs.writeFile(created.uprojectPath, `\uFEFF${rawUproj}`, 'utf8');
 
-    const res = await installCartelLifeModule(created.uprojectPath, process.cwd());
+    const res = await installCartelLifeModule(created.uprojectPath, process.cwd(), { skipPbrDownload: true });
     assert.equal(res.ok, true);
     assert.equal(res.filesWritten.length, 16);
     assert.ok(res.gamemodeRef.endsWith('.CartelGameMode'));
@@ -286,13 +288,57 @@ test('installCartelLifeModule installs 16 files, replaces placeholders, merges B
     assert.ok(inputIni.includes('AxisName="LookUp"'));
 
     // Re-running must be idempotent (no duplicate axis lines, uprojectUpdated = false)
-    const res2 = await installCartelLifeModule(created.uprojectPath, process.cwd());
+    const res2 = await installCartelLifeModule(created.uprojectPath, process.cwd(), { skipPbrDownload: true });
     assert.equal(res2.uprojectUpdated, false);
     const inputIni2 = await fs.readFile(path.join(created.projectDir, 'Config', 'DefaultInput.ini'), 'utf8');
     assert.equal(inputIni2.match(/Key=W\)/g)?.length, 1);
 
     const engineIni = await fs.readFile(path.join(created.projectDir, 'Config', 'DefaultEngine.ini'), 'utf8');
     assert.ok(engineIni.includes(`GlobalDefaultGameMode=${res.gamemodeRef}`));
+  } finally {
+    await fs.rm(baseDir, { recursive: true, force: true });
+  }
+});
+
+test('resolveUnrealPythonCandidates prefers UE 5.9 bundled Python and buildCartelLifePbrMap updates DefaultEngine.ini', async () => {
+  const winCandidates = resolveUnrealPythonCandidates('D:\\Epic Games\\UE_5.9');
+  assert.equal(winCandidates[0], 'D:\\Epic Games\\UE_5.9\\Engine\\Binaries\\ThirdParty\\Python3\\Win64\\python.exe');
+
+  const baseDir = await fs.mkdtemp(path.join(os.tmpdir(), 'pf-cl-pbr-'));
+  try {
+    const created = await createGameProject(baseDir, {
+      name: 'Cartel Life 3D',
+      slug: 'cartellife3d',
+      recipeId: 'cartel_life_3d',
+    });
+
+    const built = await buildCartelLifePbrMap({
+      uprojectPath: created.uprojectPath,
+      repoRoot: process.cwd(),
+      runPython: async () => {
+        const texDir = path.join(created.projectDir, 'Content', 'CartelLife', 'Textures');
+        await fs.mkdir(texDir, { recursive: true });
+        await fs.writeFile(path.join(texDir, 'manifest.json'), JSON.stringify({ okCount: 6, fallbackCount: 0 }), 'utf8');
+        return { exitCode: 0, output: '[DONE] 6 ready' };
+      },
+      runEditorCmd: async () => {
+        const mapsDir = path.join(created.projectDir, 'Content', 'Maps');
+        await fs.mkdir(mapsDir, { recursive: true });
+        await fs.writeFile(path.join(mapsDir, 'L_CartelBlock_Main.umap'), 'map-placeholder', 'utf8');
+        return { exitCode: 0, output: 'Saved realistic zero-bake map' };
+      },
+    });
+    assert.equal(built.ok, true);
+    assert.equal(built.pbr.okCount, 6);
+    assert.equal(built.mapExists, true);
+
+    const engineIni = await fs.readFile(path.join(created.projectDir, 'Config', 'DefaultEngine.ini'), 'utf8');
+    assert.ok(engineIni.includes('GameDefaultMap=/Game/Maps/L_CartelBlock_Main.L_CartelBlock_Main'));
+    assert.ok(engineIni.includes('EditorStartupMap=/Game/Maps/L_CartelBlock_Main.L_CartelBlock_Main'));
+
+    const listed = await listGameProjects(baseDir);
+    assert.equal(listed[0]?.hasPbrTextures, true);
+    assert.equal(listed[0]?.hasCartelMap, true);
   } finally {
     await fs.rm(baseDir, { recursive: true, force: true });
   }

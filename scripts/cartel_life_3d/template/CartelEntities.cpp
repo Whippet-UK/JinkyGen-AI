@@ -171,10 +171,10 @@ void ACartelStation::BuildVisuals()
 	}
 }
 
-void ACartelStation::SetStationHidden(bool bHidden)
+void ACartelStation::SetStationHidden(bool bInHidden)
 {
-	SetActorHiddenInGame(bHidden);
-	SetActorEnableCollision(!bHidden);
+	SetActorHiddenInGame(bInHidden);
+	SetActorEnableCollision(!bInHidden);
 }
 
 void ACartelStation::Tick(float DeltaTime)
@@ -353,12 +353,12 @@ void ACartelNPC::BuildProceduralBody()
 		HatMesh->SetRelativeScale3D(Role == ECartelNpcRole::Police ? FVector(0.31f, 0.31f, 0.12f) : FVector(0.28f, 0.28f, 0.07f));
 		MakeSolidDynamicMat(HatMesh, HatColor, 0.50f, 0.08f);
 	}
-	auto SetupLimb = [&](UStaticMeshComponent* Mesh, const FVector& Loc, const FVector& Scale, const FLinearColor& Col) {
-		if (!Mesh || !Cube) return;
-		Mesh->SetStaticMesh(Cube);
-		Mesh->SetRelativeLocation(Loc);
-		Mesh->SetRelativeScale3D(Scale);
-		MakeSolidDynamicMat(Mesh, Col, 0.60f, 0.02f);
+	auto SetupLimb = [&](UStaticMeshComponent* LimbMesh, const FVector& Loc, const FVector& Scale, const FLinearColor& Col) {
+		if (!LimbMesh || !Cube) return;
+		LimbMesh->SetStaticMesh(Cube);
+		LimbMesh->SetRelativeLocation(Loc);
+		LimbMesh->SetRelativeScale3D(Scale);
+		MakeSolidDynamicMat(LimbMesh, Col, 0.60f, 0.02f);
 	};
 	SetupLimb(LeftLegMesh, FVector(0.f, -12.f, 44.f), FVector(0.18f, 0.18f, 0.86f), PantsColor);
 	SetupLimb(RightLegMesh, FVector(0.f, 12.f, 44.f), FVector(0.18f, 0.18f, 0.86f), PantsColor);

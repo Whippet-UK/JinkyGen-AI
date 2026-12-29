@@ -26,7 +26,7 @@ public:
 	ECartelStationKind GetStationKind() const { return StationKind; }
 	FString GetDisplayLabel() const { return DisplayLabel; }
 	FString GetPromptText(class UCartelGameSubsystem* Sub) const;
-	void SetStationHidden(bool bHidden);
+	void SetStationHidden(bool bInHidden);
 
 protected:
 	virtual void BeginPlay() override;

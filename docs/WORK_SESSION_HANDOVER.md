@@ -1,3 +1,16 @@
+## 138. Fixed CL3D-001 (`C4458` shadowing) & made CC0 PBR download + map build 1-click — 2026-12-28 (v1.6.429)
+
+- **Windows build evidence (`Cartellife3d`, `HTTP 207`, `79.42s`, `ExitCode=6`, `28/33` actions compiled)**: Only 2 MSVC `error C4458` shadowing errors in `CartelEntities.cpp` (`bHidden` vs `AActor::bHidden` at line 174, `Mesh` vs `ACharacter::Mesh` at line 356). Every other C++ file compiled cleanly in both Game & Editor targets.
+- **Fixed & upgraded (VERIFIED Linux only — Windows re-test pending)**:
+  - `scripts/cartel_life_3d/template/CartelEntities.{h,cpp}`: renamed `bHidden` → `bInHidden` and lambda param `Mesh` → `LimbMesh`.
+  - `scripts/cartel_life_3d/build_cartel_life_world.py`: retries `fetch_pbr_textures.fetch_all()` if `manifest.json` has `okCount < 6`.
+  - `server/services/jinky-game-projects.ts`: added `resolveUnrealPythonCandidates()` (prefers UE 5.9's bundled Python `Engine\Binaries\ThirdParty\Python3\Win64\python.exe`), `resolveUnrealEditorCmdPath()`, `fetchCartelLifePbrTextures()` (live streaming, graceful offline fallback), wired automatic CC0 `1K` PBR download straight into `installCartelLifeModule()`, added `buildCartelLifePbrMap()` (auto-fetches textures if needed, runs headless `UnrealEditor-Cmd.exe`, auto-updates `DefaultEngine.ini` to `/Game/Maps/L_CartelBlock_Main.L_CartelBlock_Main`), and added `hasPbrTextures` / `hasCartelMap` to `GameProjectRecord`.
+  - `server/services/jinky-c2c-pipeline.ts`: passed `unrealDir` into `installCartelLifeModule()` and mounted `POST /api/jinky/game-builder/projects/build-cartel-life-map`.
+  - `src/components/jinky/JinkyGameProjectsSection.tsx`: added **`Build PBR Map` / `Rebuild PBR Map`** button, `PBR Textures` / `PBR Map` badges, `pbr:` live-status polling, and raised `installCartelLife` timeout to `120s`.
+  - `tests/jinky-game-projects.test.ts`: verified bundled Python candidate order, `buildCartelLifePbrMap()` auto-updating `DefaultEngine.ini`, and `hasPbrTextures`/`hasCartelMap`.
+- **Validation (Linux container)**: `py_compile` + C4458 shadowing assertions clean, `15/15` Node tests passed, `compile_applet` succeeded, and `lint_applet` (`tsc --noEmit`) passed. No dependency changes.
+- **Exact next action**: Sync `v1.6.429` into `C:\PanelForge`, restart `Start-PanelForge.bat`, click **Update CartelLife3D**, click **Build PBR Map** (optional if user wants real photo textures — zero commands needed!), then click **Package .exe → Play .exe**.
+
 ## 137. Built CartelLife3D Phase 1 (playable 1st/3rd-person UE 5.9 game + zero-manual-download PBR) — 2026-12-28 (v1.6.428)
 
 - **User request**: Start building Phase 1 of the new walkable 3D game (**`CartelLife3D`**) with fast realistic PBR, zero manual downloads, and both 1st-person and 3rd-person camera modes.

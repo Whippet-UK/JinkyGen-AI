@@ -7,6 +7,15 @@
 
 ---
 
+## v1.6.429 — 2026-12-28 — Fix CL3D-001 (`C4458` shadowing) & automate CC0 PBR texture download + 1-click Build PBR Map button
+
+- **Windows progress**: `Cartellife3d` compiled `28/33` MSVC actions cleanly on the first attempt; fixed the only two `error C4458` shadowing errors in `scripts/cartel_life_3d/template/CartelEntities.{h,cpp}` (`bHidden` → `bInHidden`, `Mesh` → `LimbMesh`).
+- **Zero-manual-download PBR & 1-click map build (`server/services/jinky-game-projects.ts`, `server/services/jinky-c2c-pipeline.ts`, `src/components/jinky/JinkyGameProjectsSection.tsx`, `scripts/cartel_life_3d/build_cartel_life_world.py`)**: `installCartelLifeModule()` now automatically runs `fetch_pbr_textures.py` using UE 5.9's bundled Python; added **`Build PBR Map`** button (`POST /api/jinky/game-builder/projects/build-cartel-life-map`) running headless `UnrealEditor-Cmd.exe` and auto-updating `DefaultEngine.ini`, plus `PBR Textures`/`PBR Map` badges and live `pbr:` progress streaming.
+- **Tests (`tests/jinky-game-projects.test.ts`)**: Added tests for `resolveUnrealPythonCandidates()` and `buildCartelLifePbrMap()`.
+- Files: `scripts/cartel_life_3d/template/CartelEntities.h`, `scripts/cartel_life_3d/template/CartelEntities.cpp`, `scripts/cartel_life_3d/build_cartel_life_world.py`, `server/services/jinky-game-projects.ts`, `server/services/jinky-c2c-pipeline.ts`, `src/components/jinky/JinkyGameProjectsSection.tsx`, `tests/jinky-game-projects.test.ts`, `docs/project/PROJECT_ISSUES_AND_FIXES.md`, `docs/project/C2C_UE59_BUILD_STATUS.md`, `docs/project/PROJECT_CHANGELOG.md`, `docs/project/PHASE_DELIVERY_LOG.md`, `docs/history/INDEX.md`, `docs/WORK_SESSION_HANDOVER.md`.
+- Validation: `py_compile` + C4458 assertions clean, `15/15` Node tests passed, `compile_applet` succeeded, and `lint_applet` (`tsc --noEmit`) passed in Linux; Windows re-package pending.
+- Dependencies: none.
+
 ## v1.6.428 — 2026-12-28 — CartelLife3D Phase 1 (playable 1st/3rd-person UE 5.9 game, auto ambientCG PBR fetcher, Game Builder recipe)
 
 - **New standalone 3D game (`scripts/cartel_life_3d/template/*`)**: Added 16 single-source UE 5.9 C++/C# template files (`Module.*`, `CartelTypes.h`, `CartelEntities.{h,cpp}`, `CartelCharacter.{h,cpp}`, `CartelGameMode.{h,cpp}`, `CartelGameSubsystem.{h,cpp}`, `SCartelHudWidget.{h,cpp}`) with `WASD`/mouse look, `Shift` sprint, `C` crouch, `Space` jump, `E` interact, `V` 1st/3rd-person camera toggle, animated Buyers/Police/Crew, curfew (`21:00–05:00`), chase/bust + flashing beacon, Burner Phone (`Tab`/`P`), Help (`F1`/`H`), Dev Panel (`F2`), 3-slot JSON saves (`F5`/`F9`), day/night dynamic sun, strict owned-hub Cash Pallet visibility, playable fallback street block, and `CL_Spawn_*` marker binding.

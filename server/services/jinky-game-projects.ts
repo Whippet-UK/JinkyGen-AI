@@ -36,6 +36,8 @@ export interface GameProjectRecord {
   packagedExeSizeBytes: number;
   packagedAt: string | null;
   updatedAt: string | null;
+  hasPbrTextures?: boolean;
+  hasCartelMap?: boolean;
 }
 
 export interface CreateGameProjectInput {
@@ -69,7 +71,7 @@ export const PACKAGE_EXE_TIMEOUT_MS = 900_000; // 15 minutes
 
 export interface LiveGameBuilderStatus {
   active: boolean;
-  kind: 'install_cpp' | 'package_exe' | null;
+  kind: 'install_cpp' | 'package_exe' | 'build_pbr_map' | null;
   projectPath: string | null;
   stage: string;
   startedAt: string | null;
@@ -79,7 +81,7 @@ export interface LiveGameBuilderStatus {
 }
 
 let activeLiveJob: {
-  kind: 'install_cpp' | 'package_exe';
+  kind: 'install_cpp' | 'package_exe' | 'build_pbr_map';
   projectPath: string;
   stage: string;
   startedAtMs: number;
@@ -89,7 +91,7 @@ let activeLiveJob: {
 } | null = null;
 
 function beginLiveJob(
-  kind: 'install_cpp' | 'package_exe',
+  kind: 'install_cpp' | 'package_exe' | 'build_pbr_map',
   projectPath: string,
   stage: string,
   commandPreview: string | null = null,
@@ -364,6 +366,8 @@ export async function listGameProjects(
     const hasSource = (await statIfExists(path.join(projectDir, 'Source'))).isDir;
     const glbCount = await countGlbs(projectDir);
     const exeInfo = await findPackagedExe(projectDir, baseName);
+    const hasPbrTextures = (await statIfExists(path.join(projectDir, 'Content', 'CartelLife', 'Textures', 'manifest.json'))).isFile;
+    const hasCartelMap = (await statIfExists(path.join(projectDir, 'Content', 'Maps', 'L_CartelBlock_Main.umap'))).isFile;
 
     results.push({
       slug,
@@ -377,6 +381,8 @@ export async function listGameProjects(
       packagedExeSizeBytes: exeInfo.sizeBytes,
       packagedAt: exeInfo.mtimeIso,
       updatedAt,
+      hasPbrTextures,
+      hasCartelMap,
     });
   };
 
@@ -1158,10 +1164,185 @@ function upsertInputAxisMappings(iniText: string, linesToEnsure: ReadonlyArray<s
   return `${lines.join(newline).replace(/\n+$/, '')}${newline}`;
 }
 
+export interface PbrFetchSummary {
+  ok: boolean;
+  okCount: number;
+  fallbackCount: number;
+  pythonExe: string | null;
+  manifestPath: string | null;
+  output: string;
+}
+
+export interface InstallCartelLifeOptions {
+  unrealDir?: string;
+  skipPbrDownload?: boolean;
+  runPython?: (exePath: string, args: string[]) => Promise<{ exitCode: number | null; output: string }>;
+}
+
+export interface InstallCartelLifeResult extends InstallCppModuleResult {
+  pbr?: PbrFetchSummary;
+  hasCartelMap?: boolean;
+}
+
+export interface BuildCartelLifeMapResult {
+  ok: boolean;
+  uprojectPath: string;
+  mapPath: string;
+  mapExists: boolean;
+  pbr: PbrFetchSummary;
+  exitCode: number | null;
+  durationMs: number;
+  output: string;
+  warnings: string[];
+  error: string | null;
+}
+
+export function resolveUnrealPythonCandidates(installDirOrExe?: string): string[] {
+  const candidates: string[] = [];
+  const root = resolveUnrealRootFromDirOrExe(installDirOrExe || DEFAULT_UNREAL_DIR);
+  if (root) {
+    const isWin = WINDOWS_ABS_RE.test(root) || root.includes('\\');
+    if (isWin) {
+      candidates.push(`${root}\\Engine\\Binaries\\ThirdParty\\Python3\\Win64\\python.exe`);
+    } else {
+      candidates.push(path.join(root, 'Engine', 'Binaries', 'ThirdParty', 'Python3', 'Linux', 'bin', 'python3'));
+    }
+  }
+  if (process.platform === 'win32') {
+    candidates.push('python', 'py', 'python3');
+  } else {
+    candidates.push('python3', 'python');
+  }
+  return candidates;
+}
+
+export function resolveUnrealEditorCmdPath(installDirOrExe?: string): string | null {
+  const root = resolveUnrealRootFromDirOrExe(installDirOrExe || DEFAULT_UNREAL_DIR);
+  if (!root) return null;
+  const isWin = WINDOWS_ABS_RE.test(root) || root.includes('\\');
+  return isWin
+    ? `${root}\\Engine\\Binaries\\Win64\\UnrealEditor-Cmd.exe`
+    : path.join(root, 'Engine', 'Binaries', 'Linux', 'UnrealEditor-Cmd');
+}
+
+async function runProcessStreaming(
+  exePath: string,
+  args: string[],
+  timeoutMs: number,
+  stageLabel: string,
+): Promise<{ exitCode: number | null; output: string }> {
+  return await new Promise((resolve, reject) => {
+    const chunks: string[] = [];
+    let settled = false;
+    const child = spawn(exePath, args, {
+      shell: false,
+      windowsHide: true,
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    const timer = setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      child.kill();
+      reject(new Error(`${stageLabel} timed out after ${Math.round(timeoutMs / 1000)}s.`));
+    }, timeoutMs);
+    const pushData = (d: Buffer) => {
+      const text = d.toString('utf8');
+      chunks.push(text);
+      const joinedLen = chunks.reduce((acc, s) => acc + s.length, 0);
+      if (joinedLen > 120_000) chunks.shift();
+      for (const line of text.split(/\r?\n/)) {
+        const clean = line.trim();
+        if (clean) updateLiveJob(stageLabel, clean);
+      }
+    };
+    child.stdout?.on('data', pushData);
+    child.stderr?.on('data', pushData);
+    child.once('error', (err) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      reject(err);
+    });
+    child.once('close', (code) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      resolve({ exitCode: code, output: chunks.join('').slice(-8000) });
+    });
+  });
+}
+
+async function readPbrManifestCounts(projectDir: string): Promise<{ okCount: number; fallbackCount: number; manifestPath: string | null }> {
+  const manifestPath = path.join(projectDir, 'Content', 'CartelLife', 'Textures', 'manifest.json');
+  try {
+    const raw = JSON.parse(await fs.readFile(manifestPath, 'utf8')) as { okCount?: unknown; fallbackCount?: unknown };
+    return {
+      okCount: typeof raw.okCount === 'number' ? raw.okCount : 0,
+      fallbackCount: typeof raw.fallbackCount === 'number' ? raw.fallbackCount : 0,
+      manifestPath,
+    };
+  } catch {
+    return { okCount: 0, fallbackCount: 0, manifestPath: null };
+  }
+}
+
+export async function fetchCartelLifePbrTextures(
+  projectDir: string,
+  repoRoot: string = process.cwd(),
+  unrealDir?: string,
+  runPython?: (exePath: string, args: string[]) => Promise<{ exitCode: number | null; output: string }>,
+): Promise<PbrFetchSummary> {
+  const scriptPath = path.join(repoRoot, 'scripts', 'cartel_life_3d', 'fetch_pbr_textures.py');
+  if (!(await statIfExists(scriptPath)).isFile) {
+    return {
+      ok: false,
+      okCount: 0,
+      fallbackCount: 6,
+      pythonExe: null,
+      manifestPath: null,
+      output: `Missing fetcher script: ${scriptPath}`,
+    };
+  }
+
+  const candidates = resolveUnrealPythonCandidates(unrealDir);
+  let lastError = 'No Python executable found.';
+  for (const pyExe of candidates) {
+    // Only pre-stat absolute paths; bare commands (python/py) resolve from PATH at spawn time.
+    if ((path.isAbsolute(pyExe) || WINDOWS_ABS_RE.test(pyExe)) && !(await statIfExists(pyExe)).isFile) {
+      continue;
+    }
+    try {
+      const res = runPython
+        ? await runPython(pyExe, [scriptPath, '--project-dir', projectDir])
+        : await runProcessStreaming(pyExe, [scriptPath, '--project-dir', projectDir], 90_000, 'Downloading CC0 1K PBR textures from ambientCG…');
+      const counts = await readPbrManifestCounts(projectDir);
+      return {
+        ok: res.exitCode === 0 && counts.okCount > 0,
+        okCount: counts.okCount,
+        fallbackCount: counts.fallbackCount,
+        pythonExe: pyExe,
+        manifestPath: counts.manifestPath,
+        output: res.output,
+      };
+    } catch (err) {
+      lastError = err instanceof Error ? err.message : String(err);
+    }
+  }
+  return {
+    ok: false,
+    okCount: 0,
+    fallbackCount: 6,
+    pythonExe: null,
+    manifestPath: null,
+    output: `Auto PBR download skipped (${lastError}) — using fast procedural fallback materials.`,
+  };
+}
+
 export async function installCartelLifeModule(
   uprojectPath: string,
   repoRoot: string = process.cwd(),
-): Promise<InstallCppModuleResult> {
+  options: InstallCartelLifeOptions = {},
+): Promise<InstallCartelLifeResult> {
   const startedAll = Date.now();
   const steps: InstallCppStepLog[] = [];
   const runStep = async <T>(step: string, fn: () => Promise<T>, summarize: (v: T) => string): Promise<T> => {
@@ -1251,6 +1432,16 @@ export async function installCartelLifeModule(
       (changed) => (changed ? `Added Modules entry "${moduleName}"` : `Modules entry "${moduleName}" already registered`),
     );
 
+    // Automatically download free CC0 1K PBR textures (zero manual downloads!)
+    let pbr: PbrFetchSummary | undefined;
+    if (!options.skipPbrDownload) {
+      pbr = await runStep(
+        'Auto-download CC0 1K PBR textures (ambientCG)',
+        async () => await fetchCartelLifePbrTextures(projectDir, repoRoot, options.unrealDir, options.runPython),
+        (res) => (res.okCount > 0 ? `${res.okCount}/6 realistic PBR sets ready (${res.fallbackCount} fallback)` : `Offline fallback (${res.output.slice(0, 120)})`),
+      );
+    }
+
     const engineIniPath = path.join(projectDir, 'Config', 'DefaultEngine.ini');
     const customMapPath = path.join(projectDir, 'Content', 'Maps', 'L_CartelBlock_Main.umap');
     const hasCustomMap = (await statIfExists(customMapPath)).isFile;
@@ -1311,6 +1502,7 @@ export async function installCartelLifeModule(
               module_name: moduleName,
               gamemode_ref: gamemodeRef,
               files: filesWritten,
+              pbr_ok_count: pbr?.okCount ?? 0,
             },
             null,
             2,
@@ -1333,6 +1525,86 @@ export async function installCartelLifeModule(
       uprojectUpdated,
       durationMs: Date.now() - startedAll,
       steps,
+      pbr,
+      hasCartelMap: hasCustomMap,
+    };
+  } finally {
+    endLiveJob();
+  }
+}
+
+export async function buildCartelLifePbrMap(opts: {
+  uprojectPath: string;
+  unrealDir?: string;
+  repoRoot?: string;
+  runPython?: (exePath: string, args: string[]) => Promise<{ exitCode: number | null; output: string }>;
+  runEditorCmd?: (exePath: string, args: string[]) => Promise<{ exitCode: number | null; output: string }>;
+}): Promise<BuildCartelLifeMapResult> {
+  const started = Date.now();
+  const repoRoot = opts.repoRoot ?? process.cwd();
+  const safeUproject = validateUnrealProjectPath(opts.uprojectPath);
+  if (!safeUproject) {
+    throw new Error('Select a valid .uproject file before building the PBR map.');
+  }
+  const projectDir = path.dirname(safeUproject);
+  const scriptPath = path.join(repoRoot, 'scripts', 'cartel_life_3d', 'build_cartel_life_world.py');
+  const mapUmapPath = path.join(projectDir, 'Content', 'Maps', 'L_CartelBlock_Main.umap');
+  const editorCmd = resolveUnrealEditorCmdPath(opts.unrealDir);
+
+  beginLiveJob('build_pbr_map', safeUproject, 'Preparing CC0 1K PBR textures…');
+  try {
+    const pbr = await fetchCartelLifePbrTextures(projectDir, repoRoot, opts.unrealDir, opts.runPython);
+    if (!editorCmd) {
+      throw new Error('Could not locate UnrealEditor-Cmd. Check your UE 5.9 Install Folder.');
+    }
+    if (!opts.runEditorCmd && !(await statIfExists(editorCmd)).isFile) {
+      throw new Error(`UnrealEditor-Cmd not found at ${editorCmd}. Check your UE 5.9 Install Folder.`);
+    }
+    const args = [
+      safeUproject,
+      '-run=pythonscript',
+      `-script=${scriptPath}`,
+      '-unattended',
+      '-nop4',
+      '-nosplash',
+    ];
+    updateLiveJob('Building /Game/Maps/L_CartelBlock_Main with photorealistic PBR materials…');
+    const res = opts.runEditorCmd
+      ? await opts.runEditorCmd(editorCmd, args)
+      : await runProcessStreaming(editorCmd, args, 300_000, 'Building /Game/Maps/L_CartelBlock_Main with PBR textures…');
+
+    const mapExists = (await statIfExists(mapUmapPath)).isFile;
+    if (mapExists) {
+      const rawBase = path.basename(safeUproject, path.extname(safeUproject));
+      const moduleName = rawBase.replace(/[^A-Za-z0-9_]/g, '');
+      const engineIniPath = path.join(projectDir, 'Config', 'DefaultEngine.ini');
+      let existingIni = '';
+      try {
+        existingIni = await fs.readFile(engineIniPath, 'utf8');
+      } catch {
+        // Fresh ini
+      }
+      const patchedIni = upsertIniKeysSimple(existingIni, '[/Script/EngineSettings.GameMapsSettings]', {
+        EditorStartupMap: '/Game/Maps/L_CartelBlock_Main.L_CartelBlock_Main',
+        GameDefaultMap: '/Game/Maps/L_CartelBlock_Main.L_CartelBlock_Main',
+        GlobalDefaultGameMode: `/Script/${moduleName}.CartelGameMode`,
+      });
+      await fs.mkdir(path.dirname(engineIniPath), { recursive: true });
+      await fs.writeFile(engineIniPath, patchedIni, 'utf8');
+    }
+
+    const ok = res.exitCode === 0 && mapExists;
+    return {
+      ok,
+      uprojectPath: safeUproject,
+      mapPath: '/Game/Maps/L_CartelBlock_Main',
+      mapExists,
+      pbr,
+      exitCode: res.exitCode,
+      durationMs: Date.now() - started,
+      output: res.output,
+      warnings: extractPackageWarnings(res.output),
+      error: ok ? null : `Map builder exited with code ${res.exitCode ?? 'none'}${mapExists ? '' : ' (L_CartelBlock_Main.umap was not created)'}.`,
     };
   } finally {
     endLiveJob();

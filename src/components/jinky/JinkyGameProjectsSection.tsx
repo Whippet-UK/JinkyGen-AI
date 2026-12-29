@@ -28,6 +28,8 @@ interface GameProjectRecord {
   packagedExeSizeBytes: number;
   packagedAt: string | null;
   updatedAt: string | null;
+  hasPbrTextures?: boolean;
+  hasCartelMap?: boolean;
 }
 
 interface RecipeOption {
@@ -67,7 +69,7 @@ interface InstallCppStepLog {
 
 interface LiveStatusPayload {
   active: boolean;
-  kind: 'install_cpp' | 'package_exe' | null;
+  kind: 'install_cpp' | 'package_exe' | 'build_pbr_map' | null;
   stage: string;
   elapsedMs: number;
   recentLines: string[];
@@ -218,7 +220,7 @@ export const JinkyGameProjectsSection: React.FC<{
 
   // Poll real server progress & RunUAT/compiler output lines while cpp/package job runs
   useEffect(() => {
-    if (!busyKey || (!busyKey.startsWith('pkg:') && !busyKey.startsWith('cpp:'))) {
+    if (!busyKey || (!busyKey.startsWith('pkg:') && !busyKey.startsWith('cpp:') && !busyKey.startsWith('pbr:'))) {
       return;
     }
     let cancelled = false;
@@ -556,15 +558,15 @@ export const JinkyGameProjectsSection: React.FC<{
 
   const installCartelLife = async (proj: GameProjectRecord) => {
     setBusyKey(`cpp:${proj.slug}`);
-    setActiveLabel(`Installing CartelLife3D C++ module for ${proj.name} (16 files + WASD/mouse axes, ~0.2s — Jinky model NOT needed)`);
+    setActiveLabel(`Installing CartelLife3D + auto-downloading CC0 1K PBR textures for ${proj.name}…`);
     setLogOpen(true);
     const abortCtrl = new AbortController();
     activeAbortRef.current = abortCtrl;
     pushLog({
       label: `Installing CartelLife3D: ${proj.name}`,
       status: 'info',
-      summary: 'Sending POST /api/jinky/game-builder/projects/install-cartel-life (copies 16 C++/C# files & configures WASD/mouse axes)…',
-      detail: `Target: ${proj.uprojectPath}\nTimeout: 20s`,
+      summary: 'Sending POST /api/jinky/game-builder/projects/install-cartel-life (copies 16 C++/C# files, configures WASD/mouse axes & auto-downloads 6 CC0 1K PBR textures from ambientCG)…',
+      detail: `Target: ${proj.uprojectPath}\nTimeout: 120s`,
     });
     try {
       const res = await fetchJsonWithDiagnostics<{
@@ -576,6 +578,8 @@ export const JinkyGameProjectsSection: React.FC<{
         uprojectUpdated?: boolean;
         durationMs?: number;
         steps?: InstallCppStepLog[];
+        pbr?: { ok: boolean; okCount: number; fallbackCount: number; pythonExe: string | null; output: string };
+        hasCartelMap?: boolean;
         error?: string;
       }>(
         '/api/jinky/game-builder/projects/install-cartel-life',
@@ -584,13 +588,13 @@ export const JinkyGameProjectsSection: React.FC<{
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ confirmed: true, uprojectPath: proj.uprojectPath }),
         },
-        20_000,
+        120_000,
         abortCtrl.signal,
       );
 
       if (!res.data) {
         const hint = res.status === 404 || res.rawText.trim().startsWith('<!')
-          ? 'Backend route missing or returning HTML — sync v1.6.428+ and restart C:\\PanelForge\\Start-PanelForge.bat.'
+          ? 'Backend route missing or returning HTML — sync v1.6.429+ and restart C:\\PanelForge\\Start-PanelForge.bat.'
           : 'Server returned an unreadable response.';
         pushLog({
           label: `Install CartelLife3D failed: ${proj.name} (HTTP ${res.status})`,
@@ -616,22 +620,27 @@ export const JinkyGameProjectsSection: React.FC<{
 
       const stepLines = (data.steps ?? []).map((s) => `[${s.ok ? 'OK' : 'FAIL'} ${s.durationMs}ms] ${s.step} — ${s.detail}`);
       const fileLines = (data.filesWritten ?? []).map((f) => `  • ${f}`);
+      const pbrText = data.pbr
+        ? ` PBR: ${data.pbr.okCount}/6 realistic CC0 sets downloaded${data.pbr.fallbackCount > 0 ? ` (${data.pbr.fallbackCount} fallback)` : ''}.`
+        : '';
       pushLog({
         label: `CartelLife3D ready: ${proj.name}`,
         status: 'ok',
         durationMs: data.durationMs ?? res.durationMs,
-        summary: `Installed ${data.filesWritten?.length ?? 16} files (${data.moduleName}) → ${data.gamemodeRef}. Next: close UE 5.9 and click Package .exe (or run build_cartel_life_world.py for CC0 PBR textures)!`,
+        summary: `Installed ${data.filesWritten?.length ?? 16} files (${data.moduleName}) → ${data.gamemodeRef}.${pbrText} Next: click Build PBR Map (once) or Package .exe!`,
         detail: [
           `HTTP ${res.status} · Total: ${data.durationMs ?? res.durationMs}ms`,
           `Template dir: ${data.templateDir ?? '(unknown)'}`,
           `uproject Modules updated: ${data.uprojectUpdated ? 'yes (added)' : 'already present'}`,
+          data.pbr ? `PBR Python: ${data.pbr.pythonExe ?? '(none)'}` : '',
           '',
           'Steps:',
           ...stepLines,
           '',
+          data.pbr?.output ? `PBR Fetch Log:\n${data.pbr.output}\n` : '',
           'Files written:',
           ...fileLines,
-        ].join('\n'),
+        ].filter(Boolean).join('\n'),
       }, true);
       onActivity?.(`Installed CartelLife3D module for ${proj.name}`, data.gamemodeRef);
       await refreshProjects();
@@ -640,9 +649,77 @@ export const JinkyGameProjectsSection: React.FC<{
       pushLog({
         label: `Install CartelLife3D failed: ${proj.name}`,
         status: 'error',
-        summary: `${msg} — check that Start-PanelForge.bat is running and synced to v1.6.428.`,
+        summary: `${msg} — check that Start-PanelForge.bat is running and synced to v1.6.429.`,
         detail: `Endpoint: POST /api/jinky/game-builder/projects/install-cartel-life\nTarget: ${proj.uprojectPath}`,
       }, true);
+    } finally {
+      activeAbortRef.current = null;
+      setBusyKey(null);
+    }
+  };
+
+  const buildPbrMap = async (proj: GameProjectRecord) => {
+    setBusyKey(`pbr:${proj.slug}`);
+    setActiveLabel(`Building photorealistic PBR map L_CartelBlock_Main for ${proj.name} (auto-downloads textures if needed, ~20–60s)…`);
+    setLogOpen(true);
+    const abortCtrl = new AbortController();
+    activeAbortRef.current = abortCtrl;
+    pushLog({
+      label: `Building PBR map: ${proj.name}`,
+      status: 'info',
+      summary: 'Sending POST /api/jinky/game-builder/projects/build-cartel-life-map (fetches CC0 1K textures + builds /Game/Maps/L_CartelBlock_Main in UE 5.9 headless)…',
+      detail: `Target: ${proj.uprojectPath}\nClose Unreal Editor before running this step.`,
+    });
+    try {
+      const res = await fetchJsonWithDiagnostics<{
+        ok?: boolean;
+        mapPath?: string;
+        mapExists?: boolean;
+        durationMs?: number;
+        exitCode?: number | null;
+        output?: string;
+        warnings?: string[];
+        pbr?: { okCount: number; fallbackCount: number; pythonExe: string | null };
+        error?: string | null;
+      }>(
+        '/api/jinky/game-builder/projects/build-cartel-life-map',
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ confirmed: true, uprojectPath: proj.uprojectPath }),
+        },
+        330_000,
+        abortCtrl.signal,
+      );
+      if (!res.data) {
+        pushLog({
+          label: `Build PBR Map failed: ${proj.name} (HTTP ${res.status})`,
+          status: 'error',
+          durationMs: res.durationMs,
+          summary: res.status === 404 ? 'Route missing — sync v1.6.429+ and restart Start-PanelForge.bat.' : 'Unreadable response.',
+          detail: res.rawText.slice(0, 1000),
+        }, true);
+        return;
+      }
+      const data = res.data;
+      pushLog({
+        label: data.ok ? `PBR Map ready: ${proj.name}` : `Build PBR Map failed: ${proj.name} (HTTP ${res.status})`,
+        status: data.ok ? 'ok' : 'error',
+        durationMs: data.durationMs ?? res.durationMs,
+        summary: data.ok
+          ? `Built ${data.mapPath} with ${data.pbr?.okCount ?? 0}/6 CC0 PBR sets and updated DefaultEngine.ini. Next: click Package .exe!`
+          : data.error || 'Headless UE 5.9 map builder failed.',
+        detail: [
+          `HTTP ${res.status} · Exit code: ${data.exitCode ?? 'none'} · Map exists: ${data.mapExists ? 'yes' : 'no'}`,
+          data.warnings && data.warnings.length > 0 ? `\nWarnings (${data.warnings.length}):\n${data.warnings.map((w) => `  - ${w}`).join('\n')}` : '',
+          data.output ? `\nOutput (tail):\n${data.output}` : '',
+        ].filter(Boolean).join('\n'),
+      }, true);
+      onActivity?.(data.ok ? `Built CartelLife3D PBR map for ${proj.name}` : `PBR map build failed: ${proj.name}`, data.mapPath ?? data.error ?? undefined, data.ok ? 'normal' : 'error');
+      await refreshProjects();
+    } catch (cause) {
+      const msg = cause instanceof Error ? cause.message : 'Build PBR Map failed.';
+      pushLog({ label: `Build PBR Map failed: ${proj.name}`, status: 'error', summary: msg }, true);
     } finally {
       activeAbortRef.current = null;
       setBusyKey(null);
@@ -791,6 +868,16 @@ export const JinkyGameProjectsSection: React.FC<{
                       {proj.glbCount > 0 && (
                         <span className="text-[9px] font-normal text-sky-300">{proj.glbCount} GLBs</span>
                       )}
+                      {proj.hasPbrTextures && (
+                        <span className="rounded border border-emerald-500/40 bg-emerald-950/30 px-1 py-0 text-[8px] font-normal text-emerald-200">
+                          PBR Textures
+                        </span>
+                      )}
+                      {proj.hasCartelMap && (
+                        <span className="rounded border border-sky-500/40 bg-sky-950/30 px-1 py-0 text-[8px] font-normal text-sky-200">
+                          PBR Map
+                        </span>
+                      )}
                       {isActive && (
                         <span className="text-[9px] font-semibold uppercase text-violet-300">Active</span>
                       )}
@@ -841,20 +928,36 @@ export const JinkyGameProjectsSection: React.FC<{
                       </button>
                     )}
                     {proj.recipeId === 'cartel_life_3d' && (
-                      <button
-                        type="button"
-                        disabled={busyKey !== null}
-                        onClick={() => void installCartelLife(proj)}
-                        title="Install or update the CartelLife3D playable 1st/3rd-person C++ game (16 files, WASD/mouse axes, Buyers, patrolling Police, curfew, Burner Phone, 3-slot saves, Help [F1], Dev panel [F2]). Does not require Jinky or a loaded model."
-                        className="inline-flex items-center gap-1 rounded border border-emerald-500/50 bg-emerald-500/15 px-2 py-0.5 text-[9px] font-semibold text-emerald-100 hover:bg-emerald-500/30 disabled:opacity-40"
-                      >
-                        <Cpu className="h-2.5 w-2.5" />{' '}
-                        {busyKey === `cpp:${proj.slug}`
-                          ? `Installing (${(elapsedMs / 1000).toFixed(1)}s)…`
-                          : proj.hasSource
-                            ? 'Update CartelLife3D'
-                            : 'Install CartelLife3D'}
-                      </button>
+                      <>
+                        <button
+                          type="button"
+                          disabled={busyKey !== null}
+                          onClick={() => void installCartelLife(proj)}
+                          title="Install or update CartelLife3D (16 C++/C# files, WASD/mouse axes) AND automatically download 6 free CC0 1K PBR textures from ambientCG using UE 5.9's bundled Python. Zero manual downloads."
+                          className="inline-flex items-center gap-1 rounded border border-emerald-500/50 bg-emerald-500/15 px-2 py-0.5 text-[9px] font-semibold text-emerald-100 hover:bg-emerald-500/30 disabled:opacity-40"
+                        >
+                          <Cpu className="h-2.5 w-2.5" />{' '}
+                          {busyKey === `cpp:${proj.slug}`
+                            ? `Installing (${(elapsedMs / 1000).toFixed(1)}s)…`
+                            : proj.hasSource
+                              ? 'Update CartelLife3D'
+                              : 'Install CartelLife3D'}
+                        </button>
+                        <button
+                          type="button"
+                          disabled={busyKey !== null}
+                          onClick={() => void buildPbrMap(proj)}
+                          title="Automatically download CC0 1K PBR textures (if missing), import them as Color/Normal/Roughness materials, build /Game/Maps/L_CartelBlock_Main inside UE 5.9, and set it as the startup map. Close UE 5.9 first."
+                          className="inline-flex items-center gap-1 rounded border border-teal-500/45 bg-teal-500/15 px-2 py-0.5 text-[9px] font-semibold text-teal-100 hover:bg-teal-500/30 disabled:opacity-40"
+                        >
+                          <Package className="h-2.5 w-2.5" />{' '}
+                          {busyKey === `pbr:${proj.slug}`
+                            ? `Building Map (${(elapsedMs / 1000).toFixed(0)}s)…`
+                            : proj.hasCartelMap
+                              ? 'Rebuild PBR Map'
+                              : 'Build PBR Map'}
+                        </button>
+                      </>
                     )}
                     <button
                       type="button"
