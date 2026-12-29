@@ -4,6 +4,17 @@
 
 ---
 
+## CL3D-003 — `CartelCharacter.cpp`, `CartelEntities.cpp`, `CartelGameSubsystem.cpp`: `C2664`, `C2039`, `C2838` during `Build PBR Map` Editor DLL compile (2026-12-29)
+
+- **Symptom (user Windows log, `Cartellife3d`, `HTTP 207`, `33.90s`, `ExitCode=6`):** `SCartelHudWidget.cpp`, `CartelGameMode.cpp`, `Cartellife3d.cpp`, and `Module.Cartellife3d.gen.cpp` compiled cleanly, while 3 files hit compile errors:
+  1. `CartelCharacter.cpp(139, 442)` & `CartelEntities.cpp(786, 1061)`: `error C2664` — cannot convert `TObjectPtr<UAnimSequence>` to `UAnimSequence*&` in `FCartelRealAssets::UpdateCrowdLocomotionAnim`.
+  2. `CartelGameSubsystem.cpp(302)`: `error C2039`/`C3861` — `'Lerp'` is not a member of `UE::Math::TVector<double>` (`FVector::Lerp`).
+  3. `CartelGameSubsystem.cpp(453)`: `error C2838`/`C2065` — `ECartelStationKind::LaundromatSign` does not exist (enum member is `LaundromatBuySign`).
+- **Attempted fix (`v1.6.436`):**
+  - `scripts/cartel_life_3d/template/CartelEntities.{h,cpp}`: changed parameter 5 of `UpdateCrowdLocomotionAnim` to `TObjectPtr<UAnimSequence>& InOutActiveAnim` and compared `Target != InOutActiveAnim.Get()`.
+  - `scripts/cartel_life_3d/template/CartelGameSubsystem.cpp`: replaced `FVector::Lerp(..., 0.35f/0.55f)` with `FMath::Lerp(..., 0.35/0.55)` (`double` literals for UE 5.9 LWC `TVector<double>`) and changed `LaundromatSign` to `LaundromatBuySign`.
+- **Validation status:** Attempted fix verified in Linux (`13` `.h/.cpp` files audited, `16/16` Node tests, `compile_applet`, `lint_applet`); Windows **Update CartelLife3D → Build PBR Map** re-test pending.
+
 ## CL3D-002 — `Build PBR Map` exited with code 1 in 8.53s with no visible Python error (2026-12-28)
 
 - **Symptom (user Windows log, `Cartellife3d`, `HTTP 207`, `8.53s`, `ExitCode=1`, `Map exists: no`):** `UnrealEditor-Cmd.exe` initialized Zen/SM5/SM6 and immediately exited after `LogShaderCompilers: Display: Exiting ShaderCompilingThread` without printing any Python or module error line.

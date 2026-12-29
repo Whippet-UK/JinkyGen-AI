@@ -77,7 +77,7 @@ void FCartelRealAssets::UpdateCrowdLocomotionAnim(
 	UAnimSequence* IdleAnim,
 	UAnimSequence* WalkAnim,
 	UAnimSequence* RunAnim,
-	UAnimSequence*& InOutActiveAnim,
+	TObjectPtr<UAnimSequence>& InOutActiveAnim,
 	float Speed2D)
 {
 	if (!MasterMesh) return;
@@ -86,7 +86,7 @@ void FCartelRealAssets::UpdateCrowdLocomotionAnim(
 	else if (Speed2D > 25.f && WalkAnim) Target = WalkAnim;
 	if (!Target) Target = WalkAnim ? WalkAnim : IdleAnim;
 
-	if (Target && Target != InOutActiveAnim)
+	if (Target && Target != InOutActiveAnim.Get())
 	{
 		MasterMesh->PlayAnimation(Target, true);
 		InOutActiveAnim = Target;

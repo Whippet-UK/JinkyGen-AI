@@ -9,10 +9,10 @@
 
 ## 0. Active / Interrupted Task (UPDATE THIS FIRST)
 
-- **Last updated:** 2026-12-29 (`v1.6.435` — **CartelLife3D Real Epic/Fab Assets Integration**: directly wires the user's installed `Downtown_West/Maps/Demo_Environment`, `CitySampleCrowd` modular bodies/heads/outfits/`MTN_N_*` Idle/Walk/Run animations, and `CitySampleVehicles/vehicle02_Car` with spinning/steering wheels + ground-snap traces + `DefaultGame.ini` `+DirectoriesToAlwaysCook` with zero manual renaming or marker placement; fixes `_build_from_downtown_west()` clone-before-edit order so original `Demo_Environment` stays untouched; hardens `CartelEntities.cpp` with explicit `IAssetRegistry.h`/`CollisionQueryParams.h`, `MakeUniqueObjectName`, and `+260cm` awning-safe ground snap)
-- **Current build point:** **VERIFIED (Linux only) — `v1.6.435` passed `py_compile`, static C++ audit (`16` template files, `13` `.h/.cpp` files balanced, `23/23` `CL_Spawn_*` markers matched across Downtown West + fallback + C++, `0` errors), `16/16` Node tests, `compile_applet`, and `lint_applet` (`tsc --noEmit`). Ready for Windows build/package/playtest (no need to wait for `GAS` migration).**
+- **Last updated:** 2026-12-29 (`v1.6.436` — **Fixed `CL3D-003` MSVC compile errors** in `CartelEntities.{h,cpp}` (`TObjectPtr<UAnimSequence>&`) and `CartelGameSubsystem.cpp` (`FMath::Lerp` with `double` literals for UE 5.9 LWC, `ECartelStationKind::LaundromatBuySign`))
+- **Current build point:** **VERIFIED (Linux only) — `v1.6.436` passed static C++ audit (`13` `.h/.cpp` files, zero `FVector::Lerp` / `LaundromatSign` / `UAnimSequence*&`), `16/16` Node tests, `compile_applet`, and `lint_applet`. Ready for Windows re-compile (`Update CartelLife3D → Build PBR Map → Package .exe → Play .exe`).**
 - **In-progress / interrupted work:** None.
-- **Exact next action:** Sync `v1.6.435` into `C:\PanelForge`, restart `Start-PanelForge.bat`, close Unreal Editor, hard-refresh `http://localhost:3000`, open **Game Projects → CartelLife3D**, and click **Update CartelLife3D** → **Build PBR Map** → **Package .exe** → **Play .exe**. First cook with real Fab packs takes longer; report any error log or screenshot.
+- **Exact next action:** Sync `v1.6.436` into `C:\PanelForge`, close Unreal Editor, click **Update CartelLife3D** → **Build PBR Map** → **Package .exe** → **Play .exe**, and report any error log or screenshot.
 
 ---
 

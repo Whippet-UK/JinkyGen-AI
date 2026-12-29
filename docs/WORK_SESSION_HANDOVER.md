@@ -1,3 +1,15 @@
+## 145. Fix CL3D-003 — `CartelEntities.{h,cpp}` `TObjectPtr` Ref & `CartelGameSubsystem.cpp` `FMath::Lerp` / `LaundromatBuySign` (`v1.6.436`, 2026-12-29)
+
+- **User Windows failure log (`Cartellife3d`, `HTTP 207`, `33.90s`, `ExitCode=6`)**: `SCartelHudWidget.cpp`, `CartelGameMode.cpp`, `Cartellife3d.cpp`, and `Module.Cartellife3d.gen.cpp` compiled cleanly; 3 errors blocked Editor DLL compilation:
+  1. `C2664` on `UpdateCrowdLocomotionAnim` (`TObjectPtr<UAnimSequence>` → `UAnimSequence*&`).
+  2. `C2039`/`C3861` on `FVector::Lerp` in `CartelGameSubsystem.cpp(302)`.
+  3. `C2838`/`C2065` on `ECartelStationKind::LaundromatSign` in `CartelGameSubsystem.cpp(453)`.
+- **Fix applied (VERIFIED Linux only)**:
+  - `scripts/cartel_life_3d/template/CartelEntities.{h,cpp}`: changed arg 5 to `TObjectPtr<UAnimSequence>& InOutActiveAnim` and compared `Target != InOutActiveAnim.Get()`.
+  - `scripts/cartel_life_3d/template/CartelGameSubsystem.cpp`: switched to `FMath::Lerp(..., 0.35)` / `0.55` (`double` literals for UE 5.9 LWC `TVector<double>`) and `ECartelStationKind::LaundromatBuySign`.
+- **Validation (Linux container)**: static C++ audit (`13` files balanced, zero banned patterns), `16/16` Node tests, `compile_applet`, and `lint_applet` passed. No dependency changes. No `.git` remote.
+- **Exact next action**: Sync `v1.6.436` into `C:\PanelForge`, close Unreal Editor, click **Update CartelLife3D → Build PBR Map → Package .exe → Play .exe**, and share any output or screenshot.
+
 ## 144. CartelLife3D Real Epic/Fab Assets Integration (`v1.6.435`, 2026-12-29)
 
 - **User context**: User's Windows PowerShell confirmed `Downtown_West`, `CitySampleCrowd`, and `CitySampleVehicles` are installed under `C:\PanelForge\storage\jinky-projects\cartellife3d\Content\`. `Game Animation Sample` (`GAS`) migration was ~45% and is **no longer required** because `CitySampleCrowd` includes modular bodies, heads (`m_001`–`m_006`), outfits, and `MTN_N_*` locomotion animations.

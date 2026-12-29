@@ -1,3 +1,22 @@
+## v1.6.436 — 2026-12-29 — Fix CL3D-003 (CartelLife3D MSVC Compile Errors in v1.6.435) (PENDING LOCAL / NOT CONFIRMED UPLOADED)
+
+### Intent
+Resolve the 3 MSVC compile errors reported during Windows `Build PBR Map` Editor DLL compile (`C2664`, `C2039`/`C3861`, `C2838`/`C2065`).
+
+### Files changed
+- `scripts/cartel_life_3d/template/CartelEntities.h`
+- `scripts/cartel_life_3d/template/CartelEntities.cpp`
+- `scripts/cartel_life_3d/template/CartelGameSubsystem.cpp`
+- `docs/project/PROJECT_ISSUES_AND_FIXES.md`
+- `docs/project/C2C_UE59_BUILD_STATUS.md`
+- `docs/project/PROJECT_CHANGELOG.md`
+- `docs/project/PHASE_DELIVERY_LOG.md`
+- `docs/history/INDEX.md`
+- `docs/WORK_SESSION_HANDOVER.md`
+
+### Status
+VERIFIED (Linux only) — Windows re-compile/map-build/package pending sync to `C:\PanelForge`.
+
 ## v1.6.435 — 2026-12-29 — CartelLife3D Real Epic/Fab Assets Integration (`Downtown_West`, `CitySampleCrowd`, `CitySampleVehicles`) (PENDING LOCAL / NOT CONFIRMED UPLOADED)
 
 ### Intent

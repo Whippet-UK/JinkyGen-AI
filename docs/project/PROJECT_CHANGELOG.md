@@ -7,6 +7,15 @@
 
 ---
 
+## v1.6.436 — 2026-12-29 — Fix CL3D-003 (`CartelEntities.{h,cpp}` `TObjectPtr`, `CartelGameSubsystem.cpp` `FMath::Lerp` & `LaundromatBuySign`)
+
+- **Why**: Windows `Build PBR Map` Editor DLL compile (`ExitCode=6`, `33.90s`) hit 3 C++ errors (`C2664` `TObjectPtr<UAnimSequence>` binding, `C2039` `FVector::Lerp`, `C2838` `ECartelStationKind::LaundromatSign`); `SCartelHudWidget.cpp`, `CartelGameMode.cpp`, `Cartellife3d.cpp`, and `Module.Cartellife3d.gen.cpp` compiled cleanly.
+- **What changed**:
+  - `scripts/cartel_life_3d/template/CartelEntities.{h,cpp}`: changed `UpdateCrowdLocomotionAnim` parameter 5 from `UAnimSequence*&` to `TObjectPtr<UAnimSequence>&` and compared `Target != InOutActiveAnim.Get()`.
+  - `scripts/cartel_life_3d/template/CartelGameSubsystem.cpp`: changed `FVector::Lerp(..., 0.35f/0.55f)` to `FMath::Lerp(..., 0.35/0.55)` (`double` literals for UE 5.9 `TVector<double>`) and changed `ECartelStationKind::LaundromatSign` to `ECartelStationKind::LaundromatBuySign`.
+- **Validation (Linux container)**: static C++ audit (`13` `.h/.cpp` files balanced, zero banned patterns), `16/16` Node tests, `compile_applet`, and `lint_applet` passed. Windows re-test pending.
+- **Dependencies**: none added, removed, or upgraded.
+
 ## v1.6.435 — 2026-12-29 — CartelLife3D Real Epic/Fab Assets Integration (`Downtown_West`, `CitySampleCrowd`, `CitySampleVehicles`)
 
 - **Why**: User's Windows PowerShell confirmed `Downtown_West`, `CitySampleCrowd`, and `CitySampleVehicles` are already installed inside `cartellife3d\Content\` (exact paths verified; `GAS` migration still ~45% and no longer required because `CitySampleCrowd` ships full bodies, outfits, heads, and `MTN_N_*` locomotion animations). Wired all three directly into `CartelLife3D` with zero manual asset renaming or marker placement.

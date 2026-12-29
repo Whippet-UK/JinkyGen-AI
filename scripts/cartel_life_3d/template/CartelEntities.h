@@ -34,7 +34,7 @@ struct __CL_API__ FCartelRealAssets
 		UAnimSequence* IdleAnim,
 		UAnimSequence* WalkAnim,
 		UAnimSequence* RunAnim,
-		UAnimSequence*& InOutActiveAnim,
+		TObjectPtr<UAnimSequence>& InOutActiveAnim,
 		float Speed2D);
 
 	static FVector SnapPointToGround(UWorld* World, const FVector& Point, float FallbackZ = 0.f);

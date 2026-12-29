@@ -299,7 +299,7 @@ void UCartelGameSubsystem::PopulateWorldEntities(UWorld* World)
 	const FVector TurfNorthPos = FindMarkerPos(TEXT("CL_Spawn_TurfNorth"), FVector(1650.f, 5850.f, 0.f));
 
 	// Street Buyers patrolling near real streets/hubs
-	SpawnNpcAt(ECartelNpcRole::Buyer, TEXT("Marco"), { FVector::Lerp(AptPos, LaundroPos, 0.35f), FVector::Lerp(AptPos, ExchangePos, 0.55f) }, 0);
+	SpawnNpcAt(ECartelNpcRole::Buyer, TEXT("Marco"), { FMath::Lerp(AptPos, LaundroPos, 0.35), FMath::Lerp(AptPos, ExchangePos, 0.55) }, 0);
 	SpawnNpcAt(ECartelNpcRole::Buyer, TEXT("Nadia"), { ExchangePos + FVector(380.f, -220.f, 0.f), ExchangePos + FVector(850.f, 620.f, 0.f) }, 1);
 	SpawnNpcAt(ECartelNpcRole::Buyer, TEXT("Trev"), { LaundroPos + FVector(-480.f, -1400.f, 0.f), DeadDropPos + FVector(-680.f, 420.f, 0.f) }, 2);
 
@@ -450,7 +450,7 @@ FVector UCartelGameSubsystem::GetZoneLocation(const FString& ZoneName) const
 	FVector Fallback(-2250.f, 0.f, 110.f);
 	if (ZoneName == TEXT("Alley")) { TargetKind = ECartelStationKind::DeadDrop; Fallback = FVector(1800.f, -6400.f, 110.f); }
 	else if (ZoneName == TEXT("Exchange")) { TargetKind = ECartelStationKind::StreetExchange; Fallback = FVector(-1450.f, 3200.f, 110.f); }
-	else if (ZoneName == TEXT("Laundromat")) { TargetKind = ECartelStationKind::LaundromatSign; Fallback = FVector(1920.f, -1120.f, 110.f); }
+	else if (ZoneName == TEXT("Laundromat")) { TargetKind = ECartelStationKind::LaundromatBuySign; Fallback = FVector(1920.f, -1120.f, 110.f); }
 	else if (ZoneName == TEXT("GrowHouse")) { TargetKind = ECartelStationKind::GrowHouseSign; Fallback = FVector(2960.f, 6560.f, 110.f); }
 	else if (ZoneName == TEXT("Warehouse")) { TargetKind = ECartelStationKind::WarehouseSign; Fallback = FVector(-2460.f, 7120.f, 110.f); }
 	else if (ZoneName == TEXT("Mansion")) { TargetKind = ECartelStationKind::MansionSign; Fallback = FVector(-2860.f, -7520.f, 110.f); }

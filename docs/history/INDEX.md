@@ -1,3 +1,7 @@
+## 2026-12-29 — v1.6.436 Fix CL3D-003 (TObjectPtr anim ref, FMath::Lerp double, LaundromatBuySign)
+
+- Fixed the 3 Windows `Build PBR Map` MSVC errors (`C2664` `TObjectPtr<UAnimSequence>&`, `C2039` `FMath::Lerp` with `double` literals for UE 5.9 `TVector<double>`, `C2838` `LaundromatBuySign`).
+
 ## 2026-12-29 — v1.6.435 CartelLife3D Real Epic/Fab Assets Integration (`Downtown_West`, `CitySampleCrowd`, `CitySampleVehicles`)
 
 - Auto-clones `Downtown_West/Maps/Demo_Environment` to `L_CartelBlock_Main` (leaving original untouched) with `23` grounded markers, adds `+DirectoriesToAlwaysCook` entries to `DefaultGame.ini`, wires dressed `CitySampleCrowd` player/NPCs (`MTN_N_*` Idle/Walk/Run) and `CitySampleVehicles` `vehicle02_Car` with spinning/steering wheels, and passes all Linux checks (`16/16` tests, `compile_applet`, `lint_applet`).
