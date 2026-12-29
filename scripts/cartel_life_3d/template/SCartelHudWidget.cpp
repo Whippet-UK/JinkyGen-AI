@@ -250,7 +250,7 @@ void SCartelHudWidget::Construct(const FArguments& InArgs)
 		.VAlign(VAlign_Center)
 		[
 			SNew(SBox)
-			.WidthOverride(440.f)
+			.WidthOverride(520.f)
 			.Visibility(this, &SCartelHudWidget::GetPhoneVisibility)
 			[
 				SNew(SBorder)
@@ -274,71 +274,200 @@ void SCartelHudWidget::Construct(const FArguments& InArgs)
 							MakeBtn(TEXT("Close"), FOnClicked::CreateLambda([this]() { if (Sub.IsValid()) Sub->CloseAllDrawers(); return FReply::Handled(); }))
 						]
 					]
-					+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 0.f, 0.f, 8.f))
-					[
-						SNew(STextBlock)
-						.Text(FText::FromString(TEXT("Order Raw Supply to the Alley Dead Drop (paid with Clean Cash):")))
-						.Font(FontSmall)
-						.ColorAndOpacity(FLinearColor(0.84f, 0.88f, 0.92f, 1.f))
-					]
-					+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 0.f, 0.f, 6.f))
-					[
-						SNew(STextBlock)
-						.Text(this, &SCartelHudWidget::GetPhoneSupplyStatusText)
-						.Font(FontTiny)
-						.ColorAndOpacity(FLinearColor(0.84f, 0.72f, 0.98f, 1.f))
-					]
-					+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 0.f, 0.f, 8.f))
+					// Tab bar
+					+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 0.f, 0.f, 10.f))
 					[
 						SNew(SHorizontalBox)
-						+ SHorizontalBox::Slot().AutoWidth().Padding(FMargin(0.f, 0.f, 8.f, 0.f))
+						+ SHorizontalBox::Slot().FillWidth(1.f).Padding(FMargin(0.f, 0.f, 6.f, 0.f))
 						[
-							MakeBtn(TEXT("Order +6 Raw ($300)"), FOnClicked::CreateLambda([this]() { if (Sub.IsValid()) Sub->OrderRawToDeadDrop(6, 300); return FReply::Handled(); }), FLinearColor(0.14f, 0.45f, 0.28f, 1.f))
+							SNew(SButton)
+							.ButtonColorAndOpacity(this, &SCartelHudWidget::GetPhoneTabTint, 0)
+							.OnClicked(FOnClicked::CreateLambda([this]() { if (Sub.IsValid()) Sub->SetPhoneTab(0); return FReply::Handled(); }))
+							.ContentPadding(FMargin(10.f, 6.f))
+							[ SNew(STextBlock).Text(FText::FromString(TEXT("Supply & Orders"))).Font(FontBold).ColorAndOpacity(FLinearColor::White) ]
 						]
-						+ SHorizontalBox::Slot().AutoWidth().Padding(FMargin(0.f, 0.f, 8.f, 0.f))
+						+ SHorizontalBox::Slot().FillWidth(1.f).Padding(FMargin(0.f, 0.f, 6.f, 0.f))
 						[
-							MakeBtn(TEXT("Order +14 Raw ($650)"), FOnClicked::CreateLambda([this]() { if (Sub.IsValid()) Sub->OrderRawToDeadDrop(14, 650); return FReply::Handled(); }), FLinearColor(0.14f, 0.45f, 0.28f, 1.f))
+							SNew(SButton)
+							.ButtonColorAndOpacity(this, &SCartelHudWidget::GetPhoneTabTint, 1)
+							.OnClicked(FOnClicked::CreateLambda([this]() { if (Sub.IsValid()) Sub->SetPhoneTab(1); return FReply::Handled(); }))
+							.ContentPadding(FMargin(10.f, 6.f))
+							[ SNew(STextBlock).Text(FText::FromString(TEXT("Crew"))).Font(FontBold).ColorAndOpacity(FLinearColor::White) ]
 						]
-						+ SHorizontalBox::Slot().AutoWidth()
+						+ SHorizontalBox::Slot().FillWidth(1.f)
 						[
-							MakeBtn(TEXT("+4 Cut ($120)"), FOnClicked::CreateLambda([this]() { if (Sub.IsValid()) Sub->OrderCuttingAgent(4, 120); return FReply::Handled(); }), FLinearColor(0.42f, 0.22f, 0.56f, 1.f))
+							SNew(SButton)
+							.ButtonColorAndOpacity(this, &SCartelHudWidget::GetPhoneTabTint, 2)
+							.OnClicked(FOnClicked::CreateLambda([this]() { if (Sub.IsValid()) Sub->SetPhoneTab(2); return FReply::Handled(); }))
+							.ContentPadding(FMargin(10.f, 6.f))
+							[ SNew(STextBlock).Text(FText::FromString(TEXT("Gear & Turf"))).Font(FontBold).ColorAndOpacity(FLinearColor::White) ]
 						]
 					]
-					+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 0.f, 0.f, 6.f))
-					[
-						SNew(STextBlock)
-						.Text(FText::FromString(TEXT("TODAY'S STREET BUYERS")))
-						.Font(FontBold)
-						.ColorAndOpacity(FLinearColor(0.96f, 0.78f, 0.24f, 1.f))
-					]
-					+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 0.f, 0.f, 12.f))
-					[
-						SNew(STextBlock)
-						.Text(this, &SCartelHudWidget::GetOrdersSummaryText)
-						.Font(FontSmall)
-						.AutoWrapText(true)
-						.ColorAndOpacity(FLinearColor(0.90f, 0.92f, 0.95f, 1.f))
-					]
-					+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 0.f, 0.f, 4.f))
-					[
-						SNew(STextBlock)
-						.Text(FText::FromString(TEXT("RECENT ACTIVITY")))
-						.Font(FontBold)
-						.ColorAndOpacity(FLinearColor(0.70f, 0.80f, 0.94f, 1.f))
-					]
+					// Tab 0: Supply & Orders
 					+ SVerticalBox::Slot().AutoHeight()
 					[
-						SNew(SBox).MaxDesiredHeight(150.f)
+						SNew(SVerticalBox)
+						.Visibility(this, &SCartelHudWidget::GetPhoneTab0Visibility)
+						+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 0.f, 0.f, 6.f))
 						[
-							SNew(SScrollBox)
-							+ SScrollBox::Slot()
+							SNew(STextBlock)
+							.Text(FText::FromString(TEXT("Order Raw Supply to the Alley Dead Drop (paid with Clean Cash):")))
+							.Font(FontSmall)
+							.ColorAndOpacity(FLinearColor(0.84f, 0.88f, 0.92f, 1.f))
+						]
+						+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 0.f, 0.f, 6.f))
+						[
+							SNew(STextBlock)
+							.Text(this, &SCartelHudWidget::GetPhoneSupplyStatusText)
+							.Font(FontTiny)
+							.ColorAndOpacity(FLinearColor(0.84f, 0.72f, 0.98f, 1.f))
+						]
+						+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 0.f, 0.f, 8.f))
+						[
+							SNew(SHorizontalBox)
+							+ SHorizontalBox::Slot().AutoWidth().Padding(FMargin(0.f, 0.f, 8.f, 0.f))
 							[
-								SNew(STextBlock)
-								.Text(this, &SCartelHudWidget::GetActivityLogText)
-								.Font(FontTiny)
-								.AutoWrapText(true)
-								.ColorAndOpacity(FLinearColor(0.78f, 0.84f, 0.90f, 1.f))
+								MakeBtn(TEXT("Order +6 Raw ($300)"), FOnClicked::CreateLambda([this]() { if (Sub.IsValid()) Sub->OrderRawToDeadDrop(6, 300); return FReply::Handled(); }), FLinearColor(0.14f, 0.45f, 0.28f, 1.f))
 							]
+							+ SHorizontalBox::Slot().AutoWidth().Padding(FMargin(0.f, 0.f, 8.f, 0.f))
+							[
+								MakeBtn(TEXT("Order +14 Raw ($650)"), FOnClicked::CreateLambda([this]() { if (Sub.IsValid()) Sub->OrderRawToDeadDrop(14, 650); return FReply::Handled(); }), FLinearColor(0.14f, 0.45f, 0.28f, 1.f))
+							]
+							+ SHorizontalBox::Slot().AutoWidth()
+							[
+								MakeBtn(TEXT("+4 Cut ($120)"), FOnClicked::CreateLambda([this]() { if (Sub.IsValid()) Sub->OrderCuttingAgent(4, 120); return FReply::Handled(); }), FLinearColor(0.42f, 0.22f, 0.56f, 1.f))
+							]
+						]
+						+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 0.f, 0.f, 6.f))
+						[
+							SNew(STextBlock)
+							.Text(FText::FromString(TEXT("TODAY'S STREET BUYERS")))
+							.Font(FontBold)
+							.ColorAndOpacity(FLinearColor(0.96f, 0.78f, 0.24f, 1.f))
+						]
+						+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 0.f, 0.f, 10.f))
+						[
+							SNew(STextBlock)
+							.Text(this, &SCartelHudWidget::GetOrdersSummaryText)
+							.Font(FontSmall)
+							.AutoWrapText(true)
+							.ColorAndOpacity(FLinearColor(0.90f, 0.92f, 0.95f, 1.f))
+						]
+						+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 0.f, 0.f, 4.f))
+						[
+							SNew(STextBlock)
+							.Text(FText::FromString(TEXT("RECENT ACTIVITY")))
+							.Font(FontBold)
+							.ColorAndOpacity(FLinearColor(0.70f, 0.80f, 0.94f, 1.f))
+						]
+						+ SVerticalBox::Slot().AutoHeight()
+						[
+							SNew(SBox).MaxDesiredHeight(130.f)
+							[
+								SNew(SScrollBox)
+								+ SScrollBox::Slot()
+								[
+									SNew(STextBlock)
+									.Text(this, &SCartelHudWidget::GetActivityLogText)
+									.Font(FontTiny)
+									.AutoWrapText(true)
+									.ColorAndOpacity(FLinearColor(0.78f, 0.84f, 0.90f, 1.f))
+								]
+							]
+						]
+					]
+					// Tab 1: Crew Delegation
+					+ SVerticalBox::Slot().AutoHeight()
+					[
+						SNew(SVerticalBox)
+						.Visibility(this, &SCartelHudWidget::GetPhoneTab1Visibility)
+						+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 0.f, 0.f, 8.f))
+						[
+							SNew(STextBlock)
+							.Text(FText::FromString(TEXT("Hire loyal crew with Clean Cash to automate packing, selling, and street watch.")))
+							.Font(FontSmall)
+							.AutoWrapText(true)
+							.ColorAndOpacity(FLinearColor(0.84f, 0.88f, 0.92f, 1.f))
+						]
+						+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 0.f, 0.f, 10.f))
+						[
+							SNew(STextBlock)
+							.Text(this, &SCartelHudWidget::GetCrewSummaryText)
+							.Font(FontSmall)
+							.AutoWrapText(true)
+							.ColorAndOpacity(FLinearColor(0.92f, 0.95f, 0.98f, 1.f))
+						]
+						+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 0.f, 0.f, 6.f))
+						[
+							MakeBtn(TEXT("Hire Kieran — Lookout ($1,500 Clean)  [-28% Suspicion Rate]"), FOnClicked::CreateLambda([this]() { if (Sub.IsValid()) Sub->HireCrewMember(TEXT("Lookout")); return FReply::Handled(); }), FLinearColor(0.16f, 0.38f, 0.54f, 1.f))
+						]
+						+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 0.f, 0.f, 6.f))
+						[
+							MakeBtn(TEXT("Hire Dante — Packer ($2,500 Clean)  [Auto-packs 4 Raw/night]"), FOnClicked::CreateLambda([this]() { if (Sub.IsValid()) Sub->HireCrewMember(TEXT("Packer")); return FReply::Handled(); }), FLinearColor(0.16f, 0.44f, 0.28f, 1.f))
+						]
+						+ SVerticalBox::Slot().AutoHeight()
+						[
+							MakeBtn(TEXT("Hire Sasha — Runner ($4,000 Clean)  [Auto-sells 3 Bags/night]"), FOnClicked::CreateLambda([this]() { if (Sub.IsValid()) Sub->HireCrewMember(TEXT("Runner")); return FReply::Handled(); }), FLinearColor(0.46f, 0.28f, 0.14f, 1.f))
+						]
+					]
+					// Tab 2: Black Market Gear & Rival Turf
+					+ SVerticalBox::Slot().AutoHeight()
+					[
+						SNew(SVerticalBox)
+						.Visibility(this, &SCartelHudWidget::GetPhoneTab2Visibility)
+						+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 0.f, 0.f, 8.f))
+						[
+							SNew(STextBlock)
+							.Text(this, &SCartelHudWidget::GetGearTurfSummaryText)
+							.Font(FontSmall)
+							.AutoWrapText(true)
+							.ColorAndOpacity(FLinearColor(0.92f, 0.94f, 0.97f, 1.f))
+						]
+						+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 0.f, 0.f, 4.f))
+						[
+							SNew(STextBlock)
+							.Text(FText::FromString(TEXT("BLACK MARKET UPGRADES (Clean Cash)")))
+							.Font(FontBold)
+							.ColorAndOpacity(FLinearColor(0.45f, 0.85f, 1.0f, 1.f))
+						]
+						+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 0.f, 0.f, 6.f))
+						[
+							SNew(SHorizontalBox)
+							+ SHorizontalBox::Slot().FillWidth(1.f).Padding(FMargin(0.f, 0.f, 6.f, 0.f))
+							[ MakeBtn(TEXT("Backpack (Cap)"), FOnClicked::CreateLambda([this]() { if (Sub.IsValid()) Sub->BuyUpgrade(TEXT("Backpack")); return FReply::Handled(); }), FLinearColor(0.18f, 0.34f, 0.56f, 1.f)) ]
+							+ SHorizontalBox::Slot().FillWidth(1.f)
+							[ MakeBtn(TEXT("Shoes (Sprint)"), FOnClicked::CreateLambda([this]() { if (Sub.IsValid()) Sub->BuyUpgrade(TEXT("Shoes")); return FReply::Handled(); }), FLinearColor(0.18f, 0.34f, 0.56f, 1.f)) ]
+						]
+						+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 0.f, 0.f, 10.f))
+						[
+							SNew(SHorizontalBox)
+							+ SHorizontalBox::Slot().FillWidth(1.f).Padding(FMargin(0.f, 0.f, 6.f, 0.f))
+							[ MakeBtn(TEXT("Scrambler (-Heat)"), FOnClicked::CreateLambda([this]() { if (Sub.IsValid()) Sub->BuyUpgrade(TEXT("Scrambler")); return FReply::Handled(); }), FLinearColor(0.36f, 0.22f, 0.52f, 1.f)) ]
+							+ SHorizontalBox::Slot().FillWidth(1.f)
+							[ MakeBtn(TEXT("Security (Turf)"), FOnClicked::CreateLambda([this]() { if (Sub.IsValid()) Sub->BuyUpgrade(TEXT("Security")); return FReply::Handled(); }), FLinearColor(0.52f, 0.24f, 0.16f, 1.f)) ]
+						]
+						+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 0.f, 0.f, 4.f))
+						[
+							SNew(STextBlock)
+							.Text(FText::FromString(TEXT("RIVAL TURF CONTROL (+$350 Dirty/day each)")))
+							.Font(FontBold)
+							.ColorAndOpacity(FLinearColor(0.96f, 0.42f, 0.34f, 1.f))
+						]
+						+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 0.f, 0.f, 6.f))
+						[
+							SNew(SHorizontalBox)
+							+ SHorizontalBox::Slot().FillWidth(1.f).Padding(FMargin(0.f, 0.f, 6.f, 0.f))
+							[ MakeBtn(TEXT("Bribe Alley ($2k Dirty)"), FOnClicked::CreateLambda([this]() { if (Sub.IsValid()) Sub->ClaimTurf(TEXT("Alley"), true); return FReply::Handled(); }), FLinearColor(0.16f, 0.44f, 0.28f, 1.f)) ]
+							+ SHorizontalBox::Slot().FillWidth(1.f)
+							[ MakeBtn(TEXT("War Alley (Redline)"), FOnClicked::CreateLambda([this]() { if (Sub.IsValid()) Sub->ClaimTurf(TEXT("Alley"), false); return FReply::Handled(); }), FLinearColor(0.58f, 0.16f, 0.18f, 1.f)) ]
+						]
+						+ SVerticalBox::Slot().AutoHeight()
+						[
+							SNew(SHorizontalBox)
+							+ SHorizontalBox::Slot().FillWidth(1.f).Padding(FMargin(0.f, 0.f, 6.f, 0.f))
+							[ MakeBtn(TEXT("Bribe North ($3.5k Dirty)"), FOnClicked::CreateLambda([this]() { if (Sub.IsValid()) Sub->ClaimTurf(TEXT("North"), true); return FReply::Handled(); }), FLinearColor(0.16f, 0.44f, 0.28f, 1.f)) ]
+							+ SHorizontalBox::Slot().FillWidth(1.f)
+							[ MakeBtn(TEXT("War North (Jackals)"), FOnClicked::CreateLambda([this]() { if (Sub.IsValid()) Sub->ClaimTurf(TEXT("North"), false); return FReply::Handled(); }), FLinearColor(0.58f, 0.16f, 0.18f, 1.f)) ]
 						]
 					]
 				]
@@ -385,12 +514,12 @@ void SCartelHudWidget::Construct(const FArguments& InArgs)
 						.ColorAndOpacity(FLinearColor(0.90f, 0.93f, 0.97f, 1.f))
 						.Text(FText::FromString(TEXT(
 							"1. PACK & MIX: Inside your Apartment, press [E] at the Packing Table to bag Raw stash — or use the Mixing Table [E] with Cutting Agent to stretch 1 Raw + 1 Cut into 2 Raw (watch Purity!).\n"
-							"2. SUPPLY: Use your Burner Phone [Tab] to order Raw to the Alley Dead Drop behind the building, or order Cutting Agent.\n"
-							"3. SELL: Walk out to Buyers (Marco, Nadia, Trev) on the street and press [E]. High purity (>=85%) pays +15%; cut <72% raises Heat!\n"
-							"4. WASH: Use the Street Exchange corner [E] (30% fee) to convert Dirty -> Clean Cash.\n"
-							"5. EXPAND: Buy the Downtown Laundromat ($5,000 Clean) for 12% fees & Crew Lookout, then the Suburban Grow House ($12,000 Clean) north of the Laundromat for +4 Raw/day passive harvest!\n"
-							"6. SURVIVE: Avoid patrolling Cops! Curfew runs 21:00–05:00 (flashlights active). Sprint back inside your Apartment to escape a chase.\n"
-							"7. SLEEP: Use your Apartment Bed [E] to advance to the next day, auto-harvest, auto-wash, cool Heat, and refresh buyer orders.\n\n"
+							"2. SUPPLY & CREW: Use Burner Phone [Tab] (3 tabs: Supply & Orders, Crew, Gear & Turf) to order Raw/Cut, hire Kieran/Dante/Sasha, buy Black Market Gear, or bribe/fight Rival Turf.\n"
+							"3. SELL: Walk out to Buyers (Marco, Nadia, Trev) and press [E]. High purity (>=85%) pays +15%; cut <72% raises Heat!\n"
+							"4. WASH: Street Exchange [E] (30% fee) or Laundromat Counter (12% fee) converts Dirty -> Clean Cash.\n"
+							"5. EMPIRE (T1-T5): Apartment (safe) -> Laundromat ($5k) -> Grow House ($12k, +4 Raw/day) -> Warehouse ($28k, +8 Raw/day, safe) -> Hillside Mansion ($65k Victory, 5% auto-wash, safe!).\n"
+							"6. TURF & SURVIVAL: Claim Alley (Redline) & North Block (Iron Jackals) for +$350 Dirty/day each. Escape patrolling Cops (curfew 21:00–05:00) inside any owned safe hub.\n"
+							"7. SLEEP: Apartment Bed [E] advances the day, triggers crew/hub income, cools Heat, and refreshes buyers.\n\n"
 							"Controls: WASD Move | Mouse Look | Shift Sprint | C Crouch | Space Jump | E Interact | V 1st/3rd Cam | Tab Phone | F1 Help | F2 Dev | F5 Save | F9 Load")))
 					]
 					+ SVerticalBox::Slot().AutoHeight()
@@ -417,7 +546,7 @@ void SCartelHudWidget::Construct(const FArguments& InArgs)
 		.VAlign(VAlign_Center)
 		[
 			SNew(SBox)
-			.WidthOverride(560.f)
+			.WidthOverride(620.f)
 			.Visibility(this, &SCartelHudWidget::GetDevVisibility)
 			[
 				SNew(SBorder)
@@ -474,7 +603,7 @@ void SCartelHudWidget::Construct(const FArguments& InArgs)
 						+ SHorizontalBox::Slot().AutoWidth()
 						[ MakeBtn(TEXT("Refresh Orders"), FOnClicked::CreateLambda([this]() { if (Sub.IsValid()) Sub->DevSpawnFreshOrders(); return FReply::Handled(); })) ]
 					]
-					+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 0.f, 0.f, 10.f))
+					+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 0.f, 0.f, 6.f))
 					[
 						SNew(SHorizontalBox)
 						+ SHorizontalBox::Slot().AutoWidth().Padding(FMargin(0.f, 0.f, 6.f, 0.f))
@@ -487,6 +616,20 @@ void SCartelHudWidget::Construct(const FArguments& InArgs)
 						[ MakeBtn(TEXT("TP Laundromat"), FOnClicked::CreateLambda([this]() { if (Sub.IsValid()) Sub->DevTeleportToZone(TEXT("Laundromat")); return FReply::Handled(); })) ]
 						+ SHorizontalBox::Slot().AutoWidth()
 						[ MakeBtn(TEXT("TP Grow House"), FOnClicked::CreateLambda([this]() { if (Sub.IsValid()) Sub->DevTeleportToZone(TEXT("GrowHouse")); return FReply::Handled(); }), FLinearColor(0.18f, 0.44f, 0.24f, 1.f)) ]
+					]
+					+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 0.f, 0.f, 10.f))
+					[
+						SNew(SHorizontalBox)
+						+ SHorizontalBox::Slot().AutoWidth().Padding(FMargin(0.f, 0.f, 6.f, 0.f))
+						[ MakeBtn(TEXT("Toggle WH"), FOnClicked::CreateLambda([this]() { if (Sub.IsValid()) Sub->DevToggleWarehouse(); return FReply::Handled(); }), FLinearColor(0.46f, 0.34f, 0.14f, 1.f)) ]
+						+ SHorizontalBox::Slot().AutoWidth().Padding(FMargin(0.f, 0.f, 6.f, 0.f))
+						[ MakeBtn(TEXT("Toggle Mansion"), FOnClicked::CreateLambda([this]() { if (Sub.IsValid()) Sub->DevToggleMansion(); return FReply::Handled(); }), FLinearColor(0.56f, 0.42f, 0.12f, 1.f)) ]
+						+ SHorizontalBox::Slot().AutoWidth().Padding(FMargin(0.f, 0.f, 6.f, 0.f))
+						[ MakeBtn(TEXT("Claim Turf"), FOnClicked::CreateLambda([this]() { if (Sub.IsValid()) Sub->DevClaimAllTurf(); return FReply::Handled(); }), FLinearColor(0.52f, 0.18f, 0.20f, 1.f)) ]
+						+ SHorizontalBox::Slot().AutoWidth().Padding(FMargin(0.f, 0.f, 6.f, 0.f))
+						[ MakeBtn(TEXT("TP Warehouse"), FOnClicked::CreateLambda([this]() { if (Sub.IsValid()) Sub->DevTeleportToZone(TEXT("Warehouse")); return FReply::Handled(); })) ]
+						+ SHorizontalBox::Slot().AutoWidth()
+						[ MakeBtn(TEXT("TP Mansion"), FOnClicked::CreateLambda([this]() { if (Sub.IsValid()) Sub->DevTeleportToZone(TEXT("Mansion")); return FReply::Handled(); })) ]
 					]
 					+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 0.f, 0.f, 6.f))
 					[
@@ -543,10 +686,12 @@ FText SCartelHudWidget::GetTopStatsText() const
 	if (!Sub.IsValid()) return FText::GetEmpty();
 	const FCartelGameState& St = Sub->GetState();
 	return FText::FromString(FString::Printf(
-		TEXT("[%s]   Dirty: %s   |   Clean: %s   |   Raw: %d   |   Bags: %d   |   Cut: %d (%d%%)"),
+		TEXT("[%s]   Dirty: %s   |   Clean: %s   |   Pack: %d/%d   |   Raw: %d   |   Bags: %d   |   Cut: %d (%d%%)"),
 		*Sub->GetRankTitle(),
 		*UCartelGameSubsystem::FormatMoney(St.CashDirty),
 		*UCartelGameSubsystem::FormatMoney(St.CashClean),
+		Sub->GetCarriedCount(),
+		Sub->GetCarryCapacity(),
 		St.RawUnits,
 		St.BaggedUnits,
 		St.CuttingAgent,
@@ -560,14 +705,16 @@ FText SCartelHudWidget::GetClockAndCurfewText() const
 	const int32 HeatPct = static_cast<int32>(FMath::RoundToInt(St.Heat));
 	const int32 SuspPct = static_cast<int32>(FMath::RoundToInt(St.Suspicion));
 	return FText::FromString(FString::Printf(
-		TEXT("Day %d  %s%s   |   Heat: %d%%   |   Susp: %d%%   |   Laundro: %s   |   Grow: %s"),
+		TEXT("Day %d  %s%s   |   Heat: %d%%   |   Susp: %d%%   |   L:%s  G:%s  WH:%s  M:%s"),
 		St.Day,
 		*Sub->FormatClock(),
 		Sub->IsCurfewActive() ? TEXT(" [CURFEW]") : TEXT(""),
 		HeatPct,
 		SuspPct,
-		St.bOwnsLaundromat ? TEXT("OWNED") : TEXT("$5k"),
-		St.bOwnsGrowHouse ? TEXT("OWNED") : TEXT("$12k")));
+		St.bOwnsLaundromat ? TEXT("OK") : TEXT("$5k"),
+		St.bOwnsGrowHouse ? TEXT("OK") : TEXT("$12k"),
+		St.bOwnsWarehouse ? TEXT("OK") : TEXT("$28k"),
+		St.bOwnsMansion ? TEXT("OK") : TEXT("$65k")));
 }
 
 FText SCartelHudWidget::GetObjectiveText() const
@@ -666,6 +813,56 @@ FSlateColor SCartelHudWidget::GetToastBorderColor() const
 EVisibility SCartelHudWidget::GetPhoneVisibility() const
 {
 	return (Sub.IsValid() && Sub->IsPhoneOpen()) ? EVisibility::Visible : EVisibility::Collapsed;
+}
+
+EVisibility SCartelHudWidget::GetPhoneTab0Visibility() const
+{
+	return (Sub.IsValid() && Sub->GetPhoneTab() == 0) ? EVisibility::Visible : EVisibility::Collapsed;
+}
+
+EVisibility SCartelHudWidget::GetPhoneTab1Visibility() const
+{
+	return (Sub.IsValid() && Sub->GetPhoneTab() == 1) ? EVisibility::Visible : EVisibility::Collapsed;
+}
+
+EVisibility SCartelHudWidget::GetPhoneTab2Visibility() const
+{
+	return (Sub.IsValid() && Sub->GetPhoneTab() == 2) ? EVisibility::Visible : EVisibility::Collapsed;
+}
+
+FSlateColor SCartelHudWidget::GetPhoneTabTint(int32 TabIdx) const
+{
+	const bool bActive = Sub.IsValid() && Sub->GetPhoneTab() == TabIdx;
+	return FSlateColor(bActive ? FLinearColor(0.18f, 0.50f, 0.34f, 1.f) : FLinearColor(0.14f, 0.18f, 0.24f, 1.f));
+}
+
+FText SCartelHudWidget::GetCrewSummaryText() const
+{
+	if (!Sub.IsValid()) return FText::GetEmpty();
+	const FCartelGameState& St = Sub->GetState();
+	return FText::FromString(FString::Printf(
+		TEXT("• Kieran (Lookout): %s\n• Dante (Packer): %s\n• Sasha (Runner): %s"),
+		St.bCrewLookoutHired ? TEXT("HIRED (-28% Suspicion)") : TEXT("AVAILABLE ($1,500 Clean)"),
+		St.bCrewPackerHired ? TEXT("HIRED (Auto-packs 4 Raw/night)") : TEXT("AVAILABLE ($2,500 Clean)"),
+		St.bCrewRunnerHired ? TEXT("HIRED (Auto-sells 3 Bags/night)") : TEXT("AVAILABLE ($4,000 Clean)")));
+}
+
+FText SCartelHudWidget::GetGearTurfSummaryText() const
+{
+	if (!Sub.IsValid()) return FText::GetEmpty();
+	const FCartelGameState& St = Sub->GetState();
+	const int32 Power = St.Reputation + St.SecurityLevel * 3 + (St.bCrewLookoutHired ? 2 : 0) + (St.bCrewRunnerHired ? 2 : 0);
+	return FText::FromString(FString::Printf(
+		TEXT("Backpack Lv%d (Cap %d)  |  Shoes Lv%d  |  Scrambler Lv%d (%d%% Heat)  |  Security Lv%d (War Power %d)\nTurf — Alley (Redline, need 8): %s  |  North (Jackals, need 13): %s"),
+		St.BackpackLevel,
+		Sub->GetCarryCapacity(),
+		St.ShoeLevel,
+		St.ScramblerLevel,
+		static_cast<int32>(FMath::RoundToInt(Sub->GetHeatMultiplier() * 100.0)),
+		St.SecurityLevel,
+		Power,
+		St.bTurfAlleyOwned ? TEXT("OWNED (+$350/d)") : TEXT("RIVAL"),
+		St.bTurfNorthOwned ? TEXT("OWNED (+$350/d)") : TEXT("RIVAL")));
 }
 
 EVisibility SCartelHudWidget::GetHelpVisibility() const

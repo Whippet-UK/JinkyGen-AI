@@ -185,6 +185,8 @@ void UCartelGameSubsystem::PopulateWorldEntities(UWorld* World)
 	{
 		ApplyCashPalletVisibility();
 		ApplyCrewVisibility();
+		ApplyTurfVisuals();
+		ApplyUpgradeEffectsToPlayer();
 		return;
 	}
 
@@ -253,10 +255,19 @@ void UCartelGameSubsystem::PopulateWorldEntities(UWorld* World)
 	SpawnStationAt(ECartelStationKind::LaundromatCounter, TEXT("Laundromat Counter"), FindMarkerPos(TEXT("CL_Spawn_LaundromatCounter"), FVector(1040.f, 0.f, 0.f)));
 	SpawnStationAt(ECartelStationKind::GrowHouseSign, TEXT("Grow House Sign"), FindMarkerPos(TEXT("CL_Spawn_GrowHouseSign"), FVector(1040.f, 760.f, 0.f)));
 	SpawnStationAt(ECartelStationKind::GrowHouseRack, TEXT("Grow House Rack"), FindMarkerPos(TEXT("CL_Spawn_GrowHouseRack"), FVector(1260.f, 980.f, 0.f)));
+	SpawnStationAt(ECartelStationKind::WarehouseSign, TEXT("Warehouse Sign"), FindMarkerPos(TEXT("CL_Spawn_WarehouseSign"), FVector(-200.f, 920.f, 0.f)));
+	SpawnStationAt(ECartelStationKind::WarehouseRack, TEXT("Warehouse Rack"), FindMarkerPos(TEXT("CL_Spawn_WarehouseRack"), FVector(-780.f, 1120.f, 0.f)));
+	SpawnStationAt(ECartelStationKind::MansionSign, TEXT("Mansion Sign"), FindMarkerPos(TEXT("CL_Spawn_MansionSign"), FVector(-200.f, -820.f, 0.f)));
+	SpawnStationAt(ECartelStationKind::VaultDesk, TEXT("Empire Vault Desk"), FindMarkerPos(TEXT("CL_Spawn_VaultDesk"), FVector(-760.f, -1000.f, 0.f)));
+	// Rival Turf Banners
+	SpawnStationAt(ECartelStationKind::TurfMarker, TEXT("Alley Turf"), FindMarkerPos(TEXT("CL_Spawn_TurfAlley"), FVector(40.f, -720.f, 0.f)), 0.f, FName(TEXT("CL_Turf_Alley")));
+	SpawnStationAt(ECartelStationKind::TurfMarker, TEXT("North Block Turf"), FindMarkerPos(TEXT("CL_Spawn_TurfNorth"), FVector(40.f, 1120.f, 0.f)), 0.f, FName(TEXT("CL_Turf_North")));
 	// Cash pallets strictly inside owned laundering hubs / owned houses
 	SpawnStationAt(ECartelStationKind::CashPallet, TEXT("Laundromat Cash Pallet"), FindMarkerPos(TEXT("CL_Spawn_CashPallet_Laundromat"), FVector(1160.f, -190.f, 0.f)), 0.f, FName(TEXT("CL_Cash_Laundromat")));
 	SpawnStationAt(ECartelStationKind::CashPallet, TEXT("Apartment Cash Pallet"), FindMarkerPos(TEXT("CL_Spawn_CashPallet_House"), FVector(-340.f, -280.f, 0.f)), 0.f, FName(TEXT("CL_Cash_House")));
 	SpawnStationAt(ECartelStationKind::CashPallet, TEXT("Grow House Cash Pallet"), FindMarkerPos(TEXT("CL_Spawn_CashPallet_GrowHouse"), FVector(1080.f, 1080.f, 0.f)), 0.f, FName(TEXT("CL_Cash_GrowHouse")));
+	SpawnStationAt(ECartelStationKind::CashPallet, TEXT("Warehouse Cash Pallet"), FindMarkerPos(TEXT("CL_Spawn_CashPallet_Warehouse"), FVector(-420.f, 1260.f, 0.f)), 0.f, FName(TEXT("CL_Cash_Warehouse")));
+	SpawnStationAt(ECartelStationKind::CashPallet, TEXT("Mansion Cash Pallet"), FindMarkerPos(TEXT("CL_Spawn_CashPallet_Mansion"), FVector(-420.f, -1160.f, 0.f)), 0.f, FName(TEXT("CL_Cash_Mansion")));
 
 	// Street Buyers matching initial orders
 	SpawnNpcAt(ECartelNpcRole::Buyer, TEXT("Marco"), { FVector(120.f, -120.f, 0.f), FVector(260.f, 140.f, 0.f), FVector(80.f, 260.f, 0.f) }, 0);
@@ -264,33 +275,43 @@ void UCartelGameSubsystem::PopulateWorldEntities(UWorld* World)
 	SpawnNpcAt(ECartelNpcRole::Buyer, TEXT("Trev"), { FVector(460.f, -460.f, 0.f), FVector(220.f, -340.f, 0.f) }, 2);
 
 	// Patrolling Police (respects curfew 21:00 - 05:00 & sight cone)
-	SpawnNpcAt(ECartelNpcRole::Police, TEXT("Officer Bell"), { FVector(320.f, 820.f, 0.f), FVector(320.f, -820.f, 0.f), FVector(610.f, -820.f, 0.f), FVector(610.f, 820.f, 0.f) }, -1);
-	SpawnNpcAt(ECartelNpcRole::Police, TEXT("Officer Diaz"), { FVector(620.f, -720.f, 0.f), FVector(40.f, -720.f, 0.f), FVector(40.f, 680.f, 0.f) }, -1);
+	SpawnNpcAt(ECartelNpcRole::Police, TEXT("Officer Bell"), { FVector(320.f, 1180.f, 0.f), FVector(320.f, -880.f, 0.f), FVector(610.f, -880.f, 0.f), FVector(610.f, 1180.f, 0.f) }, -1);
+	SpawnNpcAt(ECartelNpcRole::Police, TEXT("Officer Diaz"), { FVector(620.f, -720.f, 0.f), FVector(40.f, -560.f, 0.f), FVector(40.f, 680.f, 0.f) }, -1);
 
-	// Crew Lookout (visible once Laundromat is owned!)
+	// Active Crew Members (visible when hired / unlocked)
 	SpawnNpcAt(ECartelNpcRole::Crew, TEXT("Kieran (Lookout)"), { FVector(860.f, -120.f, 0.f) }, -1);
+	SpawnNpcAt(ECartelNpcRole::Crew, TEXT("Dante (Packer)"), { FVector(1200.f, 820.f, 0.f) }, -1);
+	SpawnNpcAt(ECartelNpcRole::Crew, TEXT("Sasha (Runner)"), { FVector(-320.f, 980.f, 0.f) }, -1);
+
+	// Rival Gang Enforcers guarding uncaptured turf
+	SpawnNpcAt(ECartelNpcRole::Rival, TEXT("Vex (Redline)"), { FVector(-40.f, -660.f, 0.f) }, -1);
+	SpawnNpcAt(ECartelNpcRole::Rival, TEXT("Rico (Jackals)"), { FVector(110.f, 1220.f, 0.f) }, -1);
 
 	ApplyCashPalletVisibility();
 	ApplyCrewVisibility();
+	ApplyTurfVisuals();
+	ApplyUpgradeEffectsToPlayer();
 }
 
 void UCartelGameSubsystem::BuildFallbackStreetBlock(UWorld* World)
 {
 	if (!World) return;
 
-	// Ground asphalt & sidewalks (realistic moody wet tarmac look even without downloaded textures)
-	SpawnBlockBox(World, FVector(220.f, 180.f, -20.f), FVector(38.f, 34.f, 0.4f), FLinearColor(0.09f, 0.095f, 0.11f), 0.36f, 0.08f);
+	// Ground asphalt & sidewalks (covers T1..T5 district cleanly)
+	SpawnBlockBox(World, FVector(220.f, 80.f, -20.f), FVector(46.f, 44.f, 0.4f), FLinearColor(0.09f, 0.095f, 0.11f), 0.36f, 0.08f);
 	SpawnBlockBox(World, FVector(-550.f, 0.f, -12.f), FVector(8.5f, 9.5f, 0.25f), FLinearColor(0.24f, 0.22f, 0.20f), 0.78f, 0.0f); // Apartment floor
-	SpawnBlockBox(World, FVector(450.f, 120.f, -14.f), FVector(5.0f, 28.f, 0.28f), FLinearColor(0.11f, 0.11f, 0.13f), 0.25f, 0.10f); // Wet road stripe
+	SpawnBlockBox(World, FVector(450.f, 80.f, -14.f), FVector(5.0f, 36.f, 0.28f), FLinearColor(0.11f, 0.11f, 0.13f), 0.25f, 0.10f); // Wet road stripe
 	SpawnBlockBox(World, FVector(1040.f, 0.f, -12.f), FVector(6.2f, 7.6f, 0.25f), FLinearColor(0.26f, 0.28f, 0.30f), 0.65f, 0.05f); // Laundromat floor
 	SpawnBlockBox(World, FVector(1170.f, 990.f, -12.f), FVector(6.0f, 5.6f, 0.25f), FLinearColor(0.20f, 0.22f, 0.21f), 0.72f, 0.02f); // Grow House floor
+	SpawnBlockBox(World, FVector(-600.f, 1110.f, -12.f), FVector(9.2f, 7.2f, 0.25f), FLinearColor(0.22f, 0.21f, 0.19f), 0.78f, 0.04f); // T4 Warehouse floor
+	SpawnBlockBox(World, FVector(-600.f, -1000.f, -12.f), FVector(9.2f, 6.6f, 0.25f), FLinearColor(0.32f, 0.29f, 0.24f), 0.42f, 0.08f); // T5 Mansion floor
 
 	// Raised concrete curbs along both sides of the wet road
-	SpawnBlockBox(World, FVector(190.f, 120.f, 4.f), FVector(0.32f, 28.f, 0.16f), FLinearColor(0.34f, 0.34f, 0.36f), 0.76f);
-	SpawnBlockBox(World, FVector(710.f, 120.f, 4.f), FVector(0.32f, 28.f, 0.16f), FLinearColor(0.34f, 0.34f, 0.36f), 0.76f);
+	SpawnBlockBox(World, FVector(190.f, 80.f, 4.f), FVector(0.32f, 36.f, 0.16f), FLinearColor(0.34f, 0.34f, 0.36f), 0.76f);
+	SpawnBlockBox(World, FVector(710.f, 80.f, 4.f), FVector(0.32f, 36.f, 0.16f), FLinearColor(0.34f, 0.34f, 0.36f), 0.76f);
 
 	// Dashed yellow center stripe & crosswalk bars
-	for (int32 i = -4; i <= 5; ++i)
+	for (int32 i = -6; i <= 6; ++i)
 	{
 		SpawnBlockBox(World, FVector(450.f, static_cast<float>(i) * 220.f, 0.5f), FVector(0.14f, 1.1f, 0.02f), FLinearColor(0.88f, 0.68f, 0.14f), 0.42f);
 	}
@@ -330,9 +351,29 @@ void UCartelGameSubsystem::BuildFallbackStreetBlock(UWorld* World)
 	SpawnBlockBox(World, FVector(1050.f, 720.f, 285.f), FVector(1.85f, 0.42f, 0.7f), FLinearColor(0.14f, 0.38f, 0.22f), 0.50f);
 	SpawnBlockBox(World, FVector(1170.f, 990.f, 338.f), FVector(6.2f, 5.8f, 0.26f), FLinearColor(0.13f, 0.14f, 0.15f), 0.85f);
 
-	// Alley brick walls behind Dead Drop
-	SpawnBlockBox(World, FVector(120.f, -920.f, 160.f), FVector(6.8f, 0.4f, 3.2f), FLinearColor(0.22f, 0.16f, 0.14f), 0.9f);
-	SpawnBlockBox(World, FVector(460.f, -720.f, 120.f), FVector(0.4f, 4.2f, 2.4f), FLinearColor(0.20f, 0.18f, 0.16f), 0.9f);
+	// T4 Distribution Warehouse Shell (X [-1050, -150], Y [760, 1460], East doorway Y [980, 1220])
+	const FLinearColor WhWallCol(0.24f, 0.22f, 0.18f);
+	SpawnBlockBox(World, FVector(-1050.f, 1110.f, 195.f), FVector(0.38f, 7.2f, 3.9f), WhWallCol, 0.86f);
+	SpawnBlockBox(World, FVector(-600.f, 760.f, 195.f), FVector(9.2f, 0.38f, 3.9f), WhWallCol, 0.86f);
+	SpawnBlockBox(World, FVector(-600.f, 1460.f, 195.f), FVector(9.2f, 0.38f, 3.9f), WhWallCol, 0.86f);
+	SpawnBlockBox(World, FVector(-150.f, 870.f, 195.f), FVector(0.38f, 2.2f, 3.9f), WhWallCol, 0.86f);
+	SpawnBlockBox(World, FVector(-150.f, 1340.f, 195.f), FVector(0.38f, 2.4f, 3.9f), WhWallCol, 0.86f);
+	SpawnBlockBox(World, FVector(-150.f, 1100.f, 330.f), FVector(0.45f, 2.8f, 1.1f), FLinearColor(0.56f, 0.34f, 0.12f), 0.48f);
+	SpawnBlockBox(World, FVector(-600.f, 1110.f, 396.f), FVector(9.5f, 7.4f, 0.28f), FLinearColor(0.14f, 0.14f, 0.15f), 0.88f);
+
+	// T5 Fortified Hillside Mansion Shell (X [-1050, -150], Y [-1320, -680], East doorway Y [-1120, -880])
+	const FLinearColor MansionWallCol(0.76f, 0.72f, 0.65f);
+	SpawnBlockBox(World, FVector(-1050.f, -1000.f, 195.f), FVector(0.40f, 6.6f, 3.9f), MansionWallCol, 0.56f);
+	SpawnBlockBox(World, FVector(-600.f, -1320.f, 195.f), FVector(9.2f, 0.40f, 3.9f), MansionWallCol, 0.56f);
+	SpawnBlockBox(World, FVector(-600.f, -680.f, 195.f), FVector(9.2f, 0.40f, 3.9f), MansionWallCol, 0.56f);
+	SpawnBlockBox(World, FVector(-150.f, -1220.f, 195.f), FVector(0.40f, 2.0f, 3.9f), MansionWallCol, 0.56f);
+	SpawnBlockBox(World, FVector(-150.f, -780.f, 195.f), FVector(0.40f, 2.0f, 3.9f), MansionWallCol, 0.56f);
+	SpawnBlockBox(World, FVector(-150.f, -1000.f, 330.f), FVector(0.48f, 2.8f, 1.0f), FLinearColor(0.84f, 0.68f, 0.22f), 0.30f, 0.45f);
+	SpawnBlockBox(World, FVector(-600.f, -1000.f, 396.f), FVector(9.6f, 6.9f, 0.30f), FLinearColor(0.22f, 0.18f, 0.14f), 0.74f);
+
+	// Alley brick walls behind Dead Drop (shifted east to avoid overlapping T5 Mansion)
+	SpawnBlockBox(World, FVector(360.f, -960.f, 160.f), FVector(3.6f, 0.4f, 3.2f), FLinearColor(0.22f, 0.16f, 0.14f), 0.9f);
+	SpawnBlockBox(World, FVector(540.f, -760.f, 120.f), FVector(0.4f, 4.0f, 2.4f), FLinearColor(0.20f, 0.18f, 0.16f), 0.9f);
 
 	// Parked street vehicles (sedan & delivery van silhouettes)
 	SpawnBlockBox(World, FVector(285.f, -380.f, 44.f), FVector(1.75f, 3.9f, 0.72f), FLinearColor(0.12f, 0.16f, 0.24f), 0.28f, 0.55f);
@@ -344,6 +385,8 @@ void UCartelGameSubsystem::BuildFallbackStreetBlock(UWorld* World)
 	SpawnWarmLamp(World, FVector(-550.f, 0.f, 270.f), FLinearColor(1.0f, 0.82f, 0.55f), 1900.f, 950.f);
 	SpawnWarmLamp(World, FVector(1040.f, 0.f, 280.f), FLinearColor(0.65f, 0.88f, 1.0f), 2600.f, 1100.f);
 	SpawnWarmLamp(World, FVector(1170.f, 990.f, 280.f), FLinearColor(0.74f, 0.38f, 1.0f), 2400.f, 1050.f);
+	SpawnWarmLamp(World, FVector(-600.f, 1110.f, 320.f), FLinearColor(1.0f, 0.70f, 0.32f), 2800.f, 1200.f);
+	SpawnWarmLamp(World, FVector(-600.f, -1000.f, 320.f), FLinearColor(1.0f, 0.88f, 0.52f), 3200.f, 1300.f);
 	SpawnWarmLamp(World, FVector(180.f, -540.f, 310.f), FLinearColor(1.0f, 0.72f, 0.34f), 2400.f, 1050.f);
 	SpawnWarmLamp(World, FVector(180.f, 520.f, 310.f), FLinearColor(1.0f, 0.72f, 0.34f), 2400.f, 1050.f);
 	SpawnWarmLamp(World, FVector(450.f, 0.f, 440.f), FLinearColor(1.0f, 0.76f, 0.44f), 3200.f, 1400.f);
@@ -461,16 +504,26 @@ void UCartelGameSubsystem::ApplyCashPalletVisibility()
 		{
 			bShow = State.bOwnsGrowHouse && State.CashDirty >= 200;
 		}
+		else if (St->Tags.Contains(FName(TEXT("CL_Cash_Warehouse"))))
+		{
+			bShow = State.bOwnsWarehouse && State.CashDirty >= 200;
+		}
+		else if (St->Tags.Contains(FName(TEXT("CL_Cash_Mansion"))))
+		{
+			bShow = State.bOwnsMansion && State.CashDirty >= 200;
+		}
 		else if (St->Tags.Contains(FName(TEXT("CL_Cash_House"))))
 		{
-			bShow = (State.bOwnsLaundromat || State.bOwnsGrowHouse) && State.CashDirty >= 200;
+			bShow = (State.bOwnsLaundromat || State.bOwnsGrowHouse || State.bOwnsWarehouse || State.bOwnsMansion) && State.CashDirty >= 200;
 		}
 		else
 		{
 			const FVector Loc = St->GetActorLocation();
-			if (Loc.Y > 600.f) bShow = State.bOwnsGrowHouse && State.CashDirty >= 200;
+			if (Loc.X < -200.f && Loc.Y < -600.f) bShow = State.bOwnsMansion && State.CashDirty >= 200;
+			else if (Loc.X < -200.f && Loc.Y > 600.f) bShow = State.bOwnsWarehouse && State.CashDirty >= 200;
+			else if (Loc.Y > 600.f) bShow = State.bOwnsGrowHouse && State.CashDirty >= 200;
 			else if (Loc.X > 600.f) bShow = State.bOwnsLaundromat && State.CashDirty >= 200;
-			else bShow = (State.bOwnsLaundromat || State.bOwnsGrowHouse) && State.CashDirty >= 200;
+			else bShow = (State.bOwnsLaundromat || State.bOwnsGrowHouse || State.bOwnsWarehouse || State.bOwnsMansion) && State.CashDirty >= 200;
 		}
 		St->SetStationHidden(!bShow);
 		St->UpdateCashStackScale(State.CashDirty);
@@ -485,9 +538,48 @@ void UCartelGameSubsystem::ApplyCrewVisibility()
 	for (AActor* A : Npcs)
 	{
 		ACartelNPC* Npc = Cast<ACartelNPC>(A);
-		if (!Npc || Npc->GetRole() != ECartelNpcRole::Crew) continue;
-		Npc->SetActorHiddenInGame(!State.bOwnsLaundromat);
-		Npc->SetActorEnableCollision(State.bOwnsLaundromat);
+		if (!Npc) continue;
+		if (Npc->GetRole() == ECartelNpcRole::Crew)
+		{
+			bool bShow = false;
+			if (Npc->GetDisplayName().Contains(TEXT("Kieran"))) bShow = State.bCrewLookoutHired || State.bOwnsLaundromat;
+			else if (Npc->GetDisplayName().Contains(TEXT("Dante"))) bShow = State.bCrewPackerHired;
+			else if (Npc->GetDisplayName().Contains(TEXT("Sasha"))) bShow = State.bCrewRunnerHired;
+			Npc->SetActorHiddenInGame(!bShow);
+			Npc->SetActorEnableCollision(bShow);
+		}
+		else if (Npc->GetRole() == ECartelNpcRole::Rival)
+		{
+			bool bHide = false;
+			if (Npc->GetDisplayName().Contains(TEXT("Vex"))) bHide = State.bTurfAlleyOwned;
+			else if (Npc->GetDisplayName().Contains(TEXT("Rico"))) bHide = State.bTurfNorthOwned;
+			Npc->SetActorHiddenInGame(bHide);
+			Npc->SetActorEnableCollision(!bHide);
+		}
+	}
+}
+
+void UCartelGameSubsystem::ApplyTurfVisuals()
+{
+	if (!CachedWorld.IsValid()) return;
+	TArray<AActor*> Stations;
+	UGameplayStatics::GetAllActorsOfClass(CachedWorld.Get(), ACartelStation::StaticClass(), Stations);
+	for (AActor* A : Stations)
+	{
+		ACartelStation* St = Cast<ACartelStation>(A);
+		if (!St || St->GetStationKind() != ECartelStationKind::TurfMarker) continue;
+		const bool bAlley = St->Tags.Contains(FName(TEXT("CL_Turf_Alley")));
+		St->SetTurfCaptured(bAlley ? State.bTurfAlleyOwned : State.bTurfNorthOwned);
+	}
+}
+
+void UCartelGameSubsystem::ApplyUpgradeEffectsToPlayer()
+{
+	if (!CachedWorld.IsValid()) return;
+	if (ACartelCharacter* Player = Cast<ACartelCharacter>(UGameplayStatics::GetPlayerCharacter(CachedWorld.Get(), 0)))
+	{
+		const float Mult = 1.0f + static_cast<float>(FMath::Max(0, State.ShoeLevel - 1)) * 0.16f;
+		Player->SetSprintBonusMultiplier(Mult);
 	}
 }
 
@@ -521,7 +613,7 @@ void UCartelGameSubsystem::InteractWithStation(ACartelStation* Station)
 		{
 			State.RawUnits -= 1;
 			State.BaggedUnits += 1;
-			State.Heat = FMath::Min(100.0, State.Heat + 1.5);
+			State.Heat = FMath::Min(100.0, State.Heat + 1.5 * GetHeatMultiplier());
 			LogActivity(FString::Printf(TEXT("Packed 1 baggie (Raw: %d, Bags: %d)."), State.RawUnits, State.BaggedUnits), ECartelToastTone::Success);
 			PushToast(TEXT("Packed 1 Bag!"), FString::Printf(TEXT("Now carrying %d bag(s) (%d raw left). Walk out to a Buyer!"), State.BaggedUnits, State.RawUnits), ECartelToastTone::Success, 3.0);
 		}
@@ -532,12 +624,16 @@ void UCartelGameSubsystem::InteractWithStation(ACartelStation* Station)
 		break;
 
 	case ECartelStationKind::MixingTable:
-		if (State.RawUnits > 0 && State.CuttingAgent > 0)
+		if (GetCarriedCount() >= GetCarryCapacity())
+		{
+			PushToast(TEXT("Backpack Full!"), FString::Printf(TEXT("Carrying %d/%d units. Sell bags or upgrade Backpack in Phone [Tab]!"), GetCarriedCount(), GetCarryCapacity()), ECartelToastTone::Warning, 4.0);
+		}
+		else if (State.RawUnits > 0 && State.CuttingAgent > 0)
 		{
 			State.RawUnits += 1; // 1 Raw + 1 Cut -> 2 Raw (+1 net Raw)
 			State.CuttingAgent -= 1;
 			State.MixPurity = FMath::Clamp(State.MixPurity - 8.0, 50.0, 100.0);
-			State.Heat = FMath::Min(100.0, State.Heat + 2.0);
+			State.Heat = FMath::Min(100.0, State.Heat + 2.0 * GetHeatMultiplier());
 			const int32 PurityPct = static_cast<int32>(FMath::RoundToInt(State.MixPurity));
 			LogActivity(FString::Printf(TEXT("Mixed 1 Raw + 1 Cut -> 2 Raw (Purity now %d%%, Cut left: %d)."), PurityPct, State.CuttingAgent), ECartelToastTone::Success);
 			PushToast(TEXT("Batch Mixed!"), FString::Printf(TEXT("+1 bonus Raw! Purity is now %d%% (low purity <72%% raises Heat on deals)."), PurityPct), ECartelToastTone::Success, 4.0);
@@ -551,12 +647,20 @@ void UCartelGameSubsystem::InteractWithStation(ACartelStation* Station)
 	case ECartelStationKind::DeadDrop:
 		if (State.DeadDropReadyUnits > 0)
 		{
-			const int32 Got = State.DeadDropReadyUnits;
-			State.RawUnits += Got;
-			State.DeadDropReadyUnits = 0;
-			State.Heat = FMath::Min(100.0, State.Heat + 4.0);
-			LogActivity(FString::Printf(TEXT("Picked up %d raw units from Alley Dead Drop."), Got), ECartelToastTone::Success);
-			PushToast(TEXT("Dead Drop Secured!"), FString::Printf(TEXT("+%d Raw collected. Bring it to your Apartment Packing Table!"), Got), ECartelToastTone::Success, 4.0);
+			const int32 Space = FMath::Max(0, GetCarryCapacity() - GetCarriedCount());
+			if (Space <= 0)
+			{
+				PushToast(TEXT("Backpack Full!"), FString::Printf(TEXT("Carrying %d/%d units. Sell bags or upgrade Backpack in Phone [Tab]!"), GetCarriedCount(), GetCarryCapacity()), ECartelToastTone::Warning, 4.5);
+			}
+			else
+			{
+				const int32 Got = FMath::Min(State.DeadDropReadyUnits, Space);
+				State.RawUnits += Got;
+				State.DeadDropReadyUnits -= Got;
+				State.Heat = FMath::Min(100.0, State.Heat + 4.0 * GetHeatMultiplier());
+				LogActivity(FString::Printf(TEXT("Picked up %d raw units from Alley Dead Drop (%d left)."), Got, State.DeadDropReadyUnits), ECartelToastTone::Success);
+				PushToast(TEXT("Dead Drop Secured!"), FString::Printf(TEXT("+%d Raw collected (%d/%d pack). %d still waiting in drop."), Got, GetCarriedCount(), GetCarryCapacity(), State.DeadDropReadyUnits), ECartelToastTone::Success, 4.0);
+			}
 		}
 		else
 		{
@@ -661,6 +765,92 @@ void UCartelGameSubsystem::InteractWithStation(ACartelStation* Station)
 		}
 		break;
 
+	case ECartelStationKind::WarehouseSign:
+		if (!State.bOwnsWarehouse)
+		{
+			if (State.CashClean >= 28000)
+			{
+				State.CashClean -= 28000;
+				State.bOwnsWarehouse = true;
+				State.Reputation += 5;
+				ApplyCashPalletVisibility();
+				LogActivity(TEXT("Purchased Distribution Warehouse ($28,000 Clean)! +8 Raw/day wholesale & safe hub unlocked."), ECartelToastTone::Success);
+				PushToast(TEXT("Warehouse Acquired!"), TEXT("Safe Hub unlocked! Generates +8 Raw overnight & unlocks Warehouse Cash Pallet."), ECartelToastTone::Success, 6.0);
+				SaveSlot(State.ActiveSaveSlot);
+			}
+			else
+			{
+				PushToast(TEXT("Need $28,000 Clean Cash"), FString::Printf(TEXT("You have %s Clean. Expand sales & wash more cash first!"), *FormatMoney(State.CashClean)), ECartelToastTone::Warning, 4.5);
+			}
+		}
+		else
+		{
+			PushToast(TEXT("Distribution Warehouse"), TEXT("OWNED — Safe Hub & +8 Raw/day overnight wholesale drop."), ECartelToastTone::Info, 3.5);
+		}
+		break;
+
+	case ECartelStationKind::WarehouseRack:
+		if (State.bOwnsWarehouse)
+		{
+			PushToast(TEXT("Wholesale Racks"), TEXT("Distribution racks stocked! Overnight sleeps yield +8 Raw."), ECartelToastTone::Success, 3.5);
+		}
+		else
+		{
+			PushToast(TEXT("Warehouse Locked"), TEXT("Buy the Distribution Warehouse sign out front for $28,000 Clean."), ECartelToastTone::Warning, 3.5);
+		}
+		break;
+
+	case ECartelStationKind::MansionSign:
+		if (!State.bOwnsMansion)
+		{
+			if (State.CashClean >= 65000)
+			{
+				State.CashClean -= 65000;
+				State.bOwnsMansion = true;
+				State.bVictoryAchieved = true;
+				State.Reputation += 10;
+				ApplyCashPalletVisibility();
+				LogActivity(TEXT("EMPIRE COMPLETE! Purchased Fortified Hillside Mansion ($65,000 Clean)."), ECartelToastTone::Success);
+				PushToast(TEXT("EMPIRE VICTORY!"), TEXT("Fortified Mansion acquired! 5% laundering, $5k/day auto-wash & safe zone unlocked. Keep playing sandbox!"), ECartelToastTone::Success, 8.0);
+				SaveSlot(State.ActiveSaveSlot);
+			}
+			else
+			{
+				PushToast(TEXT("Need $65,000 Clean Cash"), FString::Printf(TEXT("You have %s Clean. Claim turf & run your hubs to fund the Mansion!"), *FormatMoney(State.CashClean)), ECartelToastTone::Warning, 4.5);
+			}
+		}
+		else
+		{
+			PushToast(TEXT("Fortified Mansion"), TEXT("OWNED — Empire Kingpin HQ (5% wash rate & $5,000/day auto-wash)."), ECartelToastTone::Success, 4.0);
+		}
+		break;
+
+	case ECartelStationKind::VaultDesk:
+		if (State.bOwnsMansion)
+		{
+			if (State.CashDirty >= 2000)
+			{
+				State.CashDirty -= 2000;
+				State.CashClean += 1900;
+				ApplyCashPalletVisibility();
+				LogActivity(TEXT("Mansion Vault laundered $2,000 dirty -> $1,900 clean (5% fee)."), ECartelToastTone::Success);
+				PushToast(TEXT("Vault Wash (5% Fee)"), TEXT("$2,000 Dirty -> $1,900 Clean!"), ECartelToastTone::Success, 4.0);
+			}
+			else
+			{
+				PushToast(TEXT("Empire Vault Ready"), TEXT("Bring $2,000+ Dirty Cash to launder at the elite 5% rate."), ECartelToastTone::Info, 3.5);
+			}
+		}
+		else
+		{
+			PushToast(TEXT("Vault Locked"), TEXT("Buy the Fortified Mansion ($65,000 Clean) to unlock the Empire Vault."), ECartelToastTone::Warning, 3.5);
+		}
+		break;
+
+	case ECartelStationKind::TurfMarker:
+		ClaimTurf(Station->Tags.Contains(FName(TEXT("CL_Turf_Alley"))) ? TEXT("Alley") : TEXT("North"), true);
+		break;
+
 	case ECartelStationKind::ApartmentBed:
 		SleepNextDay();
 		break;
@@ -727,7 +917,12 @@ void UCartelGameSubsystem::InteractWithNpc(ACartelNPC* Npc)
 	}
 	else if (Npc->GetRole() == ECartelNpcRole::Crew)
 	{
-		PushToast(TEXT("Crew Lookout"), TEXT("Everything on the block is quiet. Watching for patrol cars!"), ECartelToastTone::Info, 3.5);
+		PushToast(FString::Printf(TEXT("%s"), *Npc->GetDisplayName()), TEXT("On duty! Working your empire operations overnight."), ECartelToastTone::Info, 3.5);
+	}
+	else if (Npc->GetRole() == ECartelNpcRole::Rival)
+	{
+		const bool bAlley = Npc->GetDisplayName().Contains(TEXT("Vex"));
+		ClaimTurf(bAlley ? TEXT("Alley") : TEXT("North"), false);
 	}
 }
 
@@ -760,6 +955,134 @@ void UCartelGameSubsystem::OrderCuttingAgent(int32 Units, int32 CostClean)
 	BumpRevision();
 }
 
+void UCartelGameSubsystem::HireCrewMember(const FString& RoleKey)
+{
+	if (RoleKey == TEXT("Lookout"))
+	{
+		if (State.bCrewLookoutHired) { PushToast(TEXT("Already Hired"), TEXT("Kieran (Lookout) is already on patrol."), ECartelToastTone::Info, 2.5); return; }
+		if (State.CashClean < 1500) { PushToast(TEXT("Need $1,500 Clean"), TEXT("Wash more cash to hire Kieran (Lookout)."), ECartelToastTone::Warning, 3.5); return; }
+		State.CashClean -= 1500;
+		State.bCrewLookoutHired = true;
+		LogActivity(TEXT("Hired Kieran (Lookout) — -28% Police Suspicion build speed."), ECartelToastTone::Success);
+		PushToast(TEXT("Crew Hired!"), TEXT("Kieran (Lookout) cuts police suspicion rate by 28%!"), ECartelToastTone::Success, 4.0);
+	}
+	else if (RoleKey == TEXT("Packer"))
+	{
+		if (State.bCrewPackerHired) { PushToast(TEXT("Already Hired"), TEXT("Dante (Packer) is already on duty."), ECartelToastTone::Info, 2.5); return; }
+		if (State.CashClean < 2500) { PushToast(TEXT("Need $2,500 Clean"), TEXT("Wash more cash to hire Dante (Packer)."), ECartelToastTone::Warning, 3.5); return; }
+		State.CashClean -= 2500;
+		State.bCrewPackerHired = true;
+		LogActivity(TEXT("Hired Dante (Packer) — auto-packs up to 4 Raw -> Bags overnight."), ECartelToastTone::Success);
+		PushToast(TEXT("Crew Hired!"), TEXT("Dante (Packer) auto-packs up to 4 Raw into Bags every night!"), ECartelToastTone::Success, 4.0);
+	}
+	else if (RoleKey == TEXT("Runner"))
+	{
+		if (State.bCrewRunnerHired) { PushToast(TEXT("Already Hired"), TEXT("Sasha (Runner) is already running corners."), ECartelToastTone::Info, 2.5); return; }
+		if (State.CashClean < 4000) { PushToast(TEXT("Need $4,000 Clean"), TEXT("Wash more cash to hire Sasha (Runner)."), ECartelToastTone::Warning, 3.5); return; }
+		State.CashClean -= 4000;
+		State.bCrewRunnerHired = true;
+		LogActivity(TEXT("Hired Sasha (Runner) — sells up to 3 Bags automatically overnight."), ECartelToastTone::Success);
+		PushToast(TEXT("Crew Hired!"), TEXT("Sasha (Runner) moves up to 3 Bags every night automatically!"), ECartelToastTone::Success, 4.0);
+	}
+	ApplyCrewVisibility();
+	BumpRevision();
+}
+
+void UCartelGameSubsystem::BuyUpgrade(const FString& UpgradeKey)
+{
+	if (UpgradeKey == TEXT("Backpack"))
+	{
+		if (State.BackpackLevel >= 3) { PushToast(TEXT("Maxed"), TEXT("Backpack is already Level 3 (48 cap)."), ECartelToastTone::Info, 2.5); return; }
+		const int32 Cost = State.BackpackLevel == 1 ? 1200 : 3000;
+		if (State.CashClean < Cost) { PushToast(TEXT("Need Clean Cash"), FString::Printf(TEXT("Backpack upgrade costs %s Clean."), *FormatMoney(Cost)), ECartelToastTone::Warning, 3.5); return; }
+		State.CashClean -= Cost;
+		State.BackpackLevel += 1;
+		PushToast(TEXT("Backpack Upgraded!"), FString::Printf(TEXT("Level %d — carry capacity is now %d units!"), State.BackpackLevel, GetCarryCapacity()), ECartelToastTone::Success, 4.0);
+	}
+	else if (UpgradeKey == TEXT("Shoes"))
+	{
+		if (State.ShoeLevel >= 3) { PushToast(TEXT("Maxed"), TEXT("Running Shoes already Level 3."), ECartelToastTone::Info, 2.5); return; }
+		const int32 Cost = State.ShoeLevel == 1 ? 900 : 2200;
+		if (State.CashClean < Cost) { PushToast(TEXT("Need Clean Cash"), FString::Printf(TEXT("Running Shoes cost %s Clean."), *FormatMoney(Cost)), ECartelToastTone::Warning, 3.5); return; }
+		State.CashClean -= Cost;
+		State.ShoeLevel += 1;
+		ApplyUpgradeEffectsToPlayer();
+		PushToast(TEXT("Shoes Upgraded!"), FString::Printf(TEXT("Level %d — Sprint speed boosted!"), State.ShoeLevel), ECartelToastTone::Success, 4.0);
+	}
+	else if (UpgradeKey == TEXT("Scrambler"))
+	{
+		if (State.ScramblerLevel >= 3) { PushToast(TEXT("Maxed"), TEXT("Burner Scrambler already Level 3."), ECartelToastTone::Info, 2.5); return; }
+		const int32 Cost = State.ScramblerLevel == 1 ? 1400 : 3200;
+		if (State.CashClean < Cost) { PushToast(TEXT("Need Clean Cash"), FString::Printf(TEXT("Scrambler costs %s Clean."), *FormatMoney(Cost)), ECartelToastTone::Warning, 3.5); return; }
+		State.CashClean -= Cost;
+		State.ScramblerLevel += 1;
+		PushToast(TEXT("Scrambler Upgraded!"), FString::Printf(TEXT("Level %d — Heat gain now %d%%."), State.ScramblerLevel, static_cast<int32>(FMath::RoundToInt(GetHeatMultiplier() * 100.0))), ECartelToastTone::Success, 4.0);
+	}
+	else if (UpgradeKey == TEXT("Security"))
+	{
+		if (State.SecurityLevel >= 3) { PushToast(TEXT("Maxed"), TEXT("Security/Sidearm already Level 3."), ECartelToastTone::Info, 2.5); return; }
+		const int32 Cost = State.SecurityLevel == 1 ? 1800 : 4000;
+		if (State.CashClean < Cost) { PushToast(TEXT("Need Clean Cash"), FString::Printf(TEXT("Security costs %s Clean."), *FormatMoney(Cost)), ECartelToastTone::Warning, 3.5); return; }
+		State.CashClean -= Cost;
+		State.SecurityLevel += 1;
+		PushToast(TEXT("Security Upgraded!"), FString::Printf(TEXT("Level %d — Better Turf War odds & smaller bust fines!"), State.SecurityLevel), ECartelToastTone::Success, 4.0);
+	}
+	BumpRevision();
+}
+
+void UCartelGameSubsystem::ClaimTurf(const FString& TurfKey, bool bBribe)
+{
+	const bool bAlley = (TurfKey == TEXT("Alley"));
+	bool& bOwned = bAlley ? State.bTurfAlleyOwned : State.bTurfNorthOwned;
+	const FString Name = bAlley ? TEXT("Alley Turf (Redline)") : TEXT("North Block (Iron Jackals)");
+	const int32 BribeCost = bAlley ? 2000 : 3500;
+
+	if (bOwned)
+	{
+		PushToast(Name, TEXT("Already under your control! Collects +$350 Dirty every morning."), ECartelToastTone::Info, 3.0);
+		return;
+	}
+
+	if (bBribe)
+	{
+		if (State.CashDirty < BribeCost)
+		{
+			PushToast(TEXT("Need Dirty Cash"), FString::Printf(TEXT("Buying out %s costs %s Dirty."), *Name, *FormatMoney(BribeCost)), ECartelToastTone::Warning, 4.0);
+			return;
+		}
+		State.CashDirty -= BribeCost;
+		bOwned = true;
+		State.Reputation += 2;
+		ApplyCashPalletVisibility();
+		ApplyCrewVisibility();
+		ApplyTurfVisuals();
+		LogActivity(FString::Printf(TEXT("Bought out %s for %s Dirty (+$350/day tribute)."), *Name, *FormatMoney(BribeCost)), ECartelToastTone::Success);
+		PushToast(TEXT("Turf Claimed!"), FString::Printf(TEXT("%s is now yours! +$350 Dirty every morning."), *Name), ECartelToastTone::Success, 5.0);
+	}
+	else
+	{
+		const int32 Power = State.Reputation + State.SecurityLevel * 3 + (State.bCrewLookoutHired ? 2 : 0) + (State.bCrewRunnerHired ? 2 : 0);
+		const int32 Needed = bAlley ? 8 : 13;
+		if (Power >= Needed)
+		{
+			bOwned = true;
+			State.Reputation += 3;
+			State.Heat = FMath::Min(100.0, State.Heat + 14.0 * GetHeatMultiplier());
+			ApplyCrewVisibility();
+			ApplyTurfVisuals();
+			LogActivity(FString::Printf(TEXT("Won Turf War for %s! Rival crew pushed off the block."), *Name), ECartelToastTone::Success);
+			PushToast(TEXT("TURF WON!"), FString::Printf(TEXT("Rivals fled %s! +$350 Dirty tribute every morning."), *Name), ECartelToastTone::Success, 5.5);
+		}
+		else
+		{
+			State.Heat = FMath::Min(100.0, State.Heat + 10.0 * GetHeatMultiplier());
+			State.CashDirty = FMath::Max(0, State.CashDirty - 250);
+			PushToast(TEXT("Turf Push Repelled!"), FString::Printf(TEXT("Need higher power (%d/%d). Upgrade Security or hire Crew in Phone [Tab], or bribe for %s."), Power, Needed, *FormatMoney(BribeCost)), ECartelToastTone::Error, 5.5);
+		}
+	}
+	BumpRevision();
+}
+
 void UCartelGameSubsystem::AcceptOrder(int32 OrderIndex)
 {
 	if (!State.Orders.IsValidIndex(OrderIndex)) return;
@@ -776,9 +1099,16 @@ void UCartelGameSubsystem::SleepNextDay()
 	State.Heat = FMath::Max(0.0, State.Heat - 18.0);
 	State.DeadDropReadyUnits += 2; // Daily supplier starter sample so player never soft-locks
 
-	// Automatic overnight wash at owned Laundromat
+	// Automatic overnight wash at owned Laundromat / Mansion (5% elite fee!)
 	int32 AutoWashed = 0;
-	if (State.bOwnsLaundromat && State.CashDirty >= 500)
+	if (State.bOwnsMansion && State.CashDirty >= 500)
+	{
+		AutoWashed = FMath::Min(State.CashDirty, 5000);
+		const int32 CleanOut = static_cast<int32>(FMath::RoundToInt(static_cast<double>(AutoWashed) * 0.95));
+		State.CashDirty -= AutoWashed;
+		State.CashClean += CleanOut;
+	}
+	else if (State.bOwnsLaundromat && State.CashDirty >= 500)
 	{
 		AutoWashed = FMath::Min(State.CashDirty, 1500);
 		const int32 CleanOut = static_cast<int32>(FMath::RoundToInt(static_cast<double>(AutoWashed) * 0.88));
@@ -786,31 +1116,57 @@ void UCartelGameSubsystem::SleepNextDay()
 		State.CashClean += CleanOut;
 	}
 
-	// Passive Grow House harvest overnight
+	// Passive Grow House & Warehouse supply overnight
 	int32 GrowHarvest = 0;
 	if (State.bOwnsGrowHouse)
 	{
-		GrowHarvest = 4;
-		State.RawUnits += GrowHarvest;
+		GrowHarvest += 4;
+		State.RawUnits += 4;
 		State.MixPurity = FMath::Clamp(State.MixPurity + 3.0, 50.0, 95.0);
 	}
+	if (State.bOwnsWarehouse)
+	{
+		GrowHarvest += 8;
+		State.RawUnits += 8;
+	}
+
+	// Active Crew overnight automation
+	int32 CrewPacked = 0;
+	if (State.bCrewPackerHired && State.RawUnits > 0)
+	{
+		CrewPacked = FMath::Min(4, State.RawUnits);
+		State.RawUnits -= CrewPacked;
+		State.BaggedUnits += CrewPacked;
+	}
+	int32 CrewSoldDirty = 0;
+	if (State.bCrewRunnerHired && State.BaggedUnits > 0)
+	{
+		const int32 Sold = FMath::Min(3, State.BaggedUnits);
+		State.BaggedUnits -= Sold;
+		CrewSoldDirty = Sold * 165;
+		State.CashDirty += CrewSoldDirty;
+		State.CompletedDeals += Sold;
+	}
+
+	// Turf daily tribute
+	int32 TurfIncome = 0;
+	if (State.bTurfAlleyOwned) TurfIncome += 350;
+	if (State.bTurfNorthOwned) TurfIncome += 350;
+	State.CashDirty += TurfIncome;
 
 	SpawnDailyOrders();
 	ApplyCashPalletVisibility();
 	if (CachedWorld.IsValid()) UpdateSunLighting(CachedWorld.Get());
 	SaveSlot(State.ActiveSaveSlot);
 
-	FString Msg = FString::Printf(TEXT("Day %d started! Heat cooled, fresh orders & +2 Dead Drop raw ready."), State.Day);
-	if (AutoWashed > 0)
-	{
-		Msg += FString::Printf(TEXT(" Laundromat washed %s."), *FormatMoney(AutoWashed));
-	}
-	if (GrowHarvest > 0)
-	{
-		Msg += FString::Printf(TEXT(" Grow House harvested +%d Raw (Purity %d%%)."), GrowHarvest, static_cast<int32>(FMath::RoundToInt(State.MixPurity)));
-	}
+	FString Msg = FString::Printf(TEXT("Day %d! Heat cooled, +2 Drop raw."), State.Day);
+	if (AutoWashed > 0) Msg += FString::Printf(TEXT(" Washed %s."), *FormatMoney(AutoWashed));
+	if (GrowHarvest > 0) Msg += FString::Printf(TEXT(" Harvest +%d Raw."), GrowHarvest);
+	if (CrewPacked > 0) Msg += FString::Printf(TEXT(" Dante packed %d."), CrewPacked);
+	if (CrewSoldDirty > 0) Msg += FString::Printf(TEXT(" Sasha earned %s."), *FormatMoney(CrewSoldDirty));
+	if (TurfIncome > 0) Msg += FString::Printf(TEXT(" Turf +%s."), *FormatMoney(TurfIncome));
 	LogActivity(Msg, ECartelToastTone::Success);
-	PushToast(FString::Printf(TEXT("Day %d — 08:00"), State.Day), Msg, ECartelToastTone::Success, 5.5);
+	PushToast(FString::Printf(TEXT("Day %d — 08:00"), State.Day), Msg, ECartelToastTone::Success, 6.0);
 	BumpRevision();
 }
 
@@ -826,7 +1182,9 @@ void UCartelGameSubsystem::AddSuspicion(double Delta)
 
 void UCartelGameSubsystem::HandlePlayerBusted()
 {
-	const int32 Fine = FMath::Min(State.CashDirty / 2, 1000);
+	const int32 BaseFine = FMath::Min(State.CashDirty / 2, 1000);
+	const double FineMult = FMath::Max(0.4, 1.0 - (State.SecurityLevel - 1) * 0.25);
+	const int32 Fine = static_cast<int32>(FMath::RoundToInt(static_cast<double>(BaseFine) * FineMult));
 	State.CashDirty = FMath::Max(0, State.CashDirty - Fine);
 	const int32 Confiscated = State.BaggedUnits;
 	State.BaggedUnits = 0;
@@ -883,6 +1241,12 @@ void UCartelGameSubsystem::TogglePhone()
 	bPhoneOpen = bNext;
 	if (bNext) { bHelpOpen = false; bDevOpen = false; }
 	SyncPlayerInputMode();
+	BumpRevision();
+}
+
+void UCartelGameSubsystem::SetPhoneTab(int32 TabIndex)
+{
+	PhoneTabIndex = FMath::Clamp(TabIndex, 0, 2);
 	BumpRevision();
 }
 
@@ -961,6 +1325,18 @@ bool UCartelGameSubsystem::SaveSlot(int32 SlotIndex)
 	Obj->SetNumberField(TEXT("heat"), State.Heat);
 	Obj->SetBoolField(TEXT("bOwnsLaundromat"), State.bOwnsLaundromat);
 	Obj->SetBoolField(TEXT("bOwnsGrowHouse"), State.bOwnsGrowHouse);
+	Obj->SetBoolField(TEXT("bOwnsWarehouse"), State.bOwnsWarehouse);
+	Obj->SetBoolField(TEXT("bOwnsMansion"), State.bOwnsMansion);
+	Obj->SetBoolField(TEXT("bVictoryAchieved"), State.bVictoryAchieved);
+	Obj->SetBoolField(TEXT("bCrewLookoutHired"), State.bCrewLookoutHired);
+	Obj->SetBoolField(TEXT("bCrewPackerHired"), State.bCrewPackerHired);
+	Obj->SetBoolField(TEXT("bCrewRunnerHired"), State.bCrewRunnerHired);
+	Obj->SetBoolField(TEXT("bTurfAlleyOwned"), State.bTurfAlleyOwned);
+	Obj->SetBoolField(TEXT("bTurfNorthOwned"), State.bTurfNorthOwned);
+	Obj->SetNumberField(TEXT("backpackLevel"), State.BackpackLevel);
+	Obj->SetNumberField(TEXT("shoeLevel"), State.ShoeLevel);
+	Obj->SetNumberField(TEXT("scramblerLevel"), State.ScramblerLevel);
+	Obj->SetNumberField(TEXT("securityLevel"), State.SecurityLevel);
 	Obj->SetNumberField(TEXT("completedDeals"), State.CompletedDeals);
 	Obj->SetNumberField(TEXT("timesBusted"), State.TimesBusted);
 
@@ -1012,6 +1388,18 @@ bool UCartelGameSubsystem::LoadSlot(int32 SlotIndex)
 	bool bBool = false;
 	if (Obj->TryGetBoolField(TEXT("bOwnsLaundromat"), bBool)) State.bOwnsLaundromat = bBool;
 	if (Obj->TryGetBoolField(TEXT("bOwnsGrowHouse"), bBool)) State.bOwnsGrowHouse = bBool;
+	if (Obj->TryGetBoolField(TEXT("bOwnsWarehouse"), bBool)) State.bOwnsWarehouse = bBool;
+	if (Obj->TryGetBoolField(TEXT("bOwnsMansion"), bBool)) State.bOwnsMansion = bBool;
+	if (Obj->TryGetBoolField(TEXT("bVictoryAchieved"), bBool)) State.bVictoryAchieved = bBool;
+	if (Obj->TryGetBoolField(TEXT("bCrewLookoutHired"), bBool)) State.bCrewLookoutHired = bBool;
+	if (Obj->TryGetBoolField(TEXT("bCrewPackerHired"), bBool)) State.bCrewPackerHired = bBool;
+	if (Obj->TryGetBoolField(TEXT("bCrewRunnerHired"), bBool)) State.bCrewRunnerHired = bBool;
+	if (Obj->TryGetBoolField(TEXT("bTurfAlleyOwned"), bBool)) State.bTurfAlleyOwned = bBool;
+	if (Obj->TryGetBoolField(TEXT("bTurfNorthOwned"), bBool)) State.bTurfNorthOwned = bBool;
+	if (Obj->TryGetNumberField(TEXT("backpackLevel"), Num)) State.BackpackLevel = FMath::Clamp(static_cast<int32>(FMath::RoundToInt(Num)), 1, 3);
+	if (Obj->TryGetNumberField(TEXT("shoeLevel"), Num)) State.ShoeLevel = FMath::Clamp(static_cast<int32>(FMath::RoundToInt(Num)), 1, 3);
+	if (Obj->TryGetNumberField(TEXT("scramblerLevel"), Num)) State.ScramblerLevel = FMath::Clamp(static_cast<int32>(FMath::RoundToInt(Num)), 1, 3);
+	if (Obj->TryGetNumberField(TEXT("securityLevel"), Num)) State.SecurityLevel = FMath::Clamp(static_cast<int32>(FMath::RoundToInt(Num)), 1, 3);
 	if (Obj->TryGetNumberField(TEXT("completedDeals"), Num)) State.CompletedDeals = FMath::Max(0, static_cast<int32>(FMath::RoundToInt(Num)));
 	if (Obj->TryGetNumberField(TEXT("timesBusted"), Num)) State.TimesBusted = FMath::Max(0, static_cast<int32>(FMath::RoundToInt(Num)));
 
@@ -1020,6 +1408,8 @@ bool UCartelGameSubsystem::LoadSlot(int32 SlotIndex)
 	SpawnDailyOrders();
 	ApplyCashPalletVisibility();
 	ApplyCrewVisibility();
+	ApplyTurfVisuals();
+	ApplyUpgradeEffectsToPlayer();
 	if (CachedWorld.IsValid()) UpdateSunLighting(CachedWorld.Get());
 
 	LastSaveStatus = FString::Printf(TEXT("Loaded Slot %d (Day %d, %s Dirty, %s Clean)"), SafeSlot, State.Day, *FormatMoney(State.CashDirty), *FormatMoney(State.CashClean));
@@ -1041,6 +1431,8 @@ void UCartelGameSubsystem::ResetNewGame()
 	SpawnDailyOrders();
 	ApplyCashPalletVisibility();
 	ApplyCrewVisibility();
+	ApplyTurfVisuals();
+	ApplyUpgradeEffectsToPlayer();
 	if (CachedWorld.IsValid()) UpdateSunLighting(CachedWorld.Get());
 	PushToast(TEXT("New Game Started"), TEXT("Fresh Day 1 state loaded. Save with F5 when ready."), ECartelToastTone::Info, 3.5);
 	BumpRevision();
@@ -1110,6 +1502,32 @@ void UCartelGameSubsystem::DevToggleGrowHouse()
 	BumpRevision();
 }
 
+void UCartelGameSubsystem::DevToggleWarehouse()
+{
+	State.bOwnsWarehouse = !State.bOwnsWarehouse;
+	ApplyCashPalletVisibility();
+	PushToast(TEXT("[DEV] Warehouse"), State.bOwnsWarehouse ? TEXT("Warehouse OWNED (+8 Raw/day, Safe Hub & Cash Pallet visible)") : TEXT("Warehouse unowned"), ECartelToastTone::Info, 3.0);
+	BumpRevision();
+}
+
+void UCartelGameSubsystem::DevToggleMansion()
+{
+	State.bOwnsMansion = !State.bOwnsMansion;
+	ApplyCashPalletVisibility();
+	PushToast(TEXT("[DEV] Mansion"), State.bOwnsMansion ? TEXT("Mansion OWNED (5% wash rate, $5k/day auto-wash & Safe Hub)") : TEXT("Mansion unowned"), ECartelToastTone::Info, 3.0);
+	BumpRevision();
+}
+
+void UCartelGameSubsystem::DevClaimAllTurf()
+{
+	State.bTurfAlleyOwned = true;
+	State.bTurfNorthOwned = true;
+	ApplyCrewVisibility();
+	ApplyTurfVisuals();
+	PushToast(TEXT("[DEV] Turf Claimed"), TEXT("Alley & North Block controlled (+$700 Dirty/day tribute)."), ECartelToastTone::Success, 3.0);
+	BumpRevision();
+}
+
 void UCartelGameSubsystem::DevAdvanceTimeHours(double DeltaHours)
 {
 	State.TimeOfDayHours += DeltaHours;
@@ -1138,7 +1556,7 @@ void UCartelGameSubsystem::DevTriggerPoliceChase()
 	}
 	State.Suspicion = 100.0;
 	CloseAllDrawers();
-	PushToast(TEXT("[DEV] Chase Active"), TEXT("Police officer chasing you! Sprint inside your Apartment to escape."), ECartelToastTone::Error, 4.5);
+	PushToast(TEXT("[DEV] Chase Active"), TEXT("Police officer chasing you! Sprint inside your Apartment or an owned Hub to escape."), ECartelToastTone::Error, 4.5);
 	BumpRevision();
 }
 
@@ -1153,6 +1571,8 @@ void UCartelGameSubsystem::DevTeleportToZone(const FString& ZoneName)
 	else if (ZoneName == TEXT("Exchange")) Dest = FVector(120.f, 380.f, 110.f);
 	else if (ZoneName == TEXT("Laundromat")) Dest = FVector(650.f, 0.f, 110.f);
 	else if (ZoneName == TEXT("GrowHouse")) Dest = FVector(1040.f, 920.f, 110.f);
+	else if (ZoneName == TEXT("Warehouse")) Dest = FVector(-340.f, 1080.f, 110.f);
+	else if (ZoneName == TEXT("Mansion")) Dest = FVector(-360.f, -1000.f, 110.f);
 	Player->SetActorLocation(Dest);
 	CloseAllDrawers();
 	PushToast(TEXT("[DEV] Teleported"), FString::Printf(TEXT("Moved to %s."), *ZoneName), ECartelToastTone::Info, 2.5);
@@ -1198,8 +1618,27 @@ bool UCartelGameSubsystem::IsCurfewActive() const
 	return State.TimeOfDayHours >= 21.0 || State.TimeOfDayHours < 5.0;
 }
 
+int32 UCartelGameSubsystem::GetCarryCapacity() const
+{
+	if (State.BackpackLevel >= 3) return 48;
+	if (State.BackpackLevel == 2) return 24;
+	return 12;
+}
+
+int32 UCartelGameSubsystem::GetCarriedCount() const
+{
+	return State.RawUnits + State.BaggedUnits;
+}
+
+double UCartelGameSubsystem::GetHeatMultiplier() const
+{
+	return FMath::Max(0.4, 1.0 - static_cast<double>(FMath::Max(0, State.ScramblerLevel - 1)) * 0.22);
+}
+
 FString UCartelGameSubsystem::GetRankTitle() const
 {
+	if (State.bOwnsMansion) return TEXT("Empire Kingpin");
+	if (State.bOwnsWarehouse) return TEXT("Cartel Boss");
 	if (State.bOwnsGrowHouse && State.bOwnsLaundromat) return TEXT("Street Kingpin");
 	if (State.bOwnsLaundromat) return TEXT("Hub Operator");
 	if (State.Reputation >= 6) return TEXT("Block Hustler");
@@ -1256,6 +1695,16 @@ FString UCartelGameSubsystem::GetActiveObjectiveText() const
 		{
 			TargetName = TEXT("Grow House Sign");
 			WantStation = ECartelStationKind::GrowHouseSign;
+		}
+		else if (!State.bOwnsWarehouse && State.CashClean >= 28000)
+		{
+			TargetName = TEXT("Warehouse Sign");
+			WantStation = ECartelStationKind::WarehouseSign;
+		}
+		else if (!State.bOwnsMansion && State.CashClean >= 65000)
+		{
+			TargetName = TEXT("Mansion Sign");
+			WantStation = ECartelStationKind::MansionSign;
 		}
 	}
 
@@ -1337,7 +1786,19 @@ FString UCartelGameSubsystem::GetNextStepHint() const
 	{
 		return TEXT("NEXT: Wash dirty cash at Laundromat (12% fee) to save $12,000 Clean for the Grow House");
 	}
-	return TEXT("NEXT: Sleep in your Apartment Bed [E] to harvest +4 Raw, auto-wash cash & cool Heat");
+	if (!State.bOwnsWarehouse && State.CashClean >= 28000)
+	{
+		return TEXT("NEXT: Buy the Distribution Warehouse ($28k Clean) north of your Apartment [E]!");
+	}
+	if (!State.bOwnsMansion && State.CashClean >= 65000)
+	{
+		return TEXT("NEXT: Buy the Fortified Hillside Mansion ($65k Clean) south of your Apartment [E]!");
+	}
+	if (!State.bOwnsMansion)
+	{
+		return TEXT("NEXT: Claim Turf, hire Crew in Phone [Tab], and launder to reach $65,000 Clean for the Mansion");
+	}
+	return TEXT("NEXT: Empire Complete! Manage turf, vault washes, or keep expanding in sandbox mode");
 }
 
 FString UCartelGameSubsystem::GetDebugSummary() const
@@ -1354,15 +1815,20 @@ FString UCartelGameSubsystem::GetDebugSummary() const
 		Npcs = Tmp.Num();
 	}
 	return FString::Printf(
-		TEXT("Day %d %s | Rank: %s | Deals: %d | Cut: %d | Purity: %d%% | Stations: %d | NPCs: %d | L:%s GH:%s"),
+		TEXT("Day %d %s | %s | Pack %d/%d | Pur:%d%% | L:%d GH:%d WH:%d M:%d | T:%d%d | C:%d%d%d"),
 		State.Day,
 		*FormatClock(),
 		*GetRankTitle(),
-		State.CompletedDeals,
-		State.CuttingAgent,
+		GetCarriedCount(),
+		GetCarryCapacity(),
 		static_cast<int32>(FMath::RoundToInt(State.MixPurity)),
-		Stations,
-		Npcs,
-		State.bOwnsLaundromat ? TEXT("YES") : TEXT("No"),
-		State.bOwnsGrowHouse ? TEXT("YES") : TEXT("No"));
+		State.bOwnsLaundromat ? 1 : 0,
+		State.bOwnsGrowHouse ? 1 : 0,
+		State.bOwnsWarehouse ? 1 : 0,
+		State.bOwnsMansion ? 1 : 0,
+		State.bTurfAlleyOwned ? 1 : 0,
+		State.bTurfNorthOwned ? 1 : 0,
+		State.bCrewLookoutHired ? 1 : 0,
+		State.bCrewPackerHired ? 1 : 0,
+		State.bCrewRunnerHired ? 1 : 0);
 }

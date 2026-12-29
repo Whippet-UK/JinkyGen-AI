@@ -1,3 +1,7 @@
+## 2026-12-29 — v1.6.432 CartelLife3D Phase 3 (T4 Warehouse, T5 Mansion, Crew, Rival Turf, Upgrades & 3-Tab Phone)
+
+- Added T4 Warehouse (`+8 Raw/day`), T5 Mansion victory (`5%` auto-wash), Active Crew (`Kieran`/`Dante`/`Sasha`), Rival Turf Wars (`Alley`/`North`), Black Market Upgrades (`Backpack`/`Shoes`/`Scrambler`/`Security`), 3-tab Burner Phone, Dev Panel T4/T5/Turf tools, and expanded T1–T5 street map with 20 `CL_Spawn_*` markers (`16/16` tests pass).
+
 ## 2026-12-29 — v1.6.431 CartelLife3D Phase 2 (Mixing/Purity, T3 Grow House, dynamic cash stacks, rounded characters, HUD & street block)
 
 - Added Mixing Table/purity/cut loop, buyable T3 Suburban Grow House (`+4 Raw/day`), dynamic cash-stack scaling, rounded `Cylinder` limbs, curfew flashlight, Rank/Suspicion bar/Objective tracker HUD, and upgraded zero-bake PBR street block (`16/16` tests pass).

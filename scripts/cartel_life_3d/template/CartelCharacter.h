@@ -27,6 +27,7 @@ public:
 	bool IsFirstPerson() const { return bFirstPerson; }
 	bool IsCrouchingNow() const { return bCrouchingMode; }
 	bool IsInsideApartment() const;
+	void SetSprintBonusMultiplier(float Mult);
 	FString GetCurrentInteractPrompt() const { return CurrentInteractPrompt; }
 
 protected:
@@ -75,6 +76,7 @@ private:
 	bool bFirstPerson = false; // Default 3rd-person so player sees character immediately; V toggles!
 	bool bSprinting = false;
 	bool bCrouchingMode = false;
+	float SprintBonusMultiplier = 1.0f;
 	double WalkPhase = 0.0;
 
 	FString CurrentInteractPrompt;

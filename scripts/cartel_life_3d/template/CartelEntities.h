@@ -28,6 +28,7 @@ public:
 	FString GetPromptText(class UCartelGameSubsystem* Sub) const;
 	void SetStationHidden(bool bInHidden);
 	void UpdateCashStackScale(int32 DirtyCashAmount);
+	void SetTurfCaptured(bool bCaptured);
 
 protected:
 	virtual void BeginPlay() override;

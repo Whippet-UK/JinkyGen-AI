@@ -33,9 +33,15 @@ private:
 	EVisibility GetToastVisibility() const;
 	FSlateColor GetToastBorderColor() const;
 	EVisibility GetPhoneVisibility() const;
+	EVisibility GetPhoneTab0Visibility() const;
+	EVisibility GetPhoneTab1Visibility() const;
+	EVisibility GetPhoneTab2Visibility() const;
+	FSlateColor GetPhoneTabTint(int32 TabIdx) const;
 	EVisibility GetHelpVisibility() const;
 	EVisibility GetDevVisibility() const;
 	FText GetPhoneSupplyStatusText() const;
+	FText GetCrewSummaryText() const;
+	FText GetGearTurfSummaryText() const;
 	FText GetOrdersSummaryText() const;
 	FText GetSaveSummaryText() const;
 	FText GetDebugSummaryText() const;

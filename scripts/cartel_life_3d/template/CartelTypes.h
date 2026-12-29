@@ -17,7 +17,8 @@ enum class ECartelNpcRole : uint8
 {
 	Buyer,
 	Police,
-	Crew
+	Crew,
+	Rival
 };
 
 UENUM(BlueprintType)
@@ -32,7 +33,12 @@ enum class ECartelStationKind : uint8
 	CashPallet,
 	LaundromatBuySign,
 	GrowHouseSign,
-	GrowHouseRack
+	GrowHouseRack,
+	WarehouseSign,
+	WarehouseRack,
+	MansionSign,
+	VaultDesk,
+	TurfMarker
 };
 
 USTRUCT()
@@ -89,8 +95,29 @@ struct FCartelGameState
 	int32 Reputation = 1;
 	double Heat = 10.0; // 0..100
 	double Suspicion = 0.0; // 0..100 while cop sees you
+
+	// Tier 2 - Tier 5 Empire Properties
 	bool bOwnsLaundromat = false;
 	bool bOwnsGrowHouse = false;
+	bool bOwnsWarehouse = false;
+	bool bOwnsMansion = false;
+	bool bVictoryAchieved = false;
+
+	// Active Crew Delegation
+	bool bCrewLookoutHired = false;
+	bool bCrewPackerHired = false;
+	bool bCrewRunnerHired = false;
+
+	// Rival Turf Control
+	bool bTurfAlleyOwned = false;
+	bool bTurfNorthOwned = false;
+
+	// Black Market Upgrades
+	int32 BackpackLevel = 1;   // 1->12, 2->24, 3->48 total raw+bags carry cap
+	int32 ShoeLevel = 1;       // +15% sprint speed per level above 1
+	int32 ScramblerLevel = 1;  // -20% Heat gain per level above 1
+	int32 SecurityLevel = 1;   // Turf win bonus & lower bust fines
+
 	int32 LaundromatPendingDirty = 0;
 	int32 ActiveSaveSlot = 1;
 	int32 CompletedDeals = 0;

@@ -194,7 +194,7 @@ void ACartelCharacter::StartSprint()
 {
 	bSprinting = true;
 	bCrouchingMode = false;
-	GetCharacterMovement()->MaxWalkSpeed = 540.f;
+	GetCharacterMovement()->MaxWalkSpeed = 540.f * SprintBonusMultiplier;
 }
 
 void ACartelCharacter::StopSprint()
@@ -206,8 +206,17 @@ void ACartelCharacter::StopSprint()
 void ACartelCharacter::ToggleCrouchMode()
 {
 	bCrouchingMode = !bCrouchingMode;
-	GetCharacterMovement()->MaxWalkSpeed = bCrouchingMode ? 175.f : (bSprinting ? 540.f : 340.f);
+	GetCharacterMovement()->MaxWalkSpeed = bCrouchingMode ? 175.f : (bSprinting ? 540.f * SprintBonusMultiplier : 340.f);
 	ApplyCameraState();
+}
+
+void ACartelCharacter::SetSprintBonusMultiplier(float Mult)
+{
+	SprintBonusMultiplier = FMath::Clamp(Mult, 1.0f, 1.75f);
+	if (bSprinting)
+	{
+		GetCharacterMovement()->MaxWalkSpeed = 540.f * SprintBonusMultiplier;
+	}
 }
 
 void ACartelCharacter::ToggleCameraMode()

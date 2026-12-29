@@ -7,6 +7,15 @@
 
 ---
 
+## v1.6.432 — 2026-12-29 — CartelLife3D Phase 3 (T4 Warehouse, T5 Mansion, Active Crew, Rival Turf Wars, Black Market Upgrades & 3-Tab Phone)
+
+- **Why**: Complete Phase 3 empire progression, crew delegation, rival turf control, upgrades, and expanded T1–T5 neighborhood for `CartelLife3D` (Windows testing deferred until final phase per user).
+- **Gameplay & entities (`scripts/cartel_life_3d/template/*`)**: Added `Rival` NPC role, `WarehouseSign`/`WarehouseRack`/`MansionSign`/`VaultDesk`/`TurfMarker` stations, T4 Warehouse (`$28k Clean`, `+8 Raw/day`, safe hub), T5 Hillside Mansion (`$65k Clean` victory, `5%` auto-wash, safe hub), Active Crew (`Kieran` Lookout `-28%` suspicion, `Dante` Packer `4 Raw/night`, `Sasha` Runner `3 Bags/night`), Rival Turf Wars (`Alley / Redline`, `North Block / Iron Jackals`, bribe or fight, `+$350 Dirty/day` each), Black Market Upgrades (`Backpack`, `Shoes`, `Scrambler`, `Security`), strict per-hub `CashPallet` visibility, non-destructive save/load fields, and updated `BuildFallbackStreetBlock()` (Alley walls shifted east to avoid T5 overlap).
+- **HUD & map (`SCartelHudWidget.{h,cpp}`, `build_cartel_life_world.py`)**: Upgraded Burner Phone (`Tab`) to 3 tabs (`Supply & Orders`, `Crew`, `Gear & Turf`), added Backpack `Pack X/Y` & `L/G/WH/M` HUD readouts, updated `F1` Help, added T4/T5/Turf controls to `F2` Dev Panel, expanded ground/road/curbs/stripes/`NavMeshBoundsVolume`, added T4/T5 building shells + lights, shifted Alley walls east, and added 8 new `CL_Spawn_*` markers (20 total).
+- Files: `scripts/cartel_life_3d/template/CartelTypes.h`, `scripts/cartel_life_3d/template/CartelEntities.h`, `scripts/cartel_life_3d/template/CartelEntities.cpp`, `scripts/cartel_life_3d/template/CartelCharacter.h`, `scripts/cartel_life_3d/template/CartelCharacter.cpp`, `scripts/cartel_life_3d/template/CartelGameSubsystem.h`, `scripts/cartel_life_3d/template/CartelGameSubsystem.cpp`, `scripts/cartel_life_3d/template/SCartelHudWidget.h`, `scripts/cartel_life_3d/template/SCartelHudWidget.cpp`, `scripts/cartel_life_3d/build_cartel_life_world.py`, `docs/project/C2C_UE59_BUILD_STATUS.md`, `docs/project/PROJECT_CHANGELOG.md`, `docs/project/PHASE_DELIVERY_LOG.md`, `docs/history/INDEX.md`, `docs/WORK_SESSION_HANDOVER.md`.
+- Validation: `py_compile` passed, static C++ audit passed across 13 `.h/.cpp` files & 20 map markers, `16/16` Node tests passed, `compile_applet` succeeded, and `lint_applet` (`tsc --noEmit`) passed in Linux; Windows build/test deferred until final phase.
+- Dependencies: none.
+
 ## v1.6.431 — 2026-12-29 — CartelLife3D Phase 2 (Mixing/Purity lab, T3 Grow House, dynamic cash stacks, rounded characters, upgraded HUD & PBR street block)
 
 - **Why**: Continue building `CartelLife3D` realism and gameplay depth (Phase 2) without manual downloads or touching `CouchToCartel59`.

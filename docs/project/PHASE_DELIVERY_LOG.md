@@ -1,3 +1,28 @@
+## v1.6.432 — 2026-12-29 — CartelLife3D Phase 3 (T4 Warehouse, T5 Mansion, Active Crew, Rival Turf Wars, Black Market Upgrades & 3-Tab Phone) (PENDING LOCAL / NOT CONFIRMED UPLOADED)
+
+### Intent
+Implement Phase 3 empire tiers (T4 Warehouse, T5 Mansion), crew delegation, rival turf wars, black market upgrades, 3-tab Burner Phone, and expanded T1–T5 street map for `CartelLife3D`.
+
+### Files changed
+- `scripts/cartel_life_3d/template/CartelTypes.h`
+- `scripts/cartel_life_3d/template/CartelEntities.h`
+- `scripts/cartel_life_3d/template/CartelEntities.cpp`
+- `scripts/cartel_life_3d/template/CartelCharacter.h`
+- `scripts/cartel_life_3d/template/CartelCharacter.cpp`
+- `scripts/cartel_life_3d/template/CartelGameSubsystem.h`
+- `scripts/cartel_life_3d/template/CartelGameSubsystem.cpp`
+- `scripts/cartel_life_3d/template/SCartelHudWidget.h`
+- `scripts/cartel_life_3d/template/SCartelHudWidget.cpp`
+- `scripts/cartel_life_3d/build_cartel_life_world.py`
+- `docs/project/C2C_UE59_BUILD_STATUS.md`
+- `docs/project/PROJECT_CHANGELOG.md`
+- `docs/project/PHASE_DELIVERY_LOG.md`
+- `docs/history/INDEX.md`
+- `docs/WORK_SESSION_HANDOVER.md`
+
+### Validation
+`py_compile` passed, static C++ audit passed across 13 `.h/.cpp` files & 20 map markers, `16/16` Node tests passed, `compile_applet` succeeded, and `lint_applet` (`tsc --noEmit`) passed in Linux; Windows build/test deferred until final phase.
+
 ## v1.6.431 — 2026-12-29 — CartelLife3D Phase 2 (Mixing/Purity lab, T3 Grow House, dynamic cash stacks, rounded characters, upgraded HUD & PBR street block) (PENDING LOCAL / NOT CONFIRMED UPLOADED)
 
 ### Intent

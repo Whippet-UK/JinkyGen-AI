@@ -203,6 +203,77 @@ void ACartelStation::BuildVisuals()
 		LightColor = FLinearColor(0.72f, 0.32f, 1.0f, 1.f);
 		LightIntensity = 680.f;
 		break;
+	case ECartelStationKind::WarehouseSign:
+		BaseMesh->SetStaticMesh(Cyl ? Cyl : Cube);
+		BaseColor = FLinearColor(0.22f, 0.20f, 0.16f, 1.f);
+		AccentColor = FLinearColor(0.96f, 0.56f, 0.12f, 1.f);
+		DetailColor = FLinearColor(0.32f, 0.24f, 0.12f, 1.f);
+		BaseScale = FVector(0.22f, 0.22f, 1.45f);
+		BaseLoc = FVector(0.f, 0.f, 72.f);
+		AccentScale = FVector(0.84f, 0.12f, 0.48f);
+		AccentLoc = FVector(0.f, 0.f, 152.f);
+		DetailScale = FVector(0.90f, 0.08f, 0.54f);
+		DetailLoc = FVector(0.f, 0.f, 152.f);
+		LightColor = FLinearColor(1.0f, 0.62f, 0.18f, 1.f);
+		break;
+	case ECartelStationKind::WarehouseRack:
+		BaseColor = FLinearColor(0.22f, 0.24f, 0.26f, 1.f);
+		AccentColor = FLinearColor(0.76f, 0.48f, 0.16f, 1.f);
+		DetailColor = FLinearColor(0.42f, 0.30f, 0.18f, 1.f);
+		BaseScale = FVector(2.2f, 1.0f, 1.1f);
+		BaseLoc = FVector(0.f, 0.f, 55.f);
+		AccentScale = FVector(1.8f, 0.72f, 0.52f);
+		AccentLoc = FVector(0.f, 0.f, 132.f);
+		DetailScale = FVector(1.9f, 0.80f, 0.22f);
+		DetailLoc = FVector(0.f, 0.f, 182.f);
+		LightColor = FLinearColor(1.0f, 0.68f, 0.26f, 1.f);
+		LightIntensity = 620.f;
+		break;
+	case ECartelStationKind::MansionSign:
+		BaseMesh->SetStaticMesh(Cyl ? Cyl : Cube);
+		BaseColor = FLinearColor(0.82f, 0.78f, 0.70f, 1.f);
+		AccentColor = FLinearColor(0.98f, 0.82f, 0.26f, 1.f);
+		DetailColor = FLinearColor(0.16f, 0.14f, 0.12f, 1.f);
+		BaseScale = FVector(0.22f, 0.22f, 1.5f);
+		BaseLoc = FVector(0.f, 0.f, 75.f);
+		AccentScale = FVector(0.92f, 0.12f, 0.52f);
+		AccentLoc = FVector(0.f, 0.f, 158.f);
+		DetailScale = FVector(0.98f, 0.08f, 0.58f);
+		DetailLoc = FVector(0.f, 0.f, 158.f);
+		LightColor = FLinearColor(1.0f, 0.86f, 0.34f, 1.f);
+		LightIntensity = 720.f;
+		break;
+	case ECartelStationKind::VaultDesk:
+		BaseColor = FLinearColor(0.16f, 0.14f, 0.12f, 1.f);
+		AccentColor = FLinearColor(0.98f, 0.82f, 0.24f, 1.f);
+		DetailColor = FLinearColor(0.22f, 0.78f, 0.42f, 1.f);
+		BaseScale = FVector(2.2f, 1.1f, 0.90f);
+		BaseLoc = FVector(0.f, 0.f, 45.f);
+		AccentScale = FVector(0.95f, 0.55f, 0.22f);
+		AccentLoc = FVector(0.f, 0.f, 102.f);
+		DetailScale = FVector(0.45f, 0.32f, 0.18f);
+		DetailLoc = FVector(60.f, 0.f, 99.f);
+		BaseRough = 0.26f;
+		BaseMetal = 0.55f;
+		LightColor = FLinearColor(1.0f, 0.86f, 0.32f, 1.f);
+		LightIntensity = 780.f;
+		break;
+	case ECartelStationKind::TurfMarker:
+		BaseMesh->SetStaticMesh(Cyl ? Cyl : Cube);
+		BaseColor = FLinearColor(0.16f, 0.16f, 0.18f, 1.f);
+		AccentColor = FLinearColor(0.92f, 0.18f, 0.18f, 1.f);
+		DetailColor = FLinearColor(0.98f, 0.90f, 0.86f, 1.f);
+		BaseScale = FVector(0.14f, 0.14f, 2.3f);
+		BaseLoc = FVector(0.f, 0.f, 115.f);
+		AccentScale = FVector(0.90f, 0.08f, 0.56f);
+		AccentLoc = FVector(46.f, 0.f, 198.f);
+		DetailScale = FVector(0.42f, 0.42f, 0.10f);
+		DetailLoc = FVector(0.f, 0.f, 6.f);
+		BaseRough = 0.36f;
+		BaseMetal = 0.65f;
+		LightColor = FLinearColor(0.98f, 0.24f, 0.24f, 1.f);
+		LightIntensity = 620.f;
+		break;
 	case ECartelStationKind::ApartmentBed:
 		BaseColor = FLinearColor(0.24f, 0.18f, 0.13f, 1.f);
 		AccentColor = FLinearColor(0.20f, 0.34f, 0.54f, 1.f);
@@ -266,6 +337,14 @@ void ACartelStation::UpdateCashStackScale(int32 DirtyCashAmount)
 	}
 }
 
+void ACartelStation::SetTurfCaptured(bool bCaptured)
+{
+	if (StationKind != ECartelStationKind::TurfMarker) return;
+	const FLinearColor BannerCol = bCaptured ? FLinearColor(0.16f, 0.88f, 0.44f, 1.f) : FLinearColor(0.92f, 0.18f, 0.18f, 1.f);
+	if (AccentMesh) MakeSolidDynamicMat(AccentMesh, BannerCol, 0.35f, 0.10f);
+	if (BeaconLight) BeaconLight->SetLightColor(BannerCol);
+}
+
 void ACartelStation::SetStationHidden(bool bInHidden)
 {
 	SetActorHiddenInGame(bInHidden);
@@ -280,8 +359,13 @@ void ACartelStation::Tick(float DeltaTime)
 	if (StationKind != ECartelStationKind::ApartmentBed
 		&& StationKind != ECartelStationKind::CashPallet
 		&& StationKind != ECartelStationKind::GrowHouseRack
+		&& StationKind != ECartelStationKind::WarehouseRack
+		&& StationKind != ECartelStationKind::VaultDesk
 		&& StationKind != ECartelStationKind::LaundromatBuySign
-		&& StationKind != ECartelStationKind::GrowHouseSign)
+		&& StationKind != ECartelStationKind::GrowHouseSign
+		&& StationKind != ECartelStationKind::WarehouseSign
+		&& StationKind != ECartelStationKind::MansionSign
+		&& StationKind != ECartelStationKind::TurfMarker)
 	{
 		FRotator Rot = AccentMesh->GetRelativeRotation();
 		Rot.Yaw += DeltaTime * 38.f;
@@ -325,6 +409,31 @@ FString ACartelStation::GetPromptText(UCartelGameSubsystem* Sub) const
 		return St.bOwnsGrowHouse
 			? TEXT("[E] Inspect Grow Rack (Auto-harvests +4 Raw overnight)")
 			: TEXT("Grow Rack — Buy the Grow House first ($12,000 Clean)");
+	case ECartelStationKind::WarehouseSign:
+		return St.bOwnsWarehouse
+			? TEXT("Distribution Warehouse (OWNED — Wholesale + safe hub)")
+			: TEXT("[E] Buy Distribution Warehouse ($28,000 Clean | +8 Raw/day & Safe Hub)");
+	case ECartelStationKind::WarehouseRack:
+		return St.bOwnsWarehouse
+			? TEXT("[E] Collect Wholesale Crate (Status & overnight supply hub)")
+			: TEXT("Warehouse Rack — Buy the Warehouse first ($28,000 Clean)");
+	case ECartelStationKind::MansionSign:
+		return St.bOwnsMansion
+			? TEXT("Fortified Hillside Mansion (OWNED — 5% wash hub & safe zone)")
+			: TEXT("[E] Buy Fortified Mansion ($65,000 Clean | Empire Victory!)");
+	case ECartelStationKind::VaultDesk:
+		return St.bOwnsMansion
+			? TEXT("[E] Inspect Empire Vault (5% wash rate, $5k/day auto-wash)")
+			: TEXT("Vault Desk — Buy the Fortified Mansion first ($65,000 Clean)");
+	case ECartelStationKind::TurfMarker:
+	{
+		const bool bAlley = Tags.Contains(FName(TEXT("CL_Turf_Alley")));
+		const bool bOwned = bAlley ? St.bTurfAlleyOwned : St.bTurfNorthOwned;
+		const FString Name = bAlley ? TEXT("Alley Turf (Redline)") : TEXT("North Block (Iron Jackals)");
+		return bOwned
+			? FString::Printf(TEXT("%s — CONTROLLED (+$350 Dirty/day tribute)"), *Name)
+			: FString::Printf(TEXT("[E] Claim %s ($2,000 Dirty or War in Phone [Tab])"), *Name);
+	}
 	case ECartelStationKind::ApartmentBed:
 		return FString::Printf(TEXT("[E] Sleep -> Day %d (Cool Heat, Harvest, Auto-Wash, Save)"), St.Day + 1);
 	case ECartelStationKind::CashPallet:
@@ -447,6 +556,13 @@ void ACartelNPC::BuildProceduralBody()
 		ShirtColor = FLinearColor(0.68f, 0.42f, 0.10f, 1.f);
 		PantsColor = FLinearColor(0.14f, 0.14f, 0.16f, 1.f);
 		HatColor = FLinearColor(0.22f, 0.14f, 0.06f, 1.f);
+	}
+	else if (Role == ECartelNpcRole::Rival)
+	{
+		ShirtColor = FLinearColor(0.62f, 0.12f, 0.12f, 1.f); // Crimson rival gang jacket
+		PantsColor = FLinearColor(0.08f, 0.08f, 0.10f, 1.f);
+		HatColor = FLinearColor(0.35f, 0.06f, 0.06f, 1.f);
+		BeltColor = FLinearColor(0.82f, 0.82f, 0.85f, 1.f);
 	}
 	else if (NpcName.Contains(TEXT("Nadia")))
 	{
@@ -591,7 +707,10 @@ void ACartelNPC::UpdatePoliceBehavior(float DeltaTime)
 		const float Dist = ToPlayer.Size();
 		const FCartelGameState& St = Sub->GetState();
 		const bool bCurfew = (St.TimeOfDayHours >= 21.0 || St.TimeOfDayHours < 5.0);
-		const bool bPlayerInsideSafeZone = Player->IsInsideApartment();
+		const FVector PlayerLoc = Player->GetActorLocation();
+		const bool bInsideWarehouse = St.bOwnsWarehouse && PlayerLoc.X >= -1050.f && PlayerLoc.X <= -150.f && PlayerLoc.Y >= 760.f && PlayerLoc.Y <= 1460.f;
+		const bool bInsideMansion = St.bOwnsMansion && PlayerLoc.X >= -1050.f && PlayerLoc.X <= -150.f && PlayerLoc.Y >= -1320.f && PlayerLoc.Y <= -680.f;
+		const bool bPlayerInsideSafeZone = Player->IsInsideApartment() || bInsideWarehouse || bInsideMansion;
 		const float DetectRange = Player->IsCrouchingNow() ? 380.f : (bCurfew ? 950.f : 650.f);
 		const bool bCarryingContraband = (St.BaggedUnits > 0 || St.RawUnits > 0 || St.Heat >= 45.0 || bCurfew);
 
@@ -601,13 +720,14 @@ void ACartelNPC::UpdatePoliceBehavior(float DeltaTime)
 			const float Dot = FVector::DotProduct(Fwd, ToPlayer.GetSafeNormal2D());
 			if (Dot > 0.25f || Dist < 260.f || bChasingPlayer)
 			{
-				const double Rate = (bCurfew ? 34.0 : 22.0) + (St.Heat * 0.35);
+				const double LookoutMult = St.bCrewLookoutHired ? 0.72 : 1.0;
+				const double Rate = ((bCurfew ? 34.0 : 22.0) + (St.Heat * 0.35)) * LookoutMult;
 				Sub->AddSuspicion(Rate * DeltaTime);
 				if (Sub->GetState().Suspicion >= 100.0 && !bChasingPlayer)
 				{
 					bChasingPlayer = true;
 					GetCharacterMovement()->MaxWalkSpeed = 335.f;
-					Sub->PushToast(TEXT("POLICE CHASE!"), TEXT("A patrol officer spotted you! Sprint back inside your Apartment (door) to lose them!"), ECartelToastTone::Error, 5.0);
+					Sub->PushToast(TEXT("POLICE CHASE!"), TEXT("A patrol officer spotted you! Sprint inside your Apartment or an owned Hub to escape!"), ECartelToastTone::Error, 5.0);
 				}
 			}
 		}
@@ -723,7 +843,11 @@ FString ACartelNPC::GetPromptText(UCartelGameSubsystem* Sub) const
 	}
 	if (Role == ECartelNpcRole::Police)
 	{
-		return bChasingPlayer ? TEXT("POLICE — RUN TO YOUR APARTMENT!") : TEXT("Patrol Officer — Keep product hidden & watch Curfew!");
+		return bChasingPlayer ? TEXT("POLICE — RUN TO YOUR APARTMENT / HUB!") : TEXT("Patrol Officer — Keep product hidden & watch Curfew!");
 	}
-	return FString::Printf(TEXT("%s (Crew Lookout — Watching your hub)"), *NpcName);
+	if (Role == ECartelNpcRole::Rival)
+	{
+		return FString::Printf(TEXT("[E] Confront %s (Claim Rival Turf — see Phone [Tab])"), *NpcName);
+	}
+	return FString::Printf(TEXT("%s (Crew Member — Working your empire)"), *NpcName);
 }

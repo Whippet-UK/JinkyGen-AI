@@ -26,6 +26,8 @@ public:
 	bool IsDevOpen() const { return bDevOpen; }
 	bool IsPhoneOpen() const { return bPhoneOpen; }
 	bool IsAnyDrawerOpen() const { return bHelpOpen || bDevOpen || bPhoneOpen; }
+	int32 GetPhoneTab() const { return PhoneTabIndex; }
+	void SetPhoneTab(int32 TabIndex);
 
 	void ToggleHelp();
 	void ToggleDevPanel();
@@ -40,6 +42,9 @@ public:
 	void InteractWithNpc(ACartelNPC* Npc);
 	void OrderRawToDeadDrop(int32 Units, int32 CostClean);
 	void OrderCuttingAgent(int32 Units, int32 CostClean);
+	void HireCrewMember(const FString& RoleKey);
+	void BuyUpgrade(const FString& UpgradeKey);
+	void ClaimTurf(const FString& TurfKey, bool bBribe);
 	void AcceptOrder(int32 OrderIndex);
 	void SleepNextDay();
 	void AddSuspicion(double Delta);
@@ -60,6 +65,9 @@ public:
 	void DevClearHeat();
 	void DevToggleLaundromat();
 	void DevToggleGrowHouse();
+	void DevToggleWarehouse();
+	void DevToggleMansion();
+	void DevClaimAllTurf();
 	void DevAdvanceTimeHours(double DeltaHours);
 	void DevTriggerPoliceChase();
 	void DevTeleportToZone(const FString& ZoneName);
@@ -69,6 +77,9 @@ public:
 	static FString FormatMoney(int32 Amount);
 	FString FormatClock() const;
 	bool IsCurfewActive() const;
+	int32 GetCarryCapacity() const;
+	int32 GetCarriedCount() const;
+	double GetHeatMultiplier() const;
 	FString GetRankTitle() const;
 	FString GetActiveObjectiveText() const;
 	FString GetNextStepHint() const;
@@ -84,6 +95,8 @@ private:
 	void SpawnDailyOrders();
 	void ApplyCashPalletVisibility();
 	void ApplyCrewVisibility();
+	void ApplyTurfVisuals();
+	void ApplyUpgradeEffectsToPlayer();
 	void UpdateSunLighting(UWorld* World);
 	void LogActivity(const FString& Message, ECartelToastTone Tone = ECartelToastTone::Info);
 	void SyncPlayerInputMode();
@@ -98,6 +111,7 @@ private:
 	bool bHelpOpen = false;
 	bool bDevOpen = false;
 	bool bPhoneOpen = false;
+	int32 PhoneTabIndex = 0;
 	bool bWorldPopulatedForCurrentMap = false;
 	int32 UiRevision = 1;
 	double TimeAccumSeconds = 0.0;
