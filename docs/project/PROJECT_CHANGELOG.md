@@ -7,6 +7,15 @@
 
 ---
 
+## v1.6.430 — 2026-12-28 — Fix CL3D-002 (`Build PBR Map` exit code 1: auto Editor DLL compile, `-ExecutePythonScript`, full log diagnostics)
+
+- **Why**: User's Windows **Build PBR Map** run exited in `8.53s` with code `1` right after `Exiting ShaderCompilingThread` and no Python error output (`CL3D-002`). Three causes: missing/uncompiled `Cartellife3dEditor` DLL, `-run=pythonscript` lacking `LevelEditorSubsystem`, and missing `-stdout -FullStdOutLogOutput -abslog=...`.
+- **Fixed (`server/services/jinky-game-projects.ts`, `scripts/cartel_life_3d/build_cartel_life_world.py`, `src/components/jinky/JinkyGameProjectsSection.tsx`)**: Auto-compiles `<Module>Editor Win64 Development` via `Build.bat` when missing/stale, launches `UnrealEditor-Cmd.exe` with `-ExecutePythonScript=... -unattended -nop4 -nosplash -stdout -FullStdOutLogOutput -abslog=...` and `CL_AUTO_QUIT=1`, writes `CartelLife_MapBuild_Result.json`, reads `Saved/Logs/CartelLife_MapBuild.log` + `diagnoseMapBuildFailure()` on failure, adds `_safe_set_prop()` + `UnrealEditorSubsystem` fallback + `quit_editor()`, and raises UI timeout to `600s` with `editorBuilt`/`logPath` output.
+- **Tests (`tests/jinky-game-projects.test.ts`)**: Added coverage for `resolveUnrealBuildScriptPath()`, auto `Build.bat` invocation, `-ExecutePythonScript` flags, and `diagnoseMapBuildFailure()` + log tail extraction.
+- Files: `server/services/jinky-game-projects.ts`, `scripts/cartel_life_3d/build_cartel_life_world.py`, `src/components/jinky/JinkyGameProjectsSection.tsx`, `tests/jinky-game-projects.test.ts`, `docs/project/PROJECT_ISSUES_AND_FIXES.md`, `docs/project/C2C_UE59_BUILD_STATUS.md`, `docs/project/PROJECT_CHANGELOG.md`, `docs/project/PHASE_DELIVERY_LOG.md`, `docs/history/INDEX.md`, `docs/WORK_SESSION_HANDOVER.md`.
+- Validation: `py_compile` clean, `16/16` Node tests passed, `compile_applet` succeeded, and `lint_applet` (`tsc --noEmit`) passed in Linux; Windows re-test pending.
+- Dependencies: none.
+
 ## v1.6.429 — 2026-12-28 — Fix CL3D-001 (`C4458` shadowing) & automate CC0 PBR texture download + 1-click Build PBR Map button
 
 - **Windows progress**: `Cartellife3d` compiled `28/33` MSVC actions cleanly on the first attempt; fixed the only two `error C4458` shadowing errors in `scripts/cartel_life_3d/template/CartelEntities.{h,cpp}` (`bHidden` → `bInHidden`, `Mesh` → `LimbMesh`).

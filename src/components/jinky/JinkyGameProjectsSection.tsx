@@ -660,14 +660,14 @@ export const JinkyGameProjectsSection: React.FC<{
 
   const buildPbrMap = async (proj: GameProjectRecord) => {
     setBusyKey(`pbr:${proj.slug}`);
-    setActiveLabel(`Building photorealistic PBR map L_CartelBlock_Main for ${proj.name} (auto-downloads textures if needed, ~20–60s)…`);
+    setActiveLabel(`Building photorealistic PBR map L_CartelBlock_Main for ${proj.name} (auto-downloads textures & builds Editor DLL if needed)…`);
     setLogOpen(true);
     const abortCtrl = new AbortController();
     activeAbortRef.current = abortCtrl;
     pushLog({
       label: `Building PBR map: ${proj.name}`,
       status: 'info',
-      summary: 'Sending POST /api/jinky/game-builder/projects/build-cartel-life-map (fetches CC0 1K textures + builds /Game/Maps/L_CartelBlock_Main in UE 5.9 headless)…',
+      summary: 'Sending POST /api/jinky/game-builder/projects/build-cartel-life-map (fetches CC0 1K textures, compiles Editor DLL if missing/outdated & builds /Game/Maps/L_CartelBlock_Main via -ExecutePythonScript)…',
       detail: `Target: ${proj.uprojectPath}\nClose Unreal Editor before running this step.`,
     });
     try {
@@ -675,6 +675,8 @@ export const JinkyGameProjectsSection: React.FC<{
         ok?: boolean;
         mapPath?: string;
         mapExists?: boolean;
+        editorBuilt?: boolean;
+        logPath?: string | null;
         durationMs?: number;
         exitCode?: number | null;
         output?: string;
@@ -688,7 +690,7 @@ export const JinkyGameProjectsSection: React.FC<{
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ confirmed: true, uprojectPath: proj.uprojectPath }),
         },
-        330_000,
+        600_000,
         abortCtrl.signal,
       );
       if (!res.data) {
@@ -696,7 +698,7 @@ export const JinkyGameProjectsSection: React.FC<{
           label: `Build PBR Map failed: ${proj.name} (HTTP ${res.status})`,
           status: 'error',
           durationMs: res.durationMs,
-          summary: res.status === 404 ? 'Route missing — sync v1.6.429+ and restart Start-PanelForge.bat.' : 'Unreadable response.',
+          summary: res.status === 404 ? 'Route missing — sync v1.6.430+ and restart Start-PanelForge.bat.' : 'Unreadable response.',
           detail: res.rawText.slice(0, 1000),
         }, true);
         return;
@@ -707,10 +709,11 @@ export const JinkyGameProjectsSection: React.FC<{
         status: data.ok ? 'ok' : 'error',
         durationMs: data.durationMs ?? res.durationMs,
         summary: data.ok
-          ? `Built ${data.mapPath} with ${data.pbr?.okCount ?? 0}/6 CC0 PBR sets and updated DefaultEngine.ini. Next: click Package .exe!`
+          ? `Built ${data.mapPath}${data.editorBuilt ? ' (compiled Editor DLL first)' : ''} with ${data.pbr?.okCount ?? 0}/6 CC0 PBR sets and updated DefaultEngine.ini. Next: click Package .exe!`
           : data.error || 'Headless UE 5.9 map builder failed.',
         detail: [
-          `HTTP ${res.status} · Exit code: ${data.exitCode ?? 'none'} · Map exists: ${data.mapExists ? 'yes' : 'no'}`,
+          `HTTP ${res.status} · Exit code: ${data.exitCode ?? 'none'} · Map exists: ${data.mapExists ? 'yes' : 'no'} · Editor DLL built: ${data.editorBuilt ? 'yes' : 'no (cached or skipped)'}`,
+          data.logPath ? `UE Log file: ${data.logPath}` : '',
           data.warnings && data.warnings.length > 0 ? `\nWarnings (${data.warnings.length}):\n${data.warnings.map((w) => `  - ${w}`).join('\n')}` : '',
           data.output ? `\nOutput (tail):\n${data.output}` : '',
         ].filter(Boolean).join('\n'),

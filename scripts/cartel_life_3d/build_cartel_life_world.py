@@ -12,8 +12,8 @@ Features:
 Run headless (Windows):
   "D:\\Epic Games\\UE_5.9\\Engine\\Binaries\\Win64\\UnrealEditor-Cmd.exe" ^
     "C:\\PanelForge\\storage\\jinky-projects\\CartelLife3D\\CartelLife3D.uproject" ^
-    -run=pythonscript -script="C:\\PanelForge\\scripts\\cartel_life_3d\\build_cartel_life_world.py" ^
-    -unattended -nop4 -nosplash
+    -ExecutePythonScript="C:/PanelForge/scripts/cartel_life_3d/build_cartel_life_world.py" ^
+    -unattended -nop4 -nosplash -stdout -FullStdOutLogOutput
 """
 
 from __future__ import annotations
@@ -21,6 +21,7 @@ from __future__ import annotations
 import json
 import os
 import sys
+import traceback
 from pathlib import Path
 from typing import Dict, Optional
 
@@ -196,12 +197,34 @@ def _spawn_point_light(actor_sub, label: str, loc: tuple, rgb: tuple, intensity:
     comp.set_cast_shadows(False)
 
 
+def _safe_set_prop(obj, prop_name: str, value) -> None:
+    if obj is None:
+        return
+    try:
+        obj.set_editor_property(prop_name, value)
+    except Exception as exc:  # noqa: BLE001
+        _log(f"Skipping optional property '{prop_name}' ({exc})")
+
+
+def _write_result(project_dir: Path, payload: dict) -> None:
+    try:
+        logs_dir = project_dir / "Saved" / "Logs"
+        logs_dir.mkdir(parents=True, exist_ok=True)
+        (logs_dir / "CartelLife_MapBuild_Result.json").write_text(
+            json.dumps(payload, indent=2),
+            encoding="utf-8",
+        )
+    except Exception as exc:  # noqa: BLE001
+        _log(f"Could not write CartelLife_MapBuild_Result.json ({exc})")
+
+
 def build_world() -> None:
     if unreal is None:
         print("This script must be executed inside Unreal Engine 5.9 Python (UnrealEditor-Cmd.exe).")
         return
 
     project_dir = Path(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir()))
+    _log(f"Starting PBR map build in {project_dir}")
     tex_root = _ensure_pbr_textures(project_dir)
 
     mat_folder = "/Game/CartelLife/Materials"
@@ -211,14 +234,33 @@ def build_world() -> None:
 
     level_sub = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
     actor_sub = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
+    if level_sub is None or actor_sub is None:
+        raise RuntimeError(
+            "LevelEditorSubsystem/EditorActorSubsystem unavailable. "
+            "Launch with -ExecutePythonScript=... instead of -run=pythonscript."
+        )
 
-    level_sub.new_level(map_path)
-    world = unreal.EditorLevelLibrary.get_editor_world()
+    created = level_sub.new_level(map_path)
+    _log(f"new_level({map_path}) -> {created}")
+    world = None
+    try:
+        ue_sub = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem)
+        if ue_sub:
+            world = ue_sub.get_editor_world()
+    except Exception:  # noqa: BLE001
+        world = None
+    if world is None:
+        try:
+            world = unreal.EditorLevelLibrary.get_editor_world()
+        except Exception:  # noqa: BLE001
+            world = None
     if world:
         ws = world.get_world_settings()
-        ws.set_editor_property("force_no_precomputed_lighting", True)
+        _safe_set_prop(ws, "force_no_precomputed_lighting", True)
 
     cube_mesh = unreal.EditorAssetLibrary.load_asset("/Engine/BasicShapes/Cube.Cube")
+    if cube_mesh is None:
+        raise RuntimeError("Could not load /Engine/BasicShapes/Cube.Cube")
 
     mats: Dict[str, object] = {
         "asphalt": _make_pbr_material("M_AsphaltWet", mat_folder, tex_root / "asphalt", "asphalt", (0.08, 0.085, 0.10), 0.30, 0.08, 8.0),
@@ -231,21 +273,25 @@ def build_world() -> None:
 
     # Lighting & atmosphere (dynamic, zero bake)
     sun = actor_sub.spawn_actor_from_class(unreal.DirectionalLight, unreal.Vector(0, 0, 1200), unreal.Rotator(-36, 32, 0))
-    sun.set_actor_label("CL_SunLight")
-    sun.light_component.set_mobility(unreal.ComponentMobility.MOVABLE)
-    sun.light_component.set_intensity(6.5)
+    if sun:
+        sun.set_actor_label("CL_SunLight")
+        sun.light_component.set_mobility(unreal.ComponentMobility.MOVABLE)
+        sun.light_component.set_intensity(6.5)
 
     actor_sub.spawn_actor_from_class(unreal.SkyAtmosphere, unreal.Vector(0, 0, 0), unreal.Rotator(0, 0, 0))
     sky = actor_sub.spawn_actor_from_class(unreal.SkyLight, unreal.Vector(0, 0, 400), unreal.Rotator(0, 0, 0))
-    sky.light_component.set_mobility(unreal.ComponentMobility.MOVABLE)
-    sky.light_component.set_editor_property("real_time_capture", True)
+    if sky:
+        sky.light_component.set_mobility(unreal.ComponentMobility.MOVABLE)
+        _safe_set_prop(sky.light_component, "real_time_capture", True)
 
     fog = actor_sub.spawn_actor_from_class(unreal.ExponentialHeightFog, unreal.Vector(0, 0, 0), unreal.Rotator(0, 0, 0))
-    fog.component.set_editor_property("fog_density", 0.012)
-    fog.component.set_editor_property("volumetric_fog", False)
+    if fog and hasattr(fog, "component"):
+        _safe_set_prop(fog.component, "fog_density", 0.012)
+        _safe_set_prop(fog.component, "volumetric_fog", False)
 
     ppv = actor_sub.spawn_actor_from_class(unreal.PostProcessVolume, unreal.Vector(0, 0, 0), unreal.Rotator(0, 0, 0))
-    ppv.set_editor_property("unbound", True)
+    if ppv:
+        _safe_set_prop(ppv, "unbound", True)
 
     # Ground, wet street, sidewalks
     _spawn_box(actor_sub, cube_mesh, "Ground_Base", (150, 0, -20), (38, 30, 0.4), mats["concrete"])
@@ -286,7 +332,8 @@ def build_world() -> None:
 
     # PlayerStart inside Apartment
     ps = actor_sub.spawn_actor_from_class(unreal.PlayerStart, unreal.Vector(-520, 0, 108), unreal.Rotator(0, 0, 0))
-    ps.set_actor_label("CL_PlayerStart")
+    if ps:
+        ps.set_actor_label("CL_PlayerStart")
 
     # Spawn markers consumed automatically by UCartelGameSubsystem
     _spawn_marker(actor_sub, "CL_Spawn_PackingTable", (-780, -220, 0))
@@ -304,10 +351,36 @@ def build_world() -> None:
         nav.set_actor_label("CL_NavMeshBounds")
         nav.set_actor_scale3d(unreal.Vector(26, 20, 6))
 
-    level_sub.save_current_level()
+    saved_level = level_sub.save_current_level()
     unreal.EditorAssetLibrary.save_directory("/Game/CartelLife", only_if_is_dirty=False, recursive=True)
+    umap_file = project_dir / "Content" / "Maps" / "L_CartelBlock_Main.umap"
+    map_exists = umap_file.exists()
+    _log(f"save_current_level() -> {saved_level}, exists={map_exists}, path={umap_file}")
+    if not map_exists:
+        raise RuntimeError(f"Level save completed but {umap_file} does not exist.")
+    _write_result(project_dir, {"ok": True, "mapPath": map_path, "mapExists": True, "umapFile": str(umap_file)})
     _log(f"Saved realistic zero-bake map: {map_path}")
 
 
 if __name__ == "__main__":
-    build_world()
+    _proj_dir: Optional[Path] = None
+    try:
+        if unreal is not None:
+            _proj_dir = Path(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir()))
+        build_world()
+    except Exception as _exc:  # noqa: BLE001
+        _tb = traceback.format_exc()
+        if unreal is not None:
+            unreal.log_error(f"[CartelLife3D] Map build failed: {_exc}\n{_tb}")
+        else:
+            print(f"[CartelLife3D] Map build failed: {_exc}\n{_tb}", file=sys.stderr)
+        if _proj_dir is not None:
+            _write_result(_proj_dir, {"ok": False, "mapExists": False, "error": str(_exc), "traceback": _tb[-2000:]})
+        raise
+    finally:
+        if unreal is not None and os.environ.get("CL_AUTO_QUIT") == "1":
+            try:
+                _log("CL_AUTO_QUIT=1 — closing headless Unreal Editor cleanly.")
+                unreal.SystemLibrary.quit_editor()
+            except Exception as _quit_exc:  # noqa: BLE001
+                unreal.log_warning(f"[CartelLife3D] quit_editor warning: {_quit_exc}")

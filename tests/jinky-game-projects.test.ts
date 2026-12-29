@@ -9,6 +9,7 @@ import {
   buildRunUatSpawnSpec,
   createGameProject,
   deleteGameProject,
+  diagnoseMapBuildFailure,
   diagnosePackageFailure,
   extractPackageWarnings,
   getLiveGameBuilderStatus,
@@ -18,6 +19,7 @@ import {
   listGameProjects,
   packageProjectToExe,
   resolveRunUatPath,
+  resolveUnrealBuildScriptPath,
   resolveUnrealPythonCandidates,
   sanitizeGameProjectSlug,
 } from '../server/services/jinky-game-projects.ts';
@@ -303,6 +305,10 @@ test('installCartelLifeModule installs 16 files, replaces placeholders, merges B
 test('resolveUnrealPythonCandidates prefers UE 5.9 bundled Python and buildCartelLifePbrMap updates DefaultEngine.ini', async () => {
   const winCandidates = resolveUnrealPythonCandidates('D:\\Epic Games\\UE_5.9');
   assert.equal(winCandidates[0], 'D:\\Epic Games\\UE_5.9\\Engine\\Binaries\\ThirdParty\\Python3\\Win64\\python.exe');
+  assert.equal(
+    resolveUnrealBuildScriptPath('D:\\Epic Games\\UE_5.9'),
+    'D:\\Epic Games\\UE_5.9\\Engine\\Build\\BatchFiles\\Build.bat',
+  );
 
   const baseDir = await fs.mkdtemp(path.join(os.tmpdir(), 'pf-cl-pbr-'));
   try {
@@ -312,16 +318,26 @@ test('resolveUnrealPythonCandidates prefers UE 5.9 bundled Python and buildCarte
       recipeId: 'cartel_life_3d',
     });
 
+    await installCartelLifeModule(created.uprojectPath, process.cwd(), { skipPbrDownload: true });
+    let buildBatArgs: string[] = [];
+    let editorCmdArgs: string[] = [];
+
     const built = await buildCartelLifePbrMap({
       uprojectPath: created.uprojectPath,
       repoRoot: process.cwd(),
+      unrealDir: 'D:\\Epic Games\\UE_5.9',
       runPython: async () => {
         const texDir = path.join(created.projectDir, 'Content', 'CartelLife', 'Textures');
         await fs.mkdir(texDir, { recursive: true });
         await fs.writeFile(path.join(texDir, 'manifest.json'), JSON.stringify({ okCount: 6, fallbackCount: 0 }), 'utf8');
         return { exitCode: 0, output: '[DONE] 6 ready' };
       },
-      runEditorCmd: async () => {
+      runBuildBat: async (_exe, args) => {
+        buildBatArgs = args;
+        return { exitCode: 0, output: 'Total execution time: 12s' };
+      },
+      runEditorCmd: async (_exe, args) => {
+        editorCmdArgs = args;
         const mapsDir = path.join(created.projectDir, 'Content', 'Maps');
         await fs.mkdir(mapsDir, { recursive: true });
         await fs.writeFile(path.join(mapsDir, 'L_CartelBlock_Main.umap'), 'map-placeholder', 'utf8');
@@ -329,6 +345,12 @@ test('resolveUnrealPythonCandidates prefers UE 5.9 bundled Python and buildCarte
       },
     });
     assert.equal(built.ok, true);
+    assert.equal(built.editorBuilt, true);
+    assert.equal(buildBatArgs[0], 'Cartellife3dEditor');
+    assert.ok(editorCmdArgs.some((a) => a.startsWith('-ExecutePythonScript=')));
+    assert.ok(!editorCmdArgs.includes('-run=pythonscript'));
+    assert.ok(editorCmdArgs.includes('-FullStdOutLogOutput'));
+    assert.ok(editorCmdArgs.some((a) => a.startsWith('-abslog=')));
     assert.equal(built.pbr.okCount, 6);
     assert.equal(built.mapExists, true);
 
@@ -339,6 +361,56 @@ test('resolveUnrealPythonCandidates prefers UE 5.9 bundled Python and buildCarte
     const listed = await listGameProjects(baseDir);
     assert.equal(listed[0]?.hasPbrTextures, true);
     assert.equal(listed[0]?.hasCartelMap, true);
+  } finally {
+    await fs.rm(baseDir, { recursive: true, force: true });
+  }
+});
+
+test('diagnoseMapBuildFailure explains missing editor DLL, Python errors, and surfaces Saved/Logs errors', async () => {
+  const missingDll = diagnoseMapBuildFailure(
+    1,
+    'The following modules are missing or built with a different engine version: Cartellife3d',
+    false,
+    'Cartellife3d',
+  );
+  assert.ok(missingDll.includes('Cartellife3dEditor'));
+
+  const pyErr = diagnoseMapBuildFailure(
+    1,
+    'LogPython: Error: AttributeError: module unreal has no attribute Foo',
+    false,
+    'Cartellife3d',
+  );
+  assert.ok(pyErr.includes('AttributeError'));
+
+  const locked = diagnoseMapBuildFailure(1, 'cannot open output file: being used by another process', false, 'Cartellife3d');
+  assert.ok(locked.includes('locked'));
+
+  const baseDir = await fs.mkdtemp(path.join(os.tmpdir(), 'pf-cl-log-'));
+  try {
+    const created = await createGameProject(baseDir, {
+      name: 'Cartel Life 3D',
+      slug: 'cartellife3d',
+      recipeId: 'cartel_life_3d',
+    });
+    const failed = await buildCartelLifePbrMap({
+      uprojectPath: created.uprojectPath,
+      repoRoot: process.cwd(),
+      runPython: async () => ({ exitCode: 0, output: 'ok' }),
+      runEditorCmd: async () => {
+        const logsDir = path.join(created.projectDir, 'Saved', 'Logs');
+        await fs.mkdir(logsDir, { recursive: true });
+        await fs.writeFile(
+          path.join(logsDir, 'CartelLife_MapBuild.log'),
+          'LogInit: Display: Booting\nLogPython: Error: RuntimeError: LevelEditorSubsystem missing\n',
+          'utf8',
+        );
+        return { exitCode: 1, output: 'Exiting ShaderCompilingThread' };
+      },
+    });
+    assert.equal(failed.ok, false);
+    assert.ok(failed.error?.includes('RuntimeError: LevelEditorSubsystem missing'));
+    assert.ok(failed.output.includes('CartelLife_MapBuild.log'));
   } finally {
     await fs.rm(baseDir, { recursive: true, force: true });
   }

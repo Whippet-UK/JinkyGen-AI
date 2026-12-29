@@ -1,3 +1,14 @@
+## 139. Fixed CL3D-002 (`Build PBR Map` exit code 1: auto Editor DLL compile, `-ExecutePythonScript`, full log capture) — 2026-12-28 (v1.6.430)
+
+- **Windows failure log (`Cartellife3d`, `HTTP 207`, `8.53s`, `ExitCode=1`, `Map exists: no`)**: `UnrealEditor-Cmd.exe` exited immediately after `Exiting ShaderCompilingThread` with no Python error visible.
+- **Fixed (VERIFIED Linux only — Windows re-test pending)**:
+  - `server/services/jinky-game-projects.ts`: added `resolveUnrealBuildScriptPath()`, `getNewestSourceMtimeMs()` / `readEditorDllState()` auto-compiling `<Module>Editor Win64 Development` via `Build.bat` when missing or stale (fixing uncompiled `Cartellife3dEditor` DLL after `CL3D-001`), switched `UnrealEditor-Cmd.exe` from `-run=pythonscript` (no `LevelEditorSubsystem`) to `-ExecutePythonScript=... -unattended -nop4 -nosplash -stdout -FullStdOutLogOutput -abslog=...` with `CL_AUTO_QUIT=1`, added `Saved/Logs/CartelLife_MapBuild.log` tail reader + `CartelLife_MapBuild_Result.json` parsing + `diagnoseMapBuildFailure()`.
+  - `scripts/cartel_life_3d/build_cartel_life_world.py`: added `_safe_set_prop()`, `UnrealEditorSubsystem.get_editor_world()` fallback, `new_level()` / `save_current_level()` verification, structured `CartelLife_MapBuild_Result.json`, and clean `unreal.SystemLibrary.quit_editor()` when `CL_AUTO_QUIT=1`.
+  - `src/components/jinky/JinkyGameProjectsSection.tsx`: raised `Build PBR Map` timeout to `600s` and displayed `editorBuilt` + `logPath`.
+  - `tests/jinky-game-projects.test.ts`: added assertions for `resolveUnrealBuildScriptPath()`, auto `Build.bat` run, `-ExecutePythonScript` flags, and `diagnoseMapBuildFailure()` + `CartelLife_MapBuild.log` tailing.
+- **Validation (Linux container)**: `py_compile` clean (`__pycache__` removed), `16/16` Node tests passed, `compile_applet` succeeded, and `lint_applet` (`tsc --noEmit`) passed. No dependency changes. No `.git` remote in Linux container.
+- **Exact next action**: User syncs `v1.6.430` to `C:\PanelForge`, restarts `Start-PanelForge.bat`, hard-refreshes `http://localhost:3000`, closes UE 5.9, clicks **Build PBR Map**, then **Package .exe → Play .exe**.
+
 ## 138. Fixed CL3D-001 (`C4458` shadowing) & made CC0 PBR download + map build 1-click — 2026-12-28 (v1.6.429)
 
 - **Windows build evidence (`Cartellife3d`, `HTTP 207`, `79.42s`, `ExitCode=6`, `28/33` actions compiled)**: Only 2 MSVC `error C4458` shadowing errors in `CartelEntities.cpp` (`bHidden` vs `AActor::bHidden` at line 174, `Mesh` vs `ACharacter::Mesh` at line 356). Every other C++ file compiled cleanly in both Game & Editor targets.

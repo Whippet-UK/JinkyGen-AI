@@ -9,10 +9,10 @@
 
 ## 0. Active / Interrupted Task (UPDATE THIS FIRST)
 
-- **Last updated:** 2026-12-28 (`v1.6.429` — Fixed `CL3D-001` MSVC `C4458` shadowing errors in `CartelEntities.{h,cpp}` + automatic CC0 PBR download in **Install/Update CartelLife3D** & 1-click **Build PBR Map** button)
-- **Current build point:** **VERIFIED (Linux only) — Windows `Cartellife3d` compiled `28/33` actions on first try; only 2 `C4458` parameter-shadowing errors (`bHidden`, `Mesh`) remained in `CartelEntities.cpp`. Fixed both, wired zero-manual-download ambientCG `1K` PBR texture fetching directly into **Install / Update CartelLife3D** (via UE 5.9's bundled Python), and added a 1-click **Build PBR Map** button (`POST /api/jinky/game-builder/projects/build-cartel-life-map`) that builds `/Game/Maps/L_CartelBlock_Main` and updates `DefaultEngine.ini` automatically.**
+- **Last updated:** 2026-12-28 (`v1.6.430` — Fixed `CL3D-002`: **Build PBR Map** auto-compiles missing/stale C++ Editor DLL via `Build.bat`, switches `-run=pythonscript` → `-ExecutePythonScript=...`, adds full UE log capture + `CartelLife_MapBuild_Result.json` + clean `CL_AUTO_QUIT=1`)
+- **Current build point:** **VERIFIED (Linux only) — Fixed all 3 root causes behind `Build PBR Map` exiting in 8.53s with code 1 (`CL3D-002`). Backend now auto-builds `<Module>Editor` DLL if missing/stale, launches `UnrealEditor-Cmd.exe` with `-ExecutePythonScript` + `-FullStdOutLogOutput` + `-abslog=...`, diagnoses `Saved/Logs/CartelLife_MapBuild.log`, and `build_cartel_life_world.py` writes `CartelLife_MapBuild_Result.json` and exits cleanly when `CL_AUTO_QUIT=1`.**
 - **In-progress / interrupted work:** None.
-- **Exact next action:** Sync `v1.6.429` into `C:\PanelForge`, restart `Start-PanelForge.bat`, click **Update CartelLife3D** (auto-downloads 6 CC0 PBR sets), click **Build PBR Map** (builds photorealistic map & sets startup map), then **Package .exe → Play .exe**.
+- **Exact next action:** Sync `v1.6.430` into `C:\PanelForge`, restart `Start-PanelForge.bat`, hard-refresh `http://localhost:3000`, close Unreal Editor, click **Build PBR Map** (auto-builds `Cartellife3dEditor` DLL if missing, downloads PBR textures if missing, builds `L_CartelBlock_Main.umap`, and sets startup map), then **Package .exe → Play .exe**.
 
 ---
 

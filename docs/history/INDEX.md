@@ -1,3 +1,7 @@
+## 2026-12-28 — v1.6.430 Fix CL3D-002 (Build PBR Map auto Editor DLL compile + `-ExecutePythonScript` + log capture)
+
+- Auto-compiles missing/stale `<Module>Editor` DLL via `Build.bat`, switches `UnrealEditor-Cmd.exe` to `-ExecutePythonScript=...` + `-FullStdOutLogOutput` + `-abslog=...` with `CL_AUTO_QUIT=1`, adds `CartelLife_MapBuild_Result.json` and `diagnoseMapBuildFailure()` (`16/16` tests pass).
+
 ## 2026-12-28 — v1.6.429 Fix CL3D-001 (C4458 shadowing) + auto CC0 PBR download & Build PBR Map button
 
 - Fixed `bHidden`/`Mesh` shadowing in `CartelEntities.{h,cpp}` after `28/33` Windows actions compiled, wired automatic CC0 `1K` ambientCG PBR download inside **Install/Update CartelLife3D** (via UE 5.9's bundled Python), and added 1-click **Build PBR Map** button (`15/15` tests pass).

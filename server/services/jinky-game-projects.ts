@@ -1189,6 +1189,8 @@ export interface BuildCartelLifeMapResult {
   uprojectPath: string;
   mapPath: string;
   mapExists: boolean;
+  editorBuilt?: boolean;
+  logPath?: string | null;
   pbr: PbrFetchSummary;
   exitCode: number | null;
   durationMs: number;
@@ -1225,11 +1227,55 @@ export function resolveUnrealEditorCmdPath(installDirOrExe?: string): string | n
     : path.join(root, 'Engine', 'Binaries', 'Linux', 'UnrealEditor-Cmd');
 }
 
+export function resolveUnrealBuildScriptPath(installDirOrExe?: string): string | null {
+  const root = resolveUnrealRootFromDirOrExe(installDirOrExe || DEFAULT_UNREAL_DIR);
+  if (!root) return null;
+  const isWin = WINDOWS_ABS_RE.test(root) || root.includes('\\');
+  return isWin
+    ? `${root}\\Engine\\Build\\BatchFiles\\Build.bat`
+    : path.join(root, 'Engine', 'Build', 'BatchFiles', 'Build.sh');
+}
+
+export function diagnoseMapBuildFailure(
+  exitCode: number | null,
+  output: string,
+  mapExists: boolean,
+  moduleName: string,
+): string {
+  const suffix = mapExists ? '' : ' (L_CartelBlock_Main.umap was not created)';
+  const base = `Map builder exited with code ${exitCode ?? 'none'}${suffix}.`;
+  if (/modules are missing or built with a different engine version|Engine modules cannot be compiled at runtime|Could not load.*UnrealEditor-/i.test(output)) {
+    return `${base} The C++ Editor module (${moduleName}Editor) is missing or out of date. Close Unreal Editor and retry Build PBR Map (or run Package .exe first).`;
+  }
+  if (/being used by another process|cannot open output file|LNK1104|LNK1168/i.test(output)) {
+    return `${base} A project file is locked. Close Unreal Editor and any running copy of the game .exe, then retry.`;
+  }
+  if (/PythonScriptPlugin.*not found|EditorScriptingUtilities.*not found|No plugin named.*PythonScript/i.test(output)) {
+    return `${base} Required plugin missing (PythonScriptPlugin / EditorScriptingUtilities). Click Update CartelLife3D first.`;
+  }
+  const pyErr = output
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .find((line) => /(LogPython:\s*Error:|Traceback \(most recent|\[CartelLife3D\]\s*Map build failed:|(?:Runtime|Attribute|Type|Import|Name|Syntax)Error:)/i.test(line));
+  if (pyErr) {
+    return `${base} ${pyErr.slice(0, 240)}`;
+  }
+  const ueErr = output
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .find((line) => /(:\s*Error:|:\s*Fatal:|error\s+(?:C|LNK|CS|MSB)\d{4})/i.test(line));
+  if (ueErr) {
+    return `${base} ${ueErr.slice(0, 240)}`;
+  }
+  return base;
+}
+
 async function runProcessStreaming(
   exePath: string,
   args: string[],
   timeoutMs: number,
   stageLabel: string,
+  options: { env?: NodeJS.ProcessEnv; windowsVerbatimArguments?: boolean } = {},
 ): Promise<{ exitCode: number | null; output: string }> {
   return await new Promise((resolve, reject) => {
     const chunks: string[] = [];
@@ -1237,6 +1283,8 @@ async function runProcessStreaming(
     const child = spawn(exePath, args, {
       shell: false,
       windowsHide: true,
+      windowsVerbatimArguments: options.windowsVerbatimArguments ?? false,
+      env: options.env ? { ...process.env, ...options.env } : process.env,
       stdio: ['ignore', 'pipe', 'pipe'],
     });
     const timer = setTimeout(() => {
@@ -1270,6 +1318,78 @@ async function runProcessStreaming(
       resolve({ exitCode: code, output: chunks.join('').slice(-8000) });
     });
   });
+}
+
+async function getNewestSourceMtimeMs(sourceDir: string): Promise<number> {
+  let newest = 0;
+  const walk = async (dir: string) => {
+    let entries;
+    try {
+      entries = await fs.readdir(dir, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const entry of entries) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) {
+        await walk(full);
+      } else if (/\.(cpp|cc|cxx|h|hpp|cs)$/i.test(entry.name)) {
+        try {
+          const st = await fs.stat(full);
+          if (st.mtimeMs > newest) newest = st.mtimeMs;
+        } catch {
+          // Ignore unreadable file
+        }
+      }
+    }
+  };
+  await walk(sourceDir);
+  return newest;
+}
+
+async function readEditorDllState(
+  projectDir: string,
+  moduleName: string,
+): Promise<{ exists: boolean; dllPath: string; mtimeMs: number; stale: boolean }> {
+  const isWin = process.platform === 'win32' || WINDOWS_ABS_RE.test(projectDir);
+  const dllPath = isWin
+    ? path.join(projectDir, 'Binaries', 'Win64', `UnrealEditor-${moduleName}.dll`)
+    : path.join(projectDir, 'Binaries', 'Linux', `libUnrealEditor-${moduleName}.so`);
+  let dllMtime = 0;
+  let exists = false;
+  try {
+    const st = await fs.stat(dllPath);
+    if (st.isFile()) {
+      exists = true;
+      dllMtime = st.mtimeMs;
+    }
+  } catch {
+    exists = false;
+  }
+  const sourceMtime = await getNewestSourceMtimeMs(path.join(projectDir, 'Source'));
+  return {
+    exists,
+    dllPath,
+    mtimeMs: dllMtime,
+    stale: !exists || (sourceMtime > 0 && sourceMtime > dllMtime + 1000),
+  };
+}
+
+async function readRelevantLogTail(logPath: string): Promise<string> {
+  try {
+    const raw = await fs.readFile(logPath, 'utf8');
+    const lines = raw.split(/\r?\n/);
+    const highlights = lines.filter((line) =>
+      /(LogPython|\[CartelLife3D\]|Error:|Fatal:|Traceback|missing or built with|Cannot open|ExitCode|Warning:.*module)/i.test(line),
+    );
+    const tail = lines.slice(-60);
+    const combined = highlights.length > 0
+      ? [...highlights.slice(-40), '--- log tail ---', ...tail.slice(-30)].join('\n')
+      : tail.join('\n');
+    return combined.slice(-6000);
+  } catch {
+    return '';
+  }
 }
 
 async function readPbrManifestCounts(projectDir: string): Promise<{ okCount: number; fallbackCount: number; manifestPath: string | null }> {
@@ -1538,6 +1658,7 @@ export async function buildCartelLifePbrMap(opts: {
   unrealDir?: string;
   repoRoot?: string;
   runPython?: (exePath: string, args: string[]) => Promise<{ exitCode: number | null; output: string }>;
+  runBuildBat?: (exePath: string, args: string[]) => Promise<{ exitCode: number | null; output: string }>;
   runEditorCmd?: (exePath: string, args: string[]) => Promise<{ exitCode: number | null; output: string }>;
 }): Promise<BuildCartelLifeMapResult> {
   const started = Date.now();
@@ -1547,36 +1668,122 @@ export async function buildCartelLifePbrMap(opts: {
     throw new Error('Select a valid .uproject file before building the PBR map.');
   }
   const projectDir = path.dirname(safeUproject);
+  const rawBase = path.basename(safeUproject, path.extname(safeUproject));
+  const moduleName = rawBase.replace(/[^A-Za-z0-9_]/g, '');
   const scriptPath = path.join(repoRoot, 'scripts', 'cartel_life_3d', 'build_cartel_life_world.py');
   const mapUmapPath = path.join(projectDir, 'Content', 'Maps', 'L_CartelBlock_Main.umap');
+  const logsDir = path.join(projectDir, 'Saved', 'Logs');
+  const absLogPath = path.join(logsDir, 'CartelLife_MapBuild.log');
+  const resultJsonPath = path.join(logsDir, 'CartelLife_MapBuild_Result.json');
   const editorCmd = resolveUnrealEditorCmdPath(opts.unrealDir);
+  const buildScript = resolveUnrealBuildScriptPath(opts.unrealDir);
 
   beginLiveJob('build_pbr_map', safeUproject, 'Preparing CC0 1K PBR textures…');
+  let editorBuilt = false;
   try {
+    await fs.mkdir(logsDir, { recursive: true });
+    await fs.rm(resultJsonPath, { force: true }).catch(() => undefined);
+
     const pbr = await fetchCartelLifePbrTextures(projectDir, repoRoot, opts.unrealDir, opts.runPython);
+
+    // Ensure the C++ Editor DLL exists and is up to date before running UnrealEditor-Cmd.exe.
+    // Skipping only when runEditorCmd is mocked without runBuildBat so unit tests stay fast.
+    const hasSource = (await statIfExists(path.join(projectDir, 'Source'))).isDir;
+    const shouldCheckEditorDll = hasSource && (Boolean(opts.runBuildBat) || !opts.runEditorCmd);
+    if (shouldCheckEditorDll) {
+      const dllState = await readEditorDllState(projectDir, moduleName);
+      if (dllState.stale) {
+        if (!buildScript) {
+          throw new Error('Could not locate UE 5.9 Build.bat. Check your UE 5.9 Install Folder.');
+        }
+        if (!opts.runBuildBat && !(await statIfExists(buildScript)).isFile) {
+          throw new Error(`Build.bat not found at ${buildScript}. Check your UE 5.9 Install Folder.`);
+        }
+        const buildArgs = [
+          `${moduleName}Editor`,
+          process.platform === 'win32' || WINDOWS_ABS_RE.test(safeUproject) ? 'Win64' : 'Linux',
+          'Development',
+          `-Project=${safeUproject}`,
+          '-WaitMutex',
+          '-NoHotReloadFromIDE',
+        ];
+        updateLiveJob(`Compiling ${moduleName}Editor C++ module before building PBR map…`);
+        const buildRes = opts.runBuildBat
+          ? await opts.runBuildBat(buildScript, buildArgs)
+          : await (async () => {
+              const spec = buildRunUatSpawnSpec(buildScript, buildArgs);
+              return await runProcessStreaming(
+                spec.command,
+                spec.args,
+                420_000,
+                `Compiling ${moduleName}Editor C++ module…`,
+                { windowsVerbatimArguments: spec.windowsVerbatimArguments },
+              );
+            })();
+        if (buildRes.exitCode !== 0) {
+          return {
+            ok: false,
+            uprojectPath: safeUproject,
+            mapPath: '/Game/Maps/L_CartelBlock_Main',
+            mapExists: false,
+            editorBuilt: false,
+            logPath: null,
+            pbr,
+            exitCode: buildRes.exitCode,
+            durationMs: Date.now() - started,
+            output: buildRes.output,
+            warnings: extractPackageWarnings(buildRes.output),
+            error: `Failed to compile ${moduleName}Editor before building map. ${diagnosePackageFailure(buildRes.exitCode, buildRes.output)}`,
+          };
+        }
+        editorBuilt = true;
+      }
+    }
+
     if (!editorCmd) {
       throw new Error('Could not locate UnrealEditor-Cmd. Check your UE 5.9 Install Folder.');
     }
     if (!opts.runEditorCmd && !(await statIfExists(editorCmd)).isFile) {
       throw new Error(`UnrealEditor-Cmd not found at ${editorCmd}. Check your UE 5.9 Install Folder.`);
     }
+
+    // Use -ExecutePythonScript (NOT -run=pythonscript) so LevelEditorSubsystem & EditorActorSubsystem are initialized.
+    const scriptArg = scriptPath.replace(/\\/g, '/');
+    const logArg = absLogPath.replace(/\\/g, '/');
     const args = [
       safeUproject,
-      '-run=pythonscript',
-      `-script=${scriptPath}`,
+      `-ExecutePythonScript=${scriptArg}`,
       '-unattended',
       '-nop4',
       '-nosplash',
+      '-stdout',
+      '-FullStdOutLogOutput',
+      `-abslog=${logArg}`,
     ];
     updateLiveJob('Building /Game/Maps/L_CartelBlock_Main with photorealistic PBR materials…');
     const res = opts.runEditorCmd
       ? await opts.runEditorCmd(editorCmd, args)
-      : await runProcessStreaming(editorCmd, args, 300_000, 'Building /Game/Maps/L_CartelBlock_Main with PBR textures…');
+      : await runProcessStreaming(
+          editorCmd,
+          args,
+          300_000,
+          'Building /Game/Maps/L_CartelBlock_Main with PBR textures…',
+          { env: { CL_AUTO_QUIT: '1' } },
+        );
 
     const mapExists = (await statIfExists(mapUmapPath)).isFile;
+    let scriptResult: { ok?: boolean; error?: string; traceback?: string } | null = null;
+    try {
+      scriptResult = JSON.parse(await fs.readFile(resultJsonPath, 'utf8')) as {
+        ok?: boolean;
+        error?: string;
+        traceback?: string;
+      };
+    } catch {
+      scriptResult = null;
+    }
+
     if (mapExists) {
-      const rawBase = path.basename(safeUproject, path.extname(safeUproject));
-      const moduleName = rawBase.replace(/[^A-Za-z0-9_]/g, '');
       const engineIniPath = path.join(projectDir, 'Config', 'DefaultEngine.ini');
       let existingIni = '';
       try {
@@ -1593,18 +1800,31 @@ export async function buildCartelLifePbrMap(opts: {
       await fs.writeFile(engineIniPath, patchedIni, 'utf8');
     }
 
-    const ok = res.exitCode === 0 && mapExists;
+    const ok = res.exitCode === 0 && mapExists && (scriptResult?.ok !== false);
+    const logExcerpt = ok ? '' : await readRelevantLogTail(absLogPath);
+    const combinedOutput = [
+      scriptResult?.error ? `[Script Error] ${scriptResult.error}\n${scriptResult.traceback ?? ''}` : '',
+      logExcerpt ? `[Saved/Logs/CartelLife_MapBuild.log]\n${logExcerpt}` : '',
+      res.output ? `[stdout/stderr tail]\n${res.output}` : '',
+    ].filter(Boolean).join('\n\n').slice(-9000);
+
     return {
       ok,
       uprojectPath: safeUproject,
       mapPath: '/Game/Maps/L_CartelBlock_Main',
       mapExists,
+      editorBuilt,
+      logPath: (await statIfExists(absLogPath)).isFile ? absLogPath : null,
       pbr,
       exitCode: res.exitCode,
       durationMs: Date.now() - started,
-      output: res.output,
-      warnings: extractPackageWarnings(res.output),
-      error: ok ? null : `Map builder exited with code ${res.exitCode ?? 'none'}${mapExists ? '' : ' (L_CartelBlock_Main.umap was not created)'}.`,
+      output: ok ? res.output : combinedOutput,
+      warnings: extractPackageWarnings(ok ? res.output : combinedOutput),
+      error: ok
+        ? null
+        : scriptResult?.error
+          ? `Map builder failed: ${scriptResult.error}`
+          : diagnoseMapBuildFailure(res.exitCode, combinedOutput, mapExists, moduleName),
     };
   } finally {
     endLiveJob();

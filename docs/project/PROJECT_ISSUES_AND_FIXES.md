@@ -4,6 +4,19 @@
 
 ---
 
+## CL3D-002 — `Build PBR Map` exited with code 1 in 8.53s with no visible Python error (2026-12-28)
+
+- **Symptom (user Windows log, `Cartellife3d`, `HTTP 207`, `8.53s`, `ExitCode=1`, `Map exists: no`):** `UnrealEditor-Cmd.exe` initialized Zen/SM5/SM6 and immediately exited after `LogShaderCompilers: Display: Exiting ShaderCompilingThread` without printing any Python or module error line.
+- **Evidence / Root causes (3 combined gaps):**
+  1. `Cartellife3d` had not finished compiling its C++ Editor DLL (`CL3D-001` stopped at `28/33`), so `UnrealEditor-Cmd.exe` in `-unattended` mode exits with code 1 instead of compiling missing modules at runtime.
+  2. `buildCartelLifePbrMap()` launched `UnrealEditor-Cmd.exe` with `-run=pythonscript` (commandlet mode, where `LevelEditorSubsystem`/`EditorActorSubsystem` are unavailable) instead of `-ExecutePythonScript=...`.
+  3. `-stdout`, `-FullStdOutLogOutput`, and `-abslog=<project>/Saved/Logs/CartelLife_MapBuild.log` were not passed, and the backend did not read `Saved/Logs/CartelLife_MapBuild.log` on failure.
+- **Attempted fix (`v1.6.430`):**
+  - `server/services/jinky-game-projects.ts`: added `resolveUnrealBuildScriptPath()`, `readEditorDllState()` / `getNewestSourceMtimeMs()` auto-compiling `<Module>Editor Win64 Development` via `Build.bat` when missing or stale, switched `UnrealEditor-Cmd.exe` to `-ExecutePythonScript=... -unattended -nop4 -nosplash -stdout -FullStdOutLogOutput -abslog=...` with `CL_AUTO_QUIT=1`, added `CartelLife_MapBuild_Result.json` + `Saved/Logs/CartelLife_MapBuild.log` reading, and added `diagnoseMapBuildFailure()`.
+  - `scripts/cartel_life_3d/build_cartel_life_world.py`: updated docstring to `-ExecutePythonScript`, added `_safe_set_prop()`, `UnrealEditorSubsystem.get_editor_world()` fallback, `new_level()` / `save_current_level()` checks, structured `CartelLife_MapBuild_Result.json`, and clean `quit_editor()` when `CL_AUTO_QUIT=1`.
+  - `src/components/jinky/JinkyGameProjectsSection.tsx`: raised `Build PBR Map` timeout to `600s` and surfaced `editorBuilt` + `logPath`.
+- **Validation status:** Attempted fix verified in Linux (`py_compile`, `16/16` Node tests, `compile_applet`, `lint_applet` passed); Windows re-test pending.
+
 ## CL3D-001 — `CartelEntities.cpp`: `error C4458` shadowing `AActor::bHidden` & `ACharacter::Mesh` + manual PBR map step (2026-12-28)
 
 - **Symptom (user Windows log, `Cartellife3d`, `HTTP 207`, `79.42s`, `ExitCode=6`, `28/33` actions compiled):** Every other C++ file compiled cleanly in both Game and Editor targets (`Cartellife3d.cpp`, `CartelGameMode.cpp`, `CartelCharacter.cpp`, `CartelGameSubsystem.cpp`, `SCartelHudWidget.cpp`, `Module.Cartellife3d.gen.cpp`). Only `CartelEntities.cpp` failed with two MSVC `C4458` shadowing errors:
