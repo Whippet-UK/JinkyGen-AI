@@ -27,6 +27,7 @@ public:
 	FString GetDisplayLabel() const { return DisplayLabel; }
 	FString GetPromptText(class UCartelGameSubsystem* Sub) const;
 	void SetStationHidden(bool bInHidden);
+	void UpdateCashStackScale(int32 DirtyCashAmount);
 
 protected:
 	virtual void BeginPlay() override;
@@ -45,6 +46,9 @@ private:
 	TObjectPtr<UStaticMeshComponent> AccentMesh;
 
 	UPROPERTY()
+	TObjectPtr<UStaticMeshComponent> DetailMesh;
+
+	UPROPERTY()
 	TObjectPtr<UPointLightComponent> BeaconLight;
 
 	UPROPERTY()
@@ -56,8 +60,8 @@ private:
 
 /**
  * Articulated NPC (Street Buyer, Patrolling Cop, or Owned-Hub Crew Worker).
- * Automatically attempts to use UE 5.9's built-in Manny skeletal mesh if present,
- * and falls back cleanly to articulated composite limbs with procedural walk/idle/wave animation.
+ * Uses rounded cylinder/sphere articulated proportions, distinct role outfits,
+ * and patrol curfew flashlight / chase flashing beacon.
  */
 UCLASS()
 class __CL_API__ ACartelNPC : public ACharacter
@@ -111,6 +115,9 @@ private:
 
 	UPROPERTY()
 	TObjectPtr<UStaticMeshComponent> RightArmMesh;
+
+	UPROPERTY()
+	TObjectPtr<UStaticMeshComponent> BeltMesh;
 
 	UPROPERTY()
 	TObjectPtr<UPointLightComponent> PoliceBeacon;

@@ -96,15 +96,17 @@ void ACartelCharacter::BuildVisualBody()
 {
 	UStaticMesh* Cube = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube"));
 	UStaticMesh* Sphere = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Sphere.Sphere"));
-	if (!Cube || !Sphere) return;
+	UStaticMesh* Cyl = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
+	UStaticMesh* LimbShape = Cyl ? Cyl : Cube;
+	if (!LimbShape || !Sphere) return;
 
 	const FLinearColor HoodieColor(0.11f, 0.13f, 0.16f, 1.f); // Dark street hoodie
 	const FLinearColor TrimColor(0.95f, 0.65f, 0.10f, 1.f);   // Gold player accent
 	const FLinearColor SkinColor(0.76f, 0.58f, 0.45f, 1.f);
 
-	TorsoMesh->SetStaticMesh(Cube);
+	TorsoMesh->SetStaticMesh(LimbShape);
 	TorsoMesh->SetRelativeLocation(FVector(0.f, 0.f, 118.f));
-	TorsoMesh->SetRelativeScale3D(FVector(0.32f, 0.48f, 0.62f));
+	TorsoMesh->SetRelativeScale3D(FVector(0.32f, 0.46f, 0.62f));
 	MakePlayerMat(TorsoMesh, HoodieColor);
 
 	HeadMesh->SetStaticMesh(Sphere);
@@ -112,16 +114,17 @@ void ACartelCharacter::BuildVisualBody()
 	HeadMesh->SetRelativeScale3D(FVector(0.27f, 0.27f, 0.29f));
 	MakePlayerMat(HeadMesh, SkinColor);
 
-	auto InitLimb = [&](UStaticMeshComponent* M, const FVector& Loc, const FVector& Scale, const FLinearColor& Col) {
-		M->SetStaticMesh(Cube);
-		M->SetRelativeLocation(Loc);
-		M->SetRelativeScale3D(Scale);
-		MakePlayerMat(M, Col);
+	auto InitLimb = [&](UStaticMeshComponent* LimbMesh, const FVector& Loc, const FVector& Scale, const FLinearColor& Col) {
+		if (!LimbMesh) return;
+		LimbMesh->SetStaticMesh(LimbShape);
+		LimbMesh->SetRelativeLocation(Loc);
+		LimbMesh->SetRelativeScale3D(Scale);
+		MakePlayerMat(LimbMesh, Col);
 	};
-	InitLimb(LeftLegMesh, FVector(0.f, -12.f, 44.f), FVector(0.18f, 0.18f, 0.86f), FLinearColor(0.08f, 0.12f, 0.20f, 1.f));
-	InitLimb(RightLegMesh, FVector(0.f, 12.f, 44.f), FVector(0.18f, 0.18f, 0.86f), FLinearColor(0.08f, 0.12f, 0.20f, 1.f));
-	InitLimb(LeftArmMesh, FVector(0.f, -31.f, 118.f), FVector(0.14f, 0.14f, 0.60f), TrimColor);
-	InitLimb(RightArmMesh, FVector(0.f, 31.f, 118.f), FVector(0.14f, 0.14f, 0.60f), HoodieColor);
+	InitLimb(LeftLegMesh, FVector(0.f, -11.f, 44.f), FVector(0.16f, 0.16f, 0.86f), FLinearColor(0.08f, 0.12f, 0.20f, 1.f));
+	InitLimb(RightLegMesh, FVector(0.f, 11.f, 44.f), FVector(0.16f, 0.16f, 0.86f), FLinearColor(0.08f, 0.12f, 0.20f, 1.f));
+	InitLimb(LeftArmMesh, FVector(0.f, -29.f, 118.f), FVector(0.12f, 0.12f, 0.58f), TrimColor);
+	InitLimb(RightArmMesh, FVector(0.f, 29.f, 118.f), FVector(0.12f, 0.12f, 0.58f), HoodieColor);
 }
 
 void ACartelCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)

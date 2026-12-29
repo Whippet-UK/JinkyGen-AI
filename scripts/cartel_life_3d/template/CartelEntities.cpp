@@ -54,6 +54,10 @@ ACartelStation::ACartelStation()
 	AccentMesh->SetupAttachment(Root);
 	AccentMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 
+	DetailMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("DetailMesh"));
+	DetailMesh->SetupAttachment(Root);
+	DetailMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+
 	BeaconLight = CreateDefaultSubobject<UPointLightComponent>(TEXT("BeaconLight"));
 	BeaconLight->SetupAttachment(Root);
 	BeaconLight->SetRelativeLocation(FVector(0.f, 0.f, 125.f));
@@ -80,77 +84,148 @@ void ACartelStation::BuildVisuals()
 	UStaticMesh* Cyl = LoadBasicShape(TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
 	if (!BaseMesh || !AccentMesh) return;
 
-	FLinearColor BaseColor(0.30f, 0.25f, 0.20f, 1.f);
-	FLinearColor AccentColor(0.18f, 0.85f, 0.45f, 1.f);
+	FLinearColor BaseColor(0.28f, 0.24f, 0.20f, 1.f);
+	FLinearColor AccentColor(0.95f, 0.72f, 0.16f, 1.f);
 	FVector BaseScale(1.4f, 0.8f, 0.85f);
 	FVector BaseLoc(0.f, 0.f, 42.f);
-	FVector AccentScale(0.32f, 0.32f, 0.14f);
-	FVector AccentLoc(0.f, 0.f, 92.f);
-	FLinearColor LightColor(0.25f, 0.90f, 0.50f, 1.f);
-	float LightIntensity = 550.f;
+	FVector AccentScale(0.32f, 0.32f, 0.32f);
+	FVector AccentLoc(0.f, 0.f, 102.f);
+	FLinearColor LightColor(0.96f, 0.76f, 0.22f, 1.f);
+	float LightIntensity = 580.f;
+
+	FLinearColor DetailColor(0.86f, 0.88f, 0.90f, 1.f);
+	FVector DetailScale(0.45f, 0.35f, 0.10f);
+	FVector DetailLoc(0.f, 0.f, 88.f);
+	float BaseRough = 0.48f;
+	float BaseMetal = 0.10f;
 
 	BaseMesh->SetStaticMesh(Cube);
 	AccentMesh->SetStaticMesh(Cube);
+	if (DetailMesh) DetailMesh->SetStaticMesh(Cube);
 
 	switch (StationKind)
 	{
 	case ECartelStationKind::PackingTable:
 		BaseColor = FLinearColor(0.28f, 0.19f, 0.12f, 1.f);
 		AccentColor = FLinearColor(0.16f, 0.86f, 0.42f, 1.f);
+		DetailColor = FLinearColor(0.76f, 0.80f, 0.84f, 1.f);
 		BaseScale = FVector(1.8f, 0.9f, 0.85f);
+		DetailScale = FVector(0.42f, 0.34f, 0.08f);
+		DetailLoc = FVector(-35.f, 0.f, 86.f);
 		LightColor = FLinearColor(0.20f, 0.95f, 0.48f, 1.f);
+		break;
+	case ECartelStationKind::MixingTable:
+		BaseColor = FLinearColor(0.24f, 0.27f, 0.30f, 1.f);
+		AccentColor = FLinearColor(0.78f, 0.42f, 0.98f, 1.f);
+		DetailColor = FLinearColor(0.92f, 0.88f, 0.80f, 1.f);
+		BaseScale = FVector(1.65f, 0.85f, 0.88f);
+		BaseLoc = FVector(0.f, 0.f, 44.f);
+		AccentLoc = FVector(0.f, 0.f, 98.f);
+		if (DetailMesh && Cyl) DetailMesh->SetStaticMesh(Cyl);
+		DetailScale = FVector(0.22f, 0.22f, 0.28f);
+		DetailLoc = FVector(36.f, 0.f, 102.f);
+		BaseRough = 0.32f;
+		BaseMetal = 0.35f;
+		LightColor = FLinearColor(0.76f, 0.42f, 1.0f, 1.f);
+		LightIntensity = 520.f;
 		break;
 	case ECartelStationKind::DeadDrop:
 		BaseColor = FLinearColor(0.10f, 0.22f, 0.16f, 1.f);
 		AccentColor = FLinearColor(0.95f, 0.68f, 0.12f, 1.f);
+		DetailColor = FLinearColor(0.14f, 0.16f, 0.18f, 1.f);
 		BaseScale = FVector(1.3f, 0.9f, 1.0f);
 		BaseLoc = FVector(0.f, 0.f, 50.f);
-		AccentLoc = FVector(0.f, 0.f, 108.f);
+		AccentLoc = FVector(0.f, 0.f, 114.f);
+		DetailScale = FVector(1.36f, 0.94f, 0.14f);
+		DetailLoc = FVector(0.f, 0.f, 104.f);
 		LightColor = FLinearColor(0.98f, 0.72f, 0.14f, 1.f);
 		break;
 	case ECartelStationKind::StreetExchange:
-		BaseColor = FLinearColor(0.22f, 0.22f, 0.26f, 1.f);
+		BaseColor = FLinearColor(0.18f, 0.20f, 0.25f, 1.f);
 		AccentColor = FLinearColor(0.96f, 0.64f, 0.08f, 1.f);
-		BaseScale = FVector(1.1f, 0.7f, 1.05f);
-		BaseLoc = FVector(0.f, 0.f, 52.f);
-		AccentLoc = FVector(0.f, 0.f, 114.f);
+		DetailColor = FLinearColor(0.20f, 0.68f, 0.96f, 1.f);
+		BaseScale = FVector(1.1f, 0.7f, 1.25f);
+		BaseLoc = FVector(0.f, 0.f, 62.f);
+		AccentLoc = FVector(0.f, 0.f, 138.f);
+		DetailScale = FVector(0.68f, 0.08f, 0.42f);
+		DetailLoc = FVector(0.f, -38.f, 92.f);
+		BaseRough = 0.28f;
+		BaseMetal = 0.55f;
 		LightColor = FLinearColor(0.96f, 0.68f, 0.14f, 1.f);
 		break;
 	case ECartelStationKind::LaundromatCounter:
 		BaseColor = FLinearColor(0.16f, 0.34f, 0.46f, 1.f);
 		AccentColor = FLinearColor(0.25f, 0.78f, 0.98f, 1.f);
+		DetailColor = FLinearColor(0.84f, 0.90f, 0.96f, 1.f);
 		BaseScale = FVector(1.9f, 0.85f, 0.95f);
 		BaseLoc = FVector(0.f, 0.f, 47.f);
-		AccentLoc = FVector(0.f, 0.f, 102.f);
+		AccentLoc = FVector(0.f, 0.f, 108.f);
+		DetailScale = FVector(0.45f, 0.45f, 0.22f);
+		DetailLoc = FVector(-48.f, 0.f, 106.f);
 		LightColor = FLinearColor(0.25f, 0.80f, 1.0f, 1.f);
 		break;
 	case ECartelStationKind::LaundromatBuySign:
 		BaseMesh->SetStaticMesh(Cyl ? Cyl : Cube);
 		BaseColor = FLinearColor(0.18f, 0.20f, 0.24f, 1.f);
 		AccentColor = FLinearColor(0.98f, 0.75f, 0.16f, 1.f);
-		BaseScale = FVector(0.22f, 0.22f, 1.4f);
+		DetailColor = FLinearColor(0.14f, 0.52f, 0.72f, 1.f);
+		BaseScale = FVector(0.20f, 0.20f, 1.4f);
 		BaseLoc = FVector(0.f, 0.f, 70.f);
 		AccentScale = FVector(0.75f, 0.12f, 0.45f);
 		AccentLoc = FVector(0.f, 0.f, 145.f);
+		DetailScale = FVector(0.82f, 0.08f, 0.50f);
+		DetailLoc = FVector(0.f, 0.f, 145.f);
 		LightColor = FLinearColor(1.0f, 0.78f, 0.22f, 1.f);
 		break;
+	case ECartelStationKind::GrowHouseSign:
+		BaseMesh->SetStaticMesh(Cyl ? Cyl : Cube);
+		BaseColor = FLinearColor(0.16f, 0.20f, 0.16f, 1.f);
+		AccentColor = FLinearColor(0.28f, 0.92f, 0.46f, 1.f);
+		DetailColor = FLinearColor(0.10f, 0.42f, 0.22f, 1.f);
+		BaseScale = FVector(0.20f, 0.20f, 1.4f);
+		BaseLoc = FVector(0.f, 0.f, 70.f);
+		AccentScale = FVector(0.80f, 0.12f, 0.46f);
+		AccentLoc = FVector(0.f, 0.f, 148.f);
+		DetailScale = FVector(0.86f, 0.08f, 0.52f);
+		DetailLoc = FVector(0.f, 0.f, 148.f);
+		LightColor = FLinearColor(0.32f, 0.95f, 0.50f, 1.f);
+		break;
+	case ECartelStationKind::GrowHouseRack:
+		BaseColor = FLinearColor(0.18f, 0.20f, 0.22f, 1.f);
+		AccentColor = FLinearColor(0.14f, 0.56f, 0.22f, 1.f);
+		DetailColor = FLinearColor(0.76f, 0.28f, 1.0f, 1.f);
+		BaseScale = FVector(1.9f, 0.85f, 0.95f);
+		BaseLoc = FVector(0.f, 0.f, 47.f);
+		AccentScale = FVector(1.65f, 0.65f, 0.36f);
+		AccentLoc = FVector(0.f, 0.f, 108.f);
+		DetailScale = FVector(1.82f, 0.16f, 0.10f);
+		DetailLoc = FVector(0.f, 0.f, 172.f);
+		LightColor = FLinearColor(0.72f, 0.32f, 1.0f, 1.f);
+		LightIntensity = 680.f;
+		break;
 	case ECartelStationKind::ApartmentBed:
-		BaseColor = FLinearColor(0.19f, 0.25f, 0.38f, 1.f);
-		AccentColor = FLinearColor(0.55f, 0.72f, 0.98f, 1.f);
-		BaseScale = FVector(2.0f, 1.3f, 0.55f);
-		BaseLoc = FVector(0.f, 0.f, 27.f);
-		AccentScale = FVector(0.7f, 1.15f, 0.18f);
-		AccentLoc = FVector(-0.55f, 0.f, 58.f);
+		BaseColor = FLinearColor(0.24f, 0.18f, 0.13f, 1.f);
+		AccentColor = FLinearColor(0.20f, 0.34f, 0.54f, 1.f);
+		DetailColor = FLinearColor(0.90f, 0.90f, 0.88f, 1.f);
+		BaseScale = FVector(2.0f, 1.3f, 0.52f);
+		BaseLoc = FVector(0.f, 0.f, 26.f);
+		AccentScale = FVector(1.92f, 1.24f, 0.22f);
+		AccentLoc = FVector(0.f, 0.f, 56.f);
+		DetailScale = FVector(0.52f, 0.96f, 0.16f);
+		DetailLoc = FVector(-64.f, 0.f, 70.f);
 		LightColor = FLinearColor(0.45f, 0.68f, 1.0f, 1.f);
 		LightIntensity = 380.f;
 		break;
 	case ECartelStationKind::CashPallet:
 		BaseColor = FLinearColor(0.32f, 0.24f, 0.14f, 1.f);
 		AccentColor = FLinearColor(0.14f, 0.64f, 0.24f, 1.f);
+		DetailColor = FLinearColor(0.94f, 0.84f, 0.42f, 1.f);
 		BaseScale = FVector(1.2f, 0.9f, 0.18f);
 		BaseLoc = FVector(0.f, 0.f, 9.f);
 		AccentScale = FVector(0.95f, 0.68f, 0.42f);
 		AccentLoc = FVector(0.f, 0.f, 38.f);
+		DetailScale = FVector(0.98f, 0.12f, 0.08f);
+		DetailLoc = FVector(0.f, 0.f, 56.f);
 		LightColor = FLinearColor(0.18f, 0.88f, 0.34f, 1.f);
 		LightIntensity = 320.f;
 		break;
@@ -158,16 +233,36 @@ void ACartelStation::BuildVisuals()
 
 	BaseMesh->SetRelativeLocation(BaseLoc);
 	BaseMesh->SetRelativeScale3D(BaseScale);
-	MakeSolidDynamicMat(BaseMesh, BaseColor, 0.48f, 0.10f);
+	MakeSolidDynamicMat(BaseMesh, BaseColor, BaseRough, BaseMetal);
 
 	AccentMesh->SetRelativeLocation(AccentLoc);
 	AccentMesh->SetRelativeScale3D(AccentScale);
 	MakeSolidDynamicMat(AccentMesh, AccentColor, 0.30f, 0.15f);
 
+	if (DetailMesh)
+	{
+		DetailMesh->SetRelativeLocation(DetailLoc);
+		DetailMesh->SetRelativeScale3D(DetailScale);
+		MakeSolidDynamicMat(DetailMesh, DetailColor, 0.34f, 0.12f);
+	}
+
 	if (BeaconLight)
 	{
 		BeaconLight->SetLightColor(LightColor);
 		BeaconLight->SetIntensity(LightIntensity);
+	}
+}
+
+void ACartelStation::UpdateCashStackScale(int32 DirtyCashAmount)
+{
+	if (StationKind != ECartelStationKind::CashPallet || !AccentMesh) return;
+	const float Ratio = FMath::Clamp(static_cast<float>(DirtyCashAmount) / 10000.f, 0.18f, 1.35f);
+	const float StackHeight = 0.24f + Ratio * 0.72f;
+	AccentMesh->SetRelativeScale3D(FVector(0.95f, 0.68f, StackHeight));
+	AccentMesh->SetRelativeLocation(FVector(0.f, 0.f, 18.f + StackHeight * 50.f));
+	if (DetailMesh)
+	{
+		DetailMesh->SetRelativeLocation(FVector(0.f, 0.f, 20.f + StackHeight * 98.f));
 	}
 }
 
@@ -182,7 +277,11 @@ void ACartelStation::Tick(float DeltaTime)
 	Super::Tick(DeltaTime);
 	if (IsHidden() || !AccentMesh) return;
 	PulseAccum += DeltaTime;
-	if (StationKind != ECartelStationKind::ApartmentBed && StationKind != ECartelStationKind::CashPallet)
+	if (StationKind != ECartelStationKind::ApartmentBed
+		&& StationKind != ECartelStationKind::CashPallet
+		&& StationKind != ECartelStationKind::GrowHouseRack
+		&& StationKind != ECartelStationKind::LaundromatBuySign
+		&& StationKind != ECartelStationKind::GrowHouseSign)
 	{
 		FRotator Rot = AccentMesh->GetRelativeRotation();
 		Rot.Yaw += DeltaTime * 38.f;
@@ -200,22 +299,34 @@ FString ACartelStation::GetPromptText(UCartelGameSubsystem* Sub) const
 		return St.RawUnits > 0
 			? FString::Printf(TEXT("[E] Pack Stash (1 Raw -> 1 Bag | Raw: %d, Bags: %d)"), St.RawUnits, St.BaggedUnits)
 			: TEXT("Packing Table — Out of Raw! Order at Alley Dead Drop (Tab)");
+	case ECartelStationKind::MixingTable:
+		return (St.RawUnits > 0 && St.CuttingAgent > 0)
+			? FString::Printf(TEXT("[E] Mix Batch (1 Raw + 1 Cut -> 2 Raw | Cut: %d, Purity: %d%%)"), St.CuttingAgent, static_cast<int32>(FMath::RoundToInt(St.MixPurity)))
+			: TEXT("Mixing Table — Need Raw + Cut Agent (buy Cut in Phone [Tab])");
 	case ECartelStationKind::DeadDrop:
 		return St.DeadDropReadyUnits > 0
 			? FString::Printf(TEXT("[E] Pick Up Dead Drop (+%d Raw waiting)"), St.DeadDropReadyUnits)
 			: TEXT("Alley Dead Drop — Empty (order more in Burner Phone [Tab])");
 	case ECartelStationKind::StreetExchange:
-		return FString::Printf(TEXT("[E] Street Wash ($500 Dirty -> $350 Clean | 30%% fee)"));
+		return TEXT("[E] Street Wash ($500 Dirty -> $350 Clean | 30% fee)");
 	case ECartelStationKind::LaundromatCounter:
 		return St.bOwnsLaundromat
-			? FString::Printf(TEXT("[E] Laundromat Wash ($1,000 Dirty -> $880 Clean | 12%% fee)"))
+			? TEXT("[E] Laundromat Wash ($1,000 Dirty -> $880 Clean | 12% fee)")
 			: TEXT("[E] Buy Downtown Laundromat ($5,000 Clean Cash)");
 	case ECartelStationKind::LaundromatBuySign:
 		return St.bOwnsLaundromat
-			? TEXT("Downtown Laundromat (OWNED — 12%% wash rate)")
+			? TEXT("Downtown Laundromat (OWNED — 12% wash rate)")
 			: TEXT("[E] Buy Downtown Laundromat ($5,000 Clean Cash)");
+	case ECartelStationKind::GrowHouseSign:
+		return St.bOwnsGrowHouse
+			? TEXT("Suburban Grow House (OWNED — +4 Raw/day passive)")
+			: TEXT("[E] Buy Grow House ($12,000 Clean Cash | +4 Raw/day)");
+	case ECartelStationKind::GrowHouseRack:
+		return St.bOwnsGrowHouse
+			? TEXT("[E] Inspect Grow Rack (Auto-harvests +4 Raw overnight)")
+			: TEXT("Grow Rack — Buy the Grow House first ($12,000 Clean)");
 	case ECartelStationKind::ApartmentBed:
-		return FString::Printf(TEXT("[E] Sleep -> Day %d (Cool Heat, Auto-Wash, Save)"), St.Day + 1);
+		return FString::Printf(TEXT("[E] Sleep -> Day %d (Cool Heat, Harvest, Auto-Wash, Save)"), St.Day + 1);
 	case ECartelStationKind::CashPallet:
 		return FString::Printf(TEXT("Cash Stash (%s Dirty | Visible in owned hubs & houses)"), *UCartelGameSubsystem::FormatMoney(St.CashDirty));
 	default:
@@ -269,10 +380,14 @@ ACartelNPC::ACartelNPC()
 	RightArmMesh->SetupAttachment(BodyPivot);
 	RightArmMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 
+	BeltMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("BeltMesh"));
+	BeltMesh->SetupAttachment(BodyPivot);
+	BeltMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+
 	PoliceBeacon = CreateDefaultSubobject<UPointLightComponent>(TEXT("PoliceBeacon"));
 	PoliceBeacon->SetupAttachment(BodyPivot);
 	PoliceBeacon->SetRelativeLocation(FVector(0.f, 0.f, 200.f));
-	PoliceBeacon->SetAttenuationRadius(450.f);
+	PoliceBeacon->SetAttenuationRadius(480.f);
 	PoliceBeacon->SetIntensity(0.f);
 }
 
@@ -314,16 +429,18 @@ void ACartelNPC::BuildProceduralBody()
 	UStaticMesh* Sphere = LoadBasicShape(TEXT("/Engine/BasicShapes/Sphere.Sphere"));
 	UStaticMesh* Cyl = LoadBasicShape(TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
 
-	FLinearColor ShirtColor(0.20f, 0.56f, 0.34f, 1.f);
+	FLinearColor ShirtColor(0.20f, 0.44f, 0.28f, 1.f);
 	FLinearColor PantsColor(0.12f, 0.14f, 0.18f, 1.f);
 	FLinearColor SkinColor(0.76f, 0.58f, 0.45f, 1.f);
 	FLinearColor HatColor(0.10f, 0.10f, 0.12f, 1.f);
+	FLinearColor BeltColor(0.14f, 0.10f, 0.08f, 1.f);
 
 	if (Role == ECartelNpcRole::Police)
 	{
 		ShirtColor = FLinearColor(0.08f, 0.16f, 0.38f, 1.f);
 		PantsColor = FLinearColor(0.05f, 0.08f, 0.18f, 1.f);
 		HatColor = FLinearColor(0.07f, 0.12f, 0.28f, 1.f);
+		BeltColor = FLinearColor(0.86f, 0.72f, 0.20f, 1.f); // Duty belt & badge accent
 	}
 	else if (Role == ECartelNpcRole::Crew)
 	{
@@ -331,39 +448,59 @@ void ACartelNPC::BuildProceduralBody()
 		PantsColor = FLinearColor(0.14f, 0.14f, 0.16f, 1.f);
 		HatColor = FLinearColor(0.22f, 0.14f, 0.06f, 1.f);
 	}
-
-	if (TorsoMesh && Cube)
+	else if (NpcName.Contains(TEXT("Nadia")))
 	{
-		TorsoMesh->SetStaticMesh(Cube);
+		ShirtColor = FLinearColor(0.48f, 0.16f, 0.24f, 1.f); // Burgundy jacket
+		SkinColor = FLinearColor(0.68f, 0.48f, 0.36f, 1.f);
+		HatColor = FLinearColor(0.18f, 0.12f, 0.10f, 1.f);
+	}
+	else if (NpcName.Contains(TEXT("Trev")))
+	{
+		ShirtColor = FLinearColor(0.14f, 0.38f, 0.46f, 1.f); // Teal hoodie
+		SkinColor = FLinearColor(0.42f, 0.28f, 0.20f, 1.f);
+		HatColor = FLinearColor(0.12f, 0.14f, 0.16f, 1.f);
+	}
+
+	UStaticMesh* LimbShape = Cyl ? Cyl : Cube;
+	if (TorsoMesh && LimbShape)
+	{
+		TorsoMesh->SetStaticMesh(LimbShape);
 		TorsoMesh->SetRelativeLocation(FVector(0.f, 0.f, 118.f));
-		TorsoMesh->SetRelativeScale3D(FVector(0.32f, 0.48f, 0.62f));
-		MakeSolidDynamicMat(TorsoMesh, ShirtColor, 0.65f, 0.05f);
+		TorsoMesh->SetRelativeScale3D(FVector(0.32f, 0.46f, 0.62f));
+		MakeSolidDynamicMat(TorsoMesh, ShirtColor, 0.62f, 0.06f);
+	}
+	if (BeltMesh && Cube)
+	{
+		BeltMesh->SetStaticMesh(Cube);
+		BeltMesh->SetRelativeLocation(FVector(0.f, 0.f, 92.f));
+		BeltMesh->SetRelativeScale3D(FVector(0.34f, 0.46f, 0.08f));
+		MakeSolidDynamicMat(BeltMesh, BeltColor, 0.35f, Role == ECartelNpcRole::Police ? 0.65f : 0.12f);
 	}
 	if (HeadMesh && Sphere)
 	{
 		HeadMesh->SetStaticMesh(Sphere);
 		HeadMesh->SetRelativeLocation(FVector(0.f, 0.f, 162.f));
-		HeadMesh->SetRelativeScale3D(FVector(0.27f, 0.27f, 0.29f));
-		MakeSolidDynamicMat(HeadMesh, SkinColor, 0.55f, 0.0f);
+		HeadMesh->SetRelativeScale3D(FVector(0.26f, 0.26f, 0.29f));
+		MakeSolidDynamicMat(HeadMesh, SkinColor, 0.52f, 0.0f);
 	}
 	if (HatMesh && Cyl)
 	{
 		HatMesh->SetStaticMesh(Cyl);
 		HatMesh->SetRelativeLocation(FVector(0.f, 0.f, 174.f));
 		HatMesh->SetRelativeScale3D(Role == ECartelNpcRole::Police ? FVector(0.31f, 0.31f, 0.12f) : FVector(0.28f, 0.28f, 0.07f));
-		MakeSolidDynamicMat(HatMesh, HatColor, 0.50f, 0.08f);
+		MakeSolidDynamicMat(HatMesh, HatColor, 0.48f, 0.08f);
 	}
 	auto SetupLimb = [&](UStaticMeshComponent* LimbMesh, const FVector& Loc, const FVector& Scale, const FLinearColor& Col) {
-		if (!LimbMesh || !Cube) return;
-		LimbMesh->SetStaticMesh(Cube);
+		if (!LimbMesh || !LimbShape) return;
+		LimbMesh->SetStaticMesh(LimbShape);
 		LimbMesh->SetRelativeLocation(Loc);
 		LimbMesh->SetRelativeScale3D(Scale);
-		MakeSolidDynamicMat(LimbMesh, Col, 0.60f, 0.02f);
+		MakeSolidDynamicMat(LimbMesh, Col, 0.58f, 0.03f);
 	};
-	SetupLimb(LeftLegMesh, FVector(0.f, -12.f, 44.f), FVector(0.18f, 0.18f, 0.86f), PantsColor);
-	SetupLimb(RightLegMesh, FVector(0.f, 12.f, 44.f), FVector(0.18f, 0.18f, 0.86f), PantsColor);
-	SetupLimb(LeftArmMesh, FVector(0.f, -31.f, 118.f), FVector(0.14f, 0.14f, 0.60f), ShirtColor);
-	SetupLimb(RightArmMesh, FVector(0.f, 31.f, 118.f), FVector(0.14f, 0.14f, 0.60f), ShirtColor);
+	SetupLimb(LeftLegMesh, FVector(0.f, -11.f, 44.f), FVector(0.16f, 0.16f, 0.86f), PantsColor);
+	SetupLimb(RightLegMesh, FVector(0.f, 11.f, 44.f), FVector(0.16f, 0.16f, 0.86f), PantsColor);
+	SetupLimb(LeftArmMesh, FVector(0.f, -29.f, 118.f), FVector(0.12f, 0.12f, 0.58f), ShirtColor);
+	SetupLimb(RightArmMesh, FVector(0.f, 29.f, 118.f), FVector(0.12f, 0.12f, 0.58f), ShirtColor);
 }
 
 void ACartelNPC::TriggerDealAnimation()
@@ -511,7 +648,13 @@ void ACartelNPC::UpdatePoliceBehavior(float DeltaTime)
 		{
 			const bool bRed = FMath::Fmod(AnimPhase * 3.5, 2.0) < 1.0;
 			PoliceBeacon->SetLightColor(bRed ? FLinearColor(1.f, 0.1f, 0.1f) : FLinearColor(0.1f, 0.3f, 1.f));
-			PoliceBeacon->SetIntensity(2400.f);
+			PoliceBeacon->SetIntensity(2600.f);
+		}
+		else if (Sub && Sub->IsCurfewActive())
+		{
+			// Subtle warm-white patrol flashlight glow during curfew hours (21:00 - 05:00)
+			PoliceBeacon->SetLightColor(FLinearColor(1.0f, 0.94f, 0.78f));
+			PoliceBeacon->SetIntensity(950.f);
 		}
 		else
 		{

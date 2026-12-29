@@ -1,3 +1,27 @@
+## v1.6.431 — 2026-12-29 — CartelLife3D Phase 2 (Mixing/Purity lab, T3 Grow House, dynamic cash stacks, rounded characters, upgraded HUD & PBR street block) (PENDING LOCAL / NOT CONFIRMED UPLOADED)
+
+### Intent
+Implement Phase 2 gameplay progression, realism silhouettes, HUD trackers, and upgraded zero-bake PBR street block for `CartelLife3D`.
+
+### Files changed
+- `scripts/cartel_life_3d/template/CartelTypes.h`
+- `scripts/cartel_life_3d/template/CartelEntities.h`
+- `scripts/cartel_life_3d/template/CartelEntities.cpp`
+- `scripts/cartel_life_3d/template/CartelCharacter.cpp`
+- `scripts/cartel_life_3d/template/CartelGameSubsystem.h`
+- `scripts/cartel_life_3d/template/CartelGameSubsystem.cpp`
+- `scripts/cartel_life_3d/template/SCartelHudWidget.h`
+- `scripts/cartel_life_3d/template/SCartelHudWidget.cpp`
+- `scripts/cartel_life_3d/build_cartel_life_world.py`
+- `docs/project/C2C_UE59_BUILD_STATUS.md`
+- `docs/project/PROJECT_CHANGELOG.md`
+- `docs/project/PHASE_DELIVERY_LOG.md`
+- `docs/history/INDEX.md`
+- `docs/WORK_SESSION_HANDOVER.md`
+
+### Validation
+`py_compile` passed, static C++ template checks clean across 13 `.h/.cpp` files, `16/16` Node tests passed, `compile_applet` succeeded, and `lint_applet` (`tsc --noEmit`) passed in Linux; Windows sync & test pending.
+
 ## v1.6.430 — 2026-12-28 — Fix CL3D-002 (`Build PBR Map` exit code 1: auto Editor DLL compile, `-ExecutePythonScript`, full log diagnostics) (PENDING LOCAL / NOT CONFIRMED UPLOADED)
 
 ### Intent

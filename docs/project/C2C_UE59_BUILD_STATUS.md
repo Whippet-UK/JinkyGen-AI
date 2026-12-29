@@ -9,10 +9,10 @@
 
 ## 0. Active / Interrupted Task (UPDATE THIS FIRST)
 
-- **Last updated:** 2026-12-28 (`v1.6.430` — Fixed `CL3D-002`: **Build PBR Map** auto-compiles missing/stale C++ Editor DLL via `Build.bat`, switches `-run=pythonscript` → `-ExecutePythonScript=...`, adds full UE log capture + `CartelLife_MapBuild_Result.json` + clean `CL_AUTO_QUIT=1`)
-- **Current build point:** **VERIFIED (Linux only) — Fixed all 3 root causes behind `Build PBR Map` exiting in 8.53s with code 1 (`CL3D-002`). Backend now auto-builds `<Module>Editor` DLL if missing/stale, launches `UnrealEditor-Cmd.exe` with `-ExecutePythonScript` + `-FullStdOutLogOutput` + `-abslog=...`, diagnoses `Saved/Logs/CartelLife_MapBuild.log`, and `build_cartel_life_world.py` writes `CartelLife_MapBuild_Result.json` and exits cleanly when `CL_AUTO_QUIT=1`.**
+- **Last updated:** 2026-12-29 (`v1.6.431` — **CartelLife3D Phase 2**: Mixing Table & purity/cut loop, buyable T3 Suburban Grow House w/ `+4 Raw/day` passive harvest, dynamic cash-stack scaling, rounded articulated character silhouettes, curfew flashlight, Rank + dynamic Suspicion bar + Objective distance tracker HUD, and upgraded zero-bake PBR street block)
+- **Current build point:** **VERIFIED (Linux only) — `v1.6.430` (`CL3D-002` Build PBR Map fix) and `v1.6.431` (`CartelLife3D Phase 2`) are both written and verified in Linux (`py_compile`, static C++ checks across 13 template files, `16/16` Node tests, `compile_applet`, `lint_applet`). Neither has been tested live on Windows yet.**
 - **In-progress / interrupted work:** None.
-- **Exact next action:** Sync `v1.6.430` into `C:\PanelForge`, restart `Start-PanelForge.bat`, hard-refresh `http://localhost:3000`, close Unreal Editor, click **Build PBR Map** (auto-builds `Cartellife3dEditor` DLL if missing, downloads PBR textures if missing, builds `L_CartelBlock_Main.umap`, and sets startup map), then **Package .exe → Play .exe**.
+- **Exact next action:** Sync `v1.6.430` + `v1.6.431` into `C:\PanelForge`, restart `Start-PanelForge.bat`, hard-refresh `http://localhost:3000`, close Unreal Editor, click **Update CartelLife3D** → **Build PBR Map** → **Package .exe** → **Play .exe**, then confirm Phase 2 features & map build logs.
 
 ---
 

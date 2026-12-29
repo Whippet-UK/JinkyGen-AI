@@ -20,6 +20,10 @@ protected:
 private:
 	FText GetTopStatsText() const;
 	FText GetClockAndCurfewText() const;
+	FText GetObjectiveText() const;
+	EVisibility GetSuspicionVisibility() const;
+	TOptional<float> GetSuspicionFraction() const;
+	FSlateColor GetSuspicionBarColor() const;
 	FText GetFpsText() const;
 	FText GetNextStepText() const;
 	FText GetInteractPromptText() const;
@@ -31,6 +35,7 @@ private:
 	EVisibility GetPhoneVisibility() const;
 	EVisibility GetHelpVisibility() const;
 	EVisibility GetDevVisibility() const;
+	FText GetPhoneSupplyStatusText() const;
 	FText GetOrdersSummaryText() const;
 	FText GetSaveSummaryText() const;
 	FText GetDebugSummaryText() const;

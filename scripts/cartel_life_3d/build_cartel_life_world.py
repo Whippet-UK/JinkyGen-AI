@@ -293,11 +293,18 @@ def build_world() -> None:
     if ppv:
         _safe_set_prop(ppv, "unbound", True)
 
-    # Ground, wet street, sidewalks
-    _spawn_box(actor_sub, cube_mesh, "Ground_Base", (150, 0, -20), (38, 30, 0.4), mats["concrete"])
-    _spawn_box(actor_sub, cube_mesh, "Road_WetAsphalt", (450, 0, -14), (5.2, 26, 0.28), mats["asphalt"])
+    # Ground, wet street, raised curbs, sidewalks, road markings & crosswalk
+    _spawn_box(actor_sub, cube_mesh, "Ground_Base", (220, 180, -20), (40, 36, 0.4), mats["concrete"])
+    _spawn_box(actor_sub, cube_mesh, "Road_WetAsphalt", (450, 120, -14), (5.2, 30, 0.28), mats["asphalt"])
+    _spawn_box(actor_sub, cube_mesh, "Curb_West", (190, 120, 4), (0.32, 30, 0.16), mats["concrete"])
+    _spawn_box(actor_sub, cube_mesh, "Curb_East", (710, 120, 4), (0.32, 30, 0.16), mats["concrete"])
+    for idx in range(-4, 6):
+        _spawn_box(actor_sub, cube_mesh, f"Road_Stripe_{idx}", (450, idx * 220, 0.5), (0.14, 1.1, 0.02), mats["plaster"])
+    for idx in range(-3, 4):
+        _spawn_box(actor_sub, cube_mesh, f"Crosswalk_{idx}", (265 + (idx + 3) * 62, 0, 0.5), (0.38, 2.2, 0.02), mats["concrete"])
     _spawn_box(actor_sub, cube_mesh, "Apartment_Floor", (-550, 0, -12), (8.5, 9.5, 0.25), mats["wood"])
     _spawn_box(actor_sub, cube_mesh, "Laundromat_Floor", (1040, 0, -12), (6.2, 7.6, 0.25), mats["tile"])
+    _spawn_box(actor_sub, cube_mesh, "GrowHouse_Floor", (1170, 990, -12), (6.0, 5.6, 0.25), mats["concrete"])
 
     # T1 Apartment (matches ACartelCharacter::IsInsideApartment: X [-950, -150], Y [-450, 450])
     _spawn_box(actor_sub, cube_mesh, "Apt_BackWall", (-950, 0, 160), (0.35, 9.2, 3.2), mats["brick"])
@@ -306,6 +313,9 @@ def build_world() -> None:
     _spawn_box(actor_sub, cube_mesh, "Apt_FrontLeft", (-150, -290, 160), (0.35, 3.2, 3.2), mats["brick"])
     _spawn_box(actor_sub, cube_mesh, "Apt_FrontRight", (-150, 290, 160), (0.35, 3.2, 3.2), mats["brick"])
     _spawn_box(actor_sub, cube_mesh, "Apt_DoorHeader", (-150, 0, 285), (0.38, 2.8, 0.7), mats["plaster"])
+    _spawn_box(actor_sub, cube_mesh, "Apt_Awning", (-112, 0, 260), (0.75, 3.2, 0.12), mats["plaster"])
+    _spawn_box(actor_sub, cube_mesh, "Apt_WindowTrim_L", (-132, -290, 165), (0.08, 1.4, 1.1), mats["plaster"])
+    _spawn_box(actor_sub, cube_mesh, "Apt_WindowTrim_R", (-132, 290, 165), (0.08, 1.4, 1.1), mats["plaster"])
     _spawn_box(actor_sub, cube_mesh, "Apt_Roof", (-550, 0, 330), (8.6, 9.6, 0.28), mats["plaster"])
 
     # T2 Downtown Laundromat
@@ -315,17 +325,42 @@ def build_world() -> None:
     _spawn_box(actor_sub, cube_mesh, "Laundro_FrontLeft", (740, -260, 175), (0.35, 2.4, 3.5), mats["tile"])
     _spawn_box(actor_sub, cube_mesh, "Laundro_FrontRight", (740, 260, 175), (0.35, 2.4, 3.5), mats["tile"])
     _spawn_box(actor_sub, cube_mesh, "Laundro_Fascia", (740, 0, 300), (0.45, 3.0, 0.85), mats["plaster"])
+    _spawn_box(actor_sub, cube_mesh, "Laundro_Awning", (702, 0, 268), (0.72, 3.8, 0.14), mats["tile"])
+    _spawn_box(actor_sub, cube_mesh, "Laundro_WindowTrim_L", (722, -260, 165), (0.08, 1.35, 1.2), mats["plaster"])
+    _spawn_box(actor_sub, cube_mesh, "Laundro_WindowTrim_R", (722, 260, 165), (0.08, 1.35, 1.2), mats["plaster"])
     _spawn_box(actor_sub, cube_mesh, "Laundro_Roof", (1040, 0, 355), (6.5, 8.0, 0.25), mats["plaster"])
 
-    # Alley & street prop silhouettes
+    # T3 Suburban Grow House (X [880, 1460], Y [720, 1260], South doorway X [960, 1140])
+    _spawn_box(actor_sub, cube_mesh, "GrowHouse_BackWall", (1170, 1260, 165), (5.9, 0.35, 3.3), mats["brick"])
+    _spawn_box(actor_sub, cube_mesh, "GrowHouse_WestWall", (880, 990, 165), (0.35, 5.5, 3.3), mats["brick"])
+    _spawn_box(actor_sub, cube_mesh, "GrowHouse_EastWall", (1460, 990, 165), (0.35, 5.5, 3.3), mats["brick"])
+    _spawn_box(actor_sub, cube_mesh, "GrowHouse_SouthLeft", (920, 720, 165), (0.85, 0.35, 3.3), mats["brick"])
+    _spawn_box(actor_sub, cube_mesh, "GrowHouse_SouthRight", (1300, 720, 165), (3.2, 0.35, 3.3), mats["brick"])
+    _spawn_box(actor_sub, cube_mesh, "GrowHouse_DoorHeader", (1050, 720, 285), (1.85, 0.42, 0.7), mats["plaster"])
+    _spawn_box(actor_sub, cube_mesh, "GrowHouse_Roof", (1170, 990, 338), (6.2, 5.8, 0.26), mats["plaster"])
+
+    # Alley, parked vehicles & streetlamp assemblies
     _spawn_box(actor_sub, cube_mesh, "Alley_BackWall", (120, -920, 160), (6.8, 0.4, 3.2), mats["brick"])
     _spawn_box(actor_sub, cube_mesh, "Alley_SideWall", (460, -720, 120), (0.4, 4.2, 2.4), mats["brick"])
+
+    # Parked sedan & delivery van silhouettes
+    _spawn_box(actor_sub, cube_mesh, "Vehicle_Sedan_Body", (285, -380, 44), (1.75, 3.9, 0.72), mats["plaster"])
+    _spawn_box(actor_sub, cube_mesh, "Vehicle_Sedan_Cabin", (285, -390, 102), (1.52, 2.1, 0.56), mats["asphalt"])
+    _spawn_box(actor_sub, cube_mesh, "Vehicle_Van_Body", (615, 520, 70), (1.9, 4.4, 1.32), mats["concrete"])
+    _spawn_box(actor_sub, cube_mesh, "Vehicle_Van_Hood", (615, 315, 56), (1.85, 1.0, 0.82), mats["plaster"])
+
+    # Streetlamp poles, horizontal arms & bulb housings
     _spawn_box(actor_sub, cube_mesh, "StreetLamp_Pole_A", (180, -560, 180), (0.14, 0.14, 3.6), mats["plaster"])
+    _spawn_box(actor_sub, cube_mesh, "StreetLamp_Arm_A", (220, -560, 355), (0.95, 0.10, 0.10), mats["plaster"])
+    _spawn_box(actor_sub, cube_mesh, "StreetLamp_Bulb_A", (262, -560, 344), (0.24, 0.18, 0.10), mats["concrete"])
     _spawn_box(actor_sub, cube_mesh, "StreetLamp_Pole_B", (180, 560, 180), (0.14, 0.14, 3.6), mats["plaster"])
+    _spawn_box(actor_sub, cube_mesh, "StreetLamp_Arm_B", (220, 560, 355), (0.95, 0.10, 0.10), mats["plaster"])
+    _spawn_box(actor_sub, cube_mesh, "StreetLamp_Bulb_B", (262, 560, 344), (0.24, 0.18, 0.10), mats["concrete"])
 
     # Warm practical lighting
     _spawn_point_light(actor_sub, "Lamp_Apartment", (-550, 0, 270), (1.0, 0.82, 0.55), 1900.0, 950.0)
     _spawn_point_light(actor_sub, "Lamp_Laundromat", (1040, 0, 280), (0.65, 0.88, 1.0), 2600.0, 1100.0)
+    _spawn_point_light(actor_sub, "Lamp_GrowHouse", (1170, 990, 280), (0.74, 0.38, 1.0), 2400.0, 1050.0)
     _spawn_point_light(actor_sub, "Lamp_Alley", (180, -540, 310), (1.0, 0.72, 0.34), 2400.0, 1050.0)
     _spawn_point_light(actor_sub, "Lamp_Exchange", (180, 520, 310), (1.0, 0.72, 0.34), 2400.0, 1050.0)
     _spawn_point_light(actor_sub, "Lamp_Street", (450, 0, 440), (1.0, 0.76, 0.44), 3200.0, 1400.0)
@@ -337,19 +372,23 @@ def build_world() -> None:
 
     # Spawn markers consumed automatically by UCartelGameSubsystem
     _spawn_marker(actor_sub, "CL_Spawn_PackingTable", (-780, -220, 0))
+    _spawn_marker(actor_sub, "CL_Spawn_MixingTable", (-760, 80, 0))
     _spawn_marker(actor_sub, "CL_Spawn_ApartmentBed", (-800, 220, 0))
     _spawn_marker(actor_sub, "CL_Spawn_DeadDrop", (260, -680, 0))
     _spawn_marker(actor_sub, "CL_Spawn_StreetExchange", (180, 520, 0))
     _spawn_marker(actor_sub, "CL_Spawn_LaundromatSign", (760, 180, 0))
     _spawn_marker(actor_sub, "CL_Spawn_LaundromatCounter", (1040, 0, 0))
+    _spawn_marker(actor_sub, "CL_Spawn_GrowHouseSign", (1040, 760, 0))
+    _spawn_marker(actor_sub, "CL_Spawn_GrowHouseRack", (1260, 980, 0))
     _spawn_marker(actor_sub, "CL_Spawn_CashPallet_Laundromat", (1160, -190, 0))
     _spawn_marker(actor_sub, "CL_Spawn_CashPallet_House", (-340, -280, 0))
+    _spawn_marker(actor_sub, "CL_Spawn_CashPallet_GrowHouse", (1080, 1080, 0))
 
-    # NavMesh bounds covering the block
-    nav = actor_sub.spawn_actor_from_class(unreal.NavMeshBoundsVolume, unreal.Vector(200, 0, 120), unreal.Rotator(0, 0, 0))
+    # NavMesh bounds covering the block & Grow House
+    nav = actor_sub.spawn_actor_from_class(unreal.NavMeshBoundsVolume, unreal.Vector(250, 200, 120), unreal.Rotator(0, 0, 0))
     if nav:
         nav.set_actor_label("CL_NavMeshBounds")
-        nav.set_actor_scale3d(unreal.Vector(26, 20, 6))
+        nav.set_actor_scale3d(unreal.Vector(30, 26, 6))
 
     saved_level = level_sub.save_current_level()
     unreal.EditorAssetLibrary.save_directory("/Game/CartelLife", only_if_is_dirty=False, recursive=True)

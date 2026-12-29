@@ -7,6 +7,15 @@
 
 ---
 
+## v1.6.431 — 2026-12-29 — CartelLife3D Phase 2 (Mixing/Purity lab, T3 Grow House, dynamic cash stacks, rounded characters, upgraded HUD & PBR street block)
+
+- **Why**: Continue building `CartelLife3D` realism and gameplay depth (Phase 2) without manual downloads or touching `CouchToCartel59`.
+- **Gameplay & characters (`scripts/cartel_life_3d/template/*`)**: Added `MixingTable` (`1 Raw + 1 Cut -> 2 Raw`, lowers purity), buyable T3 Suburban **Grow House** (`$12,000 Clean`, `+4 Raw/day` passive harvest + slight purity recovery), strict per-hub `CashPallet` visibility with `UpdateCashStackScale()`, rounded `Cylinder` player/NPC limbs, distinct buyer outfits (`Nadia`/`Trev`), Police duty belt & curfew flashlight (`21:00–05:00`), purity-weighted buyer payouts & Heat, non-destructive `cuttingAgent`/`mixPurity` save/load, `GetRankTitle()`, and `GetActiveObjectiveText()`. Also restored dropped `BuildVisuals()` local declarations and fixed `PackingTable` `DetailLoc` (`-35.f` cm) in `CartelEntities.cpp`.
+- **HUD & world (`SCartelHudWidget.{h,cpp}`, `CartelGameSubsystem.cpp`, `build_cartel_life_world.py`)**: Added Rank, Cut, Purity %, Grow House status, dynamic `SProgressBar` Suspicion meter, top-center Objective distance tracker (`OBJ: Target — Xm`), Phone `+4 Cut ($120)` button, updated `F1` Help & `F2` Dev Grow House controls, raised concrete curbs, dashed yellow center line, crosswalk bars, awnings/window trims, parked sedan/van silhouettes, streetlamp arms/bulbs, T3 Grow House shell, expanded `NavMeshBoundsVolume`, and 4 new `CL_Spawn_*` markers.
+- Files: `scripts/cartel_life_3d/template/CartelTypes.h`, `scripts/cartel_life_3d/template/CartelEntities.h`, `scripts/cartel_life_3d/template/CartelEntities.cpp`, `scripts/cartel_life_3d/template/CartelCharacter.cpp`, `scripts/cartel_life_3d/template/CartelGameSubsystem.h`, `scripts/cartel_life_3d/template/CartelGameSubsystem.cpp`, `scripts/cartel_life_3d/template/SCartelHudWidget.h`, `scripts/cartel_life_3d/template/SCartelHudWidget.cpp`, `scripts/cartel_life_3d/build_cartel_life_world.py`, `docs/project/C2C_UE59_BUILD_STATUS.md`, `docs/project/PROJECT_CHANGELOG.md`, `docs/project/PHASE_DELIVERY_LOG.md`, `docs/history/INDEX.md`, `docs/WORK_SESSION_HANDOVER.md`.
+- Validation: `py_compile` passed, static C++ template checks clean across 13 `.h/.cpp` files, `16/16` Node tests passed, `compile_applet` succeeded, and `lint_applet` (`tsc --noEmit`) passed in Linux; Windows sync & test pending (`v1.6.430` + `v1.6.431`).
+- Dependencies: none.
+
 ## v1.6.430 — 2026-12-28 — Fix CL3D-002 (`Build PBR Map` exit code 1: auto Editor DLL compile, `-ExecutePythonScript`, full log diagnostics)
 
 - **Why**: User's Windows **Build PBR Map** run exited in `8.53s` with code `1` right after `Exiting ShaderCompilingThread` and no Python error output (`CL3D-002`). Three causes: missing/uncompiled `Cartellife3dEditor` DLL, `-run=pythonscript` lacking `LevelEditorSubsystem`, and missing `-stdout -FullStdOutLogOutput -abslog=...`.

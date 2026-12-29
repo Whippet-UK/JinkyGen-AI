@@ -39,6 +39,7 @@ public:
 	void InteractWithStation(ACartelStation* Station);
 	void InteractWithNpc(ACartelNPC* Npc);
 	void OrderRawToDeadDrop(int32 Units, int32 CostClean);
+	void OrderCuttingAgent(int32 Units, int32 CostClean);
 	void AcceptOrder(int32 OrderIndex);
 	void SleepNextDay();
 	void AddSuspicion(double Delta);
@@ -58,6 +59,7 @@ public:
 	void DevAddRawAndBags(int32 RawAmount, int32 BagAmount);
 	void DevClearHeat();
 	void DevToggleLaundromat();
+	void DevToggleGrowHouse();
 	void DevAdvanceTimeHours(double DeltaHours);
 	void DevTriggerPoliceChase();
 	void DevTeleportToZone(const FString& ZoneName);
@@ -67,6 +69,8 @@ public:
 	static FString FormatMoney(int32 Amount);
 	FString FormatClock() const;
 	bool IsCurfewActive() const;
+	FString GetRankTitle() const;
+	FString GetActiveObjectiveText() const;
 	FString GetNextStepHint() const;
 	FString GetDebugSummary() const;
 	int32 GetUiRevision() const { return UiRevision; }

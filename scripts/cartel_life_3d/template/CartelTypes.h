@@ -24,12 +24,15 @@ UENUM(BlueprintType)
 enum class ECartelStationKind : uint8
 {
 	PackingTable,
+	MixingTable,
 	DeadDrop,
 	StreetExchange,
 	LaundromatCounter,
 	ApartmentBed,
 	CashPallet,
-	LaundromatBuySign
+	LaundromatBuySign,
+	GrowHouseSign,
+	GrowHouseRack
 };
 
 USTRUCT()
@@ -80,6 +83,8 @@ struct FCartelGameState
 	int32 CashClean = 600;
 	int32 RawUnits = 6;
 	int32 BaggedUnits = 2;
+	int32 CuttingAgent = 2;
+	double MixPurity = 85.0; // 50..100%
 	int32 DeadDropReadyUnits = 4; // Starter dead drop waiting in the alley!
 	int32 Reputation = 1;
 	double Heat = 10.0; // 0..100

@@ -1,3 +1,7 @@
+## 2026-12-29 — v1.6.431 CartelLife3D Phase 2 (Mixing/Purity, T3 Grow House, dynamic cash stacks, rounded characters, HUD & street block)
+
+- Added Mixing Table/purity/cut loop, buyable T3 Suburban Grow House (`+4 Raw/day`), dynamic cash-stack scaling, rounded `Cylinder` limbs, curfew flashlight, Rank/Suspicion bar/Objective tracker HUD, and upgraded zero-bake PBR street block (`16/16` tests pass).
+
 ## 2026-12-28 — v1.6.430 Fix CL3D-002 (Build PBR Map auto Editor DLL compile + `-ExecutePythonScript` + log capture)
 
 - Auto-compiles missing/stale `<Module>Editor` DLL via `Build.bat`, switches `UnrealEditor-Cmd.exe` to `-ExecutePythonScript=...` + `-FullStdOutLogOutput` + `-abslog=...` with `CL_AUTO_QUIT=1`, adds `CartelLife_MapBuild_Result.json` and `diagnoseMapBuildFailure()` (`16/16` tests pass).
