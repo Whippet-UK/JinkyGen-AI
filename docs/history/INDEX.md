@@ -1,3 +1,7 @@
+## 2026-12-29 — v1.6.435 CartelLife3D Real Epic/Fab Assets Integration (`Downtown_West`, `CitySampleCrowd`, `CitySampleVehicles`)
+
+- Auto-clones `Downtown_West/Maps/Demo_Environment` to `L_CartelBlock_Main` (leaving original untouched) with `23` grounded markers, adds `+DirectoriesToAlwaysCook` entries to `DefaultGame.ini`, wires dressed `CitySampleCrowd` player/NPCs (`MTN_N_*` Idle/Walk/Run) and `CitySampleVehicles` `vehicle02_Car` with spinning/steering wheels, and passes all Linux checks (`16/16` tests, `compile_applet`, `lint_applet`).
+
 ## 2026-12-29 — v1.6.434 CartelLife3D Option A (Shader Fix, Exposure Lock, 220m City & Auto Fab Mesh/Car Loader)
 
 - Fixed `WorldGridMaterial` checkerboard (`srgb=False` on roughness), locked `PostProcessVolume` exposure + hid UE screen warnings, expanded world to `220m x 220m`, made safe zones/bounds/minimap map-adaptive, wired automatic `SK_*`/`ABP_CartelHuman`/`SM_PlayerCar` loaders, and added `FAB_CITY_INTEGRATION_GUIDE.md`.

@@ -1,3 +1,25 @@
+## v1.6.435 — 2026-12-29 — CartelLife3D Real Epic/Fab Assets Integration (`Downtown_West`, `CitySampleCrowd`, `CitySampleVehicles`) (PENDING LOCAL / NOT CONFIRMED UPLOADED)
+
+### Intent
+Wire the user's downloaded `Downtown_West`, `CitySampleCrowd`, and `CitySampleVehicles` assets directly into `CartelLife3D` with zero manual renaming or marker placement, ensuring safe read-only cloning of `Demo_Environment` and packaged-build cooking via `DirectoriesToAlwaysCook`.
+
+### Files changed
+- `scripts/cartel_life_3d/build_cartel_life_world.py`
+- `scripts/cartel_life_3d/template/Module.Build.cs`
+- `scripts/cartel_life_3d/template/CartelEntities.h`
+- `scripts/cartel_life_3d/template/CartelEntities.cpp`
+- `scripts/cartel_life_3d/template/CartelCharacter.h`
+- `scripts/cartel_life_3d/template/CartelCharacter.cpp`
+- `scripts/cartel_life_3d/template/CartelGameSubsystem.cpp`
+- `docs/project/C2C_UE59_BUILD_STATUS.md`
+- `docs/project/PROJECT_CHANGELOG.md`
+- `docs/project/PHASE_DELIVERY_LOG.md`
+- `docs/history/INDEX.md`
+- `docs/WORK_SESSION_HANDOVER.md`
+
+### Status
+VERIFIED (Linux only) — `py_compile`, static C++ audit (`16` template files, `23/23` markers), `16/16` Node tests, `compile_applet`, and `lint_applet` passed. Windows rebuild/cook/playtest pending sync to `C:\PanelForge`.
+
 ## v1.6.434 — 2026-12-29 — CartelLife3D Option A Overhaul (Shader Fix, Exposure Lock, 220m City & Auto Fab Mesh/Car Loader)
 
 ### Intent

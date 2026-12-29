@@ -6,10 +6,39 @@
 #include "CartelTypes.h"
 #include "CartelEntities.generated.h"
 
+class UAnimSequence;
 class UPointLightComponent;
 class USceneComponent;
+class USkeletalMeshComponent;
 class UStaticMeshComponent;
 class UMaterialInstanceDynamic;
+
+/**
+ * Shared loader helpers for real Epic/Fab assets (CitySampleCrowd MetaHuman-grade
+ * outfits/heads/animations + ground raycasting for real maps like Downtown_West).
+ */
+struct __CL_API__ FCartelRealAssets
+{
+	static bool AssembleCrowdCharacter(
+		USkeletalMeshComponent* MasterMesh,
+		AActor* Owner,
+		TArray<TObjectPtr<USkeletalMeshComponent>>& OutParts,
+		const FString& HeadSubfolder,
+		const TArray<const TCHAR*>& OutfitMeshPaths,
+		const FLinearColor& OptionalTint = FLinearColor(0.f, 0.f, 0.f, 0.f));
+
+	static UAnimSequence* FindCrowdAnim(const TCHAR* NameHint);
+
+	static void UpdateCrowdLocomotionAnim(
+		USkeletalMeshComponent* MasterMesh,
+		UAnimSequence* IdleAnim,
+		UAnimSequence* WalkAnim,
+		UAnimSequence* RunAnim,
+		UAnimSequence*& InOutActiveAnim,
+		float Speed2D);
+
+	static FVector SnapPointToGround(UWorld* World, const FVector& Point, float FallbackZ = 0.f);
+};
 
 /**
  * Physical world station the player walks up to and uses with [E].
@@ -123,6 +152,21 @@ private:
 	UPROPERTY()
 	TObjectPtr<UPointLightComponent> PoliceBeacon;
 
+	UPROPERTY()
+	TArray<TObjectPtr<USkeletalMeshComponent>> CrowdParts;
+
+	UPROPERTY()
+	TObjectPtr<UAnimSequence> IdleAnim;
+
+	UPROPERTY()
+	TObjectPtr<UAnimSequence> WalkAnim;
+
+	UPROPERTY()
+	TObjectPtr<UAnimSequence> RunAnim;
+
+	UPROPERTY()
+	TObjectPtr<UAnimSequence> ActiveAnim;
+
 	ECartelNpcRole Role = ECartelNpcRole::Buyer;
 	FString NpcName;
 	TArray<FVector> PatrolPoints;
@@ -184,8 +228,26 @@ private:
 	TObjectPtr<UStaticMeshComponent> CustomCarMesh;
 
 	UPROPERTY()
+	TObjectPtr<UStaticMeshComponent> RealCarGlass;
+
+	UPROPERTY()
+	TObjectPtr<UStaticMeshComponent> RealWheelFL;
+
+	UPROPERTY()
+	TObjectPtr<UStaticMeshComponent> RealWheelFR;
+
+	UPROPERTY()
+	TObjectPtr<UStaticMeshComponent> RealWheelRL;
+
+	UPROPERTY()
+	TObjectPtr<UStaticMeshComponent> RealWheelRR;
+
+	UPROPERTY()
 	TObjectPtr<UPointLightComponent> HeadlightGlow;
 
 	float CurrentSpeed = 0.f;
+	float WheelSpinPitch = 0.f;
+	float FrontSteerYaw = 0.f;
+	bool bUsingRealMultiMeshCar = false;
 	bool bDriverInside = false;
 };

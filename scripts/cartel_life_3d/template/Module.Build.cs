@@ -23,7 +23,8 @@ public class __CL_MODULE__ : ModuleRules
 			"SlateCore",
 			"Json",
 			"JsonUtilities",
-			"ApplicationCore"
+			"ApplicationCore",
+			"AssetRegistry"
 		});
 	}
 }

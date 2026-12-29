@@ -218,7 +218,8 @@ void UCartelGameSubsystem::PopulateWorldEntities(UWorld* World)
 	auto SpawnStationAt = [&](ECartelStationKind Kind, const FString& Label, const FVector& Loc, float Yaw = 0.f, const FName ExtraTag = NAME_None) {
 		FActorSpawnParameters Params;
 		Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
-		ACartelStation* St = World->SpawnActor<ACartelStation>(Loc, FRotator(0.f, Yaw, 0.f), Params);
+		const FVector GroundLoc = FCartelRealAssets::SnapPointToGround(World, Loc, Loc.Z);
+		ACartelStation* St = World->SpawnActor<ACartelStation>(GroundLoc, FRotator(0.f, Yaw, 0.f), Params);
 		if (St)
 		{
 			if (ExtraTag != NAME_None) St->Tags.Add(ExtraTag);
@@ -231,7 +232,8 @@ void UCartelGameSubsystem::PopulateWorldEntities(UWorld* World)
 		if (Pts.Num() == 0) return static_cast<ACartelNPC*>(nullptr);
 		FActorSpawnParameters Params;
 		Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
-		ACartelNPC* Npc = World->SpawnActor<ACartelNPC>(Pts[0] + FVector(0.f, 0.f, 92.f), FRotator::ZeroRotator, Params);
+		const FVector GroundLoc = FCartelRealAssets::SnapPointToGround(World, Pts[0], Pts[0].Z);
+		ACartelNPC* Npc = World->SpawnActor<ACartelNPC>(GroundLoc + FVector(0.f, 0.f, 92.f), FRotator::ZeroRotator, Params);
 		if (Npc) Npc->ConfigureNpc(Role, Name, Pts, OrderIdx);
 		return Npc;
 	};
@@ -278,7 +280,8 @@ void UCartelGameSubsystem::PopulateWorldEntities(UWorld* World)
 	{
 		FActorSpawnParameters CarParams;
 		CarParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
-		const FVector CarPos = FindMarkerPos(TEXT("CL_Spawn_PlayerCar"), FVector(-340.f, -450.f, 2.f));
+		const FVector RawCarPos = FindMarkerPos(TEXT("CL_Spawn_PlayerCar"), FVector(-340.f, -450.f, 2.f));
+		const FVector CarPos = FCartelRealAssets::SnapPointToGround(World, RawCarPos, RawCarPos.Z) + FVector(0.f, 0.f, 2.f);
 		World->SpawnActor<ACartelVehicle>(CarPos, FRotator(0.f, 90.f, 0.f), CarParams);
 	}
 

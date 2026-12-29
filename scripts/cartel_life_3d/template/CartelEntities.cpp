@@ -3,6 +3,10 @@
 #include "CartelGameSubsystem.h"
 
 #include "Animation/AnimInstance.h"
+#include "Animation/AnimSequence.h"
+#include "AssetRegistry/AssetRegistryModule.h"
+#include "AssetRegistry/IAssetRegistry.h"
+#include "CollisionQueryParams.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/PointLightComponent.h"
 #include "Components/SkeletalMeshComponent.h"
@@ -14,6 +18,7 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Kismet/GameplayStatics.h"
 #include "Materials/MaterialInstanceDynamic.h"
+#include "Modules/ModuleManager.h"
 #include "UObject/ConstructorHelpers.h"
 
 static UStaticMesh* LoadBasicShape(const TCHAR* Path)
@@ -35,6 +40,145 @@ static UMaterialInstanceDynamic* MakeSolidDynamicMat(UPrimitiveComponent* Comp, 
 		Comp->SetMaterial(0, MID);
 	}
 	return MID;
+}
+
+// ============================================================================
+// FCartelRealAssets (CitySampleCrowd modular humans + animations + ground snap)
+// ============================================================================
+
+UAnimSequence* FCartelRealAssets::FindCrowdAnim(const TCHAR* NameHint)
+{
+	if (!NameHint || !*NameHint) return nullptr;
+	FAssetRegistryModule& ARModule = FModuleManager::LoadModuleChecked<FAssetRegistryModule>(TEXT("AssetRegistry"));
+	IAssetRegistry& AR = ARModule.Get();
+	TArray<FAssetData> Assets;
+	AR.GetAssetsByPath(FName(TEXT("/Game/CitySampleCrowd/Character/Anims")), Assets, true);
+	for (const FAssetData& Data : Assets)
+	{
+		if (Data.AssetClassPath.GetAssetName() == FName(TEXT("AnimSequence")) &&
+			Data.AssetName.ToString().Equals(NameHint, ESearchCase::IgnoreCase))
+		{
+			return Cast<UAnimSequence>(Data.GetAsset());
+		}
+	}
+	for (const FAssetData& Data : Assets)
+	{
+		if (Data.AssetClassPath.GetAssetName() == FName(TEXT("AnimSequence")) &&
+			Data.AssetName.ToString().Contains(NameHint))
+		{
+			return Cast<UAnimSequence>(Data.GetAsset());
+		}
+	}
+	return nullptr;
+}
+
+void FCartelRealAssets::UpdateCrowdLocomotionAnim(
+	USkeletalMeshComponent* MasterMesh,
+	UAnimSequence* IdleAnim,
+	UAnimSequence* WalkAnim,
+	UAnimSequence* RunAnim,
+	UAnimSequence*& InOutActiveAnim,
+	float Speed2D)
+{
+	if (!MasterMesh) return;
+	UAnimSequence* Target = IdleAnim;
+	if (Speed2D > 290.f && RunAnim) Target = RunAnim;
+	else if (Speed2D > 25.f && WalkAnim) Target = WalkAnim;
+	if (!Target) Target = WalkAnim ? WalkAnim : IdleAnim;
+
+	if (Target && Target != InOutActiveAnim)
+	{
+		MasterMesh->PlayAnimation(Target, true);
+		InOutActiveAnim = Target;
+	}
+}
+
+bool FCartelRealAssets::AssembleCrowdCharacter(
+	USkeletalMeshComponent* MasterMesh,
+	AActor* Owner,
+	TArray<TObjectPtr<USkeletalMeshComponent>>& OutParts,
+	const FString& HeadSubfolder,
+	const TArray<const TCHAR*>& OutfitMeshPaths,
+	const FLinearColor& OptionalTint)
+{
+	if (!MasterMesh || !Owner) return false;
+	USkeletalMesh* BodySk = LoadObject<USkeletalMesh>(nullptr, TEXT("/Game/CitySampleCrowd/Character/Male/NormalWeight/Meshes/m_tal_nrw_body.m_tal_nrw_body"));
+	if (!BodySk) return false;
+
+	// Clear any previous modular parts cleanly
+	for (TObjectPtr<USkeletalMeshComponent>& Old : OutParts)
+	{
+		if (Old) Old->DestroyComponent();
+	}
+	OutParts.Empty();
+
+	MasterMesh->SetSkeletalMeshAsset(BodySk);
+	MasterMesh->SetRelativeLocation(FVector(0.f, 0.f, -88.f));
+	MasterMesh->SetRelativeRotation(FRotator(0.f, -90.f, 0.f));
+	MasterMesh->SetAnimationMode(EAnimationMode::AnimationSingleNode);
+	MasterMesh->SetVisibility(true, false);
+
+	auto AttachFollower = [&](USkeletalMesh* PartMesh, const FString& PartLabel) {
+		if (!PartMesh) return;
+		USkeletalMeshComponent* Follower = NewObject<USkeletalMeshComponent>(
+			Owner,
+			MakeUniqueObjectName(Owner, USkeletalMeshComponent::StaticClass(), FName(*PartLabel)));
+		if (!Follower) return;
+		Follower->SetupAttachment(MasterMesh);
+		Follower->SetSkeletalMeshAsset(PartMesh);
+		Follower->SetLeaderPoseComponent(MasterMesh);
+		Follower->bUseAttachParentBound = true;
+		Follower->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		Follower->RegisterComponent();
+		OutParts.Add(Follower);
+	};
+
+	// Attach distinct MetaHuman face mesh from /Game/CitySampleCrowd/Character/Male/<m_00X>
+	if (!HeadSubfolder.IsEmpty())
+	{
+		const FString HeadPath = FString::Printf(TEXT("/Game/CitySampleCrowd/Character/Male/%s"), *HeadSubfolder);
+		FAssetRegistryModule& ARModule = FModuleManager::LoadModuleChecked<FAssetRegistryModule>(TEXT("AssetRegistry"));
+		IAssetRegistry& AR = ARModule.Get();
+		TArray<FAssetData> HeadAssets;
+		AR.GetAssetsByPath(FName(*HeadPath), HeadAssets, true);
+		for (const FAssetData& Data : HeadAssets)
+		{
+			if (Data.AssetClassPath.GetAssetName() == FName(TEXT("SkeletalMesh")))
+			{
+				if (USkeletalMesh* HeadSk = Cast<USkeletalMesh>(Data.GetAsset()))
+				{
+					AttachFollower(HeadSk, FString::Printf(TEXT("CrowdHead_%s"), *HeadSubfolder));
+					break;
+				}
+			}
+		}
+	}
+
+	// Attach shirt/blazer, pants/belt, shoes
+	for (int32 i = 0; i < OutfitMeshPaths.Num(); ++i)
+	{
+		if (USkeletalMesh* OutfitSk = LoadObject<USkeletalMesh>(nullptr, OutfitMeshPaths[i]))
+		{
+			AttachFollower(OutfitSk, FString::Printf(TEXT("CrowdOutfit_%d"), i));
+		}
+	}
+
+	(void)OptionalTint;
+	return true;
+}
+
+FVector FCartelRealAssets::SnapPointToGround(UWorld* World, const FVector& Point, float FallbackZ)
+{
+	if (!World) return FVector(Point.X, Point.Y, FallbackZ);
+	FHitResult Hit;
+	const FVector Start(Point.X, Point.Y, Point.Z + 260.f);
+	const FVector End(Point.X, Point.Y, Point.Z - 600.f);
+	FCollisionQueryParams Params(SCENE_QUERY_STAT(CartelGroundSnap), false);
+	if (World->LineTraceSingleByChannel(Hit, Start, End, ECC_Visibility, Params) && Hit.bBlockingHit)
+	{
+		return FVector(Point.X, Point.Y, Hit.ImpactPoint.Z);
+	}
+	return FVector(Point.X, Point.Y, FallbackZ);
 }
 
 // ============================================================================
@@ -587,6 +731,64 @@ void ACartelNPC::BuildProceduralBody()
 	}
 
 	bUsingSkeletalMesh = false;
+	for (TObjectPtr<USkeletalMeshComponent>& Old : CrowdParts)
+	{
+		if (Old) Old->DestroyComponent();
+	}
+	CrowdParts.Empty();
+
+	// Auto-assemble full dressed photorealistic CitySampleCrowd human (body + face + clothes + shoes + Idle/Walk/Run anim)
+	FString HeadFolder = TEXT("m_002");
+	TArray<const TCHAR*> OutfitPaths;
+	if (Role == ECartelNpcRole::Police)
+	{
+		HeadFolder = TEXT("m_004");
+		OutfitPaths = {
+			TEXT("/Game/CitySampleCrowd/Character/Male/NormalWeight/Meshes/m_tal_nrw_buttonDown_tie_blazer.m_tal_nrw_buttonDown_tie_blazer"),
+			TEXT("/Game/CitySampleCrowd/Character/Male/NormalWeight/Meshes/m_tal_nrw_slacks_belt.m_tal_nrw_slacks_belt"),
+			TEXT("/Game/CitySampleCrowd/Character/Male/NormalWeight/Meshes/m_tal_nrw_oxfords.m_tal_nrw_oxfords"),
+		};
+	}
+	else if (Role == ECartelNpcRole::Rival)
+	{
+		HeadFolder = TEXT("m_005");
+		OutfitPaths = {
+			TEXT("/Game/CitySampleCrowd/Character/Male/NormalWeight/Meshes/m_tal_nrw_turtleneck_blazer.m_tal_nrw_turtleneck_blazer"),
+			TEXT("/Game/CitySampleCrowd/Character/Male/NormalWeight/Meshes/m_tal_nrw_slacks_belt.m_tal_nrw_slacks_belt"),
+			TEXT("/Game/CitySampleCrowd/Character/Male/NormalWeight/Meshes/m_tal_nrw_oxfords.m_tal_nrw_oxfords"),
+		};
+	}
+	else if (Role == ECartelNpcRole::Crew)
+	{
+		HeadFolder = TEXT("m_006");
+		OutfitPaths = {
+			TEXT("/Game/CitySampleCrowd/Character/Male/NormalWeight/Meshes/m_tal_nrw_crewneck_blazer.m_tal_nrw_crewneck_blazer"),
+			TEXT("/Game/CitySampleCrowd/Character/Male/NormalWeight/Meshes/m_tal_nrw_jeans_belt.m_tal_nrw_jeans_belt"),
+			TEXT("/Game/CitySampleCrowd/Character/Male/NormalWeight/Meshes/m_tal_nrw_loafers.m_tal_nrw_loafers"),
+		};
+	}
+	else
+	{
+		HeadFolder = NpcName.Contains(TEXT("Trev")) ? TEXT("m_003") : (NpcName.Contains(TEXT("Nadia")) ? TEXT("m_006") : TEXT("m_002"));
+		OutfitPaths = {
+			TEXT("/Game/CitySampleCrowd/Character/Male/NormalWeight/Meshes/m_tal_nrw_buttonOpen.m_tal_nrw_buttonOpen"),
+			TEXT("/Game/CitySampleCrowd/Character/Male/NormalWeight/Meshes/m_tal_nrw_jeans_belt.m_tal_nrw_jeans_belt"),
+			TEXT("/Game/CitySampleCrowd/Character/Male/NormalWeight/Meshes/m_tal_nrw_loafers.m_tal_nrw_loafers"),
+		};
+	}
+
+	if (FCartelRealAssets::AssembleCrowdCharacter(GetMesh(), this, CrowdParts, HeadFolder, OutfitPaths))
+	{
+		IdleAnim = FCartelRealAssets::FindCrowdAnim(TEXT("MTN_N_Idle"));
+		WalkAnim = FCartelRealAssets::FindCrowdAnim(TEXT("MTN_N_Walk_F"));
+		RunAnim = FCartelRealAssets::FindCrowdAnim(TEXT("MTN_N_WalkQuickly_F"));
+		ActiveAnim = nullptr;
+		FCartelRealAssets::UpdateCrowdLocomotionAnim(GetMesh(), IdleAnim, WalkAnim, RunAnim, ActiveAnim, 0.f);
+		bUsingSkeletalMesh = true;
+		if (BodyPivot) BodyPivot->SetVisibility(false, true);
+		return;
+	}
+
 	if (BodyPivot) BodyPivot->SetVisibility(true, true);
 
 	UStaticMesh* Cube = LoadBasicShape(TEXT("/Engine/BasicShapes/Cube.Cube"));
@@ -854,7 +1056,12 @@ void ACartelNPC::UpdatePoliceBehavior(float DeltaTime)
 
 void ACartelNPC::UpdateAnimation(float DeltaTime, float Speed)
 {
-	if (bUsingSkeletalMesh || !BodyPivot) return;
+	if (bUsingSkeletalMesh)
+	{
+		FCartelRealAssets::UpdateCrowdLocomotionAnim(GetMesh(), IdleAnim, WalkAnim, RunAnim, ActiveAnim, Speed);
+		return;
+	}
+	if (!BodyPivot) return;
 	const bool bMoving = Speed > 12.f;
 	AnimPhase += DeltaTime * (bMoving ? (Speed / 32.f) : 2.1);
 
@@ -946,6 +1153,31 @@ ACartelVehicle::ACartelVehicle()
 	CustomCarMesh->SetCollisionProfileName(TEXT("BlockAll"));
 	CustomCarMesh->SetVisibility(false);
 
+	RealCarGlass = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("RealCarGlass"));
+	RealCarGlass->SetupAttachment(CustomCarMesh);
+	RealCarGlass->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	RealCarGlass->SetVisibility(false);
+
+	RealWheelFL = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("RealWheelFL"));
+	RealWheelFL->SetupAttachment(CustomCarMesh);
+	RealWheelFL->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	RealWheelFL->SetVisibility(false);
+
+	RealWheelFR = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("RealWheelFR"));
+	RealWheelFR->SetupAttachment(CustomCarMesh);
+	RealWheelFR->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	RealWheelFR->SetVisibility(false);
+
+	RealWheelRL = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("RealWheelRL"));
+	RealWheelRL->SetupAttachment(CustomCarMesh);
+	RealWheelRL->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	RealWheelRL->SetVisibility(false);
+
+	RealWheelRR = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("RealWheelRR"));
+	RealWheelRR->SetupAttachment(CustomCarMesh);
+	RealWheelRR->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	RealWheelRR->SetVisibility(false);
+
 	HeadlightGlow = CreateDefaultSubobject<UPointLightComponent>(TEXT("HeadlightGlow"));
 	HeadlightGlow->SetupAttachment(Root);
 	HeadlightGlow->SetRelativeLocation(FVector(240.f, 0.f, 65.f));
@@ -962,19 +1194,58 @@ void ACartelVehicle::BeginPlay()
 
 void ACartelVehicle::BuildCarVisuals()
 {
-	// Auto-load real car static mesh if user dropped one at /Game/CartelLife/Vehicles/SM_PlayerCar
+	auto HidePrimitiveCar = [&]() {
+		ChassisMesh->SetVisibility(false);
+		CabinMesh->SetVisibility(false);
+		WheelFL->SetVisibility(false);
+		WheelFR->SetVisibility(false);
+		WheelRL->SetVisibility(false);
+		WheelRR->SetVisibility(false);
+	};
+
+	// 1. Custom override drop-in if user saved /Game/CartelLife/Vehicles/SM_PlayerCar
 	if (CustomCarMesh)
 	{
-		if (UStaticMesh* RealCar = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/CartelLife/Vehicles/SM_PlayerCar.SM_PlayerCar")))
+		if (UStaticMesh* OverrideCar = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/CartelLife/Vehicles/SM_PlayerCar.SM_PlayerCar")))
 		{
-			CustomCarMesh->SetStaticMesh(RealCar);
+			CustomCarMesh->SetStaticMesh(OverrideCar);
 			CustomCarMesh->SetVisibility(true);
-			ChassisMesh->SetVisibility(false);
-			CabinMesh->SetVisibility(false);
-			WheelFL->SetVisibility(false);
-			WheelFR->SetVisibility(false);
-			WheelRL->SetVisibility(false);
-			WheelRR->SetVisibility(false);
+			bUsingRealMultiMeshCar = false;
+			HidePrimitiveCar();
+			return;
+		}
+	}
+
+	// 2. Auto-load real CitySampleVehicles vehicle02_Car (body + glass + 4 spinning wheels)
+	if (CustomCarMesh)
+	{
+		if (UStaticMesh* RealBody = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/CitySampleVehicles/vehicle02_Car/Mesh/SM_vehCar_vehicle02_No_Wheel.SM_vehCar_vehicle02_No_Wheel")))
+		{
+			CustomCarMesh->SetStaticMesh(RealBody);
+			CustomCarMesh->SetVisibility(true);
+			bUsingRealMultiMeshCar = true;
+
+			if (UStaticMesh* Glass = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/CitySampleVehicles/vehicle02_Car/Mesh/SM_All_Trans_vehCar_vehicle02.SM_All_Trans_vehCar_vehicle02")))
+			{
+				RealCarGlass->SetStaticMesh(Glass);
+				RealCarGlass->SetVisibility(true);
+			}
+
+			auto SetupRealWheel = [&](UStaticMeshComponent* W, const TCHAR* Path, const FVector& FallbackAxle) {
+				if (!W) return;
+				if (UStaticMesh* Wm = LoadObject<UStaticMesh>(nullptr, Path))
+				{
+					W->SetStaticMesh(Wm);
+					const FVector Origin = Wm->GetBounds().Origin;
+					W->SetRelativeLocation(Origin.Size() < 20.f ? FallbackAxle : FVector::ZeroVector);
+					W->SetVisibility(true);
+				}
+			};
+			SetupRealWheel(RealWheelFL, TEXT("/Game/CitySampleVehicles/vehicle02_Car/Mesh/SM_Wheel_Front_L_vehCar_vehicle02.SM_Wheel_Front_L_vehCar_vehicle02"), FVector(138.f, -86.f, 34.f));
+			SetupRealWheel(RealWheelFR, TEXT("/Game/CitySampleVehicles/vehicle02_Car/Mesh/SM_Wheel_Front_R_vehCar_vehicle02.SM_Wheel_Front_R_vehCar_vehicle02"), FVector(138.f, 86.f, 34.f));
+			SetupRealWheel(RealWheelRL, TEXT("/Game/CitySampleVehicles/vehicle02_Car/Mesh/SM_Wheel_Rear_L_vehCar_vehicle02.SM_Wheel_Rear_L_vehCar_vehicle02"), FVector(-138.f, -86.f, 34.f));
+			SetupRealWheel(RealWheelRR, TEXT("/Game/CitySampleVehicles/vehicle02_Car/Mesh/SM_Wheel_Rear_R_vehCar_vehicle02.SM_Wheel_Rear_R_vehCar_vehicle02"), FVector(-138.f, 86.f, 34.f));
+			HidePrimitiveCar();
 			return;
 		}
 	}
@@ -1044,6 +1315,20 @@ void ACartelVehicle::ApplyDriveInput(float Throttle, float Steering, float Delta
 		SetActorRotation(Rot);
 	}
 
+	// Spin real wheels & steer front wheels visually
+	if (bUsingRealMultiMeshCar)
+	{
+		WheelSpinPitch = FMath::Fmod(WheelSpinPitch - CurrentSpeed * DeltaTime * 0.95f, 360.f);
+		FrontSteerYaw = FMath::FInterpTo(FrontSteerYaw, Steering * 26.f, DeltaTime, 8.f);
+		if (RealWheelFL && RealWheelFL->GetRelativeLocation().Size() > 5.f)
+		{
+			RealWheelFL->SetRelativeRotation(FRotator(WheelSpinPitch, FrontSteerYaw, 0.f));
+			RealWheelFR->SetRelativeRotation(FRotator(WheelSpinPitch, FrontSteerYaw, 0.f));
+			RealWheelRL->SetRelativeRotation(FRotator(WheelSpinPitch, 0.f, 0.f));
+			RealWheelRR->SetRelativeRotation(FRotator(WheelSpinPitch, 0.f, 0.f));
+		}
+	}
+
 	FVector Loc = GetActorLocation() + GetActorForwardVector() * CurrentSpeed * DeltaTime;
 	FVector MinB(-10600.f, -10600.f, 0.f);
 	FVector MaxB(10600.f, 10600.f, 0.f);
@@ -1057,7 +1342,7 @@ void ACartelVehicle::ApplyDriveInput(float Throttle, float Steering, float Delta
 	}
 	Loc.X = FMath::Clamp(Loc.X, MinB.X, MaxB.X);
 	Loc.Y = FMath::Clamp(Loc.Y, MinB.Y, MaxB.Y);
-	Loc.Z = 2.f;
+	Loc.Z = FCartelRealAssets::SnapPointToGround(GetWorld(), Loc, Loc.Z).Z + 2.f;
 	SetActorLocation(Loc);
 }
 

@@ -1,3 +1,15 @@
+## 144. CartelLife3D Real Epic/Fab Assets Integration (`v1.6.435`, 2026-12-29)
+
+- **User context**: User's Windows PowerShell confirmed `Downtown_West`, `CitySampleCrowd`, and `CitySampleVehicles` are installed under `C:\PanelForge\storage\jinky-projects\cartellife3d\Content\`. `Game Animation Sample` (`GAS`) migration was ~45% and is **no longer required** because `CitySampleCrowd` includes modular bodies, heads (`m_001`–`m_006`), outfits, and `MTN_N_*` locomotion animations.
+- **Implemented & changed (VERIFIED Linux only; `CouchToCartel59` untouched)**:
+  - `scripts/cartel_life_3d/build_cartel_life_world.py`: added `_ensure_always_cook_dirs()`, `_trace_ground_z()`, and `_build_from_downtown_west()` — **fixed duplicate-then-load order** so `Demo_Environment` is preloaded read-only, duplicated to `/Game/Maps/L_CartelBlock_Main` **first**, loaded as the copy, populated with `23` ground-traced `CL_Spawn_*` markers + `CL_PostProcess` + `CL_PlayerStart` + `CL_NavMeshBounds`, and saved cleanly without modifying the original `Demo_Environment`.
+  - `scripts/cartel_life_3d/template/Module.Build.cs`: added `"AssetRegistry"`.
+  - `scripts/cartel_life_3d/template/CartelEntities.{h,cpp}`: added `FCartelRealAssets` (`AssembleCrowdCharacter`, `FindCrowdAnim`, `UpdateCrowdLocomotionAnim`, `SnapPointToGround`), added explicit `IAssetRegistry.h` & `CollisionQueryParams.h`, switched follower creation to `MakeUniqueObjectName()`, tightened ground-snap trace window (`+260cm / -600cm`), wired role-distinct dressed `CitySampleCrowd` NPCs, and wired `CitySampleVehicles/vehicle02_Car` (`No_Wheel` + glass + 4 spinning/steering wheels).
+  - `scripts/cartel_life_3d/template/CartelCharacter.{h,cpp}`: wired dressed `CitySampleCrowd` player (`m_001` + streetwear), visibility sync across all `CrowdParts`, and live Idle/Walk/Run animation updates in `Tick()`.
+  - `scripts/cartel_life_3d/template/CartelGameSubsystem.cpp`: wrapped station/NPC/vehicle spawns with `SnapPointToGround(...)`.
+- **Validation (Linux container)**: `py_compile` passed (`__pycache__` removed), static C++ audit passed (`16` template files, `13` `.h/.cpp` files balanced, `23/23` `CL_Spawn_*` markers matched across Downtown West + fallback + C++, `AssetRegistry` present), `16/16` Node tests passed, `compile_applet` succeeded, `lint_applet` (`tsc --noEmit`) passed. No dependency changes. No `.git` remote in this Linux container.
+- **Not changed / exact next action**: Sync `v1.6.435` into `C:\PanelForge`, restart `Start-PanelForge.bat`, close Unreal Editor, hard-refresh `http://localhost:3000`, open **Game Projects → CartelLife3D**, click **Update CartelLife3D → Build PBR Map → Package .exe → Play .exe**, and share any compile/cook log or screenshot.
+
 ## 143. CartelLife3D Option A — Shader/Exposure Fix, 220m City Grid & Auto Fab Mesh/Car Loader (`v1.6.434`, 2026-12-29)
 
 - **User request**: Live Windows screenshot (`image_f80f1069.png`) showed white checkerboard walls, blinding exposure, cramped `46m` block, red top-left UE debug text, and cylinder characters. User asked for free Fab pack recommendations and chose **Option A**.

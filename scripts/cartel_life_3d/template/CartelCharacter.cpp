@@ -124,6 +124,24 @@ void ACartelCharacter::BuildVisualBody()
 	}
 
 	bUsingSkeletalMesh = false;
+	// Auto-assemble full dressed photorealistic CitySampleCrowd player (m_001 face + streetwear + Idle/Walk/Run anim)
+	const TArray<const TCHAR*> PlayerOutfit = {
+		TEXT("/Game/CitySampleCrowd/Character/Male/NormalWeight/Meshes/m_tal_nrw_crewneck.m_tal_nrw_crewneck"),
+		TEXT("/Game/CitySampleCrowd/Character/Male/NormalWeight/Meshes/m_tal_nrw_jeans_belt.m_tal_nrw_jeans_belt"),
+		TEXT("/Game/CitySampleCrowd/Character/Male/NormalWeight/Meshes/m_tal_nrw_oxfords.m_tal_nrw_oxfords"),
+	};
+	if (FCartelRealAssets::AssembleCrowdCharacter(GetMesh(), this, CrowdParts, TEXT("m_001"), PlayerOutfit))
+	{
+		IdleAnim = FCartelRealAssets::FindCrowdAnim(TEXT("MTN_N_Idle"));
+		WalkAnim = FCartelRealAssets::FindCrowdAnim(TEXT("MTN_N_Walk_F"));
+		RunAnim = FCartelRealAssets::FindCrowdAnim(TEXT("MTN_N_WalkQuickly_F"));
+		ActiveAnim = nullptr;
+		FCartelRealAssets::UpdateCrowdLocomotionAnim(GetMesh(), IdleAnim, WalkAnim, RunAnim, ActiveAnim, 0.f);
+		bUsingSkeletalMesh = true;
+		if (BodyPivot) BodyPivot->SetVisibility(false, true);
+		return;
+	}
+
 	UStaticMesh* Cube = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube"));
 	UStaticMesh* Sphere = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Sphere.Sphere"));
 	UStaticMesh* Cyl = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
@@ -352,13 +370,21 @@ void ACartelCharacter::ApplyCameraState()
 {
 	if (!CameraBoom || !BodyPivot) return;
 	USkeletalMeshComponent* SkComp = GetMesh();
+	auto SetCrowdVisible = [&](bool bVis) {
+		if (SkComp) SkComp->SetVisibility(bVis, false);
+		for (TObjectPtr<USkeletalMeshComponent>& Part : CrowdParts)
+		{
+			if (Part) Part->SetVisibility(bVis, false);
+		}
+	};
+
 	if (bDrivingCar)
 	{
 		CameraBoom->TargetArmLength = 640.f;
 		CameraBoom->SocketOffset = FVector(0.f, 0.f, 155.f);
 		bUseControllerRotationYaw = false;
 		BodyPivot->SetVisibility(false, true);
-		if (SkComp) SkComp->SetVisibility(false, true);
+		SetCrowdVisible(false);
 	}
 	else if (bFirstPerson || bHiddenInSpot)
 	{
@@ -367,7 +393,7 @@ void ACartelCharacter::ApplyCameraState()
 		bUseControllerRotationYaw = true;
 		GetCharacterMovement()->bOrientRotationToMovement = false;
 		BodyPivot->SetVisibility(false, true);
-		if (SkComp) SkComp->SetVisibility(false, true);
+		SetCrowdVisible(false);
 	}
 	else
 	{
@@ -376,7 +402,7 @@ void ACartelCharacter::ApplyCameraState()
 		bUseControllerRotationYaw = false;
 		GetCharacterMovement()->bOrientRotationToMovement = true;
 		BodyPivot->SetVisibility(!bUsingSkeletalMesh, true);
-		if (SkComp) SkComp->SetVisibility(bUsingSkeletalMesh, true);
+		SetCrowdVisible(bUsingSkeletalMesh);
 	}
 }
 
@@ -411,7 +437,11 @@ void ACartelCharacter::Tick(float DeltaTime)
 	const bool bMoving = Speed > 12.f;
 	WalkPhase += DeltaTime * (bMoving ? (Speed / 38.f) : 2.0);
 
-	if (BodyPivot && !bUsingSkeletalMesh)
+	if (bUsingSkeletalMesh)
+	{
+		FCartelRealAssets::UpdateCrowdLocomotionAnim(GetMesh(), IdleAnim, WalkAnim, RunAnim, ActiveAnim, Speed);
+	}
+	else if (BodyPivot)
 	{
 		const float CrouchDrop = bCrouchingMode ? -28.f : 0.f;
 		const float Bob = FMath::Sin(WalkPhase * (bMoving ? 2.0 : 1.0)) * (bMoving ? 4.f : 1.f);

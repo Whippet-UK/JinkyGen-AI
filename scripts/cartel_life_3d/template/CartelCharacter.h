@@ -77,6 +77,21 @@ private:
 	UPROPERTY()
 	TObjectPtr<UStaticMeshComponent> RightArmMesh;
 
+	UPROPERTY()
+	TArray<TObjectPtr<class USkeletalMeshComponent>> CrowdParts;
+
+	UPROPERTY()
+	TObjectPtr<class UAnimSequence> IdleAnim;
+
+	UPROPERTY()
+	TObjectPtr<class UAnimSequence> WalkAnim;
+
+	UPROPERTY()
+	TObjectPtr<class UAnimSequence> RunAnim;
+
+	UPROPERTY()
+	TObjectPtr<class UAnimSequence> ActiveAnim;
+
 	bool bFirstPerson = false; // Default 3rd-person so player sees character immediately; V toggles!
 	bool bUsingSkeletalMesh = false;
 	bool bSprinting = false;

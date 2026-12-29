@@ -325,6 +325,233 @@ def _spawn_streetlamp(actor_sub, cube_mesh, label: str, x: float, y: float, arm_
     _spawn_point_light(actor_sub, f"{label}_Light", (x + arm_dir_x * 124.0, y, 420.0), (1.0, 0.78, 0.48), 780.0, 1450.0)
 
 
+def _ensure_always_cook_dirs(project_dir: Path) -> None:
+    """Ensure dynamic C++ loaded CitySampleCrowd/Vehicles assets are cooked into Cartellife3d.exe!"""
+    ini_path = project_dir / "Config" / "DefaultGame.ini"
+    ini_path.parent.mkdir(parents=True, exist_ok=True)
+    existing = ini_path.read_text(encoding="utf-8", errors="replace") if ini_path.exists() else ""
+    wanted_dirs = [
+        "/Game/CartelLife",
+        "/Game/CitySampleCrowd/Character/Male",
+        "/Game/CitySampleCrowd/Character/Anims",
+        "/Game/CitySampleVehicles/vehicle02_Car",
+    ]
+    missing_lines = []
+    for d in wanted_dirs:
+        line = f'+DirectoriesToAlwaysCook=(Path="{d}")'
+        if d not in existing:
+            missing_lines.append(line)
+    if missing_lines:
+        section = "[/Script/UnrealEd.ProjectPackagingSettings]"
+        if section in existing:
+            existing = existing.replace(section, section + "\n" + "\n".join(missing_lines), 1)
+        else:
+            existing = existing.rstrip() + "\n\n" + section + "\n" + "\n".join(missing_lines) + "\n"
+        ini_path.write_text(existing, encoding="utf-8")
+        _log(f"Added {len(missing_lines)} AlwaysCook asset folders to DefaultGame.ini")
+
+
+def _trace_ground_z(world, x: float, y: float, ref_z: float) -> float:
+    if world is None:
+        return ref_z
+    try:
+        start = unreal.Vector(float(x), float(y), float(ref_z + 1800.0))
+        end = unreal.Vector(float(x), float(y), float(ref_z - 1200.0))
+        hit = unreal.SystemLibrary.line_trace_single(
+            world,
+            start,
+            end,
+            unreal.TraceTypeQuery.TRACE_TYPE_QUERY1,
+            False,
+            [],
+            unreal.DrawDebugTrace.NONE,
+            True,
+        )
+        if hit is not None:
+            # UE Python returns HitResult (blocking_hit, impact_point)
+            b_hit = False
+            pt = None
+            try:
+                b_hit = bool(hit.to_tuple()[0])
+                pt = hit.to_tuple()[4]
+            except Exception:  # noqa: BLE001
+                b_hit = bool(getattr(hit, "blocking_hit", False))
+                pt = getattr(hit, "impact_point", None)
+            if b_hit and pt is not None:
+                return float(pt.z)
+    except Exception as exc:  # noqa: BLE001
+        _log(f"Ground trace fallback at ({x:.0f},{y:.0f}): {exc}")
+    return ref_z
+
+
+def _build_from_downtown_west(project_dir: Path, level_sub, actor_sub) -> bool:
+    """If Downtown_West/Maps/Demo_Environment exists, clone it into L_CartelBlock_Main with 23 markers!"""
+    src_umap = project_dir / "Content" / "Downtown_West" / "Maps" / "Demo_Environment.umap"
+    if not src_umap.exists():
+        return False
+
+    map_path = "/Game/Maps/L_CartelBlock_Main"
+    src_asset = "/Game/Downtown_West/Maps/Demo_Environment"
+    _log(f"Detected real city map: {src_asset} — building gameplay copy at {map_path}")
+
+    # Load original Demo_Environment read-only first (releases any lock on L_CartelBlock_Main),
+    # then duplicate to L_CartelBlock_Main and open the COPY so Demo_Environment stays untouched!
+    preloaded = level_sub.load_level(src_asset)
+    _log(f"preload read-only {src_asset} -> {preloaded}")
+    if not preloaded:
+        return False
+
+    if unreal.EditorAssetLibrary.does_asset_exist(map_path):
+        deleted = bool(unreal.EditorAssetLibrary.delete_asset(map_path))
+        _log(f"delete existing {map_path} -> {deleted}")
+        if not deleted:
+            raise RuntimeError(f"Could not replace existing {map_path} before cloning {src_asset}")
+
+    dup_ok = bool(unreal.EditorAssetLibrary.duplicate_asset(src_asset, map_path))
+    _log(f"duplicate_asset({src_asset} -> {map_path}) -> {dup_ok}")
+    if not dup_ok:
+        raise RuntimeError(f"Could not duplicate {src_asset} to {map_path}")
+
+    loaded = level_sub.load_level(map_path)
+    _log(f"load_level({map_path}) -> {loaded}")
+    if not loaded:
+        raise RuntimeError(f"Could not load cloned gameplay map {map_path}")
+
+    # Grab editor world & remove any stale CartelLife markers from previous runs
+    ue_sub = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem)
+    world = ue_sub.get_editor_world() if ue_sub else None
+    all_actors = list(actor_sub.get_all_level_actors())
+    anchor = unreal.Vector(0.0, 0.0, 0.0)
+    has_player_start = False
+
+    for act in all_actors:
+        if act is None:
+            continue
+        label = str(act.get_actor_label())
+        tags = [str(t) for t in act.tags]
+        if label.startswith("CL_Spawn_") or label == "CL_PlayerStart" or label == "CL_PostProcess" or label == "CL_NavMeshBounds" or any(t.startswith("CL_Spawn_") for t in tags):
+            try:
+                actor_sub.destroy_actor(act)
+            except Exception:  # noqa: BLE001
+                pass
+        elif isinstance(act, unreal.PlayerStart) and not has_player_start:
+            anchor = act.get_actor_location()
+            has_player_start = True
+
+    if not has_player_start:
+        # Fallback to centroid of grounded street/static actors
+        xs, ys, zs = [], [], []
+        for act in all_actors:
+            if isinstance(act, unreal.StaticMeshActor):
+                loc = act.get_actor_location()
+                if abs(loc.x) < 25000 and abs(loc.y) < 25000 and -500 < loc.z < 1200:
+                    xs.append(loc.x)
+                    ys.append(loc.y)
+                    zs.append(loc.z)
+        if xs:
+            anchor = unreal.Vector(sum(xs) / len(xs), sum(ys) / len(ys), sorted(zs)[len(zs) // 4])
+    _log(f"Downtown_West anchor=({anchor.x:.0f}, {anchor.y:.0f}, {anchor.z:.0f}), had_ps={has_player_start}")
+
+    # Disable precomputed lighting warnings and save a fresh copy to L_CartelBlock_Main
+    if world:
+        _safe_set_prop(world.get_world_settings(), "force_no_precomputed_lighting", True)
+
+    # Lock moody balanced exposure on existing or new PostProcessVolume
+    ppv = actor_sub.spawn_actor_from_class(unreal.PostProcessVolume, unreal.Vector(0, 0, 0), unreal.Rotator(0, 0, 0))
+    if ppv:
+        ppv.set_actor_label("CL_PostProcess")
+        _safe_set_prop(ppv, "unbound", True)
+        settings = ppv.get_editor_property("settings")
+        if settings:
+            _safe_set_prop(settings, "override_auto_exposure_method", True)
+            _safe_set_prop(settings, "auto_exposure_method", unreal.AutoExposureMethod.AEM_MANUAL)
+            _safe_set_prop(settings, "override_auto_exposure_bias", True)
+            _safe_set_prop(settings, "auto_exposure_bias", 0.0)
+            _safe_set_prop(settings, "override_auto_exposure_apply_physical_camera_exposure", True)
+            _safe_set_prop(settings, "auto_exposure_apply_physical_camera_exposure", False)
+            _safe_set_prop(settings, "override_bloom_intensity", True)
+            _safe_set_prop(settings, "bloom_intensity", 0.14)
+            _safe_set_prop(ppv, "settings", settings)
+
+    # Spawn PlayerStart slightly above grounded anchor
+    ax, ay, az = float(anchor.x), float(anchor.y), float(anchor.z)
+    gz0 = _trace_ground_z(world, ax, ay, az)
+    ps = actor_sub.spawn_actor_from_class(unreal.PlayerStart, unreal.Vector(ax, ay, gz0 + 108.0), unreal.Rotator(0, 0, 0))
+    if ps:
+        ps.set_actor_label("CL_PlayerStart")
+
+    # 23 gameplay markers spaced cleanly along Downtown West's real plaza & streets (meters -> cm)
+    offsets = {
+        "CL_Spawn_PackingTable": (-380, -240),
+        "CL_Spawn_MixingTable": (-380, 120),
+        "CL_Spawn_ApartmentBed": (-460, 320),
+        "CL_Spawn_CashPallet_House": (-160, -260),
+        "CL_Spawn_PlayerCar": (380, -320),
+        "CL_Spawn_LaundromatSign": (2100, -450),
+        "CL_Spawn_LaundromatCounter": (2450, -650),
+        "CL_Spawn_CashPallet_Laundromat": (2580, -380),
+        "CL_Spawn_DeadDrop": (1850, -2650),
+        "CL_Spawn_Dumpster_Alley": (1500, -2300),
+        "CL_Spawn_TurfAlley": (2350, -3050),
+        "CL_Spawn_StreetExchange": (-1200, 1950),
+        "CL_Spawn_Dumpster_North": (-950, 2350),
+        "CL_Spawn_TurfNorth": (1450, 2900),
+        "CL_Spawn_GrowHouseSign": (2800, 2400),
+        "CL_Spawn_GrowHouseRack": (3150, 2650),
+        "CL_Spawn_CashPallet_GrowHouse": (2920, 2820),
+        "CL_Spawn_WarehouseSign": (-2750, 2450),
+        "CL_Spawn_WarehouseRack": (-3200, 2750),
+        "CL_Spawn_CashPallet_Warehouse": (-2920, 2920),
+        "CL_Spawn_MansionSign": (-2850, -2650),
+        "CL_Spawn_VaultDesk": (-3350, -2950),
+        "CL_Spawn_CashPallet_Mansion": (-3080, -3120),
+    }
+    placed = {}
+    for tag_name, (dx, dy) in offsets.items():
+        px, py = ax + dx, ay + dy
+        pz = _trace_ground_z(world, px, py, az)
+        _spawn_marker(actor_sub, tag_name, (px, py, pz))
+        placed[tag_name] = [round(px, 1), round(py, 1), round(pz, 1)]
+
+    nav = actor_sub.spawn_actor_from_class(unreal.NavMeshBoundsVolume, unreal.Vector(ax, ay, az + 200.0), unreal.Rotator(0, 0, 0))
+    if nav:
+        nav.set_actor_label("CL_NavMeshBounds")
+        nav.set_actor_scale3d(unreal.Vector(140.0, 140.0, 12.0))
+
+    # Save our cloned L_CartelBlock_Main copy directly (original Demo_Environment was never modified or saved!)
+    saved_copy = False
+    try:
+        saved_copy = bool(level_sub.save_current_level())
+    except Exception as exc:  # noqa: BLE001
+        _log(f"level_sub.save_current_level warning: {exc}")
+    if not saved_copy:
+        try:
+            saved_copy = bool(unreal.EditorLevelLibrary.save_current_level())
+        except Exception as exc:  # noqa: BLE001
+            _log(f"EditorLevelLibrary.save_current_level warning: {exc}")
+    _log(f"save_current_level({map_path}) -> {saved_copy}")
+
+    umap_file = project_dir / "Content" / "Maps" / "L_CartelBlock_Main.umap"
+    if not umap_file.exists() or not saved_copy:
+        raise RuntimeError(f"Could not save cloned gameplay map {umap_file} (saved={saved_copy})")
+    _write_result(
+        project_dir,
+        {
+            "ok": True,
+            "mode": "downtown_west",
+            "sourceMap": src_asset,
+            "mapPath": map_path,
+            "mapExists": True,
+            "umapFile": str(umap_file),
+            "anchor": [round(ax, 1), round(ay, 1), round(az, 1)],
+            "markerCount": len(placed),
+            "markers": placed,
+        },
+    )
+    _log(f"Saved Downtown_West gameplay map: {map_path} ({len(placed)} markers)")
+    return True
+
+
 def _write_result(project_dir: Path, payload: dict) -> None:
     try:
         logs_dir = project_dir / "Saved" / "Logs"
@@ -343,13 +570,9 @@ def build_world() -> None:
         return
 
     project_dir = Path(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir()))
-    _log(f"Starting v1.6.434 multi-block PBR map build in {project_dir}")
-    tex_root = _ensure_pbr_textures(project_dir)
-
-    mat_folder = "/Game/CartelLife/Materials"
-    map_path = "/Game/Maps/L_CartelBlock_Main"
+    _log(f"Starting v1.6.435 real-city / PBR map build in {project_dir}")
+    _ensure_always_cook_dirs(project_dir)
     unreal.EditorAssetLibrary.make_directory("/Game/Maps")
-    unreal.EditorAssetLibrary.make_directory(mat_folder)
 
     level_sub = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
     actor_sub = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
@@ -358,6 +581,15 @@ def build_world() -> None:
             "LevelEditorSubsystem/EditorActorSubsystem unavailable. "
             "Launch with -ExecutePythonScript=... instead of -run=pythonscript."
         )
+
+    # Prefer the REAL Downtown_West Demo_Environment city map whenever installed!
+    if _build_from_downtown_west(project_dir, level_sub, actor_sub):
+        return
+
+    tex_root = _ensure_pbr_textures(project_dir)
+    mat_folder = "/Game/CartelLife/Materials"
+    map_path = "/Game/Maps/L_CartelBlock_Main"
+    unreal.EditorAssetLibrary.make_directory(mat_folder)
 
     created = level_sub.new_level(map_path)
     _log(f"new_level({map_path}) -> {created}")

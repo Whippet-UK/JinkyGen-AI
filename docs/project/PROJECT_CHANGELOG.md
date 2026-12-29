@@ -7,6 +7,18 @@
 
 ---
 
+## v1.6.435 — 2026-12-29 — CartelLife3D Real Epic/Fab Assets Integration (`Downtown_West`, `CitySampleCrowd`, `CitySampleVehicles`)
+
+- **Why**: User's Windows PowerShell confirmed `Downtown_West`, `CitySampleCrowd`, and `CitySampleVehicles` are already installed inside `cartellife3d\Content\` (exact paths verified; `GAS` migration still ~45% and no longer required because `CitySampleCrowd` ships full bodies, outfits, heads, and `MTN_N_*` locomotion animations). Wired all three directly into `CartelLife3D` with zero manual asset renaming or marker placement.
+- **What changed**:
+  - `scripts/cartel_life_3d/build_cartel_life_world.py`: added `_ensure_always_cook_dirs()` (writes `+DirectoriesToAlwaysCook` into `Config/DefaultGame.ini` for `/Game/CartelLife`, `/Game/CitySampleCrowd/Character/Male`, `/Game/CitySampleCrowd/Character/Anims`, `/Game/CitySampleVehicles/vehicle02_Car`), `_trace_ground_z()`, and `_build_from_downtown_west()` — **fixed clone order** to preload `Demo_Environment` read-only, delete/duplicate to `/Game/Maps/L_CartelBlock_Main` **first**, open the copy, place all `23` ground-traced `CL_Spawn_*` markers + `CL_PostProcess` + `CL_PlayerStart` + `CL_NavMeshBounds`, and save **only** `L_CartelBlock_Main` (leaving original `Demo_Environment` untouched).
+  - `scripts/cartel_life_3d/template/Module.Build.cs`: added `"AssetRegistry"` to `PrivateDependencyModuleNames`.
+  - `scripts/cartel_life_3d/template/CartelEntities.{h,cpp}`: added `FCartelRealAssets` helper (`AssembleCrowdCharacter`, `FindCrowdAnim`, `UpdateCrowdLocomotionAnim`, `SnapPointToGround`), explicit `AssetRegistry/IAssetRegistry.h` & `CollisionQueryParams.h`, `MakeUniqueObjectName()` for `CrowdParts`, awning-safe `+260cm / -600cm` ground trace, role-distinct dressed `CitySampleCrowd` NPCs (Police, Rival, Crew, Buyers), and `CitySampleVehicles/vehicle02_Car` (`No_Wheel` + glass + 4 spinning/steering wheels with origin-aware axle offset).
+  - `scripts/cartel_life_3d/template/CartelCharacter.{h,cpp}`: wired dressed `CitySampleCrowd` player (`m_001` head + streetwear), visibility sync across all `CrowdParts` in 1st/3rd/hide/drive camera modes, and live Idle/Walk/Run animation updates in `Tick()`.
+  - `scripts/cartel_life_3d/template/CartelGameSubsystem.cpp`: wrapped station, NPC, and vehicle spawns with `FCartelRealAssets::SnapPointToGround(...)`.
+- **Validation (Linux container)**: `py_compile` passed (`__pycache__` removed), static C++ audit passed (`16` template files, `13` `.h/.cpp` files balanced, `23/23` `CL_Spawn_*` markers matched, `AssetRegistry` present), `16/16` Node tests passed, `compile_applet` succeeded, `lint_applet` (`tsc --noEmit`) passed. Windows cook/build/playtest pending.
+- **Dependencies**: none added, removed, or upgraded.
+
 ## v1.6.434 — 2026-12-29 — CartelLife3D Option A Overhaul (Checkerboard Shader Fix, Exposure Lock, 220m Multi-Block City & Auto Fab Mesh/Car Loader)
 
 - **Why**: Live Windows screenshot (`image_f80f1069.png`) revealed white `WorldGridMaterial` checkerboard walls, blinding overexposure, red top-left UE screen warning behind HUD, a cramped `46m x 44m` block making the car useless, and cylinder/cube characters. User selected **Option A** (real free Fab packs + full core lighting/material/scale fix).
