@@ -181,6 +181,9 @@ private:
 	TObjectPtr<UStaticMeshComponent> WheelRR;
 
 	UPROPERTY()
+	TObjectPtr<UStaticMeshComponent> CustomCarMesh;
+
+	UPROPERTY()
 	TObjectPtr<UPointLightComponent> HeadlightGlow;
 
 	float CurrentSpeed = 0.f;

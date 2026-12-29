@@ -1,3 +1,15 @@
+## 143. CartelLife3D Option A — Shader/Exposure Fix, 220m City Grid & Auto Fab Mesh/Car Loader (`v1.6.434`, 2026-12-29)
+
+- **User request**: Live Windows screenshot (`image_f80f1069.png`) showed white checkerboard walls, blinding exposure, cramped `46m` block, red top-left UE debug text, and cylinder characters. User asked for free Fab pack recommendations and chose **Option A**.
+- **Implemented & changed (VERIFIED Linux only; `CouchToCartel59` untouched)**:
+  - Fixed `WorldGridMaterial` checkerboard bug in `build_cartel_life_world.py` (`srgb=False` saved on roughness textures before `SAMPLERTYPE_LINEAR_COLOR`) + dark urban fallbacks + material status reporting in `CartelLife_MapBuild_Result.json`.
+  - Locked `PostProcessVolume` manual exposure in both map builder and runtime `ApplyMoodyExposureSettings()`, suppressed top-left red UE messages via `DisableAllScreenMessages`, and lowered sun intensity (`2.45` midday / `0.42` night).
+  - Expanded built-in map from `46m x 44m` to `220m x 220m` multi-block city grid (`MainAve`, `SouthCross`, `NorthCross`, skyline blocks, spaced T1–T5 districts, `23` `CL_Spawn_*` markers).
+  - Made safe zones (`IsPointInsideSafeZone`), vehicle bounds (`GetWorldMinBounds/MaxBounds`), teleports (`GetZoneLocation`), and minimap projection completely map-adaptive so dropping `CL_Spawn_*` markers into `Downtown West` works automatically.
+  - Added automatic asset loaders in `CartelCharacter`, `CartelEntities` (`SK_Player`, `SK_Buyer`, `SK_Police`, `SK_Rival`, `SK_Crew`, `SK_NPC`, `ABP_CartelHuman`, `SM_PlayerCar`) + `scripts/cartel_life_3d/FAB_CITY_INTEGRATION_GUIDE.md`.
+- **Validation (Linux container)**: `py_compile` passed, static C++ audit passed (`13` files, `23/23` markers, `0` errors), `16/16` Node tests passed (`965ms`).
+- **Not changed / next action**: Sync `v1.6.434` into `C:\PanelForge`, run **Update CartelLife3D → Build PBR Map → Package .exe → Play .exe**, and optionally migrate free Fab packs per `FAB_CITY_INTEGRATION_GUIDE.md`.
+
 ## 142. CartelLife3D Phase 4 — Final Feature Phase (Negotiation & Loyalty, Custom Strains, Drivable Car, Stealth/Minimap/Audio, Victory Stats & Mesh Swap Guide) — 2026-12-29 (v1.6.433)
 
 - **User request**: `"continue"` (all remaining `CartelLife3D` features prior to single end-of-build Windows compile/test).

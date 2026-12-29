@@ -9,10 +9,10 @@
 
 ## 0. Active / Interrupted Task (UPDATE THIS FIRST)
 
-- **Last updated:** 2026-12-29 (`v1.6.433` — **CartelLife3D Phase 4 — All planned feature phases complete**: Buyer Negotiation & Loyalty, Custom Strains, Drivable Street Sedan `[F]`, Dumpster Hiding Spots, Corner Radar Minimap, Optional Audio Hooks, Victory/Endgame Stats Screen, and Mixamo/Fab Mesh Swap Guide)
-- **Current build point:** **VERIFIED (Linux only) — `v1.6.430` (`CL3D-002` Build PBR Map fix) through `v1.6.433` (Phases 1–4) are all complete and verified in Linux (`py_compile`, static C++ audit across 13 template files & 23 map markers, `16/16` Node tests, `compile_applet`, `lint_applet`). Ready for your full Windows build & playtest.**
+- **Last updated:** 2026-12-29 (`v1.6.434` — **CartelLife3D Option A Visual, Scale & Fab Auto-Loader Overhaul**: fixed white checkerboard shader bug (`sRGB=False` on roughness maps), locked `PostProcessVolume` exposure + suppressed top-left UE screen warnings, balanced overcast lighting, expanded map from `46m x 44m` to `220m x 220m` multi-block city district, made safe zones/bounds/teleports/minimap map-adaptive, wired automatic Fab/Mixamo skeletal mesh & `SM_PlayerCar` loader, and added `FAB_CITY_INTEGRATION_GUIDE.md`)
+- **Current build point:** **VERIFIED (Linux only) — `v1.6.434` passed `py_compile`, static C++ audit (`13` template files, `23/23` `CL_Spawn_*` markers, `0` errors), and `16/16` Node tests; `compile_applet` + `lint_applet` running next. Ready for Windows re-build + optional free Fab packs (`Downtown West`, `City Sample Vehicles`, `City Sample Crowds`, `Game Animation Sample`).**
 - **In-progress / interrupted work:** None.
-- **Exact next action:** Sync `v1.6.430`–`v1.6.433` into `C:\PanelForge`, restart `Start-PanelForge.bat`, hard-refresh `http://localhost:3000`, close Unreal Editor, click **Update CartelLife3D** → **Build PBR Map** → **Package .exe** → **Play .exe**, and report any compile/playtest results.
+- **Exact next action:** Sync `v1.6.434` into `C:\PanelForge`, close Unreal Editor, click **Update CartelLife3D** → **Build PBR Map** → **Package .exe** → **Play .exe**; optionally add the 4 free Fab packs into `Content/CartelLife/Characters/` and `Content/CartelLife/Vehicles/` per `scripts/cartel_life_3d/FAB_CITY_INTEGRATION_GUIDE.md`.
 
 ---
 

@@ -1,3 +1,27 @@
+## v1.6.434 — 2026-12-29 — CartelLife3D Option A Overhaul (Shader Fix, Exposure Lock, 220m City & Auto Fab Mesh/Car Loader)
+
+### Intent
+Fix live screenshot defects (checkerboard `WorldGridMaterial`, blown-out exposure, red top-left UE screen warnings, cramped `46m` block) and wire zero-C++ auto-loading for free Epic/Fab city, character, animation, and car packs.
+
+### Files changed
+- `scripts/cartel_life_3d/build_cartel_life_world.py`
+- `scripts/cartel_life_3d/template/CartelCharacter.h`
+- `scripts/cartel_life_3d/template/CartelCharacter.cpp`
+- `scripts/cartel_life_3d/template/CartelEntities.h`
+- `scripts/cartel_life_3d/template/CartelEntities.cpp`
+- `scripts/cartel_life_3d/template/CartelGameSubsystem.h`
+- `scripts/cartel_life_3d/template/CartelGameSubsystem.cpp`
+- `scripts/cartel_life_3d/template/SCartelHudWidget.cpp`
+- `scripts/cartel_life_3d/FAB_CITY_INTEGRATION_GUIDE.md`
+- `docs/project/C2C_UE59_BUILD_STATUS.md`
+- `docs/WORK_SESSION_HANDOVER.md`
+- `docs/project/PROJECT_CHANGELOG.md`
+- `docs/project/PHASE_DELIVERY_LOG.md`
+- `docs/history/INDEX.md`
+
+### Status
+VERIFIED (Linux only) — Windows rebuild & optional Fab pack import pending sync to `C:\PanelForge`.
+
 ## v1.6.433 — 2026-12-29 — CartelLife3D Phase 4 (Negotiation & Loyalty, Custom Strains, Drivable Car, Stealth/Minimap/Audio, Victory Stats & Mesh Swap Guide) (PENDING LOCAL / NOT CONFIRMED UPLOADED)
 
 ### Intent

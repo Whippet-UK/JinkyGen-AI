@@ -9,6 +9,9 @@
 #include "Engine/GameInstance.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
+#include "Animation/AnimInstance.h"
+#include "Components/SkeletalMeshComponent.h"
+#include "Engine/SkeletalMesh.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/SpringArmComponent.h"
 #include "Kismet/GameplayStatics.h"
@@ -94,6 +97,33 @@ void ACartelCharacter::BeginPlay()
 
 void ACartelCharacter::BuildVisualBody()
 {
+	// Auto-load real skeletal mesh if user dropped one into /Game/CartelLife/Characters/
+	static const TCHAR* PlayerMeshPaths[] = {
+		TEXT("/Game/CartelLife/Characters/SK_Player.SK_Player"),
+		TEXT("/Game/CartelLife/Characters/SK_NPC.SK_NPC"),
+	};
+	for (const TCHAR* MeshPath : PlayerMeshPaths)
+	{
+		if (USkeletalMesh* SkMesh = LoadObject<USkeletalMesh>(nullptr, MeshPath))
+		{
+			if (USkeletalMeshComponent* SkComp = GetMesh())
+			{
+				SkComp->SetSkeletalMeshAsset(SkMesh);
+				SkComp->SetRelativeLocation(FVector(0.f, 0.f, -88.f));
+				SkComp->SetRelativeRotation(FRotator(0.f, -90.f, 0.f));
+				SkComp->SetVisibility(true, true);
+				if (UClass* AnimCls = LoadClass<UAnimInstance>(nullptr, TEXT("/Game/CartelLife/Characters/ABP_CartelHuman.ABP_CartelHuman_C")))
+				{
+					SkComp->SetAnimInstanceClass(AnimCls);
+				}
+				bUsingSkeletalMesh = true;
+				if (BodyPivot) BodyPivot->SetVisibility(false, true);
+				return;
+			}
+		}
+	}
+
+	bUsingSkeletalMesh = false;
 	UStaticMesh* Cube = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube"));
 	UStaticMesh* Sphere = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Sphere.Sphere"));
 	UStaticMesh* Cyl = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
@@ -321,12 +351,14 @@ void ACartelCharacter::ToggleDriveCar()
 void ACartelCharacter::ApplyCameraState()
 {
 	if (!CameraBoom || !BodyPivot) return;
+	USkeletalMeshComponent* SkComp = GetMesh();
 	if (bDrivingCar)
 	{
-		CameraBoom->TargetArmLength = 520.f;
-		CameraBoom->SocketOffset = FVector(0.f, 0.f, 110.f);
+		CameraBoom->TargetArmLength = 640.f;
+		CameraBoom->SocketOffset = FVector(0.f, 0.f, 155.f);
 		bUseControllerRotationYaw = false;
 		BodyPivot->SetVisibility(false, true);
+		if (SkComp) SkComp->SetVisibility(false, true);
 	}
 	else if (bFirstPerson || bHiddenInSpot)
 	{
@@ -335,6 +367,7 @@ void ACartelCharacter::ApplyCameraState()
 		bUseControllerRotationYaw = true;
 		GetCharacterMovement()->bOrientRotationToMovement = false;
 		BodyPivot->SetVisibility(false, true);
+		if (SkComp) SkComp->SetVisibility(false, true);
 	}
 	else
 	{
@@ -342,15 +375,22 @@ void ACartelCharacter::ApplyCameraState()
 		CameraBoom->SocketOffset = FVector(0.f, 55.f, bCrouchingMode ? 28.f : 52.f);
 		bUseControllerRotationYaw = false;
 		GetCharacterMovement()->bOrientRotationToMovement = true;
-		BodyPivot->SetVisibility(true, true);
+		BodyPivot->SetVisibility(!bUsingSkeletalMesh, true);
+		if (SkComp) SkComp->SetVisibility(bUsingSkeletalMesh, true);
 	}
 }
 
 bool ACartelCharacter::IsInsideApartment() const
 {
-	// Apartment interior zone (matches build_cartel_life_world.py & fallback block)
+	if (UGameInstance* GI = GetGameInstance())
+	{
+		if (UCartelGameSubsystem* Sub = GI->GetSubsystem<UCartelGameSubsystem>())
+		{
+			return Sub->IsPointInsideSafeZone(GetActorLocation(), true);
+		}
+	}
 	const FVector Loc = GetActorLocation();
-	return Loc.X >= -950.f && Loc.X <= -150.f && Loc.Y >= -450.f && Loc.Y <= 450.f;
+	return Loc.X >= -2950.f && Loc.X <= -1850.f && Loc.Y >= -620.f && Loc.Y <= 620.f;
 }
 
 void ACartelCharacter::Tick(float DeltaTime)
@@ -371,7 +411,7 @@ void ACartelCharacter::Tick(float DeltaTime)
 	const bool bMoving = Speed > 12.f;
 	WalkPhase += DeltaTime * (bMoving ? (Speed / 38.f) : 2.0);
 
-	if (BodyPivot)
+	if (BodyPivot && !bUsingSkeletalMesh)
 	{
 		const float CrouchDrop = bCrouchingMode ? -28.f : 0.f;
 		const float Bob = FMath::Sin(WalkPhase * (bMoving ? 2.0 : 1.0)) * (bMoving ? 4.f : 1.f);

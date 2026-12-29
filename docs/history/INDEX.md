@@ -1,3 +1,7 @@
+## 2026-12-29 — v1.6.434 CartelLife3D Option A (Shader Fix, Exposure Lock, 220m City & Auto Fab Mesh/Car Loader)
+
+- Fixed `WorldGridMaterial` checkerboard (`srgb=False` on roughness), locked `PostProcessVolume` exposure + hid UE screen warnings, expanded world to `220m x 220m`, made safe zones/bounds/minimap map-adaptive, wired automatic `SK_*`/`ABP_CartelHuman`/`SM_PlayerCar` loaders, and added `FAB_CITY_INTEGRATION_GUIDE.md`.
+
 ## 2026-12-29 — v1.6.433 CartelLife3D Phase 4 (Negotiation, Loyalty, Strains, Drivable Car, Dumpsters, Minimap, Victory Stats & Mesh Guide)
 
 - Completed final planned feature phase: buyer negotiation & loyalty, `Standard`/`Silver Haze`/`Midnight Gold` strains, drivable `[F]` sedan, hiding dumpsters, live corner radar minimap, audio drop-in hooks, Victory/Endgame stats screen, 23 `CL_Spawn_*` markers, and Mixamo/Fab guide (`16/16` tests pass).

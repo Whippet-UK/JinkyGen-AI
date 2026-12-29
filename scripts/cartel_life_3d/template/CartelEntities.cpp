@@ -2,11 +2,13 @@
 #include "CartelCharacter.h"
 #include "CartelGameSubsystem.h"
 
+#include "Animation/AnimInstance.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/PointLightComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/GameInstance.h"
+#include "Engine/SkeletalMesh.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "GameFramework/CharacterMovementComponent.h"
@@ -552,6 +554,41 @@ void ACartelNPC::ConfigureNpc(ECartelNpcRole InRole, const FString& InName, cons
 
 void ACartelNPC::BuildProceduralBody()
 {
+	// Auto-load role-specific real skeletal mesh if user dropped one into /Game/CartelLife/Characters/
+	const TCHAR* RoleMeshPath = TEXT("/Game/CartelLife/Characters/SK_Buyer.SK_Buyer");
+	if (Role == ECartelNpcRole::Police) RoleMeshPath = TEXT("/Game/CartelLife/Characters/SK_Police.SK_Police");
+	else if (Role == ECartelNpcRole::Crew) RoleMeshPath = TEXT("/Game/CartelLife/Characters/SK_Crew.SK_Crew");
+	else if (Role == ECartelNpcRole::Rival) RoleMeshPath = TEXT("/Game/CartelLife/Characters/SK_Rival.SK_Rival");
+
+	const TCHAR* CandidatePaths[] = {
+		RoleMeshPath,
+		TEXT("/Game/CartelLife/Characters/SK_NPC.SK_NPC"),
+		TEXT("/Game/CartelLife/Characters/SK_Player.SK_Player"),
+	};
+	for (const TCHAR* MeshPath : CandidatePaths)
+	{
+		if (USkeletalMesh* SkMesh = LoadObject<USkeletalMesh>(nullptr, MeshPath))
+		{
+			if (USkeletalMeshComponent* SkComp = GetMesh())
+			{
+				SkComp->SetSkeletalMeshAsset(SkMesh);
+				SkComp->SetRelativeLocation(FVector(0.f, 0.f, -88.f));
+				SkComp->SetRelativeRotation(FRotator(0.f, -90.f, 0.f));
+				SkComp->SetVisibility(true, true);
+				if (UClass* AnimCls = LoadClass<UAnimInstance>(nullptr, TEXT("/Game/CartelLife/Characters/ABP_CartelHuman.ABP_CartelHuman_C")))
+				{
+					SkComp->SetAnimInstanceClass(AnimCls);
+				}
+				bUsingSkeletalMesh = true;
+				if (BodyPivot) BodyPivot->SetVisibility(false, true);
+				return;
+			}
+		}
+	}
+
+	bUsingSkeletalMesh = false;
+	if (BodyPivot) BodyPivot->SetVisibility(true, true);
+
 	UStaticMesh* Cube = LoadBasicShape(TEXT("/Engine/BasicShapes/Cube.Cube"));
 	UStaticMesh* Sphere = LoadBasicShape(TEXT("/Engine/BasicShapes/Sphere.Sphere"));
 	UStaticMesh* Cyl = LoadBasicShape(TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
@@ -726,11 +763,9 @@ void ACartelNPC::UpdatePoliceBehavior(float DeltaTime)
 		const FCartelGameState& St = Sub->GetState();
 		const bool bCurfew = (St.TimeOfDayHours >= 21.0 || St.TimeOfDayHours < 5.0);
 		const FVector PlayerLoc = Player->GetActorLocation();
-		const bool bInsideWarehouse = St.bOwnsWarehouse && PlayerLoc.X >= -1050.f && PlayerLoc.X <= -150.f && PlayerLoc.Y >= 760.f && PlayerLoc.Y <= 1460.f;
-		const bool bInsideMansion = St.bOwnsMansion && PlayerLoc.X >= -1050.f && PlayerLoc.X <= -150.f && PlayerLoc.Y >= -1320.f && PlayerLoc.Y <= -680.f;
 		const bool bHiddenInDumpster = Player->IsHiddenInSpot();
-		const bool bPlayerInsideSafeZone = Player->IsInsideApartment() || bInsideWarehouse || bInsideMansion || (bHiddenInDumpster && Dist > 150.f);
-		const float BaseDetect = Player->IsDrivingCar() ? 420.f : (Player->IsCrouchingNow() ? 380.f : (bCurfew ? 950.f : 650.f));
+		const bool bPlayerInsideSafeZone = Sub->IsPointInsideSafeZone(PlayerLoc, false) || (bHiddenInDumpster && Dist > 150.f);
+		const float BaseDetect = Player->IsDrivingCar() ? 480.f : (Player->IsCrouchingNow() ? 380.f : (bCurfew ? 980.f : 680.f));
 		const bool bCarryingContraband = (St.BaggedUnits > 0 || St.RawUnits > 0 || St.Heat >= 45.0 || bCurfew);
 
 		if (!bPlayerInsideSafeZone && Dist < BaseDetect && bCarryingContraband)
@@ -906,10 +941,15 @@ ACartelVehicle::ACartelVehicle()
 	WheelRR->SetupAttachment(Root);
 	WheelRR->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 
+	CustomCarMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("CustomCarMesh"));
+	CustomCarMesh->SetupAttachment(Root);
+	CustomCarMesh->SetCollisionProfileName(TEXT("BlockAll"));
+	CustomCarMesh->SetVisibility(false);
+
 	HeadlightGlow = CreateDefaultSubobject<UPointLightComponent>(TEXT("HeadlightGlow"));
 	HeadlightGlow->SetupAttachment(Root);
 	HeadlightGlow->SetRelativeLocation(FVector(240.f, 0.f, 65.f));
-	HeadlightGlow->SetAttenuationRadius(950.f);
+	HeadlightGlow->SetAttenuationRadius(1350.f);
 	HeadlightGlow->SetIntensity(0.f);
 	HeadlightGlow->SetLightColor(FLinearColor(1.0f, 0.94f, 0.78f));
 }
@@ -922,6 +962,23 @@ void ACartelVehicle::BeginPlay()
 
 void ACartelVehicle::BuildCarVisuals()
 {
+	// Auto-load real car static mesh if user dropped one at /Game/CartelLife/Vehicles/SM_PlayerCar
+	if (CustomCarMesh)
+	{
+		if (UStaticMesh* RealCar = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/CartelLife/Vehicles/SM_PlayerCar.SM_PlayerCar")))
+		{
+			CustomCarMesh->SetStaticMesh(RealCar);
+			CustomCarMesh->SetVisibility(true);
+			ChassisMesh->SetVisibility(false);
+			CabinMesh->SetVisibility(false);
+			WheelFL->SetVisibility(false);
+			WheelFR->SetVisibility(false);
+			WheelRL->SetVisibility(false);
+			WheelRR->SetVisibility(false);
+			return;
+		}
+	}
+
 	UStaticMesh* Cube = LoadBasicShape(TEXT("/Engine/BasicShapes/Cube.Cube"));
 	UStaticMesh* Cyl = LoadBasicShape(TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
 	if (!Cube) return;
@@ -929,12 +986,12 @@ void ACartelVehicle::BuildCarVisuals()
 	ChassisMesh->SetStaticMesh(Cube);
 	ChassisMesh->SetRelativeLocation(FVector(0.f, 0.f, 52.f));
 	ChassisMesh->SetRelativeScale3D(FVector(4.1f, 1.85f, 0.68f));
-	MakeSolidDynamicMat(ChassisMesh, FLinearColor(0.11f, 0.14f, 0.20f, 1.f), 0.26f, 0.62f);
+	MakeSolidDynamicMat(ChassisMesh, FLinearColor(0.08f, 0.10f, 0.15f, 1.f), 0.24f, 0.65f);
 
 	CabinMesh->SetStaticMesh(Cube);
 	CabinMesh->SetRelativeLocation(FVector(-18.f, 0.f, 106.f));
 	CabinMesh->SetRelativeScale3D(FVector(2.25f, 1.62f, 0.56f));
-	MakeSolidDynamicMat(CabinMesh, FLinearColor(0.06f, 0.08f, 0.11f, 1.f), 0.18f, 0.45f);
+	MakeSolidDynamicMat(CabinMesh, FLinearColor(0.04f, 0.06f, 0.09f, 1.f), 0.16f, 0.45f);
 
 	auto SetupWheel = [&](UStaticMeshComponent* W, const FVector& Loc) {
 		if (!W) return;
@@ -942,7 +999,7 @@ void ACartelVehicle::BuildCarVisuals()
 		W->SetRelativeLocation(Loc);
 		W->SetRelativeRotation(FRotator(0.f, 0.f, 90.f));
 		W->SetRelativeScale3D(FVector(0.62f, 0.62f, 0.24f));
-		MakeSolidDynamicMat(W, FLinearColor(0.05f, 0.05f, 0.06f, 1.f), 0.82f, 0.05f);
+		MakeSolidDynamicMat(W, FLinearColor(0.04f, 0.04f, 0.05f, 1.f), 0.85f, 0.05f);
 	};
 	SetupWheel(WheelFL, FVector(128.f, -88.f, 30.f));
 	SetupWheel(WheelFR, FVector(128.f, 88.f, 30.f));
@@ -954,7 +1011,7 @@ void ACartelVehicle::SetHeadlightsActive(bool bActive)
 {
 	if (HeadlightGlow)
 	{
-		HeadlightGlow->SetIntensity(bActive ? 3400.f : 0.f);
+		HeadlightGlow->SetIntensity(bActive ? 1850.f : 0.f);
 	}
 }
 
@@ -968,28 +1025,38 @@ void ACartelVehicle::SetDriverOccupied(bool bOccupied)
 
 void ACartelVehicle::ApplyDriveInput(float Throttle, float Steering, float DeltaTime)
 {
-	const float MaxFwd = 920.f;
-	const float MaxRev = -380.f;
+	const float MaxFwd = 1480.f;
+	const float MaxRev = -520.f;
 	if (FMath::Abs(Throttle) > 0.05f)
 	{
-		CurrentSpeed = FMath::Clamp(CurrentSpeed + Throttle * 780.f * DeltaTime, MaxRev, MaxFwd);
+		CurrentSpeed = FMath::Clamp(CurrentSpeed + Throttle * 1180.f * DeltaTime, MaxRev, MaxFwd);
 	}
 	else
 	{
-		CurrentSpeed = FMath::FInterpTo(CurrentSpeed, 0.f, DeltaTime, 3.2f);
+		CurrentSpeed = FMath::FInterpTo(CurrentSpeed, 0.f, DeltaTime, 2.8f);
 	}
 
 	if (FMath::Abs(CurrentSpeed) > 15.f && FMath::Abs(Steering) > 0.05f)
 	{
 		const float TurnDir = CurrentSpeed >= 0.f ? 1.f : -1.f;
 		FRotator Rot = GetActorRotation();
-		Rot.Yaw += Steering * 92.f * TurnDir * DeltaTime;
+		Rot.Yaw += Steering * 88.f * TurnDir * DeltaTime;
 		SetActorRotation(Rot);
 	}
 
 	FVector Loc = GetActorLocation() + GetActorForwardVector() * CurrentSpeed * DeltaTime;
-	Loc.X = FMath::Clamp(Loc.X, -1060.f, 1480.f);
-	Loc.Y = FMath::Clamp(Loc.Y, -1380.f, 1520.f);
+	FVector MinB(-10600.f, -10600.f, 0.f);
+	FVector MaxB(10600.f, 10600.f, 0.f);
+	if (UGameInstance* GI = GetGameInstance())
+	{
+		if (UCartelGameSubsystem* Sub = GI->GetSubsystem<UCartelGameSubsystem>())
+		{
+			MinB = Sub->GetWorldMinBounds();
+			MaxB = Sub->GetWorldMaxBounds();
+		}
+	}
+	Loc.X = FMath::Clamp(Loc.X, MinB.X, MaxB.X);
+	Loc.Y = FMath::Clamp(Loc.Y, MinB.Y, MaxB.Y);
 	Loc.Z = 2.f;
 	SetActorLocation(Loc);
 }

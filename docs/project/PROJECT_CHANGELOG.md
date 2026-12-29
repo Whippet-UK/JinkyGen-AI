@@ -7,6 +7,19 @@
 
 ---
 
+## v1.6.434 — 2026-12-29 — CartelLife3D Option A Overhaul (Checkerboard Shader Fix, Exposure Lock, 220m Multi-Block City & Auto Fab Mesh/Car Loader)
+
+- **Why**: Live Windows screenshot (`image_f80f1069.png`) revealed white `WorldGridMaterial` checkerboard walls, blinding overexposure, red top-left UE screen warning behind HUD, a cramped `46m x 44m` block making the car useless, and cylinder/cube characters. User selected **Option A** (real free Fab packs + full core lighting/material/scale fix).
+- **What changed**:
+  - `scripts/cartel_life_3d/build_cartel_life_world.py`: fixed UE 5.x roughness shader error (`srgb=False` before `SAMPLERTYPE_LINEAR_COLOR`) that caused white `WorldGridMaterial` fallbacks; added dark urban fallback colors + material compile report inside `CartelLife_MapBuild_Result.json`; locked `PostProcessVolume` manual exposure (`auto_exposure_method=AEM_MANUAL`, `bloom_intensity=0.14`, balanced overcast sun `2.35` & skylight `0.55`); expanded world to a `220m x 220m` multi-block city grid (`MainAve`, `SouthCross`, `NorthCross`, skyline blocks, raised curbs, spaced T1–T5 hubs, `23` `CL_Spawn_*` markers).
+  - `scripts/cartel_life_3d/template/CartelCharacter.{h,cpp}`: added auto-loader for `/Game/CartelLife/Characters/SK_Player` (`SK_NPC` fallback + optional `ABP_CartelHuman`) hiding placeholder cylinders automatically; delegated `IsInsideApartment()` to `UCartelGameSubsystem::IsPointInsideSafeZone`; pulled car camera back for larger streets.
+  - `scripts/cartel_life_3d/template/CartelEntities.{h,cpp}`: added role-specific auto-loader (`SK_Police`, `SK_Buyer`, `SK_Rival`, `SK_Crew`, `SK_NPC` fallback + `ABP_CartelHuman`) on `ACartelNPC`; added optional `SM_PlayerCar` loader on `ACartelVehicle`; boosted car speed (`1480` fwd) and clamped driving to `Sub->GetWorldMinBounds/MaxBounds`; switched police safe-zone checks to `Sub->IsPointInsideSafeZone`.
+  - `scripts/cartel_life_3d/template/CartelGameSubsystem.{h,cpp}`: added `RecomputeWorldBounds()`, `ApplyMoodyExposureSettings()` (runtime exposure lock + `DisableAllScreenMessages` to hide red top-left UE debug warnings), `IsPointInsideSafeZone()`, `GetZoneLocation()`; updated fallback block & NPC spawns to `220m` district coordinates; lowered day/night sun intensities (`2.45` midday / `0.42` night).
+  - `scripts/cartel_life_3d/template/SCartelHudWidget.cpp`: updated `UpdateMinimapDots()` to dynamically project against `Sub->GetWorldMinBounds/MaxBounds`.
+  - `scripts/cartel_life_3d/FAB_CITY_INTEGRATION_GUIDE.md`: added step-by-step guide for free Epic/Fab packs (`Downtown West Modular Pack`, `City Sample Vehicles`, `City Sample Crowds`, `Game Animation Sample`), auto-swap mesh names, and dropping `CL_Spawn_*` markers inside a real city map.
+- **Validation (Linux container)**: `py_compile` passed (`__pycache__` removed), static C++ audit passed (`13` files, `23/23` markers, `0` errors), `16/16` Node tests passed. Windows build/playtest pending.
+- **Dependencies**: none added, removed, or upgraded.
+
 ## v1.6.433 — 2026-12-29 — CartelLife3D Phase 4 (Negotiation & Loyalty, Custom Strains, Drivable Car, Stealth/Minimap/Audio, Victory Stats & Mesh Swap Guide)
 
 - **Why**: Complete all remaining planned `CartelLife3D` Phase 4 features before the user's end-of-build Windows compile & playtest.

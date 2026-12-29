@@ -838,10 +838,15 @@ void SCartelHudWidget::UpdateMinimapDots()
 	UWorld* World = Sub->GetGameInstance() ? Sub->GetGameInstance()->GetWorld() : nullptr;
 	if (!World) return;
 
-	// World bounds roughly X[-1100, 1500] (horiz) Y[-1400, 1500] (vert, north up -> -Y inverted)
-	auto WorldToMap = [](const FVector& Loc) -> FVector2D {
-		const float NX = FMath::Clamp((Loc.X - 200.f) / 1450.f, -0.92f, 0.92f);
-		const float NY = FMath::Clamp(-(Loc.Y - 60.f) / 1550.f, -0.92f, 0.92f);
+	const FVector MinB = Sub->GetWorldMinBounds();
+	const FVector MaxB = Sub->GetWorldMaxBounds();
+	const float CenterX = (MinB.X + MaxB.X) * 0.5f;
+	const float CenterY = (MinB.Y + MaxB.Y) * 0.5f;
+	const float HalfX = FMath::Max((MaxB.X - MinB.X) * 0.5f, 500.f);
+	const float HalfY = FMath::Max((MaxB.Y - MinB.Y) * 0.5f, 500.f);
+	auto WorldToMap = [CenterX, CenterY, HalfX, HalfY](const FVector& Loc) -> FVector2D {
+		const float NX = FMath::Clamp((Loc.X - CenterX) / HalfX, -0.92f, 0.92f);
+		const float NY = FMath::Clamp(-(Loc.Y - CenterY) / HalfY, -0.92f, 0.92f);
 		return FVector2D(NX * 56.f, NY * 56.f);
 	};
 

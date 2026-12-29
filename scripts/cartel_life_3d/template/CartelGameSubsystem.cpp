@@ -12,6 +12,7 @@
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/PointLight.h"
+#include "Engine/PostProcessVolume.h"
 #include "Engine/SkyLight.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/StaticMeshActor.h"
@@ -247,57 +248,71 @@ void UCartelGameSubsystem::PopulateWorldEntities(UWorld* World)
 		return Fallback;
 	};
 
-	SpawnStationAt(ECartelStationKind::PackingTable, TEXT("Packing Table"), FindMarkerPos(TEXT("CL_Spawn_PackingTable"), FVector(-780.f, -220.f, 0.f)));
-	SpawnStationAt(ECartelStationKind::MixingTable, TEXT("Mixing Table"), FindMarkerPos(TEXT("CL_Spawn_MixingTable"), FVector(-760.f, 80.f, 0.f)));
-	SpawnStationAt(ECartelStationKind::ApartmentBed, TEXT("Apartment Bed"), FindMarkerPos(TEXT("CL_Spawn_ApartmentBed"), FVector(-800.f, 220.f, 0.f)));
-	SpawnStationAt(ECartelStationKind::DeadDrop, TEXT("Alley Dead Drop"), FindMarkerPos(TEXT("CL_Spawn_DeadDrop"), FVector(260.f, -680.f, 0.f)));
-	SpawnStationAt(ECartelStationKind::StreetExchange, TEXT("Street Exchange"), FindMarkerPos(TEXT("CL_Spawn_StreetExchange"), FVector(180.f, 520.f, 0.f)));
-	SpawnStationAt(ECartelStationKind::LaundromatBuySign, TEXT("Laundromat Sign"), FindMarkerPos(TEXT("CL_Spawn_LaundromatSign"), FVector(760.f, 180.f, 0.f)));
-	SpawnStationAt(ECartelStationKind::LaundromatCounter, TEXT("Laundromat Counter"), FindMarkerPos(TEXT("CL_Spawn_LaundromatCounter"), FVector(1040.f, 0.f, 0.f)));
-	SpawnStationAt(ECartelStationKind::GrowHouseSign, TEXT("Grow House Sign"), FindMarkerPos(TEXT("CL_Spawn_GrowHouseSign"), FVector(1040.f, 760.f, 0.f)));
-	SpawnStationAt(ECartelStationKind::GrowHouseRack, TEXT("Grow House Rack"), FindMarkerPos(TEXT("CL_Spawn_GrowHouseRack"), FVector(1260.f, 980.f, 0.f)));
-	SpawnStationAt(ECartelStationKind::WarehouseSign, TEXT("Warehouse Sign"), FindMarkerPos(TEXT("CL_Spawn_WarehouseSign"), FVector(-200.f, 920.f, 0.f)));
-	SpawnStationAt(ECartelStationKind::WarehouseRack, TEXT("Warehouse Rack"), FindMarkerPos(TEXT("CL_Spawn_WarehouseRack"), FVector(-780.f, 1120.f, 0.f)));
-	SpawnStationAt(ECartelStationKind::MansionSign, TEXT("Mansion Sign"), FindMarkerPos(TEXT("CL_Spawn_MansionSign"), FVector(-200.f, -820.f, 0.f)));
-	SpawnStationAt(ECartelStationKind::VaultDesk, TEXT("Empire Vault Desk"), FindMarkerPos(TEXT("CL_Spawn_VaultDesk"), FVector(-760.f, -1000.f, 0.f)));
+	SpawnStationAt(ECartelStationKind::PackingTable, TEXT("Packing Table"), FindMarkerPos(TEXT("CL_Spawn_PackingTable"), FVector(-2700.f, -280.f, 0.f)));
+	SpawnStationAt(ECartelStationKind::MixingTable, TEXT("Mixing Table"), FindMarkerPos(TEXT("CL_Spawn_MixingTable"), FVector(-2700.f, 120.f, 0.f)));
+	SpawnStationAt(ECartelStationKind::ApartmentBed, TEXT("Apartment Bed"), FindMarkerPos(TEXT("CL_Spawn_ApartmentBed"), FVector(-2720.f, 360.f, 0.f)));
+	SpawnStationAt(ECartelStationKind::DeadDrop, TEXT("Alley Dead Drop"), FindMarkerPos(TEXT("CL_Spawn_DeadDrop"), FVector(1800.f, -6400.f, 0.f)));
+	SpawnStationAt(ECartelStationKind::StreetExchange, TEXT("Street Exchange"), FindMarkerPos(TEXT("CL_Spawn_StreetExchange"), FVector(-1450.f, 3200.f, 0.f)));
+	SpawnStationAt(ECartelStationKind::LaundromatBuySign, TEXT("Laundromat Sign"), FindMarkerPos(TEXT("CL_Spawn_LaundromatSign"), FVector(1920.f, -1120.f, 0.f)));
+	SpawnStationAt(ECartelStationKind::LaundromatCounter, TEXT("Laundromat Counter"), FindMarkerPos(TEXT("CL_Spawn_LaundromatCounter"), FVector(2600.f, -1400.f, 0.f)));
+	SpawnStationAt(ECartelStationKind::GrowHouseSign, TEXT("Grow House Sign"), FindMarkerPos(TEXT("CL_Spawn_GrowHouseSign"), FVector(2960.f, 6560.f, 0.f)));
+	SpawnStationAt(ECartelStationKind::GrowHouseRack, TEXT("Grow House Rack"), FindMarkerPos(TEXT("CL_Spawn_GrowHouseRack"), FVector(3350.f, 7350.f, 0.f)));
+	SpawnStationAt(ECartelStationKind::WarehouseSign, TEXT("Warehouse Sign"), FindMarkerPos(TEXT("CL_Spawn_WarehouseSign"), FVector(-2460.f, 7120.f, 0.f)));
+	SpawnStationAt(ECartelStationKind::WarehouseRack, TEXT("Warehouse Rack"), FindMarkerPos(TEXT("CL_Spawn_WarehouseRack"), FVector(-3720.f, 7480.f, 0.f)));
+	SpawnStationAt(ECartelStationKind::MansionSign, TEXT("Mansion Sign"), FindMarkerPos(TEXT("CL_Spawn_MansionSign"), FVector(-2860.f, -7520.f, 0.f)));
+	SpawnStationAt(ECartelStationKind::VaultDesk, TEXT("Empire Vault Desk"), FindMarkerPos(TEXT("CL_Spawn_VaultDesk"), FVector(-4120.f, -7800.f, 0.f)));
 	// Rival Turf Banners
-	SpawnStationAt(ECartelStationKind::TurfMarker, TEXT("Alley Turf"), FindMarkerPos(TEXT("CL_Spawn_TurfAlley"), FVector(40.f, -720.f, 0.f)), 0.f, FName(TEXT("CL_Turf_Alley")));
-	SpawnStationAt(ECartelStationKind::TurfMarker, TEXT("North Block Turf"), FindMarkerPos(TEXT("CL_Spawn_TurfNorth"), FVector(40.f, 1120.f, 0.f)), 0.f, FName(TEXT("CL_Turf_North")));
+	SpawnStationAt(ECartelStationKind::TurfMarker, TEXT("Alley Turf"), FindMarkerPos(TEXT("CL_Spawn_TurfAlley"), FVector(2400.f, -7150.f, 0.f)), 0.f, FName(TEXT("CL_Turf_Alley")));
+	SpawnStationAt(ECartelStationKind::TurfMarker, TEXT("North Block Turf"), FindMarkerPos(TEXT("CL_Spawn_TurfNorth"), FVector(1650.f, 5850.f, 0.f)), 0.f, FName(TEXT("CL_Turf_North")));
 	// Cash pallets strictly inside owned laundering hubs / owned houses
-	SpawnStationAt(ECartelStationKind::CashPallet, TEXT("Laundromat Cash Pallet"), FindMarkerPos(TEXT("CL_Spawn_CashPallet_Laundromat"), FVector(1160.f, -190.f, 0.f)), 0.f, FName(TEXT("CL_Cash_Laundromat")));
-	SpawnStationAt(ECartelStationKind::CashPallet, TEXT("Apartment Cash Pallet"), FindMarkerPos(TEXT("CL_Spawn_CashPallet_House"), FVector(-340.f, -280.f, 0.f)), 0.f, FName(TEXT("CL_Cash_House")));
-	SpawnStationAt(ECartelStationKind::CashPallet, TEXT("Grow House Cash Pallet"), FindMarkerPos(TEXT("CL_Spawn_CashPallet_GrowHouse"), FVector(1080.f, 1080.f, 0.f)), 0.f, FName(TEXT("CL_Cash_GrowHouse")));
-	SpawnStationAt(ECartelStationKind::CashPallet, TEXT("Warehouse Cash Pallet"), FindMarkerPos(TEXT("CL_Spawn_CashPallet_Warehouse"), FVector(-420.f, 1260.f, 0.f)), 0.f, FName(TEXT("CL_Cash_Warehouse")));
-	SpawnStationAt(ECartelStationKind::CashPallet, TEXT("Mansion Cash Pallet"), FindMarkerPos(TEXT("CL_Spawn_CashPallet_Mansion"), FVector(-420.f, -1160.f, 0.f)), 0.f, FName(TEXT("CL_Cash_Mansion")));
+	SpawnStationAt(ECartelStationKind::CashPallet, TEXT("Laundromat Cash Pallet"), FindMarkerPos(TEXT("CL_Spawn_CashPallet_Laundromat"), FVector(2860.f, -1620.f, 0.f)), 0.f, FName(TEXT("CL_Cash_Laundromat")));
+	SpawnStationAt(ECartelStationKind::CashPallet, TEXT("Apartment Cash Pallet"), FindMarkerPos(TEXT("CL_Spawn_CashPallet_House"), FVector(-2150.f, -340.f, 0.f)), 0.f, FName(TEXT("CL_Cash_House")));
+	SpawnStationAt(ECartelStationKind::CashPallet, TEXT("Grow House Cash Pallet"), FindMarkerPos(TEXT("CL_Spawn_CashPallet_GrowHouse"), FVector(3050.f, 7450.f, 0.f)), 0.f, FName(TEXT("CL_Cash_GrowHouse")));
+	SpawnStationAt(ECartelStationKind::CashPallet, TEXT("Warehouse Cash Pallet"), FindMarkerPos(TEXT("CL_Spawn_CashPallet_Warehouse"), FVector(-3100.f, 7680.f, 0.f)), 0.f, FName(TEXT("CL_Cash_Warehouse")));
+	SpawnStationAt(ECartelStationKind::CashPallet, TEXT("Mansion Cash Pallet"), FindMarkerPos(TEXT("CL_Spawn_CashPallet_Mansion"), FVector(-3480.f, -8120.f, 0.f)), 0.f, FName(TEXT("CL_Cash_Mansion")));
 	// Stealth hiding dumpsters (Alley & North Block)
-	SpawnStationAt(ECartelStationKind::HidingSpot, TEXT("Alley Dumpster"), FindMarkerPos(TEXT("CL_Spawn_Dumpster_Alley"), FVector(80.f, -490.f, 0.f)), 90.f);
-	SpawnStationAt(ECartelStationKind::HidingSpot, TEXT("North Block Dumpster"), FindMarkerPos(TEXT("CL_Spawn_Dumpster_North"), FVector(80.f, 740.f, 0.f)), 90.f);
+	SpawnStationAt(ECartelStationKind::HidingSpot, TEXT("Alley Dumpster"), FindMarkerPos(TEXT("CL_Spawn_Dumpster_Alley"), FVector(1450.f, -6100.f, 0.f)), 90.f);
+	SpawnStationAt(ECartelStationKind::HidingSpot, TEXT("North Block Dumpster"), FindMarkerPos(TEXT("CL_Spawn_Dumpster_North"), FVector(-1380.f, 4150.f, 0.f)), 90.f);
 
-	// Drivable player street sedan on the wet tarmac road
+	// Drivable player street sedan on the Main Avenue
 	{
 		FActorSpawnParameters CarParams;
 		CarParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
-		const FVector CarPos = FindMarkerPos(TEXT("CL_Spawn_PlayerCar"), FVector(410.f, -120.f, 2.f));
+		const FVector CarPos = FindMarkerPos(TEXT("CL_Spawn_PlayerCar"), FVector(-340.f, -450.f, 2.f));
 		World->SpawnActor<ACartelVehicle>(CarPos, FRotator(0.f, 90.f, 0.f), CarParams);
 	}
 
-	// Street Buyers matching initial orders
-	SpawnNpcAt(ECartelNpcRole::Buyer, TEXT("Marco"), { FVector(120.f, -120.f, 0.f), FVector(260.f, 140.f, 0.f), FVector(80.f, 260.f, 0.f) }, 0);
-	SpawnNpcAt(ECartelNpcRole::Buyer, TEXT("Nadia"), { FVector(340.f, 440.f, 0.f), FVector(520.f, 280.f, 0.f) }, 1);
-	SpawnNpcAt(ECartelNpcRole::Buyer, TEXT("Trev"), { FVector(460.f, -460.f, 0.f), FVector(220.f, -340.f, 0.f) }, 2);
+	// Derive world bounds from actual spawned stations so driving & minimap adapt to ANY map (incl. Downtown West!)
+	RecomputeWorldBounds(World);
+	ApplyMoodyExposureSettings(World);
 
-	// Patrolling Police (respects curfew 21:00 - 05:00 & sight cone)
-	SpawnNpcAt(ECartelNpcRole::Police, TEXT("Officer Bell"), { FVector(320.f, 1180.f, 0.f), FVector(320.f, -880.f, 0.f), FVector(610.f, -880.f, 0.f), FVector(610.f, 1180.f, 0.f) }, -1);
-	SpawnNpcAt(ECartelNpcRole::Police, TEXT("Officer Diaz"), { FVector(620.f, -720.f, 0.f), FVector(40.f, -560.f, 0.f), FVector(40.f, 680.f, 0.f) }, -1);
+	const FVector AptPos = FindMarkerPos(TEXT("CL_Spawn_ApartmentBed"), FVector(-2720.f, 360.f, 0.f));
+	const FVector DeadDropPos = FindMarkerPos(TEXT("CL_Spawn_DeadDrop"), FVector(1800.f, -6400.f, 0.f));
+	const FVector ExchangePos = FindMarkerPos(TEXT("CL_Spawn_StreetExchange"), FVector(-1450.f, 3200.f, 0.f));
+	const FVector LaundroPos = FindMarkerPos(TEXT("CL_Spawn_LaundromatSign"), FVector(1920.f, -1120.f, 0.f));
+	const FVector GrowPos = FindMarkerPos(TEXT("CL_Spawn_GrowHouseSign"), FVector(2960.f, 6560.f, 0.f));
+	const FVector WhPos = FindMarkerPos(TEXT("CL_Spawn_WarehouseSign"), FVector(-2460.f, 7120.f, 0.f));
+	const FVector TurfAlleyPos = FindMarkerPos(TEXT("CL_Spawn_TurfAlley"), FVector(2400.f, -7150.f, 0.f));
+	const FVector TurfNorthPos = FindMarkerPos(TEXT("CL_Spawn_TurfNorth"), FVector(1650.f, 5850.f, 0.f));
+
+	// Street Buyers patrolling near real streets/hubs
+	SpawnNpcAt(ECartelNpcRole::Buyer, TEXT("Marco"), { FVector::Lerp(AptPos, LaundroPos, 0.35f), FVector::Lerp(AptPos, ExchangePos, 0.55f) }, 0);
+	SpawnNpcAt(ECartelNpcRole::Buyer, TEXT("Nadia"), { ExchangePos + FVector(380.f, -220.f, 0.f), ExchangePos + FVector(850.f, 620.f, 0.f) }, 1);
+	SpawnNpcAt(ECartelNpcRole::Buyer, TEXT("Trev"), { LaundroPos + FVector(-480.f, -1400.f, 0.f), DeadDropPos + FVector(-680.f, 420.f, 0.f) }, 2);
+
+	// Patrolling Police along the avenues
+	const FVector CenterPt = (WorldMinBounds + WorldMaxBounds) * 0.5f;
+	SpawnNpcAt(ECartelNpcRole::Police, TEXT("Officer Bell"), { FVector(CenterPt.X - 380.f, 4200.f, 0.f), FVector(CenterPt.X - 380.f, -4200.f, 0.f), FVector(CenterPt.X + 380.f, -4200.f, 0.f), FVector(CenterPt.X + 380.f, 4200.f, 0.f) }, -1);
+	SpawnNpcAt(ECartelNpcRole::Police, TEXT("Officer Diaz"), { FVector(CenterPt.X + 420.f, -4800.f, 0.f), FVector(-1400.f, -4800.f, 0.f), FVector(1600.f, -4800.f, 0.f) }, -1);
 
 	// Active Crew Members (visible when hired / unlocked)
-	SpawnNpcAt(ECartelNpcRole::Crew, TEXT("Kieran (Lookout)"), { FVector(860.f, -120.f, 0.f) }, -1);
-	SpawnNpcAt(ECartelNpcRole::Crew, TEXT("Dante (Packer)"), { FVector(1200.f, 820.f, 0.f) }, -1);
-	SpawnNpcAt(ECartelNpcRole::Crew, TEXT("Sasha (Runner)"), { FVector(-320.f, 980.f, 0.f) }, -1);
+	SpawnNpcAt(ECartelNpcRole::Crew, TEXT("Kieran (Lookout)"), { LaundroPos + FVector(180.f, -220.f, 0.f) }, -1);
+	SpawnNpcAt(ECartelNpcRole::Crew, TEXT("Dante (Packer)"), { GrowPos + FVector(180.f, 220.f, 0.f) }, -1);
+	SpawnNpcAt(ECartelNpcRole::Crew, TEXT("Sasha (Runner)"), { WhPos + FVector(-160.f, 180.f, 0.f) }, -1);
 
 	// Rival Gang Enforcers guarding uncaptured turf
-	SpawnNpcAt(ECartelNpcRole::Rival, TEXT("Vex (Redline)"), { FVector(-40.f, -660.f, 0.f) }, -1);
-	SpawnNpcAt(ECartelNpcRole::Rival, TEXT("Rico (Jackals)"), { FVector(110.f, 1220.f, 0.f) }, -1);
+	SpawnNpcAt(ECartelNpcRole::Rival, TEXT("Vex (Redline)"), { TurfAlleyPos + FVector(-160.f, 120.f, 0.f) }, -1);
+	SpawnNpcAt(ECartelNpcRole::Rival, TEXT("Rico (Jackals)"), { TurfNorthPos + FVector(160.f, -120.f, 0.f) }, -1);
 
 	ApplyCashPalletVisibility();
 	ApplyCrewVisibility();
@@ -309,107 +324,14 @@ void UCartelGameSubsystem::BuildFallbackStreetBlock(UWorld* World)
 {
 	if (!World) return;
 
-	// Ground asphalt & sidewalks (covers T1..T5 district cleanly)
-	SpawnBlockBox(World, FVector(220.f, 80.f, -20.f), FVector(46.f, 44.f, 0.4f), FLinearColor(0.09f, 0.095f, 0.11f), 0.36f, 0.08f);
-	SpawnBlockBox(World, FVector(-550.f, 0.f, -12.f), FVector(8.5f, 9.5f, 0.25f), FLinearColor(0.24f, 0.22f, 0.20f), 0.78f, 0.0f); // Apartment floor
-	SpawnBlockBox(World, FVector(450.f, 80.f, -14.f), FVector(5.0f, 36.f, 0.28f), FLinearColor(0.11f, 0.11f, 0.13f), 0.25f, 0.10f); // Wet road stripe
-	SpawnBlockBox(World, FVector(1040.f, 0.f, -12.f), FVector(6.2f, 7.6f, 0.25f), FLinearColor(0.26f, 0.28f, 0.30f), 0.65f, 0.05f); // Laundromat floor
-	SpawnBlockBox(World, FVector(1170.f, 990.f, -12.f), FVector(6.0f, 5.6f, 0.25f), FLinearColor(0.20f, 0.22f, 0.21f), 0.72f, 0.02f); // Grow House floor
-	SpawnBlockBox(World, FVector(-600.f, 1110.f, -12.f), FVector(9.2f, 7.2f, 0.25f), FLinearColor(0.22f, 0.21f, 0.19f), 0.78f, 0.04f); // T4 Warehouse floor
-	SpawnBlockBox(World, FVector(-600.f, -1000.f, -12.f), FVector(9.2f, 6.6f, 0.25f), FLinearColor(0.32f, 0.29f, 0.24f), 0.42f, 0.08f); // T5 Mansion floor
-
-	// Raised concrete curbs along both sides of the wet road
-	SpawnBlockBox(World, FVector(190.f, 80.f, 4.f), FVector(0.32f, 36.f, 0.16f), FLinearColor(0.34f, 0.34f, 0.36f), 0.76f);
-	SpawnBlockBox(World, FVector(710.f, 80.f, 4.f), FVector(0.32f, 36.f, 0.16f), FLinearColor(0.34f, 0.34f, 0.36f), 0.76f);
-
-	// Dashed yellow center stripe & crosswalk bars
-	for (int32 i = -6; i <= 6; ++i)
-	{
-		SpawnBlockBox(World, FVector(450.f, static_cast<float>(i) * 220.f, 0.5f), FVector(0.14f, 1.1f, 0.02f), FLinearColor(0.88f, 0.68f, 0.14f), 0.42f);
-	}
-	for (int32 i = -3; i <= 3; ++i)
-	{
-		SpawnBlockBox(World, FVector(265.f + static_cast<float>(i + 3) * 62.f, 0.f, 0.5f), FVector(0.38f, 2.2f, 0.02f), FLinearColor(0.82f, 0.84f, 0.86f), 0.55f);
-	}
-
-	// T1 Apartment Walls (safe zone matches ACartelCharacter::IsInsideApartment: X [-950, -150], Y [-450, 450])
-	const FLinearColor BrickCol(0.32f, 0.20f, 0.16f);
-	SpawnBlockBox(World, FVector(-950.f, 0.f, 160.f), FVector(0.35f, 9.2f, 3.2f), BrickCol, 0.85f);
-	SpawnBlockBox(World, FVector(-550.f, -450.f, 160.f), FVector(8.2f, 0.35f, 3.2f), BrickCol, 0.85f);
-	SpawnBlockBox(World, FVector(-550.f, 450.f, 160.f), FVector(8.2f, 0.35f, 3.2f), BrickCol, 0.85f);
-	// Front wall with wide doorway opening at Y in [-130, 130]
-	SpawnBlockBox(World, FVector(-150.f, -290.f, 160.f), FVector(0.35f, 3.2f, 3.2f), BrickCol, 0.85f);
-	SpawnBlockBox(World, FVector(-150.f, 290.f, 160.f), FVector(0.35f, 3.2f, 3.2f), BrickCol, 0.85f);
-	SpawnBlockBox(World, FVector(-150.f, 0.f, 285.f), FVector(0.38f, 2.8f, 0.7f), FLinearColor(0.18f, 0.16f, 0.14f), 0.8f); // Header
-	SpawnBlockBox(World, FVector(-550.f, 0.f, 330.f), FVector(8.6f, 9.6f, 0.28f), FLinearColor(0.14f, 0.14f, 0.16f), 0.85f); // Roof
-
-	// T2 Downtown Laundromat Shell
-	const FLinearColor TileWallCol(0.28f, 0.34f, 0.40f);
-	SpawnBlockBox(World, FVector(1340.f, 0.f, 175.f), FVector(0.35f, 7.6f, 3.5f), TileWallCol, 0.58f);
-	SpawnBlockBox(World, FVector(1040.f, -380.f, 175.f), FVector(6.2f, 0.35f, 3.5f), TileWallCol, 0.58f);
-	SpawnBlockBox(World, FVector(1040.f, 380.f, 175.f), FVector(6.2f, 0.35f, 3.5f), TileWallCol, 0.58f);
-	SpawnBlockBox(World, FVector(740.f, -260.f, 175.f), FVector(0.35f, 2.4f, 3.5f), TileWallCol, 0.58f);
-	SpawnBlockBox(World, FVector(740.f, 260.f, 175.f), FVector(0.35f, 2.4f, 3.5f), TileWallCol, 0.58f);
-	SpawnBlockBox(World, FVector(740.f, 0.f, 300.f), FVector(0.45f, 3.0f, 0.85f), FLinearColor(0.08f, 0.42f, 0.65f), 0.35f);
-	SpawnBlockBox(World, FVector(1040.f, 0.f, 355.f), FVector(6.5f, 8.0f, 0.25f), FLinearColor(0.14f, 0.16f, 0.19f), 0.82f);
-
-	// T3 Suburban Grow House Shell (X [880, 1460], Y [720, 1260], South doorway X [960, 1140])
-	const FLinearColor GrowWallCol(0.24f, 0.26f, 0.24f);
-	SpawnBlockBox(World, FVector(1170.f, 1260.f, 165.f), FVector(5.9f, 0.35f, 3.3f), GrowWallCol, 0.78f);
-	SpawnBlockBox(World, FVector(880.f, 990.f, 165.f), FVector(0.35f, 5.5f, 3.3f), GrowWallCol, 0.78f);
-	SpawnBlockBox(World, FVector(1460.f, 990.f, 165.f), FVector(0.35f, 5.5f, 3.3f), GrowWallCol, 0.78f);
-	SpawnBlockBox(World, FVector(920.f, 720.f, 165.f), FVector(0.85f, 0.35f, 3.3f), GrowWallCol, 0.78f);
-	SpawnBlockBox(World, FVector(1300.f, 720.f, 165.f), FVector(3.2f, 0.35f, 3.3f), GrowWallCol, 0.78f);
-	SpawnBlockBox(World, FVector(1050.f, 720.f, 285.f), FVector(1.85f, 0.42f, 0.7f), FLinearColor(0.14f, 0.38f, 0.22f), 0.50f);
-	SpawnBlockBox(World, FVector(1170.f, 990.f, 338.f), FVector(6.2f, 5.8f, 0.26f), FLinearColor(0.13f, 0.14f, 0.15f), 0.85f);
-
-	// T4 Distribution Warehouse Shell (X [-1050, -150], Y [760, 1460], East doorway Y [980, 1220])
-	const FLinearColor WhWallCol(0.24f, 0.22f, 0.18f);
-	SpawnBlockBox(World, FVector(-1050.f, 1110.f, 195.f), FVector(0.38f, 7.2f, 3.9f), WhWallCol, 0.86f);
-	SpawnBlockBox(World, FVector(-600.f, 760.f, 195.f), FVector(9.2f, 0.38f, 3.9f), WhWallCol, 0.86f);
-	SpawnBlockBox(World, FVector(-600.f, 1460.f, 195.f), FVector(9.2f, 0.38f, 3.9f), WhWallCol, 0.86f);
-	SpawnBlockBox(World, FVector(-150.f, 870.f, 195.f), FVector(0.38f, 2.2f, 3.9f), WhWallCol, 0.86f);
-	SpawnBlockBox(World, FVector(-150.f, 1340.f, 195.f), FVector(0.38f, 2.4f, 3.9f), WhWallCol, 0.86f);
-	SpawnBlockBox(World, FVector(-150.f, 1100.f, 330.f), FVector(0.45f, 2.8f, 1.1f), FLinearColor(0.56f, 0.34f, 0.12f), 0.48f);
-	SpawnBlockBox(World, FVector(-600.f, 1110.f, 396.f), FVector(9.5f, 7.4f, 0.28f), FLinearColor(0.14f, 0.14f, 0.15f), 0.88f);
-
-	// T5 Fortified Hillside Mansion Shell (X [-1050, -150], Y [-1320, -680], East doorway Y [-1120, -880])
-	const FLinearColor MansionWallCol(0.76f, 0.72f, 0.65f);
-	SpawnBlockBox(World, FVector(-1050.f, -1000.f, 195.f), FVector(0.40f, 6.6f, 3.9f), MansionWallCol, 0.56f);
-	SpawnBlockBox(World, FVector(-600.f, -1320.f, 195.f), FVector(9.2f, 0.40f, 3.9f), MansionWallCol, 0.56f);
-	SpawnBlockBox(World, FVector(-600.f, -680.f, 195.f), FVector(9.2f, 0.40f, 3.9f), MansionWallCol, 0.56f);
-	SpawnBlockBox(World, FVector(-150.f, -1220.f, 195.f), FVector(0.40f, 2.0f, 3.9f), MansionWallCol, 0.56f);
-	SpawnBlockBox(World, FVector(-150.f, -780.f, 195.f), FVector(0.40f, 2.0f, 3.9f), MansionWallCol, 0.56f);
-	SpawnBlockBox(World, FVector(-150.f, -1000.f, 330.f), FVector(0.48f, 2.8f, 1.0f), FLinearColor(0.84f, 0.68f, 0.22f), 0.30f, 0.45f);
-	SpawnBlockBox(World, FVector(-600.f, -1000.f, 396.f), FVector(9.6f, 6.9f, 0.30f), FLinearColor(0.22f, 0.18f, 0.14f), 0.74f);
-
-	// Alley brick walls behind Dead Drop (shifted east to avoid overlapping T5 Mansion)
-	SpawnBlockBox(World, FVector(360.f, -960.f, 160.f), FVector(3.6f, 0.4f, 3.2f), FLinearColor(0.22f, 0.16f, 0.14f), 0.9f);
-	SpawnBlockBox(World, FVector(540.f, -760.f, 120.f), FVector(0.4f, 4.0f, 2.4f), FLinearColor(0.20f, 0.18f, 0.16f), 0.9f);
-
-	// Parked street vehicles (sedan & delivery van silhouettes)
-	SpawnBlockBox(World, FVector(285.f, -380.f, 44.f), FVector(1.75f, 3.9f, 0.72f), FLinearColor(0.12f, 0.16f, 0.24f), 0.28f, 0.55f);
-	SpawnBlockBox(World, FVector(285.f, -390.f, 102.f), FVector(1.52f, 2.1f, 0.56f), FLinearColor(0.08f, 0.11f, 0.16f), 0.20f, 0.45f);
-	SpawnBlockBox(World, FVector(615.f, 520.f, 70.f), FVector(1.9f, 4.4f, 1.32f), FLinearColor(0.68f, 0.70f, 0.72f), 0.42f, 0.25f);
-	SpawnBlockBox(World, FVector(615.f, 315.f, 56.f), FVector(1.85f, 1.0f, 0.82f), FLinearColor(0.62f, 0.64f, 0.68f), 0.38f, 0.30f);
-
-	// Atmospheric streetlamps + practical warm lights
-	SpawnWarmLamp(World, FVector(-550.f, 0.f, 270.f), FLinearColor(1.0f, 0.82f, 0.55f), 1900.f, 950.f);
-	SpawnWarmLamp(World, FVector(1040.f, 0.f, 280.f), FLinearColor(0.65f, 0.88f, 1.0f), 2600.f, 1100.f);
-	SpawnWarmLamp(World, FVector(1170.f, 990.f, 280.f), FLinearColor(0.74f, 0.38f, 1.0f), 2400.f, 1050.f);
-	SpawnWarmLamp(World, FVector(-600.f, 1110.f, 320.f), FLinearColor(1.0f, 0.70f, 0.32f), 2800.f, 1200.f);
-	SpawnWarmLamp(World, FVector(-600.f, -1000.f, 320.f), FLinearColor(1.0f, 0.88f, 0.52f), 3200.f, 1300.f);
-	SpawnWarmLamp(World, FVector(180.f, -540.f, 310.f), FLinearColor(1.0f, 0.72f, 0.34f), 2400.f, 1050.f);
-	SpawnWarmLamp(World, FVector(180.f, 520.f, 310.f), FLinearColor(1.0f, 0.72f, 0.34f), 2400.f, 1050.f);
-	SpawnWarmLamp(World, FVector(450.f, 0.f, 440.f), FLinearColor(1.0f, 0.76f, 0.44f), 3200.f, 1400.f);
-
-	// Street lamp poles + horizontal arms + amber bulbs
-	SpawnBlockBox(World, FVector(180.f, -560.f, 180.f), FVector(0.14f, 0.14f, 3.6f), FLinearColor(0.12f, 0.13f, 0.15f), 0.4f, 0.7f);
-	SpawnBlockBox(World, FVector(220.f, -560.f, 355.f), FVector(0.95f, 0.10f, 0.10f), FLinearColor(0.14f, 0.15f, 0.18f), 0.4f, 0.7f);
-	SpawnBlockBox(World, FVector(262.f, -560.f, 344.f), FVector(0.24f, 0.18f, 0.10f), FLinearColor(1.0f, 0.80f, 0.42f), 0.2f, 0.0f);
-	SpawnBlockBox(World, FVector(180.f, 560.f, 180.f), FVector(0.14f, 0.14f, 3.6f), FLinearColor(0.12f, 0.13f, 0.15f), 0.4f, 0.7f);
-	SpawnBlockBox(World, FVector(220.f, 560.f, 355.f), FVector(0.95f, 0.10f, 0.10f), FLinearColor(0.14f, 0.15f, 0.18f), 0.4f, 0.7f);
-	SpawnBlockBox(World, FVector(262.f, 560.f, 344.f), FVector(0.24f, 0.18f, 0.10f), FLinearColor(1.0f, 0.80f, 0.42f), 0.2f, 0.0f);
+	// Dark urban fallback 220m x 220m city block (if L_CartelBlock_Main hasn't been built yet)
+	SpawnBlockBox(World, FVector(0.f, 0.f, -28.f), FVector(220.f, 220.f, 0.4f), FLinearColor(0.14f, 0.145f, 0.155f), 0.78f, 0.02f);
+	SpawnBlockBox(World, FVector(0.f, 0.f, -14.f), FVector(14.f, 220.f, 0.24f), FLinearColor(0.05f, 0.055f, 0.065f), 0.34f, 0.06f);
+	SpawnBlockBox(World, FVector(-2400.f, 0.f, -6.f), FVector(11.f, 12.f, 0.24f), FLinearColor(0.18f, 0.13f, 0.09f), 0.68f, 0.0f);
+	SpawnBlockBox(World, FVector(2600.f, -1400.f, -6.f), FVector(11.f, 10.f, 0.24f), FLinearColor(0.16f, 0.22f, 0.28f), 0.55f, 0.05f);
+	SpawnBlockBox(World, FVector(3200.f, 7200.f, -6.f), FVector(11.f, 9.6f, 0.24f), FLinearColor(0.16f, 0.18f, 0.17f), 0.72f, 0.02f);
+	SpawnBlockBox(World, FVector(-3400.f, 7400.f, -6.f), FVector(16.f, 11.f, 0.24f), FLinearColor(0.16f, 0.16f, 0.15f), 0.78f, 0.04f);
+	SpawnBlockBox(World, FVector(-3800.f, -7800.f, -6.f), FVector(16.f, 12.f, 0.24f), FLinearColor(0.24f, 0.21f, 0.17f), 0.45f, 0.06f);
 
 	// Ensure at least one DirectionalLight exists for Day/Night cycle
 	TArray<AActor*> DirLights;
@@ -418,12 +340,132 @@ void UCartelGameSubsystem::BuildFallbackStreetBlock(UWorld* World)
 	{
 		FActorSpawnParameters Params;
 		Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
-		if (ADirectionalLight* Sun = World->SpawnActor<ADirectionalLight>(FVector(0.f, 0.f, 1000.f), FRotator(-38.f, 35.f, 0.f), Params))
+		if (ADirectionalLight* Sun = World->SpawnActor<ADirectionalLight>(FVector(0.f, 0.f, 2200.f), FRotator(-34.f, 38.f, 0.f), Params))
 		{
 			Sun->GetLightComponent()->SetMobility(EComponentMobility::Movable);
-			Sun->GetLightComponent()->SetIntensity(6.0f);
+			Sun->GetLightComponent()->SetIntensity(2.35f);
+			Sun->GetLightComponent()->SetLightColor(FLinearColor(1.0f, 0.90f, 0.78f));
 		}
 	}
+}
+
+void UCartelGameSubsystem::RecomputeWorldBounds(UWorld* World)
+{
+	if (!World) return;
+	FVector MinP(FLT_MAX, FLT_MAX, 0.f);
+	FVector MaxP(-FLT_MAX, -FLT_MAX, 0.f);
+	bool bAny = false;
+	TArray<AActor*> Stations;
+	UGameplayStatics::GetAllActorsOfClass(World, ACartelStation::StaticClass(), Stations);
+	for (AActor* A : Stations)
+	{
+		if (!A) continue;
+		const FVector L = A->GetActorLocation();
+		MinP.X = FMath::Min(MinP.X, L.X);
+		MinP.Y = FMath::Min(MinP.Y, L.Y);
+		MaxP.X = FMath::Max(MaxP.X, L.X);
+		MaxP.Y = FMath::Max(MaxP.Y, L.Y);
+		bAny = true;
+	}
+	if (bAny)
+	{
+		WorldMinBounds = FVector(MinP.X - 2400.f, MinP.Y - 2400.f, 0.f);
+		WorldMaxBounds = FVector(MaxP.X + 2400.f, MaxP.Y + 2400.f, 0.f);
+	}
+	else
+	{
+		WorldMinBounds = FVector(-10600.f, -10600.f, 0.f);
+		WorldMaxBounds = FVector(10600.f, 10600.f, 0.f);
+	}
+}
+
+void UCartelGameSubsystem::ApplyMoodyExposureSettings(UWorld* World)
+{
+	if (!World) return;
+	// Hide UE5's top-left red engine warnings ("LIGHTING NEEDS TO BE REBUILT", etc.) behind HUD
+	if (GEngine)
+	{
+		GEngine->Exec(World, TEXT("DisableAllScreenMessages"));
+	}
+
+	APostProcessVolume* PPV = nullptr;
+	TArray<AActor*> Volumes;
+	UGameplayStatics::GetAllActorsOfClass(World, APostProcessVolume::StaticClass(), Volumes);
+	if (Volumes.Num() > 0)
+	{
+		PPV = Cast<APostProcessVolume>(Volumes[0]);
+	}
+	else
+	{
+		FActorSpawnParameters Params;
+		Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+		PPV = World->SpawnActor<APostProcessVolume>(FVector::ZeroVector, FRotator::ZeroRotator, Params);
+	}
+	if (PPV)
+	{
+		PPV->bUnbound = true;
+		PPV->Settings.bOverride_AutoExposureMethod = true;
+		PPV->Settings.AutoExposureMethod = EAutoExposureMethod::AEM_Manual;
+		PPV->Settings.bOverride_AutoExposureBias = true;
+		PPV->Settings.AutoExposureBias = 0.0f;
+		PPV->Settings.bOverride_AutoExposureApplyPhysicalCameraExposure = true;
+		PPV->Settings.AutoExposureApplyPhysicalCameraExposure = false;
+		PPV->Settings.bOverride_BloomIntensity = true;
+		PPV->Settings.BloomIntensity = 0.14f;
+		PPV->Settings.bOverride_ColorSaturation = true;
+		PPV->Settings.ColorSaturation = FVector4(0.92f, 0.92f, 0.95f, 1.0f);
+	}
+}
+
+bool UCartelGameSubsystem::IsPointInsideSafeZone(const FVector& Loc, bool bApartmentOnly) const
+{
+	UWorld* World = CachedWorld.Get();
+	if (!World) return false;
+	TArray<AActor*> Stations;
+	UGameplayStatics::GetAllActorsOfClass(World, ACartelStation::StaticClass(), Stations);
+	for (AActor* A : Stations)
+	{
+		const ACartelStation* St = Cast<ACartelStation>(A);
+		if (!St) continue;
+		const ECartelStationKind K = St->GetStationKind();
+		const bool bValid =
+			(K == ECartelStationKind::ApartmentBed) ||
+			(!bApartmentOnly && State.bOwnsWarehouse && K == ECartelStationKind::WarehouseRack) ||
+			(!bApartmentOnly && State.bOwnsMansion && K == ECartelStationKind::VaultDesk);
+		if (bValid && FVector::Dist2D(Loc, St->GetActorLocation()) <= 950.f)
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+FVector UCartelGameSubsystem::GetZoneLocation(const FString& ZoneName) const
+{
+	UWorld* World = CachedWorld.Get();
+	ECartelStationKind TargetKind = ECartelStationKind::ApartmentBed;
+	FVector Fallback(-2250.f, 0.f, 110.f);
+	if (ZoneName == TEXT("Alley")) { TargetKind = ECartelStationKind::DeadDrop; Fallback = FVector(1800.f, -6400.f, 110.f); }
+	else if (ZoneName == TEXT("Exchange")) { TargetKind = ECartelStationKind::StreetExchange; Fallback = FVector(-1450.f, 3200.f, 110.f); }
+	else if (ZoneName == TEXT("Laundromat")) { TargetKind = ECartelStationKind::LaundromatSign; Fallback = FVector(1920.f, -1120.f, 110.f); }
+	else if (ZoneName == TEXT("GrowHouse")) { TargetKind = ECartelStationKind::GrowHouseSign; Fallback = FVector(2960.f, 6560.f, 110.f); }
+	else if (ZoneName == TEXT("Warehouse")) { TargetKind = ECartelStationKind::WarehouseSign; Fallback = FVector(-2460.f, 7120.f, 110.f); }
+	else if (ZoneName == TEXT("Mansion")) { TargetKind = ECartelStationKind::MansionSign; Fallback = FVector(-2860.f, -7520.f, 110.f); }
+
+	if (World)
+	{
+		TArray<AActor*> Stations;
+		UGameplayStatics::GetAllActorsOfClass(World, ACartelStation::StaticClass(), Stations);
+		for (AActor* A : Stations)
+		{
+			const ACartelStation* St = Cast<ACartelStation>(A);
+			if (St && St->GetStationKind() == TargetKind)
+			{
+				return St->GetActorLocation() + FVector(180.f, 0.f, 108.f);
+			}
+		}
+	}
+	return Fallback;
 }
 
 bool UCartelGameSubsystem::HandleTick(float DeltaTime)
@@ -488,13 +530,13 @@ void UCartelGameSubsystem::UpdateSunLighting(UWorld* World)
 	if (bDay)
 	{
 		const float Warmth = static_cast<float>(FMath::Abs(SunProgress - 0.5) * 2.0);
-		Sun->GetLightComponent()->SetIntensity(FMath::Lerp(7.0f, 3.2f, Warmth));
-		Sun->GetLightComponent()->SetLightColor(FMath::Lerp(FLinearColor(1.0f, 0.96f, 0.88f), FLinearColor(1.0f, 0.65f, 0.36f), Warmth));
+		Sun->GetLightComponent()->SetIntensity(FMath::Lerp(2.45f, 1.35f, Warmth));
+		Sun->GetLightComponent()->SetLightColor(FMath::Lerp(FLinearColor(0.98f, 0.91f, 0.80f), FLinearColor(1.0f, 0.62f, 0.34f), Warmth));
 	}
 	else
 	{
-		Sun->GetLightComponent()->SetIntensity(0.75f);
-		Sun->GetLightComponent()->SetLightColor(FLinearColor(0.32f, 0.44f, 0.78f));
+		Sun->GetLightComponent()->SetIntensity(0.42f);
+		Sun->GetLightComponent()->SetLightColor(FLinearColor(0.26f, 0.38f, 0.68f));
 	}
 }
 
@@ -1334,7 +1376,7 @@ void UCartelGameSubsystem::HandlePlayerBusted()
 	{
 		if (ACartelCharacter* Player = Cast<ACartelCharacter>(UGameplayStatics::GetPlayerCharacter(CachedWorld.Get(), 0)))
 		{
-			Player->SetActorLocation(FVector(-520.f, 0.f, 110.f));
+			Player->SetActorLocation(GetZoneLocation(TEXT("Apartment")));
 		}
 		TArray<AActor*> Npcs;
 		UGameplayStatics::GetAllActorsOfClass(CachedWorld.Get(), ACartelNPC::StaticClass(), Npcs);
@@ -1741,14 +1783,7 @@ void UCartelGameSubsystem::DevTeleportToZone(const FString& ZoneName)
 	ACartelCharacter* Player = Cast<ACartelCharacter>(UGameplayStatics::GetPlayerCharacter(CachedWorld.Get(), 0));
 	if (!Player) return;
 
-	FVector Dest(-520.f, 0.f, 110.f);
-	if (ZoneName == TEXT("Alley")) Dest = FVector(120.f, -540.f, 110.f);
-	else if (ZoneName == TEXT("Exchange")) Dest = FVector(120.f, 380.f, 110.f);
-	else if (ZoneName == TEXT("Laundromat")) Dest = FVector(650.f, 0.f, 110.f);
-	else if (ZoneName == TEXT("GrowHouse")) Dest = FVector(1040.f, 920.f, 110.f);
-	else if (ZoneName == TEXT("Warehouse")) Dest = FVector(-340.f, 1080.f, 110.f);
-	else if (ZoneName == TEXT("Mansion")) Dest = FVector(-360.f, -1000.f, 110.f);
-	Player->SetActorLocation(Dest);
+	Player->SetActorLocation(GetZoneLocation(ZoneName));
 	CloseAllDrawers();
 	PushToast(TEXT("[DEV] Teleported"), FString::Printf(TEXT("Moved to %s."), *ZoneName), ECartelToastTone::Info, 2.5);
 }

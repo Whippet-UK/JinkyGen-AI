@@ -78,6 +78,7 @@ private:
 	TObjectPtr<UStaticMeshComponent> RightArmMesh;
 
 	bool bFirstPerson = false; // Default 3rd-person so player sees character immediately; V toggles!
+	bool bUsingSkeletalMesh = false;
 	bool bSprinting = false;
 	bool bCrouchingMode = false;
 	bool bDrivingCar = false;

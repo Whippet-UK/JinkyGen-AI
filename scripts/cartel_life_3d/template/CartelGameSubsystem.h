@@ -98,12 +98,20 @@ public:
 	FString GetDebugSummary() const;
 	int32 GetUiRevision() const { return UiRevision; }
 
+	// Map-adaptive bounds & safe zones (works on built-in 220m city AND Fab maps like Downtown West!)
+	FVector GetWorldMinBounds() const { return WorldMinBounds; }
+	FVector GetWorldMaxBounds() const { return WorldMaxBounds; }
+	bool IsPointInsideSafeZone(const FVector& Loc, bool bApartmentOnly = false) const;
+	FVector GetZoneLocation(const FString& ZoneName) const;
+
 private:
 	void OnPostLoadMap(UWorld* LoadedWorld);
 	bool HandleTick(float DeltaTime);
 	void AttachHudWidget(UWorld* World);
 	void PopulateWorldEntities(UWorld* World);
 	void BuildFallbackStreetBlock(UWorld* World);
+	void RecomputeWorldBounds(UWorld* World);
+	void ApplyMoodyExposureSettings(UWorld* World);
 	void SpawnDailyOrders();
 	void ApplyCashPalletVisibility();
 	void ApplyCrewVisibility();
@@ -113,6 +121,9 @@ private:
 	void LogActivity(const FString& Message, ECartelToastTone Tone = ECartelToastTone::Info);
 	void SyncPlayerInputMode();
 	void BumpRevision() { ++UiRevision; }
+
+	FVector WorldMinBounds = FVector(-10600.f, -10600.f, 0.f);
+	FVector WorldMaxBounds = FVector(10600.f, 10600.f, 0.f);
 
 	UPROPERTY()
 	FCartelGameState State;
