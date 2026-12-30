@@ -1,0 +1,111 @@
+"""Export Blender mesh objects as individual game-ready FBX files.
+
+Usage:
+  blender --background project.blend --python jinky_blender_game_export.py -- --output ./ue_import --format fbx
+
+Only selected mesh objects are exported when a selection exists; otherwise all
+visible mesh objects in the active scene are exported. Source objects are not
+modified. Apply modifiers/transforms in the exported FBX only.
+"""
+import argparse
+import json
+import os
+import re
+import sys
+from datetime import datetime, timezone
+
+import bpy
+
+
+def arguments():
+    values = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--output", required=True)
+    parser.add_argument("--format", choices=("fbx",), default="fbx")
+    parser.add_argument("--selected-only", action="store_true")
+    return parser.parse_args(values)
+
+
+def safe_name(value):
+    name = re.sub(r"[^A-Za-z0-9_-]+", "_", value).strip("_")
+    return (name[:72] or "GameAsset")
+
+
+def main():
+    args = arguments()
+    output_dir = os.path.abspath(args.output)
+    os.makedirs(output_dir, exist_ok=True)
+
+    selected_meshes = [obj for obj in bpy.context.selected_objects if obj.type == "MESH"]
+    if args.selected_only or selected_meshes:
+        objects = selected_meshes
+    else:
+        objects = [
+            obj for obj in bpy.context.scene.objects
+            if obj.type == "MESH" and not obj.hide_get()
+        ]
+
+    if not objects:
+        raise RuntimeError("No eligible mesh objects found. Select meshes or unhide scene meshes.")
+
+    manifest = {
+        "schemaVersion": 1,
+        "createdAt": datetime.now(timezone.utc).isoformat(),
+        "sourceBlend": bpy.data.filepath,
+        "engineTarget": "Unreal Engine 5.9",
+        "format": "FBX",
+        "assets": [],
+    }
+    used_names = set()
+    view_layer = bpy.context.view_layer
+
+    for obj in objects:
+        base = safe_name(obj.name)
+        name = base
+        suffix = 2
+        while name.lower() in used_names:
+            name = "%s_%d" % (base, suffix)
+            suffix += 1
+        used_names.add(name.lower())
+
+        filepath = os.path.join(output_dir, name + ".fbx")
+        bpy.ops.object.select_all(action="DESELECT")
+        obj.select_set(True)
+        view_layer.objects.active = obj
+
+        bpy.ops.export_scene.fbx(
+            filepath=filepath,
+            use_selection=True,
+            object_types={"MESH", "ARMATURE"},
+            use_mesh_modifiers=True,
+            mesh_smooth_type="FACE",
+            use_tspace=True,
+            apply_scale_options="FBX_SCALE_ALL",
+            axis_forward="-Z",
+            axis_up="Y",
+            path_mode="COPY",
+            embed_textures=True,
+            bake_anim=False,
+            add_leaf_bones=False,
+            use_custom_props=True,
+        )
+
+        manifest["assets"].append({
+            "name": name,
+            "sourceObject": obj.name,
+            "file": os.path.basename(filepath),
+            "kind": "static-mesh",
+            "vertexCount": len(obj.data.vertices),
+            "polygonCount": len(obj.data.polygons),
+            "materials": [slot.material.name for slot in obj.material_slots if slot.material],
+        })
+        print("[Jinky FBX] Exported %s" % filepath)
+
+    bpy.ops.object.select_all(action="DESELECT")
+    with open(os.path.join(output_dir, "jinky_asset_manifest.json"), "w", encoding="utf-8") as handle:
+        json.dump(manifest, handle, indent=2, ensure_ascii=False)
+    print("[Jinky FBX] Exported %d assets to %s" % (len(manifest["assets"]), output_dir))
+
+
+if __name__ == "__main__":
+    main()
