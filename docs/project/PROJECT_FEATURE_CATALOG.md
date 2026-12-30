@@ -985,3 +985,9 @@ Reconciles `src/data/featureCatalog.ts` (offline Help Drawer), `server/services/
 ### Jinky game pipeline addendum — v1.6.502
 
 Blender-to-Unreal 5.9 handoff now records source scale and Euler rotation for static meshes and skeletal submeshes, with explicit negative, non-uniform and near-zero scale diagnostics. Unreal validates and preserves these diagnostics in its import report; no automatic transform edits are made to the Blender scene.
+
+
+### Jinky integration addendum — v1.6.511
+
+- Shared inference pre-processing now applies project-aware local RAG excerpts and profile shortcodes to typed and voice-originated turns, including interrupted voice follow-ups. Internal repair/retry prompts opt out to retain their bounded diagnostic-only input.
+- Auto Orchestrate status now accurately describes the existing multi-stage DAG review and explicit-approval flow rather than claiming dispatch is still being integrated.
