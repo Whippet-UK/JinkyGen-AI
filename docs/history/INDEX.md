@@ -1,3 +1,4 @@
+- **v1.6.463 (2026-12-30):** Jinky curated persistent memory notes. Create, edit, delete and scope notes in the existing local RAG index; notes participate in existing grounded retrieval and backup. User-controlled, local-only, bounded by existing index limits. All build phases remain complete; CAD/3D printing excluded.
 - **v1.6.462 (2026-12-30):** Jinky local knowledge relationship map added to the existing curated index. Deterministic local concept extraction and bounded co-occurrence links; links are explicitly not semantic claims. No cloud, model download, dependency or background scan. All build phases remain complete; CAD/3D printing excluded.
 ## 2026-12-30 — v1.6.461 Jinky Cua Driver Action & Accessibility Integration
 
