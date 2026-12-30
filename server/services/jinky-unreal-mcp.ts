@@ -269,6 +269,7 @@ No network access, shell execution, plugin installation, or project-setting chan
 """
 import hashlib
 import json
+import math
 import os
 import re
 import unreal
