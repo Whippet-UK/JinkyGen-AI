@@ -1,3 +1,8 @@
+## v1.6.509 — 2026-12-30 — Jinky computer-use capability metadata
+
+- Updated the registered computer-use capability descriptor to match the actual unified `/api/jinky/cua/session` gateway, rather than the removed legacy `/run` route.
+- Clarified managed Cua Driver selection, guarded native fallback, explicit local vision configuration and environment-dependent live Windows acceptance. The capability description no longer implies that a legacy route or live acceptance is complete.
+
 ## v1.6.508 — 2026-12-30 — Jinky CUA live runtime reporting
 
 - Centralised the CUA runtime snapshot used by the status endpoint and live-session start responses.
