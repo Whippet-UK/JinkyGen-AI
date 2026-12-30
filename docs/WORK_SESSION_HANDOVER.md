@@ -1,3 +1,11 @@
+## 171. Jinky Local Knowledge Relationship Map (`v1.6.462`, 2026-12-30)
+
+- **Implemented on `main`:** deterministic local concept extraction/co-occurrence graph in `src/utils/jinkyLocalRag.ts`; relationship panel in `src/components/jinky/JinkyLocalRagPanel.tsx`.
+- **Behaviour:** uses enabled global documents and active-project documents, extracts candidate named terms/code identifiers from chunks, and displays bounded top concepts and strongest co-occurrence links with contributing filenames.
+- **Trust boundary:** an edge means two extracted terms occur in the same chunk; it is not a semantic claim. Retrieval excerpts and line citations remain authoritative. This is a lightweight relationship navigator, not a semantic/3D knowledge galaxy.
+- **Privacy:** no external API, cloud inference, new dependency, background scan or model download. Derived from the curated local index.
+- **Remaining:** live Windows CUA acceptance, natural-language planner and pointer-interruption integration; richer editable persistent memory and semantic/visual knowledge graph; PDF/Office extraction; full-duplex voice/wake word; vision; model/context continuity; supported personal integrations; simulation lab; Blender-to-Unreal 5.9 game-asset workflow. CAD/3D printing excluded. All build phases remain complete.
+
 ## 170. Jinky Cua Driver Action & Accessibility Integration (`v1.6.461`, 2026-12-30)
 
 - **Implemented on `main`:** `server/services/cua/cua-driver-adapters.ts` bridges Cua Driver's documented CLI `call` interface into the existing PanelForge CUA orchestrator's capture/input/accessibility adapters. The screenshot response's one-use `capture_id` is carried on the frame and bound to pixel actions; screenshot coordinate scaling is accounted for. Cua Driver supplies active-window context and UI Automation window trees, plus click, type, key and scroll calls.
