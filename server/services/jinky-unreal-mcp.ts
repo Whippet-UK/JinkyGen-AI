@@ -344,6 +344,11 @@ def load_manifest():
                 "materials": [name[:128] for name in materials[:64] if isinstance(name, str)],
                 "modifiers": safe_modifiers,
                 "generateCollision": item.get("generateCollision") is True,
+                "kind": item.get("kind") if item.get("kind") == "skeletal-mesh" else "static-mesh",
+                "armature": item.get("armature")[:160] if isinstance(item.get("armature"), str) else None,
+                "boneCount": item.get("boneCount") if type(item.get("boneCount")) is int and 0 <= item.get("boneCount") <= 10000 else None,
+                "meshObjects": [name[:160] for name in item.get("meshObjects", [])[:100] if isinstance(name, str)] if isinstance(item.get("meshObjects"), list) else [],
+                "animationActions": [name[:128] for name in item.get("animationActions", [])[:64] if isinstance(name, str)] if isinstance(item.get("animationActions"), list) else [],
             }
         return result
     except Exception as exc:
@@ -351,18 +356,20 @@ def load_manifest():
         return {}
 
 
-def import_fbx(source_path, destination_path, destination_name, generate_collision=False):
+def import_fbx(source_path, destination_path, destination_name, generate_collision=False, asset_kind="static-mesh"):
     options = unreal.FbxImportUI()
     options.automated_import_should_detect_type = False
-    options.mesh_type_to_import = unreal.FBXImportType.FBXIT_STATIC_MESH
-    options.import_as_skeletal = False
+    skeletal = asset_kind == "skeletal-mesh"
+    options.mesh_type_to_import = unreal.FBXImportType.FBXIT_SKELETAL_MESH if skeletal else unreal.FBXImportType.FBXIT_STATIC_MESH
+    options.import_as_skeletal = skeletal
     options.import_mesh = True
     options.import_materials = True
     options.import_textures = True
-    options.import_animations = False
-    options.static_mesh_import_data.combine_meshes = False
-    options.static_mesh_import_data.generate_lightmap_u_vs = True
-    options.static_mesh_import_data.auto_generate_collision = bool(generate_collision)
+    options.import_animations = skeletal
+    if not skeletal:
+        options.static_mesh_import_data.combine_meshes = False
+        options.static_mesh_import_data.generate_lightmap_u_vs = True
+        options.static_mesh_import_data.auto_generate_collision = bool(generate_collision)
 
     task = unreal.AssetImportTask()
     task.filename = source_path
@@ -411,7 +418,7 @@ def main():
             if os.path.getsize(source) <= 0:
                 raise RuntimeError("FBX file is empty.")
             metadata = manifest.get(filename, {})
-            results = import_fbx(source, folder, destination_name, metadata.get("generateCollision", False))
+            results = import_fbx(source, folder, destination_name, metadata.get("generateCollision", False), metadata.get("kind", "static-mesh"))
             if results:
                 imported += len(results)
                 report["imported"].append({
@@ -428,6 +435,11 @@ def main():
                     "materials": metadata.get("materials", []),
                     "modifiers": metadata.get("modifiers", []),
                     "collisionGenerationRequested": metadata.get("generateCollision", False),
+                    "kind": metadata.get("kind", "static-mesh"),
+                    "armature": metadata.get("armature"),
+                    "boneCount": metadata.get("boneCount"),
+                    "meshObjects": metadata.get("meshObjects", []),
+                    "animationActions": metadata.get("animationActions", []),
                 })
                 log("Imported %s -> %s (%d assets)" % (filename, folder, len(results)))
             else:
