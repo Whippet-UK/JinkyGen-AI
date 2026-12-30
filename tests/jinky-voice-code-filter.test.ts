@@ -157,3 +157,32 @@ test('JinkySpeechQueue bounds pending speech by sentence count and total charact
     globalThis.fetch = originalFetch2;
   }
 });
+
+
+test('JinkySpeechQueue reports accepted and rejected speech and exposes bounded backlog status', async () => {
+  const originalFetch = globalThis.fetch;
+  let activeSignal: AbortSignal | undefined;
+  globalThis.fetch = ((_input: RequestInfo | URL, init?: RequestInit) => {
+    activeSignal = init?.signal ?? undefined;
+    return new Promise<Response>((_resolve, reject) => {
+      init?.signal?.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')), { once: true });
+    });
+  }) as typeof fetch;
+  try {
+    const queue = new JinkySpeechQueue();
+    assert.equal(queue.enqueue('   '), false, 'empty speech is not accepted');
+    assert.equal(queue.enqueue('Active sentence.'), true);
+    assert.equal(queue.enqueue('Queued sentence.'), true);
+    const status = queue.getQueueStatus();
+    assert.equal(status.pendingSentences, 1, 'the active sentence is excluded from pending count');
+    assert.equal(status.pendingCharacters, 'Queued sentence.'.length);
+    assert.equal(status.synthesizing, true);
+    assert.equal(status.speaking, true);
+    assert.equal(queue.enqueue('x'.repeat(MAX_PENDING_VOICE_CHARACTERS)), false);
+    queue.cancelAll();
+    assert.equal(activeSignal?.aborted, true);
+    assert.deepEqual(queue.getQueueStatus(), { pendingSentences: 0, pendingCharacters: 0, synthesizing: false, speaking: true });
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
