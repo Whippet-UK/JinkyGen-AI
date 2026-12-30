@@ -1,6 +1,7 @@
 ## Observable Jinky voice queue acceptance — v1.6.491 (2026-12-30)
 
 - Voice enqueue reports acceptance or rejection, and a status snapshot exposes pending sentence/character counts plus synthesis and processing state. This supports accurate queue feedback while preserving bounded local speech synthesis and cancellation.
+- Blender static-mesh manifests record enabled viewport modifier provenance, which Unreal carries into its bounded import report for traceability alongside mesh topology and dimensions.
 
 ## Spreadsheet formula retention and stricter game metadata — v1.6.490 (2026-12-30)
 
