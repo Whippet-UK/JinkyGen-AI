@@ -1229,7 +1229,8 @@ function getJinkyConfig() {
       ? item.path.toLowerCase() === jinkySelectedModelPath!.toLowerCase()
       : item.path === jinkySelectedModelPath))
     : undefined;
-  const modelPath = selectedMatch ? selectedMatch.path : baseModelPath;
+  // Preserve an explicitly selected path if the file disappears; never silently boot the default model instead.
+  const modelPath = selectedMatch?.path ?? jinkySelectedModelPath ?? baseModelPath;
   let modelSizeBytes: number | null = selectedMatch?.sizeBytes ?? null;
   if (modelSizeBytes === null) {
     try {
