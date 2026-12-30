@@ -2222,7 +2222,7 @@ export const JinkyServiceWorkspace: React.FC = () => {
     const directCreativeJob = autonomousRoute?.directJob ?? null;
     if (autonomousRoute?.kind === 'multi-stage-dag' && !generating && !pendingPatch) {
       cancelVoiceOutput();
-      const userMessage: ChatMessage = { id: makeMessageId(), role: 'user', content: promptText };
+      const userMessage: ChatMessage = { id: makeMessageId(), role: 'user', content: rawPromptText };
       const assistantMessage: ChatMessage = {
         id: makeMessageId(),
         role: 'assistant',
@@ -2280,7 +2280,7 @@ export const JinkyServiceWorkspace: React.FC = () => {
         },
       };
       const meta = routeMeta[directCreativeJob];
-      const userMessage: ChatMessage = { id: makeMessageId(), role: 'user', content: promptText };
+      const userMessage: ChatMessage = { id: makeMessageId(), role: 'user', content: rawPromptText };
       const assistantMessage: ChatMessage = {
         id: makeMessageId(), role: 'assistant',
         content: meta.content,
