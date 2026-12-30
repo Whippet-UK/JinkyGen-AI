@@ -1,3 +1,11 @@
+## 167. Jinky CUA Workspace Integration (`v1.6.458`, 2026-12-30)
+
+- **Implemented on `main`:** `d1154d35b484b2117e8e4595a2a9926739751cce` (CUA API service), `31a38a43384529eb0644556227025fa30649d222` (server registration), `85df0cca9dcdcde7d4a167f78dfe8de871be36dc` (UI panel), `45eac70b34ef8a5ae69829318f24ddd084dd857c` (workspace mount), `ecd8e1ebd0e6a5f8518bde62b1e43e2dc17320ff` (polling correction).
+- **Delivered:** local-only CUA status/audit/session/stop/approval endpoints and a dedicated Jinky workspace panel. Explicit consent is required per session; high-impact actions require separate approval; stop declines outstanding approvals. Existing redaction, emergency stop, pointer interruption and stuck-loop protections remain in the orchestrator.
+- **Prerequisites:** native desktop packages must be present and loadable. Configure local vision explicitly with `CUA_VISION_PROVIDER=local-openai` and a loopback `CUA_VISION_ENDPOINT` when using a local multimodal model. No external provider is silently used. No packages were downloaded. Accessibility adapter remains unavailable.
+- **Remaining:** natural-language planner integration; native accessibility support; live Windows driver/vision acceptance; full-duplex voice interruption and wake word; richer second-brain/memory graph; model switching/context continuity; supported personal-service integrations; simulation lab; Blender-to-Unreal 5.9 game asset workflow.
+- **Live local acceptance** remains user-side; no local test performed in this update. General updates only; build phases remain complete.
+
 ## 166. Jinky Voice Spoken Interruption During Local Inference (`v1.6.457`, 2026-12-30)
 
 - **Implemented on `main`:** `4f7ce7338148f7bfafe5b56fd4424a516b39101f`.
