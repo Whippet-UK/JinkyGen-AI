@@ -1,3 +1,9 @@
+## Collision-safe Blender-to-Unreal asset imports — v1.6.482 (2026-12-30)
+
+- UE 5.9 assigns a stable import name from each FBX's source-relative path, preventing duplicate basenames or case-only filename variants from silently overwriting assets in a common destination folder.
+- The importer validates and bounds optional manifest metadata, records source and destination identity, rejects empty FBX files as individual failures, and atomically writes its report.
+- Existing local-only operation, symlink/path containment protections and 500-file cap remain. This update covers static meshes only; skeletal/animation, collision/LODs and Blueprint integration are not included.
+
 ## Blender Game Export Recovery and Scene Preservation — v1.6.481 (2026-12-30)
 
 - **Context guard:** The exporter now refuses to run outside Blender Object Mode, avoiding accidental edits to component selection or an invalid export-operator context.
