@@ -3381,7 +3381,8 @@ export const JinkyServiceWorkspace: React.FC = () => {
                   <div className="mt-1 text-[10px] text-slate-500" role="status" aria-live="polite">
                     Voice queue: {voiceQueueStatus.pendingSentences} pending · {voiceQueueStatus.pendingCharacters.toLocaleString()} characters
                     {voiceQueueStatus.synthesizing ? ' · synthesizing' : ''}
-                    {voiceQueueStatus.processing && !voiceSpeaking ? ' · preparing playback' : ''}
+                    {voiceSpeaking ? ' · playing' : ''}
+                    {voiceQueueStatus.processing && !voiceSpeaking && !voiceQueueStatus.synthesizing ? ' · preparing playback' : ''}
                   </div>
                 </div>
               </div>
@@ -3410,10 +3411,16 @@ export const JinkyServiceWorkspace: React.FC = () => {
                     <Volume2 className="h-3 w-3" /> {voiceSpeaking ? 'Speaking…' : 'Test Voice'}
                   </button>
                 )}
-                {voiceSpeaking && (
+                {(voiceSpeaking || voiceQueueStatus.processing || voiceQueueStatus.pendingSentences > 0) && (
                   <button
                     type="button"
-                    onClick={cancelVoiceOutput}
+                    onClick={() => {
+                      cancelVoiceOutput();
+                      abortRef.current?.abort();
+                      setVoiceCardFeedback({ tone: 'info', text: 'Current response stopped and pending voice output cleared.' });
+                    }}
+                    aria-label="Stop current response and clear voice output"
+                    title="Stop the current response and clear all queued speech"
                     className="inline-flex items-center gap-1.5 rounded-md border border-red-500/50 bg-red-500/10 px-2.5 py-1.5 text-[11px] text-red-200 hover:bg-red-500/20 whitespace-nowrap"
                   >
                     <Square className="h-3 w-3" /> Stop
