@@ -1,3 +1,10 @@
+## 215. Jinky CUA driver-aware runtime snapshot (v1.6.508, 2026-12-30)
+
+- Added one `getRuntimeSnapshot` path in `server/services/jinky-cua-services.ts`, shared by GET status and POST live-session responses.
+- When Cua Driver is installed and running, the snapshot uses one Driver adapter set for screen capture, input and accessibility readiness. Otherwise it reports the native runtime.
+- Session accepted/unavailable responses now return the same driver-aware runtime shape as polling, preventing the UI from receiving conflicting runtime reports.
+- Related commits: `eac6e4e` runtime snapshot; `5de75ed` single adapter-set reuse; `ca9534d` version; `db7668c` changelog; feature catalogue entry.
+
 ## 214. Jinky single live desktop-control path (v1.6.507, 2026-12-30)
 
 - Removed the task-service `/api/jinky/cua/run` handler and its direct native-orchestrator call. That legacy route was an alternate live path which bypassed the dedicated service's Cua Driver selection.
