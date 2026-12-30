@@ -1,6 +1,6 @@
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { access, mkdtemp, readFile, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
@@ -35,7 +35,7 @@ export async function resolveCuaDriverExecutable(): Promise<string | null> {
       process.env.USERPROFILE ? path.join(process.env.USERPROFILE, '.local', 'bin', 'cua-driver.exe') : '',
     ].filter(Boolean);
     for (const candidate of candidates) {
-      try { await execFileAsync('cmd.exe', ['/d', '/c', 'if', 'exist', candidate, 'exit', '0'], { windowsHide: true, timeout: 3_000 }); return candidate; }
+      try { await access(candidate); return candidate; }
       catch { /* Keep searching. */ }
     }
     return null;
