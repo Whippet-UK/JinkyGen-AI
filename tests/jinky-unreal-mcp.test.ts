@@ -186,3 +186,10 @@ test('UE importer hashes original source-path case to distinguish case-only file
   assert.ok(UNREAL_BLENDER_IMPORT_SCRIPT.includes('hashlib.sha256(relative_source.encode("utf-8"))'));
   assert.ok(!UNREAL_BLENDER_IMPORT_SCRIPT.includes('relative_source.lower().encode("utf-8")'));
 });
+
+test('UE Blender import report carries validated triangle and dimension metadata', () => {
+  assert.ok(UNREAL_BLENDER_IMPORT_SCRIPT.includes('"triangleCount": item.get("triangleCount")'));
+  assert.ok(UNREAL_BLENDER_IMPORT_SCRIPT.includes('"dimensions": [round(float(value), 6)'));
+  assert.ok(UNREAL_BLENDER_IMPORT_SCRIPT.includes('"triangleCount": metadata.get("triangleCount")'));
+  assert.ok(UNREAL_BLENDER_IMPORT_SCRIPT.includes('"dimensions": metadata.get("dimensions")'));
+});
