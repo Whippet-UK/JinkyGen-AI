@@ -1,3 +1,10 @@
+## 194. Jinky Game-Development Knowledge Index Improvements (v1.6.485, 2026-12-30)
+
+- Local RAG explicitly accepts C#, C/C++, GDScript, Godot scene/resource text, Unreal project/plugin descriptors, GLSL/HLSL, MDX and reStructuredText, in addition to existing text/code and Office formats. Compiled assets, model weights and `.env` are still excluded.
+- Re-indexing an existing source with the same normalized name and scope refreshes its content in place, preserving ID and added timestamp; it does not create duplicate documents. Same names in different project scopes remain separate.
+- Upload feedback distinguishes newly indexed from refreshed sources. Existing 30-document, 200KB/document and 2MB aggregate limits remain. PDF extraction remains unavailable: the package and lockfile do not include a PDF parser, and no dependency was added.
+- Build status remains complete; ongoing work is general Jinky enhancement, testing and defect prevention.
+
 ## 193. Unreal import identity case-sensitivity correction (v1.6.484, 2026-12-30)
 
 - Deterministic import names now hash the exact source-relative path instead of its lowercased form. This is important because Unreal asset paths are case-insensitive: source files differing only by case now produce different hash suffixes and remain distinct.
