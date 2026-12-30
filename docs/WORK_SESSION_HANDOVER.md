@@ -1697,3 +1697,8 @@ Blender-to-Unreal 5.9 game-asset exports now include source object scale and Eul
 ## Latest Jinky update — v1.6.515
 
 - Added sequence guards to CUA runtime and driver status polling so older, delayed network responses cannot overwrite a newer state during polling/session transitions. No change to live action permissions or confirmation controls.
+
+
+## Latest Jinky update — v1.6.516
+
+- Added independent sequence guards to the model and voice status pollers in the main Jinky workspace. Older responses from overlapping polls are ignored so current model/voice state cannot be rolled backwards by a delayed response.
