@@ -1,3 +1,10 @@
+## 207. Blender export budget validation and warning accounting (v1.6.498, 2026-12-30)
+
+- Corrected a duplicate `--triangle-budget` argparse registration that could prevent Blender's exporter from starting. The option is now registered once, and negative values are rejected with a clear error; zero disables the feature and positive values enable non-blocking warnings.
+- Corrected warning aggregation so static-mesh warnings and skeletal submesh warnings are counted exactly once. Skeletal manifests include their per-character warning total and aggregate warning flag.
+- Unreal's manifest reader now derives and reports the bounded per-character triangle-budget warning total from validated submesh records, and adds a static asset warning only for static meshes. The import report exposes the total alongside detailed mesh metadata.
+- Updated Blender and Unreal regression coverage for the unique CLI option, negative budget rejection, skeletal warning totals and import-report propagation.
+
 ## 206. Game mesh budgets and immediate voice cancellation status (v1.6.497, 2026-12-30)
 
 - Blender game export adds optional `--triangle-budget N`. A positive budget records per-mesh `triangleBudget` and `triangleBudgetExceeded` metadata for both static meshes and skeletal character submeshes. Exceeding the budget is a warning only; it never blocks or modifies the export. The manifest summary aggregates warnings across both asset kinds. Default zero leaves budgets disabled.
