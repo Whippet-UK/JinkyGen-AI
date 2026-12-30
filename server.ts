@@ -35,6 +35,7 @@ import { registerVoiceGeneratorServices } from './server/services/voice-generato
 import { consumeJinkyPatchApproval, prepareJinkyPatchApproval } from './server/services/jinky-patch-approval-services.ts';
 import { getJinkyResponseStyleDirective, sanitizeJinkyResponseStyle, type JinkyResponseStyle } from './src/utils/jinkyResponseStyle.ts';
 import { registerJinkyMcpAdapterServices } from './server/services/jinky-mcp-adapter.ts';
+import { registerJinkyCuaServices } from './server/services/jinky-cua-services.ts';
 import { registerJinkyUnrealMcpServices } from './server/services/jinky-unreal-mcp.ts';
 import { registerJinkyBlenderMcpServices } from './server/services/jinky-blender-mcp.ts';
 import { registerJinkyC2cPipelineServices } from './server/services/jinky-c2c-pipeline.ts';
@@ -5113,6 +5114,7 @@ Write-Output $changed
   registerJinkyGitRepositoryServices(app, { isLocalRequest });
   registerJinkyTaskServices(app, { isLocalRequest, appendDebugLog });
   registerJinkyMcpAdapterServices(app, { isLocalRequest });
+  registerJinkyCuaServices(app, { isLocalRequest });
   registerJinkyUnrealMcpServices(app, { isLocalRequest });
   registerJinkyBlenderMcpServices(app, { isLocalRequest, serverPort: PORT });
   registerJinkyC2cPipelineServices(app, { isLocalRequest });
