@@ -7,6 +7,7 @@ const exporterPath = path.resolve('scripts/jinky_blender_game_export.py');
 
 test('Blender game exporter bounds batches and records structured per-asset outcomes', async () => {
   const source = await fs.readFile(exporterPath, 'utf8');
+  assert.ok(source.includes('bpy.context.mode != "OBJECT"'));
   assert.match(source, /len\(objects\) > 500/);
   assert.match(source, /"assets": \[\]/);
   assert.match(source, /"failures": \[\]/);
