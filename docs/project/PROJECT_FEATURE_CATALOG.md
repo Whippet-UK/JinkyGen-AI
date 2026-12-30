@@ -1,3 +1,7 @@
+## Jinky microphone capture isolation — v1.6.510 (2026-12-30)
+
+- The voice input audio graph now routes its ScriptProcessor output through a zero-gain node before the audio destination. This keeps capture callbacks active without monitoring the live microphone through the speakers; shutdown disconnects the silent node as well.
+
 ## Jinky computer-use capability descriptor alignment — v1.6.509 (2026-12-30)
 
 - The registered computer-use capability now describes the actual `/api/jinky/cua/session` gateway, managed Cua Driver selection, guarded native fallback and local vision requirement. It no longer refers to the removed legacy live-session route or overstates runtime acceptance.
