@@ -34,6 +34,37 @@ def safe_name(value):
     return (name[:72] or "GameAsset")
 
 
+def collect_skeletal_mesh_metadata(meshes):
+    records = []
+    depsgraph = bpy.context.evaluated_depsgraph_get()
+    for obj in meshes[:100]:
+        record = {
+            "sourceObject": obj.name[:160],
+            "materials": [slot.material.name[:128] for slot in obj.material_slots if slot.material][:64],
+            "modifiers": [
+                {"name": modifier.name[:128], "type": modifier.type}
+                for modifier in obj.modifiers if modifier.show_viewport
+            ][:64],
+        }
+        try:
+            evaluated = obj.evaluated_get(depsgraph)
+            evaluated_mesh = evaluated.to_mesh()
+            try:
+                evaluated_mesh.calc_loop_triangles()
+                record.update({
+                    "vertexCount": len(evaluated_mesh.vertices),
+                    "polygonCount": len(evaluated_mesh.polygons),
+                    "triangleCount": len(evaluated_mesh.loop_triangles),
+                    "dimensions": [round(float(value), 6) for value in evaluated.dimensions],
+                })
+            finally:
+                evaluated.to_mesh_clear()
+        except Exception as exc:
+            record["metadataError"] = str(exc)[:300]
+        records.append(record)
+    return records
+
+
 def export_skeletal_character(args, output_dir):
     armatures = [obj for obj in bpy.context.selected_objects if obj.type == "ARMATURE"]
     if len(armatures) != 1:
@@ -98,6 +129,7 @@ def export_skeletal_character(args, output_dir):
         except (ReferenceError, RuntimeError):
             view_layer.objects.active = None
     actions = [action.name[:128] for action in list(bpy.data.actions)[:64]] if armature.animation_data else []
+    mesh_geometry = collect_skeletal_mesh_metadata(meshes)
     manifest = {
         "schemaVersion": 1,
         "createdAt": datetime.now(timezone.utc).isoformat(),
@@ -110,6 +142,7 @@ def export_skeletal_character(args, output_dir):
             "armature": armature.name[:160], "boneCount": len(armature.data.bones),
             "boneHierarchy": [{"name": bone.name[:128], "parent": bone.parent.name[:128] if bone.parent else None, "deform": bool(bone.use_deform)} for bone in list(armature.data.bones)[:512]],
             "meshObjects": [mesh.name[:160] for mesh in meshes[:100]],
+            "meshGeometry": mesh_geometry,
             "animationActions": actions, "animationActionDatablockCount": len(bpy.data.actions) if armature.animation_data else 0, "animationExportMode": "all-armature-actions" if actions else "none", "generateCollision": False,
             "fileSizeBytes": os.path.getsize(filepath),
         }],
