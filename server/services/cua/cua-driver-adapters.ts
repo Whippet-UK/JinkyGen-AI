@@ -166,22 +166,27 @@ export function createCuaDriverAdapters(executable: string): CuaDriverAdapters {
       if (Array.isArray(monitors) && monitors.length) {
         return monitors.map((item, index) => {
           const entry = item as Record<string, unknown>;
-          const width = Number(entry.width ?? entry.logical_width ?? entry.pixel_width);
-          const height = Number(entry.height ?? entry.logical_height ?? entry.pixel_height);
+          const nativeWidth = Number(entry.width ?? entry.logical_width ?? entry.pixel_width);
+          const nativeHeight = Number(entry.height ?? entry.logical_height ?? entry.pixel_height);
+          const safeWidth = Number.isFinite(nativeWidth) && nativeWidth > 0 ? nativeWidth : 1920;
+          const safeHeight = Number.isFinite(nativeHeight) && nativeHeight > 0 ? nativeHeight : 1080;
+          const imageScale = Math.min(1, 1280 / Math.max(safeWidth, safeHeight));
           return {
             id: String(entry.display_id ?? entry.id ?? (index === 0 ? 'primary' : `display-${index}`)),
-            originX: Number(entry.x ?? entry.left ?? 0),
-            originY: Number(entry.y ?? entry.top ?? 0),
-            logicalWidth: Number.isFinite(width) && width > 0 ? width : 1920,
-            logicalHeight: Number.isFinite(height) && height > 0 ? height : 1080,
+            // Cua Driver's desktop screenshot is display-local, not virtual-desktop global coordinates.
+            originX: 0,
+            originY: 0,
+            logicalWidth: Math.max(1, Math.round(safeWidth * imageScale)),
+            logicalHeight: Math.max(1, Math.round(safeHeight * imageScale)),
             scaleFactor: 1,
             primary: entry.is_primary === true || index === 0,
           };
         });
       }
-      const width = findNumber(data, ['width', 'screen_width', 'display_width']) ?? latestCaptureSize.width;
-      const height = findNumber(data, ['height', 'screen_height', 'display_height']) ?? latestCaptureSize.height;
-      return [{ id: 'primary', originX: 0, originY: 0, logicalWidth: width, logicalHeight: height, scaleFactor: 1, primary: true }];
+      const nativeWidth = findNumber(data, ['width', 'screen_width', 'display_width']) ?? latestCaptureSize.width;
+      const nativeHeight = findNumber(data, ['height', 'screen_height', 'display_height']) ?? latestCaptureSize.height;
+      const imageScale = Math.min(1, 1280 / Math.max(nativeWidth, nativeHeight));
+      return [{ id: 'primary', originX: 0, originY: 0, logicalWidth: Math.max(1, Math.round(nativeWidth * imageScale)), logicalHeight: Math.max(1, Math.round(nativeHeight * imageScale)), scaleFactor: 1, primary: true }];
     },
     async captureFrame(monitorId: string, signal?: AbortSignal): Promise<CuaFrameSnapshot> {
       const folder = await mkdtemp(path.join(os.tmpdir(), 'panelforge-cua-'));
