@@ -364,6 +364,25 @@ export function totalRagBytes(documents: ReadonlyArray<RagDocument>): number {
   return documents.reduce((sum, doc) => sum + doc.sizeBytes, 0);
 }
 
+/**
+ * Validate and bound a persisted/imported collection at the storage boundary.
+ * Keeps the first occurrence of an ID and never exceeds either index limit.
+ */
+export function normalizeRagDocumentCollection(rawDocuments: ReadonlyArray<unknown>): RagDocument[] {
+  const documents: RagDocument[] = [];
+  const ids = new Set<string>();
+  let bytes = 0;
+  for (const raw of rawDocuments) {
+    if (documents.length >= MAX_RAG_DOCUMENTS) break;
+    const doc = sanitizeRagDocument(raw);
+    if (!doc || ids.has(doc.id) || bytes + doc.sizeBytes > MAX_RAG_TOTAL_BYTES) continue;
+    documents.push(doc);
+    ids.add(doc.id);
+    bytes += doc.sizeBytes;
+  }
+  return documents;
+}
+
 export function loadLocalRagDocuments(): RagDocument[] {
   if (typeof window === 'undefined' || !window.localStorage) return [];
   try {
@@ -375,10 +394,7 @@ export function loadLocalRagDocuments(): RagDocument[] {
       : parsed && typeof parsed === 'object' && Array.isArray((parsed as Record<string, unknown>).documents)
         ? ((parsed as Record<string, unknown>).documents as unknown[])
         : [];
-    return list
-      .map((item) => sanitizeRagDocument(item))
-      .filter((item): item is RagDocument => item !== null)
-      .slice(0, MAX_RAG_DOCUMENTS);
+    return normalizeRagDocumentCollection(list);
   } catch {
     return [];
   }
@@ -389,7 +405,7 @@ export function saveLocalRagDocuments(documents: ReadonlyArray<RagDocument>): bo
   try {
     window.localStorage.setItem(
       LOCAL_RAG_STORAGE_KEY,
-      JSON.stringify({ schemaVersion: 1, documents: documents.slice(0, MAX_RAG_DOCUMENTS) }),
+      JSON.stringify({ schemaVersion: 1, documents: normalizeRagDocumentCollection(documents) }),
     );
     return true;
   } catch {
