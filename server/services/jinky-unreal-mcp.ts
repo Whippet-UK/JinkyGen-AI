@@ -348,7 +348,7 @@ def load_manifest():
                 "armature": item.get("armature")[:160] if isinstance(item.get("armature"), str) else None,
                 "boneCount": item.get("boneCount") if type(item.get("boneCount")) is int and 0 <= item.get("boneCount") <= 10000 else None,
                 "meshObjects": [name[:160] for name in item.get("meshObjects", [])[:100] if isinstance(name, str)] if isinstance(item.get("meshObjects"), list) else [],
-                "animationActions": [name[:128] for name in item.get("animationActions", [])[:64] if isinstance(item.get("animationActions"), list) else [],
+                "animationActions": [name[:128] for name in item.get("animationActions", [])[:64] if isinstance(name, str)] if isinstance(item.get("animationActions"), list) else [],
                 "animationExportMode": item.get("animationExportMode") if item.get("animationExportMode") in ("all-armature-actions", "none") else "unknown",
             }
         return result
