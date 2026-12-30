@@ -186,3 +186,28 @@ test('JinkySpeechQueue reports accepted and rejected speech and exposes bounded 
     globalThis.fetch = originalFetch;
   }
 });
+
+
+test('JinkySpeechQueue publishes queue snapshots as work enters, synthesizes and clears', async () => {
+  const originalFetch = globalThis.fetch;
+  const snapshots: Array<{ pendingSentences: number; pendingCharacters: number; synthesizing: boolean; processing: boolean }> = [];
+  let activeSignal: AbortSignal | undefined;
+  globalThis.fetch = ((_input: RequestInfo | URL, init?: RequestInit) => {
+    activeSignal = init?.signal ?? undefined;
+    return new Promise<Response>((_resolve, reject) => {
+      init?.signal?.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')), { once: true });
+    });
+  }) as typeof fetch;
+  try {
+    const queue = new JinkySpeechQueue({ onQueueStatus: status => snapshots.push(status) });
+    queue.enqueue('Active sentence.');
+    queue.enqueue('Waiting sentence.');
+    assert.ok(snapshots.some(status => status.pendingSentences === 1 && status.pendingCharacters === 'Waiting sentence.'.length));
+    assert.ok(snapshots.some(status => status.synthesizing && status.processing));
+    queue.cancelAll();
+    assert.deepEqual(snapshots.at(-1), { pendingSentences: 0, pendingCharacters: 0, synthesizing: false, processing: true });
+  } finally {
+    activeSignal?.throwIfAborted();
+    globalThis.fetch = originalFetch;
+  }
+});
