@@ -45,26 +45,45 @@ async function inflateRawBounded(compressed: Uint8Array, maxBytes: number): Prom
 }
 
 function findEndOfCentralDirectory(view: DataView): number {
+  if (view.byteLength < 22) throw new Error('Invalid Office archive (ZIP directory not found).');
   const min = Math.max(0, view.byteLength - 22 - 0xffff);
   for (let offset = view.byteLength - 22; offset >= min; offset -= 1) {
-    if (view.getUint32(offset, true) === 0x06054b50) return offset;
+    if (view.getUint32(offset, true) !== 0x06054b50) continue;
+    const commentLength = view.getUint16(offset + 20, true);
+    if (offset + 22 + commentLength === view.byteLength) return offset;
   }
   throw new Error('Invalid Office archive (ZIP directory not found).');
 }
 
 async function readZipEntries(buffer: ArrayBuffer, wanted: (name: string) => boolean): Promise<Map<string, string>> {
   const view = new DataView(buffer);
-  const decoder = new TextDecoder();
+  const decoder = new TextDecoder('utf-8', { fatal: true });
   const eocd = findEndOfCentralDirectory(view);
+  const disk = view.getUint16(eocd + 4, true);
+  const directoryDisk = view.getUint16(eocd + 6, true);
+  const diskCount = view.getUint16(eocd + 8, true);
   const count = view.getUint16(eocd + 10, true);
-  let cursor = view.getUint32(eocd + 16, true);
+  const directorySize = view.getUint32(eocd + 12, true);
+  const directoryOffset = view.getUint32(eocd + 16, true);
+  if (disk !== 0 || directoryDisk !== 0 || diskCount !== count) {
+    throw new Error('Multi-disk Office archives are not supported.');
+  }
+  if (count === 0xffff || directorySize === 0xffffffff || directoryOffset === 0xffffffff) {
+    throw new Error('ZIP64 Office archives are not supported.');
+  }
+  const directoryEnd = directoryOffset + directorySize;
+  if (directoryEnd !== eocd || directoryEnd > view.byteLength) {
+    throw new Error('Invalid Office archive directory bounds.');
+  }
+  let cursor = directoryOffset;
   const output = new Map<string, string>();
   let totalExpandedBytes = 0;
   let selectedEntries = 0;
   for (let index = 0; index < count; index += 1) {
-    if (cursor + 46 > view.byteLength || view.getUint32(cursor, true) !== 0x02014b50) {
+    if (cursor + 46 > directoryEnd || view.getUint32(cursor, true) !== 0x02014b50) {
       throw new Error('Invalid Office archive directory entry.');
     }
+    const flags = view.getUint16(cursor + 8, true);
     const method = view.getUint16(cursor + 10, true);
     const compressedSize = view.getUint32(cursor + 20, true);
     const uncompressedSize = view.getUint32(cursor + 24, true);
@@ -72,21 +91,37 @@ async function readZipEntries(buffer: ArrayBuffer, wanted: (name: string) => boo
     const extraLength = view.getUint16(cursor + 30, true);
     const commentLength = view.getUint16(cursor + 32, true);
     const localOffset = view.getUint32(cursor + 42, true);
+    const recordEnd = cursor + 46 + nameLength + extraLength + commentLength;
+    if (recordEnd > directoryEnd) throw new Error('Truncated Office archive directory entry.');
     const name = decoder.decode(new Uint8Array(buffer, cursor + 46, nameLength));
-    cursor += 46 + nameLength + extraLength + commentLength;
+    cursor = recordEnd;
     if (!wanted(name)) continue;
     selectedEntries += 1;
     if (selectedEntries > MAX_XML_ENTRIES) throw new Error('Office document contains too many XML parts.');
+    if ((flags & 0x0001) !== 0 || (flags & 0x0040) !== 0) {
+      throw new Error('Encrypted Office documents cannot be indexed.');
+    }
+    if (uncompressedSize === 0xffffffff || compressedSize === 0xffffffff || localOffset === 0xffffffff) {
+      throw new Error('ZIP64 Office entries are not supported.');
+    }
     if (uncompressedSize > MAX_ENTRY_BYTES || compressedSize > MAX_ENTRY_BYTES || totalExpandedBytes + uncompressedSize > MAX_TOTAL_XML_BYTES) {
       throw new Error('An Office document part exceeds the extraction safety limit.');
     }
-    if (localOffset + 30 > view.byteLength || view.getUint32(localOffset, true) !== 0x04034b50) {
+    if (output.has(name)) throw new Error('Office archive contains duplicate selected file names.');
+    if (localOffset + 30 > directoryOffset || view.getUint32(localOffset, true) !== 0x04034b50) {
       throw new Error('Invalid Office archive file entry.');
     }
+    const localFlags = view.getUint16(localOffset + 6, true);
+    const localMethod = view.getUint16(localOffset + 8, true);
     const localNameLength = view.getUint16(localOffset + 26, true);
     const localExtraLength = view.getUint16(localOffset + 28, true);
     const start = localOffset + 30 + localNameLength + localExtraLength;
-    if (start + compressedSize > view.byteLength) throw new Error('Truncated Office archive entry.');
+    if (localFlags !== flags || localMethod !== method ||
+        start > directoryOffset || start + compressedSize > directoryOffset) {
+      throw new Error('Office archive local and central directory entries do not match.');
+    }
+    const localName = decoder.decode(new Uint8Array(buffer, localOffset + 30, localNameLength));
+    if (localName !== name) throw new Error('Office archive file names do not match.');
     const compressed = new Uint8Array(buffer, start, compressedSize);
     let bytes: Uint8Array;
     if (method === 0) bytes = compressed.slice();
@@ -99,13 +134,14 @@ async function readZipEntries(buffer: ArrayBuffer, wanted: (name: string) => boo
     } else {
       throw new Error('Office document uses an unsupported ZIP compression method.');
     }
-    if (bytes.byteLength > MAX_ENTRY_BYTES || (uncompressedSize && bytes.byteLength !== uncompressedSize)) {
+    if (bytes.byteLength > MAX_ENTRY_BYTES || bytes.byteLength !== uncompressedSize) {
       throw new Error('Office archive entry size is invalid.');
     }
     totalExpandedBytes += bytes.byteLength;
     if (totalExpandedBytes > MAX_TOTAL_XML_BYTES) throw new Error('Office document expands beyond the extraction safety limit.');
     output.set(name, decoder.decode(bytes));
   }
+  if (cursor !== directoryEnd) throw new Error('Office archive directory size is inconsistent.');
   return output;
 }
 
