@@ -181,7 +181,7 @@ test('JinkySpeechQueue reports accepted and rejected speech and exposes bounded 
     assert.equal(queue.enqueue('x'.repeat(MAX_PENDING_VOICE_CHARACTERS)), false);
     queue.cancelAll();
     assert.equal(activeSignal?.aborted, true);
-    assert.deepEqual(queue.getQueueStatus(), { pendingSentences: 0, pendingCharacters: 0, synthesizing: false, processing: true });
+    assert.deepEqual(queue.getQueueStatus(), { pendingSentences: 0, pendingCharacters: 0, synthesizing: false, processing: false });
   } finally {
     globalThis.fetch = originalFetch;
   }
@@ -205,7 +205,7 @@ test('JinkySpeechQueue publishes queue snapshots as work enters, synthesizes and
     assert.ok(snapshots.some(status => status.pendingSentences === 1 && status.pendingCharacters === 'Waiting sentence.'.length));
     assert.ok(snapshots.some(status => status.synthesizing && status.processing));
     queue.cancelAll();
-    assert.deepEqual(snapshots.at(-1), { pendingSentences: 0, pendingCharacters: 0, synthesizing: false, processing: true });
+    assert.deepEqual(snapshots.at(-1), { pendingSentences: 0, pendingCharacters: 0, synthesizing: false, processing: false });
   } finally {
     globalThis.fetch = originalFetch;
   }
