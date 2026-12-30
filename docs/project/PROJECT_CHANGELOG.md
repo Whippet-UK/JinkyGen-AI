@@ -166,3 +166,10 @@
 
 - Jinky now preserves the exact explicitly selected GGUF path in runtime configuration if that file is removed or becomes unavailable after selection. Status reports the selected model as missing and startup fails closed instead of silently falling back to the default model.
 - This prevents a surprising model substitution and keeps the user's local model choice explicit. No model files, llama.cpp installation, or external model directories are modified.
+
+
+## v1.6.513 — 2026-12-30 — Keep retrieved knowledge out of conversation history
+
+- Separated the enriched inference prompt from the user's original message. Local RAG excerpts and expanded profile content are sent as context for the current model turn, while chat messages, prompt history, project events and creative-task routing retain the original user request.
+- Intent/profile selection and creative/photo routing now use the actual user wording, preventing matching phrases inside retrieved documents from hijacking task routing. The current inference still receives the bounded local knowledge excerpts.
+- This prevents retrieved material from being copied into persistent conversation history and re-injected on later turns. No cloud processing or new dependencies.
