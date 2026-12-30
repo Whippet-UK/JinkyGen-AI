@@ -56,7 +56,7 @@ def main():
     manifest = {
         "schemaVersion": 1,
         "createdAt": datetime.now(timezone.utc).isoformat(),
-        "sourceBlend": bpy.data.filepath,
+        "sourceBlendName": os.path.basename(bpy.data.filepath) if bpy.data.filepath else None,
         "engineTarget": "Unreal Engine 5.9",
         "format": "FBX",
         "assets": [],
