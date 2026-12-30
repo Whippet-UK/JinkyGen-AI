@@ -446,7 +446,8 @@ export function buildLocalKnowledgeGraph(documents: ReadonlyArray<RagDocument>, 
       const source=limited[i], target=limited[j], key=source+'::'+target;
       const edge=edgeMap.get(key) ?? {source,target,weight:0,sources:[]};
       edge.weight++;
-      if (!edge.sources.includes(doc.name)) edge.sources.push(doc.name);
+      const evidence = doc.name + ':' + chunk.lineStart + '-' + chunk.lineEnd;
+      if (!edge.sources.includes(evidence)) edge.sources.push(evidence);
       edgeMap.set(key,edge);
     }
   }
