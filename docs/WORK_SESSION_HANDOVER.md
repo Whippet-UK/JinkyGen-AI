@@ -1,3 +1,10 @@
+## 178. Jinky Visual Local Knowledge Graph (`v1.6.469`, 2026-12-30)
+
+- **Implemented on `main`:** Local Knowledge now includes a deterministic SVG relationship view for the top 24 concepts and up to 48 co-occurrence links. Node size reflects mentions; edge stroke weight reflects shared-chunk count. The evidence list and exact source line citations remain visible beneath the graph.
+- Derived from the existing bounded local index and current project/global scope. No new dependency, cloud call or model inference. This is still a co-occurrence navigator, not semantic validation or a full 3D galaxy.
+- All build phases remain complete; general Jinky update only. CAD/3D printing excluded.
+- **Remaining Jinky capabilities:** PDF extraction; richer automatic memory curation and semantic knowledge modelling; live Windows CUA acceptance and planner/pointer-interruption refinement; full-duplex voice/wake word; improved vision; model/context continuity; supported personal integrations; conversational simulation lab; Blender-to-Unreal 5.9 game-asset pipeline.
+
 ## 177. Jinky Office ZIP Structure Validation (`v1.6.468`, 2026-12-30)
 
 - **Implemented on `main`:** local Office archive extraction validates EOCD comment boundaries, single-disk ZIP metadata, rejects ZIP64, checks central-directory record and byte bounds, and verifies each selected local header against its central-directory entry.
