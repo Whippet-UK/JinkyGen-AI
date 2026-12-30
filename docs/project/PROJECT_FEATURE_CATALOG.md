@@ -1,3 +1,9 @@
+## Jinky Game-Development Knowledge Index Improvements — v1.6.485 (2026-12-30)
+
+- Explicitly selected local text sources now include C#, C/C++, GDScript, Godot scene/resource files, Unreal project/plugin descriptors, GLSL/HLSL shader files, MDX and reStructuredText. Compiled binaries, model weights and `.env` files remain unsupported.
+- Re-indexing the same normalized source path in the same global/project scope refreshes its existing document and preserves its citation identity rather than creating duplicate stale entries. Identically named sources in different project scopes remain independent.
+- Import feedback distinguishes new sources from refreshed sources; existing document and storage limits remain unchanged.
+
 ## Unreal import identity case-sensitivity correction — v1.6.484 (2026-12-30)
 
 - Stable Unreal import suffixes now derive from the exact source-relative path, including case, so filenames differing only by case do not collapse to the same Unreal asset identity.
