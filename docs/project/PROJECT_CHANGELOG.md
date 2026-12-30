@@ -1,3 +1,8 @@
+## v1.6.475 — 2026-12-30 — Jinky Local Retrieval Phrase & Concept Coverage
+
+- Improved local RAG scoring with a bounded multi-term query coverage bonus and an exact-phrase bonus. Passages containing more of the user's requested concepts rank ahead of partial matches; contiguous multi-word phrases receive an additional deterministic boost.
+- Applies to lexical and hybrid retrieval and adds the same phrase/coverage signals to vector-only ranking without changing retrieval scope, line citations, overlap suppression, context budgets or the 256-entry embedding cache. No model, dependency, cloud service or background indexing.
+
 ## v1.6.474 — 2026-12-30 — Blender-to-Unreal 5.9 Game Asset Handoff
 
 - Added `scripts/jinky_blender_game_export.py`: exports selected mesh objects (or visible scene meshes when none are selected) as individual FBX files, with a JSON asset manifest containing source object names, polygon/vertex counts and material names. Source Blender objects are not modified; modifier application is confined to exported output.
