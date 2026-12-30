@@ -261,7 +261,13 @@ export function createCuaDriverAdapters(executable: string): CuaDriverAdapters {
           const keys = [...action.keys];
           const modifiers = keys.filter(key => /^(?:Ctrl|Control|Alt|Shift|Meta|Win|Cmd|Super)$/i.test(key))
             .map(key => ({ ctrl: 'ctrl', control: 'ctrl', alt: 'alt', shift: 'shift', meta: 'cmd', win: 'cmd', cmd: 'cmd', super: 'cmd' } as Record<string, string>)[key.toLowerCase()] ?? 'ctrl');
-          const key = keys.find(value => !/^(?:Ctrl|Control|Alt|Shift|Meta|Win|Cmd|Super)$/i.test(value)) ?? 'Escape';
+          const requestedKey = keys.find(value => !/^(?:Ctrl|Control|Alt|Shift|Meta|Win|Cmd|Super)$/i.test(value)) ?? 'Escape';
+          const keyAliases: Record<string, string> = {
+            Enter: 'return', Escape: 'escape', Tab: 'tab', Backspace: 'delete', Delete: 'delete',
+            ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right',
+            PageUp: 'pageup', PageDown: 'pagedown', Home: 'home', End: 'end', Space: 'space',
+          };
+          const key = keyAliases[requestedKey] ?? requestedKey.toLowerCase();
           args = { key, ...(modifiers.length ? { modifiers } : {}), scope: 'desktop' };
           break;
         }
@@ -271,8 +277,8 @@ export function createCuaDriverAdapters(executable: string): CuaDriverAdapters {
           args = {
             x: Math.max(0, Math.min(latestCaptureSize.width - 1, point.logicalX)),
             y: Math.max(0, Math.min(latestCaptureSize.height - 1, point.logicalY)),
-            direction: action.deltaY >= 0 ? 'down' : 'up',
-            amount: Math.max(1, Math.min(50, Math.round(Math.abs(action.deltaY) / 120) || 1)),
+            direction: Math.abs(action.deltaX) > Math.abs(action.deltaY) ? (action.deltaX >= 0 ? 'right' : 'left') : (action.deltaY >= 0 ? 'down' : 'up'),
+            amount: Math.max(1, Math.min(50, Math.round(Math.max(Math.abs(action.deltaX), Math.abs(action.deltaY)) / 120) || 1)),
             scope: 'desktop',
             ...captureBinding,
           };
