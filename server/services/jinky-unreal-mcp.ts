@@ -353,6 +353,8 @@ def load_manifest():
                         "materialSlotCount": mesh.get("materialSlotCount") if type(mesh.get("materialSlotCount")) is int and 0 <= mesh.get("materialSlotCount") <= 256 else None,
                         "unassignedMaterialPolygonCount": mesh.get("unassignedMaterialPolygonCount") if type(mesh.get("unassignedMaterialPolygonCount")) is int and 0 <= mesh.get("unassignedMaterialPolygonCount") <= 1000000000 else None,
                         "missingMaterialAssignments": mesh.get("missingMaterialAssignments") is True and type(mesh.get("unassignedMaterialPolygonCount")) is int and mesh.get("unassignedMaterialPolygonCount") > 0,
+                        "zeroAreaPolygonCount": mesh.get("zeroAreaPolygonCount") if type(mesh.get("zeroAreaPolygonCount")) is int and 0 <= mesh.get("zeroAreaPolygonCount") <= 1000000000 else None,
+                        "hasDegeneratePolygons": mesh.get("hasDegeneratePolygons") is True and type(mesh.get("zeroAreaPolygonCount")) is int and mesh.get("zeroAreaPolygonCount") > 0,
                         "dimensions": [round(float(value), 6) for value in mesh.get("dimensions", [])] if isinstance(mesh.get("dimensions"), list) and len(mesh.get("dimensions")) == 3 and all(type(value) in (int, float) and math.isfinite(value) and abs(value) <= 1000000 for value in mesh.get("dimensions")) else None,
                         "materials": [name[:128] for name in mesh.get("materials", [])[:64] if isinstance(name, str)] if isinstance(mesh.get("materials"), list) else [],
                         "modifiers": [{"name": modifier.get("name", "")[:128], "type": modifier.get("type", "")[:64]} for modifier in mesh.get("modifiers", [])[:64] if isinstance(modifier, dict) and isinstance(modifier.get("name"), str) and isinstance(modifier.get("type"), str)] if isinstance(mesh.get("modifiers"), list) else [],
@@ -360,13 +362,15 @@ def load_manifest():
                     }
                     mesh_geometry.append(safe_mesh)
             triangle_budget_exceeded_count = sum(1 for mesh in mesh_geometry if mesh.get("triangleBudgetExceeded"))
-            quality_warning_count = sum(1 for mesh in mesh_geometry for flag in (mesh.get("missingUvMap"), mesh.get("missingMaterialAssignments")) if flag)
+            quality_warning_count = sum(1 for mesh in mesh_geometry for flag in (mesh.get("missingUvMap"), mesh.get("missingMaterialAssignments"), mesh.get("hasDegeneratePolygons")) if flag)
             if item.get("kind") != "skeletal-mesh":
                 if item.get("triangleBudgetExceeded") is True and type(item.get("triangleBudget")) is int and type(item.get("triangleCount")) is int and item.get("triangleCount") > item.get("triangleBudget"):
                     triangle_budget_exceeded_count += 1
                 if item.get("missingUvMap") is True and type(item.get("uvLayerCount")) is int and item.get("uvLayerCount") == 0:
                     quality_warning_count += 1
                 if item.get("missingMaterialAssignments") is True and type(item.get("unassignedMaterialPolygonCount")) is int and item.get("unassignedMaterialPolygonCount") > 0:
+                    quality_warning_count += 1
+                if item.get("hasDegeneratePolygons") is True and type(item.get("zeroAreaPolygonCount")) is int and item.get("zeroAreaPolygonCount") > 0:
                     quality_warning_count += 1
             result[filename] = {
                 "sourceObject": item.get("sourceObject")[:160] if isinstance(item.get("sourceObject"), str) else None,
@@ -381,6 +385,8 @@ def load_manifest():
                 "materialSlotCount": item.get("materialSlotCount") if type(item.get("materialSlotCount")) is int and 0 <= item.get("materialSlotCount") <= 256 else None,
                 "unassignedMaterialPolygonCount": item.get("unassignedMaterialPolygonCount") if type(item.get("unassignedMaterialPolygonCount")) is int and 0 <= item.get("unassignedMaterialPolygonCount") <= 1000000000 else None,
                 "missingMaterialAssignments": item.get("missingMaterialAssignments") is True and type(item.get("unassignedMaterialPolygonCount")) is int and item.get("unassignedMaterialPolygonCount") > 0,
+                "zeroAreaPolygonCount": item.get("zeroAreaPolygonCount") if type(item.get("zeroAreaPolygonCount")) is int and 0 <= item.get("zeroAreaPolygonCount") <= 1000000000 else None,
+                "hasDegeneratePolygons": item.get("hasDegeneratePolygons") is True and type(item.get("zeroAreaPolygonCount")) is int and item.get("zeroAreaPolygonCount") > 0,
                 "qualityWarningCount": quality_warning_count,
                 "dimensions": [round(float(value), 6) for value in item.get("dimensions", [])[:3] if type(value) in (int, float) and math.isfinite(value) and abs(value) <= 1000000] if isinstance(item.get("dimensions"), list) and len(item.get("dimensions")) == 3 else None,
                 "materials": [name[:128] for name in materials[:64] if isinstance(name, str)],
@@ -485,6 +491,8 @@ def main():
                     "materialSlotCount": metadata.get("materialSlotCount"),
                     "unassignedMaterialPolygonCount": metadata.get("unassignedMaterialPolygonCount"),
                     "missingMaterialAssignments": metadata.get("missingMaterialAssignments", False),
+                    "zeroAreaPolygonCount": metadata.get("zeroAreaPolygonCount"),
+                    "hasDegeneratePolygons": metadata.get("hasDegeneratePolygons", False),
                     "qualityWarningCount": metadata.get("qualityWarningCount", 0),
                     "dimensions": metadata.get("dimensions"),
                     "materials": metadata.get("materials", []),
