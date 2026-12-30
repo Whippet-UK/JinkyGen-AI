@@ -1702,3 +1702,8 @@ Blender-to-Unreal 5.9 game-asset exports now include source object scale and Eul
 ## Latest Jinky update — v1.6.516
 
 - Added independent sequence guards to the model and voice status pollers in the main Jinky workspace. Older responses from overlapping polls are ignored so current model/voice state cannot be rolled backwards by a delayed response.
+
+
+## Latest Jinky update — v1.6.517
+
+- Added shared sequence guards to workspace browsing, file reads and selected-file refresh. Older asynchronous responses are discarded after a newer workspace action begins, preventing stale file/folder state and stale busy-state cleanup.
