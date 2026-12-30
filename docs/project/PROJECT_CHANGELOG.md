@@ -1,3 +1,9 @@
+## v1.6.504 — 2026-12-30 — Heading-aware Jinky Local Knowledge retrieval
+
+- Local knowledge chunking now detects Markdown headings at or immediately around a chunk boundary and starts the following passage at that heading. This keeps section titles attached to the content they introduce instead of burying them in the preceding passage.
+- Heading boundaries intentionally take precedence over the normal overlap for that transition; all other chunk boundaries retain the existing overlap and 1-based source line citations.
+- Added regression coverage for section-heading preservation and exact heading line starts. This remains deterministic, browser-local retrieval with no model download or cloud dependency.
+
 ## v1.6.503 — 2026-12-30 — Non-disruptive Jinky voice queue management
 
 - Added a separate **Clear waiting** action to the Jinky voice panel. It drops queued sentences that have not started, while allowing the sentence currently being synthesized or played to finish.
