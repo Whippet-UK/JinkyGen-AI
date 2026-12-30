@@ -11,6 +11,39 @@ export function isSupportedOfficeFileName(name: string): boolean {
   return /\.(docx|pptx|xlsx)$/i.test(name.trim());
 }
 
+async function inflateRawBounded(compressed: Uint8Array, maxBytes: number): Promise<Uint8Array> {
+  if (typeof DecompressionStream === 'undefined') {
+    throw new Error('This browser cannot decompress this Office document.');
+  }
+  const stream = new Blob([compressed]).stream().pipeThrough(
+    new DecompressionStream('deflate-raw' as CompressionFormat),
+  );
+  const reader = stream.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel();
+        throw new Error('Office document expands beyond the extraction safety limit.');
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const result = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    result.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return result;
+}
+
 function findEndOfCentralDirectory(view: DataView): number {
   const min = Math.max(0, view.byteLength - 22 - 0xffff);
   for (let offset = view.byteLength - 22; offset >= min; offset -= 1) {
@@ -57,11 +90,14 @@ async function readZipEntries(buffer: ArrayBuffer, wanted: (name: string) => boo
     const compressed = new Uint8Array(buffer, start, compressedSize);
     let bytes: Uint8Array;
     if (method === 0) bytes = compressed.slice();
-    else if (method === 8 && typeof DecompressionStream !== 'undefined') {
-      const stream = new Blob([compressed]).stream().pipeThrough(new DecompressionStream('deflate-raw' as CompressionFormat));
-      bytes = new Uint8Array(await new Response(stream).arrayBuffer());
+    else if (method === 8) {
+      bytes = await inflateRawBounded(compressed, Math.min(
+        MAX_ENTRY_BYTES,
+        MAX_TOTAL_XML_BYTES - totalExpandedBytes,
+        uncompressedSize || MAX_ENTRY_BYTES,
+      ));
     } else {
-      throw new Error('This browser cannot decompress this Office document.');
+      throw new Error('Office document uses an unsupported ZIP compression method.');
     }
     if (bytes.byteLength > MAX_ENTRY_BYTES || (uncompressedSize && bytes.byteLength !== uncompressedSize)) {
       throw new Error('Office archive entry size is invalid.');
