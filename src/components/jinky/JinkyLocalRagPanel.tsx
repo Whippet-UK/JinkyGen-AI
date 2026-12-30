@@ -347,7 +347,7 @@ export const JinkyLocalRagPanel: React.FC<JinkyLocalRagPanelProps> = ({
           <h3 className="font-semibold text-slate-100">Local Knowledge (RAG)</h3>
           <InfoTooltip
             label="Local RAG Knowledge Panel"
-            description="Offline keyword (BM25-lite) search over text/Markdown/code files you explicitly add here. Zero external APIs, embeddings, or background scanning. Top matching excerpts are cited by filename and line numbers as reference data only."
+            description="Offline local search over text/Markdown/code plus DOCX, PPTX and XLSX text you explicitly add here. Office extraction runs in your browser; PDF and legacy binary Office formats are not supported. No background scanning. Top matching excerpts are cited by filename and line numbers as reference data only."
           />
           <span className="text-[10px] text-slate-500">
             {visibleDocs.length} visible · {documents.length}/{MAX_RAG_DOCUMENTS} · {formatBytes(usedBytes)} / {formatBytes(MAX_RAG_TOTAL_BYTES)}
