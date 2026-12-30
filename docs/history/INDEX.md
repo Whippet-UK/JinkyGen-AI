@@ -1,3 +1,7 @@
+## 2026-12-29 — v1.6.444 CartelLife3D v2 (4-Map World Builder, Dynamic Heat Districts, Boss Strongholds, Defenses, Loyalty Quests & Live Plot Banners)
+
+- Added dedicated 4-map world builder (`L_CartelCity_Main`, `L_Cartel_Warehouses`, `L_Cartel_Mansion`, `L_Cartel_Airport`) + `+MapsToCook` registration for all 5 maps, Dynamic Heat Districts, emerald/red/gold `CL_Banner_*` plot banners, Loyalty Missions & informant betrayals, Plot Defense upgrades (CCTV/Shutters/Turrets), every-3rd-wave Boss Strongholds w/ named Lieutenants & `Tycoon` defenders, trophy counters, and 1-click `Trust Quest` / `+Def` HUD buttons.
+
 ## 2026-12-29 — v1.6.443 CartelLife3D v2 (Reference HUD, Proximity Recruit Cards, Citizen Wealth Tiers/Stats, Takeover Plots & Endless Waves)
 
 - Rebuilt HUD inspired by `image_83dd6eff_6664c325.jpg` (gold emblem, cash tiles, 8-segment Heat bar, nav pills, bottom-right quick tiles, **max-3 proximity recruit cards** + `+X MORE`), added 7 citizen wealth tiers (`Destitute → Tycoon`, `$0` rob possible), hiring gates & exec job restrictions, takeover plots w/ surviving enemy recruit transfer, endless rival waves + counter-raids, and 4 rounded scrollable drawers while preserving the mobile smartphone UI.

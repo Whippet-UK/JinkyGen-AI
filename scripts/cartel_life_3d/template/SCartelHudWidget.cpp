@@ -2391,11 +2391,13 @@ FText SCartelHudWidget::GetHudTopMetaText() const
 {
 	if (!Sub.IsValid()) return FText::GetEmpty();
 	const FCartelGameState& St = Sub->GetState();
-	return FText::FromString(FString::Printf(TEXT("DAY %d  %s%s  •  %s"),
+	const int32 ZoneHeat = static_cast<int32>(FMath::RoundToInt(Sub->GetDistrictHeat(St.CurrentZoneName)));
+	return FText::FromString(FString::Printf(TEXT("DAY %d  %s%s  •  %s (H:%d%%)"),
 		St.Day,
 		*Sub->FormatClock(),
 		Sub->IsCurfewActive() ? TEXT(" [CURFEW]") : TEXT(""),
-		*St.CurrentZoneName.ToUpper()));
+		*St.CurrentZoneName.ToUpper(),
+		ZoneHeat));
 }
 
 FText SCartelHudWidget::GetHeatLevelLabelText() const
@@ -2474,12 +2476,14 @@ FText SCartelHudWidget::GetTurfWarsHeaderText() const
 	if (!Sub.IsValid()) return FText::GetEmpty();
 	const FCartelGameState& St = Sub->GetState();
 	return FText::FromString(FString::Printf(
-		TEXT("Owned: %d  •  Rival Plots: %d  •  Wave #%d  •  Captured: %d plots / %d recruits  •  Plot Income: +%s/day"),
+		TEXT("Owned: %d  •  Rival Plots: %d  •  Wave #%d  •  Captured: %d plots / %d recruits  •  Bosses: %d  •  Quests: %d  •  Plot Income: +%s/day"),
 		Sub->GetOwnedPlotCount(),
 		Sub->GetRivalPlotCount(),
 		St.RivalWaveNumber,
 		St.PlotsTakenOverCount,
 		St.RecruitsCapturedCount,
+		St.BossesDefeatedCount,
+		St.LoyaltyQuestsCompleted,
 		*UCartelGameSubsystem::FormatMoney(Sub->GetTotalPlotIncomePerDay())));
 }
 
@@ -2700,13 +2704,14 @@ void SCartelHudWidget::RebuildDynamicPanels()
 							[
 								SNew(STextBlock)
 								.Text(FText::FromString(FString::Printf(
-									TEXT("%s  •  Lv%d %s (%s)%s  •  Role: %s  •  HP %d/%d  •  LOY %d%%"),
+									TEXT("%s  •  Lv%d %s (%s)%s%s  •  Role: %s  •  HP %d/%d  •  LOY %d%%"),
 									*C.Name, C.Level, *C.JobTitle, *UCartelGameSubsystem::GetWealthTierLabel(C.WealthTier),
 									C.bCapturedFromRival ? TEXT(" [CAPTURED]") : TEXT(""),
+									C.bLoyaltyQuestActive ? TEXT(" [TRUST QUEST]") : TEXT(""),
 									*UCartelGameSubsystem::GetRecruitRoleLabel(C.AssignedRole),
 									C.Hp, C.MaxHp, C.Loyalty)))
 								.Font(FontBold)
-								.ColorAndOpacity(C.Loyalty < 50 ? FLinearColor(1.f, 0.52f, 0.36f, 1.f) : FLinearColor::White)
+								.ColorAndOpacity(C.bLoyaltyQuestActive ? FLinearColor(1.f, 0.72f, 0.24f, 1.f) : (C.Loyalty < 50 ? FLinearColor(1.f, 0.52f, 0.36f, 1.f) : FLinearColor::White))
 							]
 							+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 2.f, 0.f, 0.f))
 							[
@@ -2721,6 +2726,14 @@ void SCartelHudWidget::RebuildDynamicPanels()
 						]
 						+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(FMargin(6.f, 0.f, 3.f, 0.f))
 						[ MakeActionBtn(TEXT("Role"), FOnClicked::CreateLambda([this, Cid]() { if (Sub.IsValid()) Sub->CycleRecruitRole(Cid); return FReply::Handled(); }), FLinearColor(0.18f, 0.38f, 0.62f, 1.f)) ]
+						+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(FMargin(0.f, 0.f, 3.f, 0.f))
+						[
+							SNew(SBox)
+							.Visibility(C.bLoyaltyQuestActive ? EVisibility::Visible : EVisibility::Collapsed)
+							[
+								MakeActionBtn(TEXT("Trust Quest"), FOnClicked::CreateLambda([this, Cid]() { if (Sub.IsValid()) Sub->CompleteLoyaltyMission(Cid); return FReply::Handled(); }), FLinearColor(0.72f, 0.44f, 0.12f, 1.f))
+							]
+						]
 						+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(FMargin(0.f, 0.f, 3.f, 0.f))
 						[ MakeActionBtn(TEXT("+$150 Loy"), FOnClicked::CreateLambda([this, Cid]() { if (Sub.IsValid()) Sub->BoostRecruitLoyalty(Cid); return FReply::Handled(); }), FLinearColor(0.56f, 0.42f, 0.14f, 1.f)) ]
 						+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(FMargin(0.f, 0.f, 3.f, 0.f))
@@ -2826,23 +2839,25 @@ void SCartelHudWidget::RebuildDynamicPanels()
 						[
 							SNew(STextBlock)
 							.Text(FText::FromString(FString::Printf(
-								TEXT("%s  [%s • %s • T%d]%s   —   Owner: %s"),
+								TEXT("%s  [%s • %s • T%d]%s%s   —   Owner: %s"),
 								*P.Name, *UCartelGameSubsystem::GetPlotKindLabel(P.Kind), *P.District, P.Tier,
+								P.bIsBossStronghold ? *FString::Printf(TEXT(" [BOSS: %s]"), P.BossLieutenantName.IsEmpty() ? TEXT("LIEUTENANT") : *P.BossLieutenantName) : TEXT(""),
 								P.bProceduralWave ? TEXT(" [WAVE]") : TEXT(""),
 								*P.OwnerFaction.ToUpper())))
 							.Font(FontBold)
-							.ColorAndOpacity(bOwned ? FLinearColor(0.42f, 0.94f, 0.62f, 1.f) : FLinearColor(0.99f, 0.50f, 0.42f, 1.f))
+							.ColorAndOpacity(bOwned ? FLinearColor(0.42f, 0.94f, 0.62f, 1.f) : (P.bIsBossStronghold ? FLinearColor(0.99f, 0.80f, 0.24f, 1.f) : FLinearColor(0.99f, 0.50f, 0.42f, 1.f)))
 						]
 						+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 2.f, 0.f, 0.f))
 						[
 							SNew(STextBlock)
 							.Text(FText::FromString(FString::Printf(
-								TEXT("Income: +%s/day Dirty  •  Wash Bonus: +%s  •  Recruit Cap: +%d  •  Garrison: %d  •  Def Lv%d"),
+								TEXT("Income: +%s/day Dirty  •  Wash Bonus: +%s  •  Recruit Cap: +%d  •  Garrison: %d  •  Def Lv%d  •  Sec: %s"),
 								*UCartelGameSubsystem::FormatMoney(P.DailyDirtyIncome),
 								*UCartelGameSubsystem::FormatMoney(P.DailyWashCapBonus),
 								P.RecruitCapBonus,
 								P.GarrisonPower,
-								P.DefenseLevel)))
+								P.DefenseLevel,
+								*UCartelGameSubsystem::GetSecurityUpgradeLabel(P.SecurityUpgradeLevel))))
 							.Font(FontTiny)
 							.ColorAndOpacity(FLinearColor(0.84f, 0.90f, 0.96f, 1.f))
 						]
@@ -2856,6 +2871,17 @@ void SCartelHudWidget::RebuildDynamicPanels()
 						]
 					]
 					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(FMargin(8.f, 0.f, 4.f, 0.f))
+					[
+						SNew(SBox)
+						.Visibility((bOwned && P.SecurityUpgradeLevel < 3) ? EVisibility::Visible : EVisibility::Collapsed)
+						[
+							MakeActionBtn(
+								FString::Printf(TEXT("+Def (%s)"), *UCartelGameSubsystem::FormatMoney(Sub->GetPlotDefenseUpgradeCost(P.SecurityUpgradeLevel))),
+								FOnClicked::CreateLambda([this, Pid]() { if (Sub.IsValid()) Sub->UpgradePlotDefense(Pid); return FReply::Handled(); }),
+								FLinearColor(0.16f, 0.44f, 0.56f, 1.f))
+						]
+					]
+					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(FMargin(0.f, 0.f, 4.f, 0.f))
 					[
 						SNew(SBox)
 						.Visibility(bOwned ? EVisibility::Collapsed : EVisibility::Visible)

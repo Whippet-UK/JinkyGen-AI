@@ -112,6 +112,16 @@ public:
 	FString GetPropertiesSummaryText() const;
 	FString GetRoutesSummaryText() const;
 
+	// v1.6.444 Dynamic Heat Districts, Defense Upgrades, Loyalty Quests & Banners
+	double GetDistrictHeat(const FString& DistrictName) const;
+	void AddDistrictHeat(const FString& DistrictName, double Delta);
+	FString GetAllDistrictHeatSummary() const;
+	static FString GetSecurityUpgradeLabel(int32 Level);
+	int32 GetPlotDefenseUpgradeCost(int32 CurrentLevel) const;
+	bool UpgradePlotDefense(const FString& PlotId);
+	bool CompleteLoyaltyMission(const FString& CitizenId);
+	void ApplyPlotBannerVisuals();
+
 	// Save / Load (3 slots)
 	bool SaveSlot(int32 SlotIndex, bool bSilent = false);
 	bool LoadSlot(int32 SlotIndex, bool bRestorePosition = false);

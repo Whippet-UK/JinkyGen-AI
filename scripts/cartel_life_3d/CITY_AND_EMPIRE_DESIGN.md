@@ -82,10 +82,16 @@ Because cramming 15+ full buildings into `Downtown_West`'s tiny demo plaza cause
 - Only **up to 3** nearest/bodyguard recruits appear as compact bottom-left portrait cards (`Name`, `Lv`, `Role`, `MSC`/`STL`/`CHR`/`LOY` mini bars).
 - Additional crew roll into a clickable **`+X MORE CREW`** badge opening the scrollable **`RECRUITS`** drawer where you can inspect, assign roles, heal, boost loyalty, or fire an unlimited roster.
 
-### 8.4 Extra Recommended Gameplay & Map Design Upgrades
-- **Dynamic Heat Districts**: color-code each district (Downtown, Industrial Docks, Hillside, Airfield) on the World Map with independent police heat & rival presence so cooling down in one neighborhood drives exploration to another.
-- **Physical Takeover Props & Banner Swap**: swap plot neon signage and roof flags in-world when ownership flips between `Redline`, `Jackals`, and `Player`, plus spawn plot-assigned guards physically outside the doorway.
-- **Loyalty Missions & Informant Betrayals**: captured low-loyalty recruits (`<50%`) trigger short trust quests or risk leaking safe-house locations to police if ignored.
-- **Defensible Upgrades & Turrets/Alarms**: invest clean cash into CCTV, armored shutters, and guard shifts per plot to push overnight counter-raid win rates up.
-- **Sightlines & Street Loops**: lay out `L_CartelCity_Main` as a 2-ring boulevard with alley shortcuts (high-risk foot escapes) and wide outer truck avenues (smooth `vehicle04_Truck` / `vehicle10_Bus` cruising) framed by clear district landmarks (clock tower, dock cranes, hilltop villa lights, runway beacon).
-- **Named Rival Lieutenants & Multi-Stage Heists**: escalate every 3rd wave into a mini-boss plot with unique gear drops and an elite `Tycoon` financier defender.
+### 8.4 Extra Recommended Gameplay & Map Design Upgrades (Implemented in `v1.6.444`)
+- **Dynamic Heat Districts** (`IMPLEMENTED`): independent heat for `MainCity`, `Warehouses`, `Mansion`, and `Airport` (cooling `-14` active / `-28` away overnight) with active district heat shown on the top HUD emblem and 4-district breakdown in `PROPERTIES` and `ROUTES`.
+- **Physical Takeover Props & Banner Swap** (`IMPLEMENTED`): `CL_Banner_*` plot banners spawned across all maps dynamically recolor via `ApplyPlotBannerVisuals()` (emerald = Player, red = Rival, gold = Boss Stronghold).
+- **Loyalty Missions & Informant Betrayals** (`IMPLEMENTED`): captured low-loyalty recruits (`<55%`) auto-flag `[TRUST QUEST]` (`CompleteLoyaltyMission` button in `RECRUITS`); ignoring them below `45%` risks overnight informant leaks (`+14%` district heat, `BetrayalEventsCount++`).
+- **Defensible Upgrades & Turrets/Alarms** (`IMPLEMENTED`): `SecurityUpgradeLevel` (`0=Open`, `1=CCTV $900`, `2=Shutters $2,200`, `3=Turrets $4,200` Clean Cash) via `+Def` button in `TURF WARS`, slashing overnight counter-raid risk and resetting on plot loss.
+- **Sightlines & Street Loops** (`IMPLEMENTED`): dedicated spacious 4-map world builder (`L_CartelCity_Main` 2-ring boulevard + clock tower + wide outer truck ring, `L_Cartel_Warehouses` + dock cranes, `L_Cartel_Mansion` + hilltop villa lighting, `L_Cartel_Airport` + striped runway + beacon tower), all registered in `DefaultGame.ini` `+MapsToCook` alongside `L_CartelBlock_Main`.
+- **Named Rival Lieutenants & Multi-Stage Heists** (`IMPLEMENTED`): every 3rd procedural wave spawns a `[BOSS]` stronghold with a named Lieutenant, `Tycoon` defender, `2×` income/bribe, `1.5×` Dirty loot, `+$1,000 Clean`, and `+1 WeaponTier` (up to T5).
+- **Bonus auto-added improvements (`v1.6.444`)**:
+  - Auto-registration of all 5 maps in `DefaultGame.ini` `+MapsToCook` so `Package .exe` cooks every travelable district automatically.
+  - Trophy counters (`BossesDefeatedCount`, `LoyaltyQuestsCompleted`, `BetrayalEventsCount`) surfaced in Empire Summary / Victory Stats and the `TURF WARS` drawer header.
+  - Live current-district heat readout directly on the top HUD emblem + 4-district heat summary inside `PROPERTIES` and `ROUTES`.
+  - One-click `Trust Quest` (in `RECRUITS`) and `+Def ($Cost)` (in `TURF WARS`) buttons.
+

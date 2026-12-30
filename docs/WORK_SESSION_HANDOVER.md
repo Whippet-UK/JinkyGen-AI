@@ -1,3 +1,19 @@
+## 153. CartelLife3D v2 — Dedicated 4-Map World Builder, Dynamic Heat Districts, Boss Strongholds, Defenses, Loyalty Quests & Live Plot Banners (`v1.6.444`, 2026-12-29)
+
+- **Input from user**: Requested continuing with the extra gameplay & map upgrades and automatically adding helpful improvements while reporting what was suggested and added.
+- **Implemented (`v1.6.444`, VERIFIED Linux only)**:
+  - `scripts/cartel_life_3d/build_cartel_life_world.py`: added dedicated spacious 4-map world builder (`L_CartelCity_Main`, `L_Cartel_Warehouses`, `L_Cartel_Mansion`, `L_Cartel_Airport`) alongside `L_CartelBlock_Main`, registered all 5 maps in `DefaultGame.ini` `+MapsToCook`, added `CL_Banner_*` plot banners, district landmarks & lighting, wide outer truck ring, and `companionMaps` result logging.
+  - Existing **16 template files** under `scripts/cartel_life_3d/template/` (`CartelTypes.h`, `CartelGameSubsystem.{h,cpp}`, `SCartelHudWidget.cpp`):
+    - **Dynamic Heat Districts** (`MainCity`, `Warehouses`, `Mansion`, `Airport`, cooling `-14` active / `-28` away overnight) wired to `FastTravelToZone()`, top emblem meta readout, and `PROPERTIES`/`ROUTES` summaries.
+    - **Live Physical Plot Banners** (`ApplyPlotBannerVisuals()`): emerald = Player, red = Rival, gold = Boss Stronghold.
+    - **Loyalty Missions & Informant Betrayals**: captured recruits `<55%` loyalty trigger `[TRUST QUEST]` (`CompleteLoyaltyMission` button in `RECRUITS`); ignored `<45%` risk overnight informant leaks (`+14%` district heat, `BetrayalEventsCount++`).
+    - **Plot Defense Upgrades**: `Open → CCTV ($900) → Shutters ($2,200) → Turrets ($4,200)` Clean Cash via `+Def` button in `TURF WARS`, reducing overnight counter-raid loss risk.
+    - **Named Rival Lieutenants & Boss Strongholds**: every 3rd wave spawns `[BOSS]` plot w/ `Tycoon` defender, `2×` income/bribe, `1.5×` Dirty loot, `+$1,000 Clean`, `+1 WeaponTier` (up to 5).
+    - **Bonus auto-added**: `+MapsToCook` auto-registration for all 5 maps, trophy counters (`BossesDefeatedCount`, `LoyaltyQuestsCompleted`, `BetrayalEventsCount`), top emblem heat readout + 4-district breakdown, and 1-click `Trust Quest` / `+Def` buttons. Cleaned duplicate `captured` bool read in `LoadSlot()`.
+  - `CITY_AND_EMPIRE_DESIGN.md`: updated Section 8.4 as implemented.
+- **Validation (Linux container)**: `py_compile`, static C++ audit, `tests/jinky-game-projects.test.ts`, `compile_applet`, and `lint_applet` executed. No dependency changes; no `.git` remote in this container (sync to `C:\PanelForge`).
+- **Exact next action**: User runs final Windows UE 5.9 build/map-gen/playtest (sync repo to `C:\PanelForge`, run `build_cartel_life_world.py`, compile & package `.exe`).
+
 ## 152. CartelLife3D v2 — Reference HUD, Proximity Recruit Cards, Citizen Wealth Tiers/Stats, Takeover Plots & Endless Rival Waves (`v1.6.443`, 2026-12-29)
 
 - **Input from user**: Requested enhancing UI inspired by `public/assets/aistudio/image_83dd6eff_6664c325.jpg`, preventing recruit portrait clutter via proximity cards while keeping full management in a tab, 7 citizen wealth tiers (`poor → rich`, `$0` rob possible on broke targets) with full stats/levels, hiring requirements & high-tier job restrictions, takeover plots transferring surviving enemy recruits on victory, endless enemy/plot wave design, and extra gameplay/map-design suggestions.

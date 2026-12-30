@@ -371,6 +371,267 @@ def _ensure_always_cook_dirs(project_dir: Path) -> None:
         ini_path.write_text(existing, encoding="utf-8")
         _log(f"Added {len(missing_lines)} AlwaysCook asset folders to DefaultGame.ini")
 
+    # Register all CartelLife3D travelable district maps so Package .exe cooks them all!
+    map_cook_entries = [
+        "/Game/Maps/L_CartelBlock_Main",
+        "/Game/Maps/L_CartelCity_Main",
+        "/Game/Maps/L_Cartel_Warehouses",
+        "/Game/Maps/L_Cartel_Mansion",
+        "/Game/Maps/L_Cartel_Airport",
+    ]
+    missing_maps = []
+    for mp in map_cook_entries:
+        line = f'+MapsToCook=(FilePath="{mp}")'
+        if mp not in existing:
+            missing_maps.append(line)
+    if missing_maps:
+        section = "[/Script/UnrealEd.ProjectPackagingSettings]"
+        if section in existing:
+            existing = existing.replace(section, section + "\n" + "\n".join(missing_maps), 1)
+        else:
+            existing = existing.rstrip() + "\n\n" + section + "\n" + "\n".join(missing_maps) + "\n"
+        ini_path.write_text(existing, encoding="utf-8")
+        _log(f"Added {len(missing_maps)} MapsToCook district map entries to DefaultGame.ini")
+
+
+def _spawn_plot_banner(actor_sub, cube_mesh, plot_key: str, loc: tuple, scale: tuple, mat=None):
+    """Spawn a tagged banner bar (CL_Banner_<Key>) dynamically recolored by C++ on gang takeover!"""
+    return _spawn_box(
+        actor_sub,
+        cube_mesh,
+        f"CL_Banner_{plot_key}",
+        loc,
+        scale,
+        mat,
+        tag=f"CL_Banner_{plot_key}",
+    )
+
+
+def _setup_district_atmosphere(actor_sub, sun_pitch: float, sun_yaw: float, sun_intensity: float, sun_rgb: tuple, sky_intensity: float, fog_density: float) -> None:
+    """Apply zero-bake moody lighting and locked exposure for any district map."""
+    sun = actor_sub.spawn_actor_from_class(unreal.DirectionalLight, unreal.Vector(0, 0, 2600), unreal.Rotator(sun_pitch, sun_yaw, 0))
+    if sun:
+        sun.set_actor_label("CL_SunLight")
+        sun.light_component.set_mobility(unreal.ComponentMobility.MOVABLE)
+        sun.light_component.set_intensity(sun_intensity)
+        sun.light_component.set_light_color(unreal.LinearColor(sun_rgb[0], sun_rgb[1], sun_rgb[2], 1.0))
+
+    actor_sub.spawn_actor_from_class(unreal.SkyAtmosphere, unreal.Vector(0, 0, 0), unreal.Rotator(0, 0, 0))
+    sky = actor_sub.spawn_actor_from_class(unreal.SkyLight, unreal.Vector(0, 0, 700), unreal.Rotator(0, 0, 0))
+    if sky:
+        sky.light_component.set_mobility(unreal.ComponentMobility.MOVABLE)
+        sky.light_component.set_intensity(sky_intensity)
+        _safe_set_prop(sky.light_component, "real_time_capture", True)
+
+    fog = actor_sub.spawn_actor_from_class(unreal.ExponentialHeightFog, unreal.Vector(0, 0, 0), unreal.Rotator(0, 0, 0))
+    if fog and hasattr(fog, "component"):
+        _safe_set_prop(fog.component, "fog_density", fog_density)
+        _safe_set_prop(fog.component, "volumetric_fog", False)
+
+    ppv = actor_sub.spawn_actor_from_class(unreal.PostProcessVolume, unreal.Vector(0, 0, 0), unreal.Rotator(0, 0, 0))
+    if ppv:
+        ppv.set_actor_label("CL_PostProcess")
+        _safe_set_prop(ppv, "unbound", True)
+        settings = ppv.get_editor_property("settings")
+        if settings:
+            _safe_set_prop(settings, "override_auto_exposure_method", True)
+            _safe_set_prop(settings, "auto_exposure_method", unreal.AutoExposureMethod.AEM_MANUAL)
+            _safe_set_prop(settings, "override_auto_exposure_bias", True)
+            _safe_set_prop(settings, "auto_exposure_bias", 0.0)
+            _safe_set_prop(settings, "override_auto_exposure_apply_physical_camera_exposure", True)
+            _safe_set_prop(settings, "auto_exposure_apply_physical_camera_exposure", False)
+            _safe_set_prop(settings, "override_bloom_intensity", True)
+            _safe_set_prop(settings, "bloom_intensity", 0.14)
+            _safe_set_prop(ppv, "settings", settings)
+
+
+def _spawn_plot_or_shell(actor_sub, cube_mesh, project_dir: Path, mats: Dict[str, object], prefix: str, glb_name: str, cx: float, cy: float, sx: float, sy: float, h: float, w_slot: str, t_slot: str, door_side: str, door_w: float, banner_key: Optional[str] = None) -> None:
+    """Place an exported Blender plot GLB if available, otherwise a hollow walkable shell + optional takeover banner."""
+    glb_mesh = _try_import_blender_plot_glb(project_dir, glb_name) if glb_name else None
+    if glb_mesh is not None:
+        glb_actor = actor_sub.spawn_actor_from_class(unreal.StaticMeshActor, unreal.Vector(cx, cy, 0.0), unreal.Rotator(0, 0, 0))
+        if glb_actor:
+            glb_actor.set_actor_label(f"{prefix}_BlenderMesh")
+            glb_actor.static_mesh_component.set_mobility(unreal.ComponentMobility.MOVABLE)
+            glb_actor.static_mesh_component.set_static_mesh(glb_mesh)
+    else:
+        _spawn_building_shell(actor_sub, cube_mesh, prefix, cx, cy, sx, sy, h, mats.get(w_slot), mats.get(t_slot), door_side=door_side, door_width=door_w, base_z=0.0)
+    if banner_key:
+        bx, by = cx, cy
+        if door_side == "east":
+            bx += sx * 0.5 + 32.0
+        elif door_side == "west":
+            bx -= sx * 0.5 + 32.0
+        elif door_side == "north":
+            by += sy * 0.5 + 32.0
+        else:
+            by -= sy * 0.5 + 32.0
+        scale = (0.18, 2.8, 0.42) if door_side in ("east", "west") else (2.8, 0.18, 0.42)
+        _spawn_plot_banner(actor_sub, cube_mesh, banner_key, (bx, by, h - 55.0), scale, mats.get("stripe") or mats.get("trim"))
+
+
+def _build_companion_district_maps(project_dir: Path, level_sub, actor_sub, cube_mesh, mats: Dict[str, object]) -> List[str]:
+    """Build all 4 dedicated spacious district maps (v1.6.444) so Fast Travel OpenLevel() works seamlessly!"""
+    built: List[str] = []
+    ue_sub = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem)
+
+    def _new_district(map_pkg: str) -> bool:
+        try:
+            if unreal.EditorAssetLibrary.does_asset_exist(map_pkg):
+                unreal.EditorAssetLibrary.delete_asset(map_pkg)
+        except Exception:  # noqa: BLE001
+            pass
+        ok = bool(level_sub.new_level(map_pkg))
+        world = ue_sub.get_editor_world() if ue_sub else None
+        if world:
+            _safe_set_prop(world.get_world_settings(), "force_no_precomputed_lighting", True)
+        return ok
+
+    # 1) L_CartelCity_Main — 2-ring boulevard separating fast alley shortcuts from wide truck avenues + Clock Tower landmark
+    city_pkg = "/Game/Maps/L_CartelCity_Main"
+    if _new_district(city_pkg):
+        _setup_district_atmosphere(actor_sub, -32, 40, 2.5, (1.0, 0.90, 0.78), 0.58, 0.0065)
+        _spawn_box(actor_sub, cube_mesh, "City_Base", (0, 0, -28), (240.0, 240.0, 0.4), mats.get("concrete"))
+        # Outer wide truck ring (R = 8200cm, 16m wide road for vehicle04_Truck & vehicle10_Bus!)
+        for lbl, loc, sc in [
+            ("Ring_N", (0, 8200, -14), (180.0, 16.0, 0.24)),
+            ("Ring_S", (0, -8200, -14), (180.0, 16.0, 0.24)),
+            ("Ring_E", (8200, 0, -14), (16.0, 180.0, 0.24)),
+            ("Ring_W", (-8200, 0, -14), (16.0, 180.0, 0.24)),
+            # Inner cross boulevard (fast city center loop)
+            ("Ave_NS", (0, 0, -13), (12.0, 168.0, 0.24)),
+            ("Ave_EW", (0, 0, -13), (168.0, 12.0, 0.24)),
+        ]:
+            _spawn_box(actor_sub, cube_mesh, lbl, loc, sc, mats.get("asphalt"))
+        # Clock Tower Landmark at center plaza
+        _spawn_box(actor_sub, cube_mesh, "Landmark_ClockTower_Base", (0, 0, 1200), (5.2, 5.2, 24.0), mats.get("brick"))
+        _spawn_box(actor_sub, cube_mesh, "Landmark_ClockTower_Cap", (0, 0, 2480), (6.0, 6.0, 2.2), mats.get("trim"))
+        _spawn_point_light(actor_sub, "Landmark_ClockGlow", (0, 0, 2150), (1.0, 0.86, 0.48), 1800.0, 3200.0)
+        # Fast foot-escape alley walls inside NE quadrant
+        _spawn_box(actor_sub, cube_mesh, "Alley_Shortcut_1", (3200, 3400, 170), (0.5, 18.0, 3.4), mats.get("brick"))
+        _spawn_box(actor_sub, cube_mesh, "Alley_Shortcut_2", (4400, 3400, 170), (0.5, 18.0, 3.4), mats.get("brick"))
+        # Spacious city plots (zero rooftop overlaps!)
+        _spawn_plot_or_shell(actor_sub, cube_mesh, project_dir, mats, "City_Motel", "SM_CL_RoomMotel.glb", -3200, -2800, 960, 860, 340, "brick", "wood", "east", 260, "AlleyKiosk")
+        _spawn_plot_or_shell(actor_sub, cube_mesh, project_dir, mats, "City_Apt", "SM_CL_ApartmentFlat.glb", -3200, 2800, 1080, 980, 420, "brick", "trim", "east", 280, "SouthsideGarage")
+        _spawn_plot_or_shell(actor_sub, cube_mesh, project_dir, mats, "City_House", "SM_CL_SuburbanHouse.glb", -6000, 5600, 1120, 960, 360, "concrete", "wood", "south", 280)
+        _spawn_plot_or_shell(actor_sub, cube_mesh, project_dir, mats, "City_Laundromat", "SM_CL_LaundromatBiz.glb", 3200, -2800, 1040, 920, 380, "tile", "trim", "west", 300, "HarborCarWash")
+        _spawn_plot_or_shell(actor_sub, cube_mesh, project_dir, mats, "City_Nightclub", "SM_CL_NightclubFront.glb", 5800, 5400, 1180, 980, 440, "trim", "brick", "west", 320, "VelvetNightclub")
+        _spawn_plot_or_shell(actor_sub, cube_mesh, project_dir, mats, "City_Weapons", "SM_CL_WeaponsShop.glb", 5600, -5600, 880, 780, 340, "concrete", "trim", "west", 260, "NeonTechFront")
+        _spawn_plot_or_shell(actor_sub, cube_mesh, project_dir, mats, "City_VehicleLot", "SM_CL_VehicleLot.glb", -5600, -5600, 1500, 1200, 320, "concrete", "trim", "east", 460)
+        # Streetlamps around plaza & outer ring
+        for idx, ly in enumerate([-5200, -1800, 1800, 5200]):
+            _spawn_streetlamp(actor_sub, cube_mesh, f"CityLamp_W_{idx}", -740.0, float(ly), 1.0, mats.get("trim"), mats.get("stripe"))
+            _spawn_streetlamp(actor_sub, cube_mesh, f"CityLamp_E_{idx}", 740.0, float(ly), -1.0, mats.get("trim"), mats.get("stripe"))
+        ps = actor_sub.spawn_actor_from_class(unreal.PlayerStart, unreal.Vector(-1800, -2800, 108), unreal.Rotator(0, 0, 0))
+        if ps: ps.set_actor_label("CL_PlayerStart")
+        for mname, mloc in [
+            ("CL_Spawn_PackingTable", (-3200, -2950, 8)), ("CL_Spawn_MixingTable", (-3200, -2650, 8)),
+            ("CL_Spawn_ApartmentBed", (-3480, -2800, 8)), ("CL_Spawn_DeadDrop", (3800, 3600, 8)),
+            ("CL_Spawn_StreetExchange", (-1200, 2600, 8)), ("CL_Spawn_LaundromatSign", (2450, -2800, 8)),
+            ("CL_Spawn_LaundromatCounter", (3200, -2800, 8)), ("CL_Spawn_GrowHouseSign", (-5200, 5200, 8)),
+            ("CL_Spawn_GrowHouseRack", (-6000, 5600, 8)), ("CL_Spawn_WarehouseSign", (1400, 7400, 8)),
+            ("CL_Spawn_WarehouseRack", (2200, 7800, 8)), ("CL_Spawn_MansionSign", (-1400, -7400, 8)),
+            ("CL_Spawn_VaultDesk", (-2000, -7800, 8)), ("CL_Spawn_TurfAlley", (3800, 2600, 8)),
+            ("CL_Spawn_TurfNorth", (-2200, 5200, 8)), ("CL_Spawn_CashPallet_House", (-2950, -3050, 8)),
+            ("CL_Spawn_CashPallet_Laundromat", (3500, -3050, 8)), ("CL_Spawn_CashPallet_GrowHouse", (-5750, 5800, 8)),
+            ("CL_Spawn_CashPallet_Warehouse", (2450, 7800, 8)), ("CL_Spawn_CashPallet_Mansion", (-1750, -8050, 8)),
+            ("CL_Spawn_Dumpster_Alley", (3500, 4200, 8)), ("CL_Spawn_Dumpster_North", (-1600, 4100, 8)),
+            ("CL_Spawn_PlayerCar", (-1100, -2600, 8)),
+        ]:
+            _spawn_marker(actor_sub, mname, mloc)
+        nav = actor_sub.spawn_actor_from_class(unreal.NavMeshBoundsVolume, unreal.Vector(0, 0, 200), unreal.Rotator(0, 0, 0))
+        if nav: nav.set_actor_scale3d(unreal.Vector(240.0, 240.0, 10.0))
+        if level_sub.save_current_level():
+            built.append(city_pkg)
+            _log(f"Built dedicated district map: {city_pkg}")
+
+    # 2) L_Cartel_Warehouses — Industrial Dockyard + Dock Cranes landmark + S/M/L warehouses
+    wh_pkg = "/Game/Maps/L_Cartel_Warehouses"
+    if _new_district(wh_pkg):
+        _setup_district_atmosphere(actor_sub, -28, 120, 2.2, (0.94, 0.90, 0.84), 0.52, 0.0085)
+        _spawn_box(actor_sub, cube_mesh, "WH_ConcreteApron", (0, 0, -28), (180.0, 180.0, 0.4), mats.get("concrete"))
+        _spawn_box(actor_sub, cube_mesh, "WH_TruckLane", (0, -2400, -14), (170.0, 18.0, 0.24), mats.get("asphalt"))
+        _spawn_plot_or_shell(actor_sub, cube_mesh, project_dir, mats, "WH_Small", "SM_CL_WarehouseHall.glb", -4200, 2200, 1400, 1000, 460, "concrete", "trim", "south", 420, "DockDepot")
+        _spawn_plot_or_shell(actor_sub, cube_mesh, project_dir, mats, "WH_Medium", "SM_CL_WarehouseHall.glb", 0, 2400, 1800, 1200, 520, "concrete", "trim", "south", 480)
+        _spawn_plot_or_shell(actor_sub, cube_mesh, project_dir, mats, "WH_Large", "SM_CL_WarehouseHall.glb", 4600, 2400, 2200, 1300, 580, "brick", "trim", "south", 520)
+        # Dock Cranes landmarks along North pier edge
+        for idx, cx in enumerate([-4200, 4200]):
+            _spawn_box(actor_sub, cube_mesh, f"DockCrane_Tower_{idx}", (cx, 6600, 950), (1.4, 1.4, 19.0), mats.get("trim"))
+            _spawn_box(actor_sub, cube_mesh, f"DockCrane_Boom_{idx}", (cx, 5400, 1820), (1.1, 24.0, 1.1), mats.get("stripe") or mats.get("trim"))
+            _spawn_point_light(actor_sub, f"DockCrane_Beacon_{idx}", (cx, 6600, 1950), (1.0, 0.56, 0.16), 1400.0, 2600.0)
+        ps = actor_sub.spawn_actor_from_class(unreal.PlayerStart, unreal.Vector(0, -1800, 108), unreal.Rotator(0, 90, 0))
+        if ps: ps.set_actor_label("CL_PlayerStart")
+        for mname, mloc in [
+            ("CL_Spawn_WarehouseSign", (-400, -1200, 8)), ("CL_Spawn_WarehouseRack", (0, 2400, 8)),
+            ("CL_Spawn_CashPallet_Warehouse", (400, 2500, 8)), ("CL_Spawn_PackingTable", (-4200, 2200, 8)),
+            ("CL_Spawn_MixingTable", (-3850, 2200, 8)), ("CL_Spawn_DeadDrop", (4800, -4800, 8)),
+            ("CL_Spawn_TurfNorth", (4600, 1400, 8)), ("CL_Spawn_PlayerCar", (800, -2400, 8)),
+        ]:
+            _spawn_marker(actor_sub, mname, mloc)
+        nav = actor_sub.spawn_actor_from_class(unreal.NavMeshBoundsVolume, unreal.Vector(0, 0, 200), unreal.Rotator(0, 0, 0))
+        if nav: nav.set_actor_scale3d(unreal.Vector(180.0, 180.0, 10.0))
+        if level_sub.save_current_level():
+            built.append(wh_pkg)
+            _log(f"Built dedicated district map: {wh_pkg}")
+
+    # 3) L_Cartel_Mansion — Scenic Hillside Estate + warm Villa Lights + pool deck + vault
+    mn_pkg = "/Game/Maps/L_Cartel_Mansion"
+    if _new_district(mn_pkg):
+        _setup_district_atmosphere(actor_sub, -18, 220, 2.0, (1.0, 0.80, 0.56), 0.48, 0.0055)
+        _spawn_box(actor_sub, cube_mesh, "Mansion_Grounds", (0, 0, -28), (160.0, 160.0, 0.4), mats.get("concrete"))
+        _spawn_box(actor_sub, cube_mesh, "Mansion_Driveway", (0, -2800, -14), (14.0, 68.0, 0.24), mats.get("asphalt"))
+        _spawn_box(actor_sub, cube_mesh, "Mansion_PoolDeck", (2400, 800, -8), (16.0, 26.0, 0.16), mats.get("tile"))
+        _spawn_plot_or_shell(actor_sub, cube_mesh, project_dir, mats, "Mansion_Estate", "SM_CL_MansionEstate.glb", 0, 2000, 2200, 1600, 560, "concrete", "wood", "south", 420)
+        # Perimeter walls & warm villa gate beacons
+        for wx, wy, sc in [
+            (0, -6400, (140.0, 0.5, 3.2)), (0, 6400, (140.0, 0.5, 3.2)),
+            (-7000, 0, (0.5, 130.0, 3.2)), (7000, 0, (0.5, 130.0, 3.2)),
+        ]:
+            _spawn_box(actor_sub, cube_mesh, "Mansion_Perimeter", (wx, wy, 150), sc, mats.get("concrete"))
+        for lx in (-900, 900):
+            _spawn_point_light(actor_sub, "Villa_WarmLight", (lx, -400, 320), (1.0, 0.82, 0.42), 1400.0, 2200.0)
+        ps = actor_sub.spawn_actor_from_class(unreal.PlayerStart, unreal.Vector(0, -2400, 108), unreal.Rotator(0, 90, 0))
+        if ps: ps.set_actor_label("CL_PlayerStart")
+        for mname, mloc in [
+            ("CL_Spawn_MansionSign", (0, -800, 8)), ("CL_Spawn_VaultDesk", (0, 2050, 8)),
+            ("CL_Spawn_CashPallet_Mansion", (480, 2100, 8)), ("CL_Spawn_ApartmentBed", (-520, 2150, 8)),
+            ("CL_Spawn_PlayerCar", (620, -2600, 8)),
+        ]:
+            _spawn_marker(actor_sub, mname, mloc)
+        nav = actor_sub.spawn_actor_from_class(unreal.NavMeshBoundsVolume, unreal.Vector(0, 0, 200), unreal.Rotator(0, 0, 0))
+        if nav: nav.set_actor_scale3d(unreal.Vector(160.0, 160.0, 10.0))
+        if level_sub.save_current_level():
+            built.append(mn_pkg)
+            _log(f"Built dedicated district map: {mn_pkg}")
+
+    # 4) L_Cartel_Airport — Regional Airfield + Runway Beacon Tower + Hangar + striped runway
+    ap_pkg = "/Game/Maps/L_Cartel_Airport"
+    if _new_district(ap_pkg):
+        _setup_district_atmosphere(actor_sub, -30, 75, 2.4, (0.96, 0.94, 0.92), 0.56, 0.0045)
+        _spawn_box(actor_sub, cube_mesh, "Airport_Tarmac", (0, 0, -28), (220.0, 160.0, 0.4), mats.get("concrete"))
+        _spawn_box(actor_sub, cube_mesh, "Airport_Runway", (0, -3400, -14), (200.0, 22.0, 0.24), mats.get("asphalt"))
+        for idx in range(-9, 10):
+            _spawn_box(actor_sub, cube_mesh, f"Runway_Stripe_{idx}", (idx * 980, -3400, -1.0), (5.0, 0.35, 0.02), mats.get("stripe"))
+        _spawn_plot_or_shell(actor_sub, cube_mesh, project_dir, mats, "Airport_Hangar", "SM_CL_AirportHangar.glb", -2400, 2600, 2200, 1600, 620, "concrete", "trim", "south", 680)
+        # Runway Beacon Tower landmark
+        _spawn_box(actor_sub, cube_mesh, "Airport_ControlTower", (4200, 2800, 720), (5.0, 5.0, 14.4), mats.get("concrete"))
+        _spawn_box(actor_sub, cube_mesh, "Airport_ControlCap", (4200, 2800, 1500), (6.4, 6.4, 1.8), mats.get("trim"))
+        _spawn_point_light(actor_sub, "Airport_BeaconLight", (4200, 2800, 1680), (0.35, 0.92, 0.55), 1800.0, 3600.0)
+        ps = actor_sub.spawn_actor_from_class(unreal.PlayerStart, unreal.Vector(-2400, 0, 108), unreal.Rotator(0, 90, 0))
+        if ps: ps.set_actor_label("CL_PlayerStart")
+        for mname, mloc in [
+            ("CL_Spawn_DeadDrop", (-2400, 2400, 8)), ("CL_Spawn_CashPallet_Warehouse", (-1900, 2600, 8)),
+            ("CL_Spawn_StreetExchange", (2600, 1800, 8)), ("CL_Spawn_PlayerCar", (-1200, -1200, 8)),
+        ]:
+            _spawn_marker(actor_sub, mname, mloc)
+        nav = actor_sub.spawn_actor_from_class(unreal.NavMeshBoundsVolume, unreal.Vector(0, 0, 200), unreal.Rotator(0, 0, 0))
+        if nav: nav.set_actor_scale3d(unreal.Vector(220.0, 160.0, 10.0))
+        if level_sub.save_current_level():
+            built.append(ap_pkg)
+            _log(f"Built dedicated district map: {ap_pkg}")
+
+    return built
+
 
 def _try_import_blender_plot_glb(project_dir: Path, glb_filename: str, dest_folder: str = "/Game/Models"):
     """Auto-import an exported Blender plot .glb from Content/Models/ if present (returns StaticMesh or None)."""
@@ -634,6 +895,8 @@ def _build_from_downtown_west(project_dir: Path, level_sub, actor_sub) -> bool:
                     base_z=bz,
                 )
             _spawn_point_light(actor_sub, f"{prefix}_Light", (cx, cy, bz + h - 42.0), l_rgb, l_int, 980.0)
+            banner_key = prefix.replace("CL_Plot_", "")
+            _spawn_plot_banner(actor_sub, cube_mesh, banner_key, (cx, cy, bz + h + 32.0), (2.4, 0.22, 0.36), dw_mats.get("trim"))
         _log(f"Spawned {len(plots)} street-level plot buildings ({imported_glb_count} Blender GLB, {len(plots) - imported_glb_count} Downtown_West shell)")
 
     # 23 gameplay markers seated cleanly relative to each resolved plot center (zero rooftop orphans!)
@@ -713,6 +976,7 @@ def _build_from_downtown_west(project_dir: Path, level_sub, actor_sub) -> bool:
     umap_file = project_dir / "Content" / "Maps" / "L_CartelBlock_Main.umap"
     if not umap_file.exists() or not saved_copy:
         raise RuntimeError(f"Could not Save As gameplay map {umap_file} from {src_asset} (saved={saved_copy})")
+    companion_maps = _build_companion_district_maps(project_dir, level_sub, actor_sub, cube_mesh, dw_mats) if cube_mesh else []
     _write_result(
         project_dir,
         {
@@ -725,9 +989,10 @@ def _build_from_downtown_west(project_dir: Path, level_sub, actor_sub) -> bool:
             "anchor": [round(ax, 1), round(ay, 1), round(az, 1)],
             "markerCount": len(placed),
             "markers": placed,
+            "companionMaps": companion_maps,
         },
     )
-    _log(f"Saved Downtown_West gameplay map: {map_path} ({len(placed)} markers)")
+    _log(f"Saved Downtown_West gameplay map: {map_path} ({len(placed)} markers) + {len(companion_maps)} dedicated district maps")
     return True
 
 
@@ -956,8 +1221,9 @@ def build_world() -> None:
     _log(f"save_current_level() -> {saved_level}, exists={map_exists}, path={umap_file}")
     if not map_exists:
         raise RuntimeError(f"Level save completed but {umap_file} does not exist.")
-    _write_result(project_dir, {"ok": True, "mapPath": map_path, "mapExists": True, "umapFile": str(umap_file), "materials": mat_report})
-    _log(f"Saved 220m x 220m zero-bake city map: {map_path} | materials={mat_report}")
+    companion_maps = _build_companion_district_maps(project_dir, level_sub, actor_sub, cube_mesh, mats)
+    _write_result(project_dir, {"ok": True, "mapPath": map_path, "mapExists": True, "umapFile": str(umap_file), "materials": mat_report, "companionMaps": companion_maps})
+    _log(f"Saved 220m x 220m zero-bake city map: {map_path} + {len(companion_maps)} dedicated district maps | materials={mat_report}")
 
 
 if __name__ == "__main__":

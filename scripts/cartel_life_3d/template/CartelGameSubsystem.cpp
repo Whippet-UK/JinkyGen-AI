@@ -735,6 +735,7 @@ void UCartelGameSubsystem::ApplyTurfVisuals()
 		const bool bAlley = St->Tags.Contains(FName(TEXT("CL_Turf_Alley")));
 		St->SetTurfCaptured(bAlley ? State.bTurfAlleyOwned : State.bTurfNorthOwned);
 	}
+	ApplyPlotBannerVisuals();
 }
 
 void UCartelGameSubsystem::ApplyUpgradeEffectsToPlayer()
@@ -1762,7 +1763,16 @@ void UCartelGameSubsystem::FastTravelToZone(const FString& ZoneName)
 	else if (ZoneName == TEXT("Mansion")) { Normalized = TEXT("Mansion"); TargetMap = TEXT("L_Cartel_Mansion"); }
 	else if (ZoneName == TEXT("Airport")) { Normalized = TEXT("Airport"); TargetMap = TEXT("L_Cartel_Airport"); }
 
+	// Save current heat back into departing district, then switch active Heat to destination district!
+	const FString PrevZone = State.CurrentZoneName;
+	if (PrevZone == TEXT("Warehouses")) State.HeatWarehouses = State.Heat;
+	else if (PrevZone == TEXT("Mansion")) State.HeatMansion = State.Heat;
+	else if (PrevZone == TEXT("Airport")) State.HeatAirport = State.Heat;
+	else State.HeatMainCity = State.Heat;
+
 	State.CurrentZoneName = Normalized;
+	State.Heat = GetDistrictHeat(Normalized);
+	State.Suspicion = 0.0;
 	SaveSlot(State.ActiveSaveSlot, true);
 
 	if (!CachedWorld.IsValid()) return;
@@ -1780,7 +1790,7 @@ void UCartelGameSubsystem::FastTravelToZone(const FString& ZoneName)
 		Player->SetActorLocation(GetZoneLocation(Normalized));
 	}
 	CloseAllDrawers();
-	PushToast(TEXT("Fast Traveled"), FString::Printf(TEXT("Arrived at %s (auto-saved)."), *Normalized), ECartelToastTone::Info, 3.0);
+	PushToast(TEXT("Fast Traveled"), FString::Printf(TEXT("Arrived at %s (District Heat: %d%%, auto-saved)."), *Normalized, static_cast<int32>(FMath::RoundToInt(State.Heat))), ECartelToastTone::Info, 3.5);
 	BumpRevision();
 }
 
@@ -1815,7 +1825,17 @@ void UCartelGameSubsystem::SleepNextDay()
 	State.TimeOfDayHours = 8.0;
 	State.Suspicion = 0.0;
 	const int32 StarsBeforeSleep = GetWantedStars();
-	State.Heat = FMath::Max(0.0, State.Heat - 18.0);
+	// Dynamic Heat Districts: active district cools -14, away districts cool -28!
+	if (State.CurrentZoneName == TEXT("Warehouses")) State.HeatWarehouses = State.Heat;
+	else if (State.CurrentZoneName == TEXT("Mansion")) State.HeatMansion = State.Heat;
+	else if (State.CurrentZoneName == TEXT("Airport")) State.HeatAirport = State.Heat;
+	else State.HeatMainCity = State.Heat;
+
+	State.HeatMainCity = FMath::Max(0.0, State.HeatMainCity - (State.CurrentZoneName == TEXT("MainCity") ? 14.0 : 28.0));
+	State.HeatWarehouses = FMath::Max(0.0, State.HeatWarehouses - (State.CurrentZoneName == TEXT("Warehouses") ? 14.0 : 28.0));
+	State.HeatMansion = FMath::Max(0.0, State.HeatMansion - (State.CurrentZoneName == TEXT("Mansion") ? 14.0 : 28.0));
+	State.HeatAirport = FMath::Max(0.0, State.HeatAirport - (State.CurrentZoneName == TEXT("Airport") ? 14.0 : 28.0));
+	State.Heat = GetDistrictHeat(State.CurrentZoneName);
 	State.ErrandsCompletedToday = 0;
 	State.bSmugglingRunDoneToday = false;
 	if (State.RedlineTruceDays > 0) State.RedlineTruceDays -= 1;
@@ -1914,6 +1934,13 @@ void UCartelGameSubsystem::SleepNextDay()
 		FCartelCitizenProfile& R = State.RecruitedCrew[i];
 		if (R.bBusted) continue;
 		R.Hp = FMath::Min(R.MaxHp, R.Hp + 20);
+		if (R.bCapturedFromRival && R.Loyalty < 55) R.bLoyaltyQuestActive = true;
+		if (R.bCapturedFromRival && R.Loyalty < 45 && R.bLoyaltyQuestActive && FMath::RandRange(1, 100) <= 22)
+		{
+			State.BetrayalEventsCount += 1;
+			AddDistrictHeat(State.CurrentZoneName, 14.0);
+			LogActivity(FString::Printf(TEXT("INFORMANT LEAK! Ignored %s's Trust Quest (+14% district heat)."), *R.Name), ECartelToastTone::Error);
+		}
 		if (R.bCapturedFromRival && R.Loyalty < 35 && FMath::RandRange(1, 100) <= 25)
 		{
 			LogActivity(FString::Printf(TEXT("%s defected due to low loyalty!"), *R.Name), ECartelToastTone::Warning);
@@ -1963,9 +1990,11 @@ void UCartelGameSubsystem::SleepNextDay()
 	for (FCartelTakeoverPlot& P : State.TakeoverPlots)
 	{
 		if (P.RaidCooldownDays > 0) { P.RaidCooldownDays -= 1; continue; }
-		if (P.OwnerFaction.Equals(TEXT("Player"), ESearchCase::IgnoreCase) && TotalGuardProt < P.Tier * 18 && FMath::RandRange(1, 100) <= 14)
+		const int32 RaidChance = FMath::Max(0, 14 - P.SecurityUpgradeLevel * 4);
+		if (P.OwnerFaction.Equals(TEXT("Player"), ESearchCase::IgnoreCase) && TotalGuardProt + P.SecurityUpgradeLevel * 22 < P.Tier * 18 && RaidChance > 0 && FMath::RandRange(1, 100) <= RaidChance)
 		{
 			P.OwnerFaction = TEXT("Iron Syndicate");
+			P.SecurityUpgradeLevel = 0;
 			P.GarrisonPower = 24 + State.RivalWaveNumber * 10 + P.Tier * 8;
 			P.Defenders.Empty();
 			for (int32 d = 0; d < FMath::Clamp(1 + P.Tier / 2, 1, 3); ++d)
@@ -1977,6 +2006,7 @@ void UCartelGameSubsystem::SleepNextDay()
 			break;
 		}
 	}
+	ApplyPlotBannerVisuals();
 	if (GetRivalPlotCount() < 2 || (State.Day % 3 == 0 && State.TakeoverPlots.Num() < 14))
 	{
 		SpawnRivalWavePlot(true);
@@ -2398,6 +2428,13 @@ bool UCartelGameSubsystem::SaveSlot(int32 SlotIndex, bool bSilent)
 	Obj->SetNumberField(TEXT("recruitsCapturedCount"), State.RecruitsCapturedCount);
 	Obj->SetNumberField(TEXT("nextCitizenSerial"), State.NextCitizenSerial);
 	Obj->SetNumberField(TEXT("nextPlotSerial"), State.NextPlotSerial);
+	Obj->SetNumberField(TEXT("heatMainCity"), State.HeatMainCity);
+	Obj->SetNumberField(TEXT("heatWarehouses"), State.HeatWarehouses);
+	Obj->SetNumberField(TEXT("heatMansion"), State.HeatMansion);
+	Obj->SetNumberField(TEXT("heatAirport"), State.HeatAirport);
+	Obj->SetNumberField(TEXT("bossesDefeated"), State.BossesDefeatedCount);
+	Obj->SetNumberField(TEXT("loyaltyQuestsDone"), State.LoyaltyQuestsCompleted);
+	Obj->SetNumberField(TEXT("betrayalEvents"), State.BetrayalEventsCount);
 
 	auto SerializeCitizen = [](const FCartelCitizenProfile& C) -> TSharedRef<FJsonObject> {
 		TSharedRef<FJsonObject> CJ = MakeShared<FJsonObject>();
@@ -2427,6 +2464,7 @@ bool UCartelGameSubsystem::SaveSlot(int32 SlotIndex, bool bSilent)
 		CJ->SetBoolField(TEXT("hired"), C.bHired);
 		CJ->SetBoolField(TEXT("busted"), C.bBusted);
 		CJ->SetBoolField(TEXT("captured"), C.bCapturedFromRival);
+		CJ->SetBoolField(TEXT("loyaltyQuest"), C.bLoyaltyQuestActive);
 		CJ->SetStringField(TEXT("faction"), C.SourceFaction);
 		CJ->SetStringField(TEXT("plotId"), C.AssignedPlotId);
 		CJ->SetNumberField(TEXT("role"), static_cast<int32>(C.AssignedRole));
@@ -2452,8 +2490,11 @@ bool UCartelGameSubsystem::SaveSlot(int32 SlotIndex, bool bSilent)
 		PJ->SetNumberField(TEXT("bribe"), P.BribeCostDirty);
 		PJ->SetNumberField(TEXT("power"), P.GarrisonPower);
 		PJ->SetNumberField(TEXT("defLv"), P.DefenseLevel);
+		PJ->SetNumberField(TEXT("secUpLv"), P.SecurityUpgradeLevel);
 		PJ->SetNumberField(TEXT("cooldown"), P.RaidCooldownDays);
 		PJ->SetBoolField(TEXT("wave"), P.bProceduralWave);
+		PJ->SetBoolField(TEXT("isBoss"), P.bIsBossStronghold);
+		PJ->SetStringField(TEXT("bossName"), P.BossLieutenantName);
 		TArray<TSharedPtr<FJsonValue>> DefArr;
 		for (const FCartelCitizenProfile& D : P.Defenders) DefArr.Add(MakeShared<FJsonValueObject>(SerializeCitizen(D)));
 		PJ->SetArrayField(TEXT("defenders"), DefArr);
@@ -2565,6 +2606,13 @@ bool UCartelGameSubsystem::LoadSlot(int32 SlotIndex, bool bRestorePosition)
 	if (Obj->TryGetNumberField(TEXT("recruitsCapturedCount"), Num)) State.RecruitsCapturedCount = FMath::Max(0, static_cast<int32>(FMath::RoundToInt(Num)));
 	if (Obj->TryGetNumberField(TEXT("nextCitizenSerial"), Num)) State.NextCitizenSerial = FMath::Max(1, static_cast<int32>(FMath::RoundToInt(Num)));
 	if (Obj->TryGetNumberField(TEXT("nextPlotSerial"), Num)) State.NextPlotSerial = FMath::Max(1, static_cast<int32>(FMath::RoundToInt(Num)));
+	if (Obj->TryGetNumberField(TEXT("heatMainCity"), Num)) State.HeatMainCity = FMath::Clamp(Num, 0.0, 100.0);
+	if (Obj->TryGetNumberField(TEXT("heatWarehouses"), Num)) State.HeatWarehouses = FMath::Clamp(Num, 0.0, 100.0);
+	if (Obj->TryGetNumberField(TEXT("heatMansion"), Num)) State.HeatMansion = FMath::Clamp(Num, 0.0, 100.0);
+	if (Obj->TryGetNumberField(TEXT("heatAirport"), Num)) State.HeatAirport = FMath::Clamp(Num, 0.0, 100.0);
+	if (Obj->TryGetNumberField(TEXT("bossesDefeated"), Num)) State.BossesDefeatedCount = FMath::Max(0, static_cast<int32>(FMath::RoundToInt(Num)));
+	if (Obj->TryGetNumberField(TEXT("loyaltyQuestsDone"), Num)) State.LoyaltyQuestsCompleted = FMath::Max(0, static_cast<int32>(FMath::RoundToInt(Num)));
+	if (Obj->TryGetNumberField(TEXT("betrayalEvents"), Num)) State.BetrayalEventsCount = FMath::Max(0, static_cast<int32>(FMath::RoundToInt(Num)));
 
 	auto ParseCitizen = [](const TSharedPtr<FJsonObject>& CJ) -> FCartelCitizenProfile {
 		FCartelCitizenProfile C;
@@ -2597,6 +2645,7 @@ bool UCartelGameSubsystem::LoadSlot(int32 SlotIndex, bool bRestorePosition)
 		if (CJ->TryGetBoolField(TEXT("hired"), B)) C.bHired = B;
 		if (CJ->TryGetBoolField(TEXT("busted"), B)) C.bBusted = B;
 		if (CJ->TryGetBoolField(TEXT("captured"), B)) C.bCapturedFromRival = B;
+		if (CJ->TryGetBoolField(TEXT("loyaltyQuest"), B)) C.bLoyaltyQuestActive = B;
 		if (CJ->TryGetStringField(TEXT("faction"), S)) C.SourceFaction = S;
 		if (CJ->TryGetStringField(TEXT("plotId"), S)) C.AssignedPlotId = S;
 		if (CJ->TryGetNumberField(TEXT("role"), V)) C.AssignedRole = static_cast<ECartelRecruitRole>(FMath::Clamp(static_cast<int32>(FMath::RoundToInt(V)), 0, 7));
@@ -2636,8 +2685,11 @@ bool UCartelGameSubsystem::LoadSlot(int32 SlotIndex, bool bRestorePosition)
 				if ((*PJ)->TryGetNumberField(TEXT("bribe"), V)) P.BribeCostDirty = FMath::Max(0, static_cast<int32>(FMath::RoundToInt(V)));
 				if ((*PJ)->TryGetNumberField(TEXT("power"), V)) P.GarrisonPower = FMath::Max(5, static_cast<int32>(FMath::RoundToInt(V)));
 				if ((*PJ)->TryGetNumberField(TEXT("defLv"), V)) P.DefenseLevel = FMath::Max(1, static_cast<int32>(FMath::RoundToInt(V)));
+				if ((*PJ)->TryGetNumberField(TEXT("secUpLv"), V)) P.SecurityUpgradeLevel = FMath::Clamp(static_cast<int32>(FMath::RoundToInt(V)), 0, 3);
 				if ((*PJ)->TryGetNumberField(TEXT("cooldown"), V)) P.RaidCooldownDays = FMath::Max(0, static_cast<int32>(FMath::RoundToInt(V)));
 				if ((*PJ)->TryGetBoolField(TEXT("wave"), B)) P.bProceduralWave = B;
+				if ((*PJ)->TryGetBoolField(TEXT("isBoss"), B)) P.bIsBossStronghold = B;
+				if ((*PJ)->TryGetStringField(TEXT("bossName"), S)) P.BossLieutenantName = S;
 				const TArray<TSharedPtr<FJsonValue>>* DefArrPtr = nullptr;
 				if ((*PJ)->TryGetArrayField(TEXT("defenders"), DefArrPtr) && DefArrPtr)
 				{
@@ -2993,7 +3045,7 @@ FString UCartelGameSubsystem::GetVictoryStatsText() const
 	const int32 TurfOwned = (State.bTurfAlleyOwned ? 1 : 0) + (State.bTurfNorthOwned ? 1 : 0);
 	const int32 CrewHired = (State.bCrewLookoutHired ? 1 : 0) + (State.bCrewPackerHired ? 1 : 0) + (State.bCrewRunnerHired ? 1 : 0);
 	return FString::Printf(
-		TEXT("Days Elapsed: %d   |   Rank: %s\nTotal Deals Completed: %d   |   Best Purity Sold: %d%%\nTotal Dirty Earned: %s   |   Total Cash Washed: %s\nProperties Owned: %d / 5   |   Rival Turf Held: %d / 2   |   Crew Hired: %d / 3\nTimes Busted: %d"),
+		TEXT("Days Elapsed: %d   |   Rank: %s\nTotal Deals Completed: %d   |   Best Purity Sold: %d%%\nTotal Dirty Earned: %s   |   Total Cash Washed: %s\nProperties Owned: %d / 5   |   Rival Turf Held: %d / 2   |   Crew Hired: %d / 3\nPlots Taken: %d   |   Bosses Defeated: %d   |   Loyalty Quests: %d\nTimes Busted: %d   |   Betrayals: %d"),
 		State.Day,
 		*GetRankTitle(),
 		State.CompletedDeals,
@@ -3003,7 +3055,11 @@ FString UCartelGameSubsystem::GetVictoryStatsText() const
 		HubsOwned,
 		TurfOwned,
 		CrewHired,
-		State.TimesBusted);
+		State.PlotsTakenOverCount,
+		State.BossesDefeatedCount,
+		State.LoyaltyQuestsCompleted,
+		State.TimesBusted,
+		State.BetrayalEventsCount);
 }
 
 FString UCartelGameSubsystem::FormatClock() const
@@ -3438,36 +3494,46 @@ void UCartelGameSubsystem::SpawnRivalWavePlot(bool bSilent)
 	static const TArray<FString> Districts = { TEXT("MainCity"), TEXT("Warehouses"), TEXT("Mansion"), TEXT("Airport") };
 	static const TArray<FString> Names = { TEXT("Brick Exchange"), TEXT("Pier Storage"), TEXT("Gold Lounge"), TEXT("Freight Annex"), TEXT("Skyline Office"), TEXT("West Pawn") };
 
+	static const TArray<FString> BossLieutenants = { TEXT("Vex \"The Razor\""), TEXT("Margo Vance"), TEXT("Don Mateo"), TEXT("Viktor Krol"), TEXT("Sable Reyes") };
 	State.RivalWaveNumber += 1;
-	const int32 WaveTier = FMath::Clamp(1 + State.RivalWaveNumber / 2, 1, 5);
+	const bool bBossWave = (State.RivalWaveNumber % 3 == 0);
+	const int32 WaveTier = FMath::Clamp(1 + State.RivalWaveNumber / 2 + (bBossWave ? 1 : 0), 1, 5);
 	const FString Faction = Factions[FMath::RandRange(0, Factions.Num() - 1)];
 	FCartelTakeoverPlot P;
 	P.PlotId = FString::Printf(TEXT("PLOT_%d"), State.NextPlotSerial++);
-	P.Name = FString::Printf(TEXT("%s (W%d)"), *Names[FMath::RandRange(0, Names.Num() - 1)], State.RivalWaveNumber);
+	P.bIsBossStronghold = bBossWave;
+	P.BossLieutenantName = bBossWave ? BossLieutenants[(State.RivalWaveNumber / 3) % BossLieutenants.Num()] : FString();
+	P.Name = FString::Printf(TEXT("%s%s (W%d)"), bBossWave ? TEXT("[BOSS] ") : TEXT(""), *Names[FMath::RandRange(0, Names.Num() - 1)], State.RivalWaveNumber);
 	P.District = Districts[FMath::RandRange(0, Districts.Num() - 1)];
 	P.Kind = static_cast<ECartelPlotKind>(FMath::RandRange(0, 4));
 	P.OwnerFaction = Faction;
 	P.Tier = WaveTier;
-	P.DailyDirtyIncome = 300 + WaveTier * 340 + State.RivalWaveNumber * 60;
+	P.DailyDirtyIncome = (300 + WaveTier * 340 + State.RivalWaveNumber * 60) * (bBossWave ? 2 : 1);
 	P.DailyWashCapBonus = (P.Kind == ECartelPlotKind::Shopfront || P.Kind == ECartelPlotKind::Nightclub || P.Kind == ECartelPlotKind::TechFront) ? WaveTier * 950 : 0;
 	P.RecruitCapBonus = (P.Kind == ECartelPlotKind::Warehouse) ? (3 + WaveTier * 2) : (1 + WaveTier);
-	P.BribeCostDirty = 1800 + WaveTier * 2400 + State.RivalWaveNumber * 450;
-	P.GarrisonPower = 24 + WaveTier * 20 + State.RivalWaveNumber * 6;
-	P.DefenseLevel = WaveTier;
+	P.BribeCostDirty = (1800 + WaveTier * 2400 + State.RivalWaveNumber * 450) * (bBossWave ? 2 : 1);
+	P.GarrisonPower = 24 + WaveTier * 20 + State.RivalWaveNumber * 6 + (bBossWave ? 24 : 0);
+	P.DefenseLevel = WaveTier + (bBossWave ? 1 : 0);
 	P.bProceduralWave = true;
-	const int32 DefCount = FMath::Clamp(1 + WaveTier / 2, 1, 4);
+	const int32 DefCount = FMath::Clamp(1 + WaveTier / 2 + (bBossWave ? 1 : 0), 1, 4);
 	for (int32 i = 0; i < DefCount; ++i)
 	{
-		const ECartelWealthTier DT = (WaveTier >= 5) ? ECartelWealthTier::Tycoon : (WaveTier >= 4 ? ECartelWealthTier::Elite : (WaveTier >= 3 ? ECartelWealthTier::Wealthy : ECartelWealthTier::WorkingClass));
-		P.Defenders.Add(GenerateCitizenProfile(DT, Faction, FMath::Clamp(WaveTier * 2 + State.RivalWaveNumber / 3, 1, 15)));
+		const ECartelWealthTier DT = (bBossWave && i == 0)
+			? ECartelWealthTier::Tycoon
+			: ((WaveTier >= 5) ? ECartelWealthTier::Tycoon : (WaveTier >= 4 ? ECartelWealthTier::Elite : (WaveTier >= 3 ? ECartelWealthTier::Wealthy : ECartelWealthTier::WorkingClass)));
+		FCartelCitizenProfile Def = GenerateCitizenProfile(DT, Faction, FMath::Clamp(WaveTier * 2 + State.RivalWaveNumber / 3, 1, 15));
+		if (bBossWave && i == 0) { Def.Name = P.BossLieutenantName; Def.JobTitle = TEXT("Rival Lieutenant"); }
+		P.Defenders.Add(Def);
 	}
 	State.TakeoverPlots.Add(P);
 
-	const FString Msg = FString::Printf(TEXT("New Rival Stronghold: %s (%s Tier %d | %d defenders)"), *P.Name, *P.OwnerFaction, P.Tier, P.Defenders.Num());
-	LogActivity(Msg, ECartelToastTone::Warning);
-	if (!bSilent)
+	const FString Msg = bBossWave
+		? FString::Printf(TEXT("BOSS STRONGHOLD: %s led by %s (%s Tier %d | Tycoon defender!)"), *P.Name, *P.BossLieutenantName, *P.OwnerFaction, P.Tier)
+		: FString::Printf(TEXT("New Rival Stronghold: %s (%s Tier %d | %d defenders)"), *P.Name, *P.OwnerFaction, P.Tier, P.Defenders.Num());
+	LogActivity(Msg, bBossWave ? ECartelToastTone::Error : ECartelToastTone::Warning);
+	if (!bSilent || bBossWave)
 	{
-		PushToast(TEXT("Rival Crew Arrived!"), Msg, ECartelToastTone::Warning, 5.0);
+		PushToast(bBossWave ? TEXT("BOSS LIEUTENANT ARRIVED!") : TEXT("Rival Crew Arrived!"), Msg, bBossWave ? ECartelToastTone::Error : ECartelToastTone::Warning, 5.5);
 	}
 	BumpRevision();
 }
@@ -3695,15 +3761,33 @@ bool UCartelGameSubsystem::AttackTakeoverPlot(const FString& PlotId, bool bBribe
 			State.Heat = FMath::Min(100.0, State.Heat + 12.0 * GetHeatMultiplier());
 		}
 
-		// VICTORY: transfer plot ownership + loot + SURVIVING ENEMY RECRUITS!
+		// VICTORY: transfer plot ownership + loot + SURVIVING ENEMY RECRUITS + BOSS REWARDS!
 		const FString OldFaction = P.OwnerFaction;
+		const bool bWasBoss = P.bIsBossStronghold;
 		P.OwnerFaction = TEXT("Player");
 		P.RaidCooldownDays = 2;
-		const int32 LootDirty = 350 * P.Tier + FMath::RandRange(100, 450);
+		int32 LootDirty = 350 * P.Tier + FMath::RandRange(100, 450);
+		FString BossBonusText;
+		if (bWasBoss)
+		{
+			State.BossesDefeatedCount += 1;
+			LootDirty = static_cast<int32>(FMath::RoundToInt(static_cast<double>(LootDirty) * 1.5));
+			State.CashClean += 1000;
+			if (State.WeaponTier < 5)
+			{
+				State.WeaponTier += 1;
+				BossBonusText = FString::Printf(TEXT(" [BOSS BONUS: +$1,000 Clean & Weapon Tier %d!]"), State.WeaponTier);
+			}
+			else
+			{
+				BossBonusText = TEXT(" [BOSS BONUS: +$1,000 Clean!]");
+			}
+			P.bIsBossStronghold = false;
+		}
 		State.CashDirty += LootDirty;
 		State.TotalDirtyEarned += LootDirty;
 		State.RawUnits += 2 * P.Tier;
-		State.Reputation += 4 * P.Tier;
+		State.Reputation += (bWasBoss ? 8 : 4) * P.Tier;
 		State.PlotsTakenOverCount += 1;
 
 		int32 Captured = 0;
@@ -3713,6 +3797,7 @@ bool UCartelGameSubsystem::AttackTakeoverPlot(const FString& PlotId, bool bBribe
 			D.bHired = true;
 			D.bCapturedFromRival = true;
 			D.Loyalty = FMath::RandRange(45, 62);
+			D.bLoyaltyQuestActive = (D.Loyalty < 55);
 			D.Hp = FMath::Max(35, D.MaxHp / 2);
 			D.AssignedPlotId = P.PlotId;
 			D.AssignedRole = (D.WealthTier >= ECartelWealthTier::Wealthy) ? ECartelRecruitRole::BusinessExec : ECartelRecruitRole::PlotGuard;
@@ -3722,15 +3807,16 @@ bool UCartelGameSubsystem::AttackTakeoverPlot(const FString& PlotId, bool bBribe
 		}
 		P.Defenders.Empty();
 
+		ApplyPlotBannerVisuals();
 		if (GetRivalPlotCount() == 0)
 		{
 			SpawnRivalWavePlot(true);
 		}
 		PlayCartelSfx(TEXT("upgrade"));
 		SaveSlot(State.ActiveSaveSlot, true);
-		const FString Msg = FString::Printf(TEXT("Seized %s from %s! +%s Dirty, +%d Raw, %d surviving recruit(s) transferred!"), *P.Name, *OldFaction, *FormatMoney(LootDirty), 2 * P.Tier, Captured);
+		const FString Msg = FString::Printf(TEXT("Seized %s from %s! +%s Dirty, +%d Raw, %d recruit(s) transferred!%s"), *P.Name, *OldFaction, *FormatMoney(LootDirty), 2 * P.Tier, Captured, *BossBonusText);
 		LogActivity(Msg, ECartelToastTone::Success);
-		PushToast(TEXT("PLOT CAPTURED!"), Msg, ECartelToastTone::Success, 6.0);
+		PushToast(bWasBoss ? TEXT("BOSS STRONGHOLD CAPTURED!") : TEXT("PLOT CAPTURED!"), Msg, ECartelToastTone::Success, 6.5);
 		BumpRevision();
 		return true;
 	}
@@ -3838,7 +3924,7 @@ bool UCartelGameSubsystem::GetCitizenProfileByName(const FString& NpcName, FCart
 FString UCartelGameSubsystem::GetPropertiesSummaryText() const
 {
 	return FString::Printf(
-		TEXT("Laundromat: %s  |  Grow House: %s  |  Warehouse: %s  |  Mansion: %s  |  Airport: %s  |  Plane: %s\nRecruit Capacity: %d / %d  |  Owned Takeover Plots: %d  |  Daily Plot Income: %s Dirty  |  Exec Wash Bonus: +%s/day"),
+		TEXT("Laundromat: %s  |  Grow House: %s  |  Warehouse: %s  |  Mansion: %s  |  Airport: %s  |  Plane: %s\nRecruit Capacity: %d / %d  |  Owned Plots: %d  |  Daily Plot Income: %s Dirty  |  Exec Wash Bonus: +%s/day\nDistrict Heat: %s"),
 		State.bOwnsLaundromat ? TEXT("OWNED") : TEXT("$5,000 Clean"),
 		State.bOwnsGrowHouse ? TEXT("OWNED") : TEXT("$12,000 Clean"),
 		State.bOwnsWarehouse ? TEXT("OWNED") : TEXT("$28,000 Clean"),
@@ -3849,17 +3935,177 @@ FString UCartelGameSubsystem::GetPropertiesSummaryText() const
 		GetMaxRecruitCapacity(),
 		GetOwnedPlotCount(),
 		*FormatMoney(GetTotalPlotIncomePerDay()),
-		*FormatMoney(GetTotalExecWashBonus()));
+		*FormatMoney(GetTotalExecWashBonus()),
+		*GetAllDistrictHeatSummary());
 }
 
 FString UCartelGameSubsystem::GetRoutesSummaryText() const
 {
 	return FString::Printf(
-		TEXT("Demand Spike: %s  |  Event: %s\nBroker Deal Multiplier: %.2fx  |  Bodyguard Power: +%d  |  Errands Today: %d/3  |  Overseas Flight: %s"),
+		TEXT("Demand Spike: %s  |  Event: %s\nBroker Mult: %.2fx  |  Bodyguard Power: +%d  |  Errands: %d/3  |  Flight: %s\nDistrict Heat: %s"),
 		*State.MarketEventTitle,
 		*State.ActiveEventTitle,
 		GetTotalBrokerDealMultiplier(),
 		GetTotalBodyguardPower(),
 		State.ErrandsCompletedToday,
-		State.bSmugglingRunDoneToday ? TEXT("FLOWN") : (State.bOwnsPlane ? TEXT("READY") : TEXT("NEED PLANE")));
+		State.bSmugglingRunDoneToday ? TEXT("FLOWN") : (State.bOwnsPlane ? TEXT("READY") : TEXT("NEED PLANE")),
+		*GetAllDistrictHeatSummary());
+}
+
+double UCartelGameSubsystem::GetDistrictHeat(const FString& DistrictName) const
+{
+	if (DistrictName == TEXT("Warehouses")) return State.HeatWarehouses;
+	if (DistrictName == TEXT("Mansion")) return State.HeatMansion;
+	if (DistrictName == TEXT("Airport")) return State.HeatAirport;
+	return State.HeatMainCity;
+}
+
+void UCartelGameSubsystem::AddDistrictHeat(const FString& DistrictName, double Delta)
+{
+	double* Target = &State.HeatMainCity;
+	if (DistrictName == TEXT("Warehouses")) Target = &State.HeatWarehouses;
+	else if (DistrictName == TEXT("Mansion")) Target = &State.HeatMansion;
+	else if (DistrictName == TEXT("Airport")) Target = &State.HeatAirport;
+	*Target = FMath::Clamp(*Target + Delta, 0.0, 100.0);
+	if (DistrictName == State.CurrentZoneName) State.Heat = *Target;
+}
+
+FString UCartelGameSubsystem::GetAllDistrictHeatSummary() const
+{
+	return FString::Printf(TEXT("City %d%%  •  Docks %d%%  •  Mansion %d%%  •  Airport %d%%"),
+		static_cast<int32>(FMath::RoundToInt(State.HeatMainCity)),
+		static_cast<int32>(FMath::RoundToInt(State.HeatWarehouses)),
+		static_cast<int32>(FMath::RoundToInt(State.HeatMansion)),
+		static_cast<int32>(FMath::RoundToInt(State.HeatAirport)));
+}
+
+FString UCartelGameSubsystem::GetSecurityUpgradeLabel(int32 Level)
+{
+	switch (Level)
+	{
+	case 1: return TEXT("CCTV");
+	case 2: return TEXT("Shutters");
+	case 3: return TEXT("Turrets");
+	default: return TEXT("Open");
+	}
+}
+
+int32 UCartelGameSubsystem::GetPlotDefenseUpgradeCost(int32 CurrentLevel) const
+{
+	if (CurrentLevel == 0) return 900;
+	if (CurrentLevel == 1) return 2200;
+	if (CurrentLevel == 2) return 4200;
+	return 0;
+}
+
+bool UCartelGameSubsystem::UpgradePlotDefense(const FString& PlotId)
+{
+	for (FCartelTakeoverPlot& P : State.TakeoverPlots)
+	{
+		if (P.PlotId != PlotId) continue;
+		if (!P.OwnerFaction.Equals(TEXT("Player"), ESearchCase::IgnoreCase))
+		{
+			PushToast(TEXT("Not Owned"), TEXT("Capture this plot before upgrading its defenses."), ECartelToastTone::Warning, 3.5);
+			return false;
+		}
+		if (P.SecurityUpgradeLevel >= 3)
+		{
+			PushToast(TEXT("Max Defense"), FString::Printf(TEXT("%s already has full Turrets & Alarms!"), *P.Name), ECartelToastTone::Info, 3.0);
+			return false;
+		}
+		const int32 Cost = GetPlotDefenseUpgradeCost(P.SecurityUpgradeLevel);
+		if (State.CashClean < Cost)
+		{
+			PushToast(TEXT("Need More Clean Cash"), FString::Printf(TEXT("%s upgrade costs %s Clean."), *GetSecurityUpgradeLabel(P.SecurityUpgradeLevel + 1), *FormatMoney(Cost)), ECartelToastTone::Warning, 4.0);
+			return false;
+		}
+		State.CashClean -= Cost;
+		P.SecurityUpgradeLevel += 1;
+		P.DefenseLevel += 1;
+		PlayCartelSfx(TEXT("upgrade"));
+		SaveSlot(State.ActiveSaveSlot, true);
+		const FString Msg = FString::Printf(TEXT("%s upgraded to %s (Def Lv%d, raid risk slashed!)."), *P.Name, *GetSecurityUpgradeLabel(P.SecurityUpgradeLevel), P.DefenseLevel);
+		LogActivity(Msg, ECartelToastTone::Success);
+		PushToast(TEXT("Plot Hardened!"), Msg, ECartelToastTone::Success, 4.5);
+		BumpRevision();
+		return true;
+	}
+	return false;
+}
+
+bool UCartelGameSubsystem::CompleteLoyaltyMission(const FString& CitizenId)
+{
+	for (FCartelCitizenProfile& R : State.RecruitedCrew)
+	{
+		if (R.CitizenId != CitizenId) continue;
+		if (!R.bLoyaltyQuestActive && R.Loyalty >= 80)
+		{
+			PushToast(TEXT("Already Loyal"), FString::Printf(TEXT("%s is loyal (%d%%) — no trust mission needed."), *R.Name, R.Loyalty), ECartelToastTone::Info, 3.0);
+			return false;
+		}
+		const int32 Gain = FMath::RandRange(20, 28);
+		R.Loyalty = FMath::Min(100, R.Loyalty + Gain);
+		R.bLoyaltyQuestActive = false;
+		State.LoyaltyQuestsCompleted += 1;
+		State.CharismaStat = FMath::Min(100, State.CharismaStat + 1);
+		State.CashDirty += 180;
+		State.TotalDirtyEarned += 180;
+		PlayCartelSfx(TEXT("deal"));
+		SaveSlot(State.ActiveSaveSlot, true);
+		const FString Msg = FString::Printf(TEXT("Trust quest done for %s! +%d Loyalty (%d%%), +$180 Dirty intel tip, +1 Charisma."), *R.Name, Gain, R.Loyalty);
+		LogActivity(Msg, ECartelToastTone::Success);
+		PushToast(TEXT("Loyalty Earned!"), Msg, ECartelToastTone::Success, 4.5);
+		BumpRevision();
+		return true;
+	}
+	return false;
+}
+
+void UCartelGameSubsystem::ApplyPlotBannerVisuals()
+{
+	if (!CachedWorld.IsValid()) return;
+	TArray<AActor*> Boxes;
+	UGameplayStatics::GetAllActorsOfClass(CachedWorld.Get(), AStaticMeshActor::StaticClass(), Boxes);
+	for (AActor* A : Boxes)
+	{
+		AStaticMeshActor* Sm = Cast<AStaticMeshActor>(A);
+		if (!Sm || !Sm->GetStaticMeshComponent()) continue;
+		FString BannerKey;
+		for (const FName& Tag : Sm->Tags)
+		{
+			const FString Ts = Tag.ToString();
+			if (Ts.StartsWith(TEXT("CL_Banner_")))
+			{
+				BannerKey = Ts.RightChop(10);
+				break;
+			}
+		}
+		if (BannerKey.IsEmpty()) continue;
+
+		FLinearColor Col(0.92f, 0.20f, 0.18f, 1.0f); // Rival red default
+		for (const FCartelTakeoverPlot& P : State.TakeoverPlots)
+		{
+			const FString CompactPlot = P.Name.Replace(TEXT(" "), TEXT(""));
+			if (CompactPlot.Contains(BannerKey) || BannerKey.Contains(CompactPlot.Left(6)))
+			{
+				if (P.OwnerFaction.Equals(TEXT("Player"), ESearchCase::IgnoreCase))
+					Col = FLinearColor(0.18f, 0.90f, 0.44f, 1.0f); // Owned emerald
+				else if (P.bIsBossStronghold)
+					Col = FLinearColor(0.98f, 0.74f, 0.14f, 1.0f); // Boss gold
+				break;
+			}
+		}
+		// Base-game hub plot banners
+		if (BannerKey == TEXT("Laundromat") && State.bOwnsLaundromat) Col = FLinearColor(0.18f, 0.90f, 0.44f, 1.0f);
+		else if (BannerKey == TEXT("GrowHouse") && State.bOwnsGrowHouse) Col = FLinearColor(0.18f, 0.90f, 0.44f, 1.0f);
+		else if (BannerKey == TEXT("Warehouse") && State.bOwnsWarehouse) Col = FLinearColor(0.18f, 0.90f, 0.44f, 1.0f);
+		else if (BannerKey == TEXT("Mansion") && State.bOwnsMansion) Col = FLinearColor(0.18f, 0.90f, 0.44f, 1.0f);
+		else if (BannerKey == TEXT("Safehouse")) Col = FLinearColor(0.24f, 0.78f, 1.0f, 1.0f);
+
+		if (UMaterialInstanceDynamic* Mid = Sm->GetStaticMeshComponent()->CreateAndSetMaterialInstanceDynamic(0))
+		{
+			Mid->SetVectorParameterValue(TEXT("Color"), Col);
+			Mid->SetVectorParameterValue(TEXT("BaseColor"), Col);
+		}
+	}
 }

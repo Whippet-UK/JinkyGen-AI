@@ -141,6 +141,7 @@ struct FCartelCitizenProfile
 	bool bHired = false;
 	bool bBusted = false;
 	bool bCapturedFromRival = false;
+	bool bLoyaltyQuestActive = false;
 	bool bRobbedToday = false;
 	FString SourceFaction = TEXT("Civilian");
 	FString AssignedPlotId;
@@ -164,8 +165,11 @@ struct FCartelTakeoverPlot
 	int32 BribeCostDirty = 1800;
 	int32 GarrisonPower = 26;
 	int32 DefenseLevel = 1;
+	int32 SecurityUpgradeLevel = 0; // 0=None, 1=CCTV, 2=Armored Shutters, 3=Turrets & Alarms
 	int32 RaidCooldownDays = 0;
 	bool bProceduralWave = false;
+	bool bIsBossStronghold = false;
+	FString BossLieutenantName;
 	TArray<FCartelCitizenProfile> Defenders; // Surviving defenders transfer to Player on takeover!
 };
 
@@ -309,6 +313,15 @@ struct FCartelGameState
 	TArray<FCartelCitizenProfile> AvailableCitizens;
 	TArray<FCartelCitizenProfile> RecruitedCrew;
 	TArray<FCartelTakeoverPlot> TakeoverPlots;
+
+	// v1.6.444 Dynamic Heat Districts, Boss Lieutenants & Loyalty Missions
+	double HeatMainCity = 0.0;
+	double HeatWarehouses = 0.0;
+	double HeatMansion = 0.0;
+	double HeatAirport = 0.0;
+	int32 BossesDefeatedCount = 0;
+	int32 LoyaltyQuestsCompleted = 0;
+	int32 BetrayalEventsCount = 0;
 
 	TArray<FCartelBuyerOrder> Orders;
 	TArray<FCartelActivityEntry> ActivityLog;
