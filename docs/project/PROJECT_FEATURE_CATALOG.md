@@ -1,3 +1,7 @@
+## Jinky Blender → Unreal Engine 5.9 asset handoff — v1.6.474 (2026-12-30)
+
+- Blender script exports one FBX per selected mesh (or visible scene mesh set) and a JSON manifest with polygon/vertex/material metadata. Unreal scaffold includes a local incoming folder and editor Python importer that organises FBX static meshes and materials/textures into `/Game/GameAssets/`. Batch import capped at 500; no network or shell execution. Manual inspection of scale, collision and LODs remains required; skeletal/animation pipeline not included in this handoff.
+
 ## Jinky bounded embedding cache — v1.6.473 (2026-12-30)
 
 - Reuses deterministic local query/chunk feature vectors across retrieval calls with a 256-entry LRU cache keyed by complete text. Edited content cannot reuse a stale vector; cache growth remains bounded and entirely local.
