@@ -5,6 +5,8 @@ import {
   computeLocalEmbeddingVector,
   cosineSimilarity,
   isAllowedRagFileName,
+  normalizeRagDocumentCollection,
+  MAX_RAG_TOTAL_BYTES,
   retrieveLocalRagContext,
   sanitizeRagDocument,
   tokenizeRagText,
@@ -108,3 +110,13 @@ test('local hashed n-gram vectors match morphological variants offline and separ
   assert.equal(lexOnly.hits.length, 0);
 });
 
+
+test('normalizeRagDocumentCollection deduplicates IDs and enforces the total byte budget', () => {
+  const first = makeDoc({ id: 'same-id', name: 'first.md', content: 'first source' });
+  const duplicate = makeDoc({ id: 'same-id', name: 'duplicate.md', content: 'duplicate source' });
+  const tooLarge = makeDoc({ id: 'large', name: 'large.md', content: 'x'.repeat(MAX_RAG_TOTAL_BYTES) });
+  const later = makeDoc({ id: 'later', name: 'later.md', content: 'later source' });
+  const bounded = normalizeRagDocumentCollection([first, duplicate, tooLarge, later]);
+  assert.deepEqual(bounded.map(doc => doc.id), ['same-id', 'later']);
+  assert.ok(bounded.reduce((sum, doc) => sum + doc.sizeBytes, 0) <= MAX_RAG_TOTAL_BYTES);
+});
