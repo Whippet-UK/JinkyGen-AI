@@ -1,3 +1,7 @@
+## Jinky retrieval passage diversity — v1.6.472 (2026-12-30)
+
+- Local Knowledge retrieval avoids selecting substantially overlapping line ranges from the same source document, reducing repeated context from adjacent overlapping chunks while retaining exact citations and independent passages. Applies consistently to lexical, vector and hybrid retrieval modes; no external service or new dependency.
+
 - **Jinky knowledge relationship evidence (v1.6.467):** co-occurrence edges now include source document and exact line-range evidence, displayed in the Local Knowledge panel; links remain unverified co-occurrence hints.
 - **Jinky Office extraction safety (v1.6.466):** Office ZIP decompression is streamed and bounded before XML parsing, with early rejection for unsupported formats and oversized archives.
 - **Jinky Office document extraction (v1.6.465):** explicitly selected DOCX, PPTX and XLSX files are parsed locally in the browser into bounded, source-attributed text for existing RAG retrieval. No server upload, cloud API or dependency. PDF and legacy binary Office formats are not supported.
