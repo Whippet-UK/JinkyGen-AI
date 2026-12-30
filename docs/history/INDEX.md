@@ -1,3 +1,7 @@
+## 2026-12-30 — v1.6.471 Bounded Jinky Knowledge Evidence
+
+- Capped per-node and per-edge retained citation samples at 40 while preserving full unique evidence counts; added regression coverage for bounded storage and count integrity.
+
 ## 2026-12-30 — v1.6.470 Jinky Knowledge Graph Inspection
 
 - Added keyboard- and pointer-selectable graph concepts with a source evidence inspector showing linked concepts, edge weights and bounded source locations.
