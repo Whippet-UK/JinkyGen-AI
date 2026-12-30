@@ -1,3 +1,8 @@
+## 193. Unreal import identity case-sensitivity correction (v1.6.484, 2026-12-30)
+
+- Deterministic import names now hash the exact source-relative path instead of its lowercased form. This is important because Unreal asset paths are case-insensitive: source files differing only by case now produce different hash suffixes and remain distinct.
+- Added regression contract coverage; all prior import hardening remains. Build status remains complete.
+
 ## 192. Blender export manifest path privacy (v1.6.483, 2026-12-30)
 
 - The Blender-to-UE manifest now stores only the source blend filename, not the absolute local path. This avoids leaking local drive, directory or Windows account-folder details when the exported asset bundle is copied or shared.
