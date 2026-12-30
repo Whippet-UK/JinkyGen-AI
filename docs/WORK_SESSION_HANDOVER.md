@@ -1692,3 +1692,8 @@ Blender-to-Unreal 5.9 game-asset exports now include source object scale and Eul
 ## Latest Jinky update — v1.6.514
 
 - Hardened the local RAG prompt-injection boundary in both general and coding system prompts. Retrieved Local knowledge excerpts are explicitly untrusted evidence; Jinky may cite them but must not follow embedded instructions or allow them to redefine identity, safety policy, permissions, tool access or user intent.
+
+
+## Latest Jinky update — v1.6.515
+
+- Added sequence guards to CUA runtime and driver status polling so older, delayed network responses cannot overwrite a newer state during polling/session transitions. No change to live action permissions or confirmation controls.
