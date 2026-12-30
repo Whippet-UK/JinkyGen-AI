@@ -1,3 +1,7 @@
+## Bounded Jinky speech backlog — v1.6.486 (2026-12-30)
+
+- The speech queue limits pending work to 32 sentences and 12,000 characters. Overflow is held back with a coalesced user-visible warning; queued work remains ordered and cancellation resets pending accounting. Sequential local synthesis/playback remains unchanged.
+
 ## Jinky Game-Development Knowledge Index Improvements — v1.6.485 (2026-12-30)
 
 - Explicitly selected local text sources now include C#, C/C++, GDScript, Godot scene/resource files, Unreal project/plugin descriptors, GLSL/HLSL shader files, MDX and reStructuredText. Compiled binaries, model weights and `.env` files remain unsupported.
