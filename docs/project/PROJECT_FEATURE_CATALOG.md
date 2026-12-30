@@ -1,6 +1,12 @@
 - **Jinky knowledge relationship evidence (v1.6.467):** co-occurrence edges now include source document and exact line-range evidence, displayed in the Local Knowledge panel; links remain unverified co-occurrence hints.
 - **Jinky Office extraction safety (v1.6.466):** Office ZIP decompression is streamed and bounded before XML parsing, with early rejection for unsupported formats and oversized archives.
 - **Jinky Office document extraction (v1.6.465):** explicitly selected DOCX, PPTX and XLSX files are parsed locally in the browser into bounded, source-attributed text for existing RAG retrieval. No server upload, cloud API or dependency. PDF and legacy binary Office formats are not supported.
+
+## Jinky Office ZIP validation — v1.6.468 (2026-12-30)
+
+- The browser-local DOCX/PPTX/XLSX extractor validates ZIP end-of-directory and central-directory structure, rejects multi-disk and ZIP64 archives, encrypted/duplicate entries, mismatched local headers and payload overlap, and checks actual expanded size against the declared size.
+- Decompression remains streamed and bounded. Extraction is local to the browser; no dependency or upload. PDF extraction is not yet supported.
+
 - **Jinky local knowledge storage hardening (v1.6.464):** load/save boundaries revalidate documents, reject duplicate IDs, and enforce the existing 30-document, 200 KB/document and 2 MB aggregate limits. Existing local-only storage and retrieval remain unchanged.
 - **Jinky curated persistent memory (v1.6.463):** editable global/project-scoped memory notes stored in the existing local knowledge index; enabled notes are available through existing retrieval and citations and included in backup/export. Explicit user control; no automatic conversation capture or cloud storage.
 - **Jinky local knowledge relationship map (v1.6.462):** enabled, in-scope indexed documents now produce a bounded local concept/co-occurrence view with source filenames. This is a navigation aid, not semantic validation or a full 3D knowledge galaxy. No external services or new dependencies.
