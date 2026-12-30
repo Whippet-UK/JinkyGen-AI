@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { cleanForSpeech, StreamingThoughtFilter } from '../src/utils/jinkyVoice.ts';
+import { cleanForSpeech, JinkySpeechQueue, StreamingThoughtFilter } from '../src/utils/jinkyVoice.ts';
 
 test('StreamingThoughtFilter skips fenced HTML code blocks split across SSE chunks and emits a short cue', () => {
   const filter = new StreamingThoughtFilter();
@@ -48,4 +48,28 @@ test('cleanForSpeech strips raw unfenced HTML, CSS, and JS lines', () => {
     ].join('\n'),
   );
   assert.equal(spoken, 'Your app is ready. Open it to start tracking.');
+});
+
+
+test('JinkySpeechQueue aborts synthesis already dequeued when cancelAll is called', async () => {
+  const originalFetch = globalThis.fetch;
+  let capturedSignal: AbortSignal | null = null;
+  globalThis.fetch = ((_input: RequestInfo | URL, init?: RequestInit) => {
+    capturedSignal = init?.signal ?? null;
+    return new Promise<Response>((_resolve, reject) => {
+      init?.signal?.addEventListener('abort', () => {
+        reject(new DOMException('Aborted', 'AbortError'));
+      }, { once: true });
+    });
+  }) as typeof fetch;
+
+  try {
+    const queue = new JinkySpeechQueue();
+    queue.enqueue('Please speak this sentence.');
+    assert.ok(capturedSignal);
+    queue.cancelAll();
+    assert.equal(capturedSignal?.aborted, true);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
 });
