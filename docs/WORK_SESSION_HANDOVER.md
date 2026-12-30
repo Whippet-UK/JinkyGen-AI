@@ -1,3 +1,10 @@
+## 214. Jinky single live desktop-control path (v1.6.507, 2026-12-30)
+
+- Removed the task-service `/api/jinky/cua/run` handler and its direct native-orchestrator call. That legacy route was an alternate live path which bypassed the dedicated service's Cua Driver selection.
+- The Computer Use panel and Creative Route Planner now use `/api/jinky/cua/session`; the dedicated CUA service chooses managed Cua Driver adapters when installed or guarded native adapters otherwise.
+- Explicit local consent, live readiness checks, high-impact confirmations, audit and emergency stop remain in the dedicated service. The planner polls session startup, active progress and completion through the driver's status endpoint.
+- Related commits: `04b8c2d` route removal, `f2ff9ad` version, `b6c7b62` changelog, feature catalogue entry.
+
 ## 213. System Hub measured local GPU reporting (v1.6.505, 2026-12-30)
 
 - Added `parseNvidiaSmiQuery` and `probeJinkyNvidiaGpu` in `server/services/jinky-hardware-profile.ts`. Probe invokes `nvidia-smi` with a fixed read-only query for GPU name and total/free memory; 1.5-second timeout and 4 KB output cap.
