@@ -1,3 +1,9 @@
+## 182. Bounded Jinky Local Embedding Cache (v1.6.473, 2026-12-30)
+
+- **Implemented on main:** deterministic local embedding vectors are reused through a 256-entry LRU cache across retrieval queries. Cache keys contain the complete source text, not document IDs alone, preventing stale vectors after edits; eviction keeps retained cache entries bounded.
+- Query ranking, lexical/vector/hybrid modes, project/global eligibility, source citations and context budgets are unchanged. Added regression coverage for editing a document without changing its ID. No new dependency or remote service. All build phases remain complete; general refinement only. CAD/3D printing excluded.
+- **Remaining Jinky capabilities:** PDF extraction and richer memory/semantic knowledge modelling; live Windows CUA acceptance and planner/pointer-interruption refinement; full-duplex voice/wake word and improved vision; model/context continuity; supported personal integrations; conversational simulation lab; Blender-to-Unreal 5.9 game-asset workflow.
+
 ## 181. Jinky Local Retrieval Passage Diversity (v1.6.472, 2026-12-30)
 
 - **Implemented on main:** after relevance scoring, retrieval skips a candidate chunk when it substantially overlaps (at least half of the smaller line range) a passage already selected from the same document. This prevents adjacent overlapping chunks from occupying several top-K slots with near-duplicate context.
