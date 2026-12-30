@@ -1,3 +1,8 @@
+## 184. Jinky Local Retrieval Phrase & Concept Coverage (v1.6.475, 2026-12-30)
+
+- Local retrieval now rewards query concept coverage and exact contiguous multi-term phrases, reducing cases where a chunk matching only one keyword outranks a passage that answers the full query. The scoring is deterministic and local; applies across lexical, hybrid and vector modes.
+- Existing scope isolation, citation line ranges, overlap diversity, bounded context, and 256-entry embedding LRU remain intact. Added regression cases for exact phrase ranking and broader concept coverage. All build phases remain complete; general updates only. CAD/3D printing excluded.
+
 ## 183. Blender-to-Unreal 5.9 Game Asset Handoff (v1.6.474, 2026-12-30)
 
 - Added Blender FBX batch exporter `scripts/jinky_blender_game_export.py`: per-object static-mesh FBX plus `jinky_asset_manifest.json`, with selected-object preference and safe fallback to visible scene meshes. Exports do not modify source objects.
