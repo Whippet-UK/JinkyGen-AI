@@ -35,21 +35,21 @@ test('NVIDIA GPU probe parses measured model and VRAM without trusting malformed
 });
 
 test('NVIDIA GPU probe is local-only, bounded and fails closed when the utility is absent', async () => {
-  let invocation: { file: string; args: string[]; options: unknown } | null = null;
+  const invocations: Array<{ file: string; args: string[]; options: unknown }> = [];
   const measured = await probeJinkyNvidiaGpu(async (file, args, options) => {
-    invocation = { file, args, options };
+    invocations.push({ file, args, options });
     return { stdout: 'Test GPU, 12288, 4096' };
   });
   assert.equal(measured.available, true);
   assert.equal(measured.vramTotalMb, 12288);
   assert.equal(measured.vramFreeMb, 4096);
   assert.equal(measured.source, 'nvidia-smi');
-  assert.equal(invocation?.file, 'nvidia-smi');
-  assert.deepEqual(invocation?.args, [
+  assert.equal(invocations[0]?.file, 'nvidia-smi');
+  assert.deepEqual(invocations[0]?.args, [
     '--query-gpu=name,memory.total,memory.free',
     '--format=csv,noheader,nounits',
   ]);
-  assert.deepEqual(invocation?.options, { timeout: 1500, windowsHide: true, maxBuffer: 4096 });
+  assert.deepEqual(invocations[0]?.options, { timeout: 1500, windowsHide: true, maxBuffer: 4096 });
 
   const unavailable = await probeJinkyNvidiaGpu(async () => { throw new Error('not installed'); });
   assert.equal(unavailable.available, false);
