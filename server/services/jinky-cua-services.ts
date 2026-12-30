@@ -6,11 +6,8 @@
  * stuck-loop and high-impact confirmation safeguards.
  */
 import type { Express, Request } from 'express';
-import { execFile, spawn } from 'node:child_process';
-import { promisify } from 'node:util';
-
-const execFileAsync = promisify(execFile);
 import {
+  getCuaRuntimeStatus,
   getCuaRuntimeStatusAsync,
   getActiveCuaSession,
   listPendingCuaConfirmations,
@@ -28,6 +25,7 @@ import {
 } from './cua/cua-native-drivers.ts';
 import { createUnavailableAccessibilityAdapter } from './cua/cua-accessibility.ts';
 import { resolveConfiguredCuaVisionProvider } from './cua/cua-vision-provider.ts';
+import { createCuaDriverAdapters, ensureCuaDriverDaemon, inspectCuaDriverRuntime } from './cua/cua-driver-adapters.ts';
 
 export interface JinkyCuaServiceDeps {
   isLocalRequest: (req: Request) => boolean;
@@ -47,9 +45,24 @@ export function registerJinkyCuaServices(app: Express, deps: JinkyCuaServiceDeps
   app.get('/api/jinky/cua/status', async (req, res) => {
     if (!localOnly(req, res)) return;
     try {
-      const runtime = await getCuaRuntimeStatusAsync();
+      const driverInfo = await inspectCuaDriverRuntime();
+      let runtime;
+      if (driverInfo.installed && driverInfo.executable) {
+        const adapters = createCuaDriverAdapters(driverInfo.executable);
+        runtime = getCuaRuntimeStatus({
+          capture: adapters.capture,
+          input: adapters.input,
+          accessibility: adapters.accessibility,
+          vision: resolveConfiguredCuaVisionProvider(),
+          packages: [],
+          hasGuiDisplay: true,
+        });
+      } else {
+        runtime = await getCuaRuntimeStatusAsync();
+      }
       return res.json({
         ...runtime,
+        cuaDriver: { installed: driverInfo.installed, running: driverInfo.running, autostart: driverInfo.autostart, version: driverInfo.version, reason: driverInfo.reason },
         sessionStarting,
         lastSessionResult,
         lastSessionFinishedAt,
@@ -80,9 +93,23 @@ export function registerJinkyCuaServices(app: Express, deps: JinkyCuaServiceDeps
 
     sessionStarting = true;
     try {
-      const probe = await probeCuaNativePackages(true);
-      const capture = createNativeScreenCaptureAdapter(probe);
-      const input = createNativeInputExecutor(probe);
+      const driverInfo = await inspectCuaDriverRuntime();
+      let capture;
+      let input;
+      let accessibility;
+      let probe = null;
+      if (driverInfo.installed && driverInfo.executable) {
+        await ensureCuaDriverDaemon(driverInfo.executable);
+        const adapters = createCuaDriverAdapters(driverInfo.executable);
+        capture = adapters.capture;
+        input = adapters.input;
+        accessibility = adapters.accessibility;
+      } else {
+        probe = await probeCuaNativePackages(true);
+        capture = createNativeScreenCaptureAdapter(probe);
+        input = createNativeInputExecutor(probe);
+        accessibility = createUnavailableAccessibilityAdapter();
+      }
       const vision = resolveConfiguredCuaVisionProvider();
       if (!capture.available || !input.available || input.dryRun || !vision.available) {
         sessionStarting = false;
@@ -106,7 +133,7 @@ export function registerJinkyCuaServices(app: Express, deps: JinkyCuaServiceDeps
         monitorId,
         capture,
         input,
-        accessibility: createUnavailableAccessibilityAdapter(),
+        accessibility,
         vision,
         confirmHighImpact: async (action, reasons) => {
           const active = getActiveCuaSession();
@@ -169,38 +196,16 @@ export function registerJinkyCuaServices(app: Express, deps: JinkyCuaServiceDeps
   // is local-only and requires an explicit user click; no background script execution.
   let driverInstallInProgress = false;
   const inspectCuaDriver = async () => {
-    if (process.platform !== 'win32') {
-      return { supported: false, installed: false, running: false, autostart: false, version: null, path: null, reason: 'The managed installer currently targets Windows.' };
-    }
-    try {
-      let binary: string | undefined;
-      try {
-        const located = await execFileAsync('where.exe', ['cua-driver'], { windowsHide: true, timeout: 8_000 });
-        binary = String(located.stdout).split(/\r?\n/).map(line => line.trim()).find(Boolean);
-      } catch { /* The PanelForge process may predate the installer's PATH update. */ }
-      if (!binary && process.env.LOCALAPPDATA) {
-        binary = `${process.env.LOCALAPPDATA}\\Programs\\Cua\\cua-driver\\bin\\cua-driver.exe`;
-      }
-      if (!binary) throw new Error('cua-driver was not found on PATH or its default Windows install path.');
-      const [versionResult, statusResult, autostartResult] = await Promise.all([
-        execFileAsync(binary, ['--version'], { windowsHide: true, timeout: 8_000 }).catch(() => ({ stdout: '' })),
-        execFileAsync(binary, ['status'], { windowsHide: true, timeout: 8_000 }).catch(error => ({ stdout: error instanceof Error ? error.message : '' })),
-        execFileAsync(binary, ['autostart', 'status'], { windowsHide: true, timeout: 8_000 }).catch(error => ({ stdout: error instanceof Error ? error.message : '' })),
-      ]);
-      const statusText = String(statusResult.stdout ?? '');
-      const autoText = String(autostartResult.stdout ?? '');
-      return {
-        supported: true,
-        installed: true,
-        running: /daemon is running|running.*socket/i.test(statusText),
-        autostart: /registered|enabled|running/i.test(autoText) && !/not registered|disabled/i.test(autoText),
-        version: String(versionResult.stdout ?? '').trim().slice(0, 120) || null,
-        path: binary,
-        reason: null,
-      };
-    } catch (error) {
-      return { supported: true, installed: false, running: false, autostart: false, version: null, path: null, reason: error instanceof Error ? error.message.slice(0, 240) : 'Cua Driver is not installed.' };
-    }
+    const info = await inspectCuaDriverRuntime();
+    return {
+      supported: true,
+      installed: info.installed,
+      running: info.running,
+      autostart: info.autostart,
+      version: info.version,
+      path: info.executable,
+      reason: info.reason,
+    };
   };
 
   app.get('/api/jinky/cua/driver/status', async (req, res) => {
