@@ -1,3 +1,10 @@
+## 213. System Hub measured local GPU reporting (v1.6.505, 2026-12-30)
+
+- Added `parseNvidiaSmiQuery` and `probeJinkyNvidiaGpu` in `server/services/jinky-hardware-profile.ts`. Probe invokes `nvidia-smi` with a fixed read-only query for GPU name and total/free memory; 1.5-second timeout and 4 KB output cap.
+- CSV parsing validates model name, numeric memory fields, positive total, free within total and a defensive upper bound. Probe failures/malformed output return explicit unavailable values.
+- `collectSystemHubStatus` reports measured GPU fields and probe source. Removed the stale hard-coded machine description from VRAM Guard snapshot.
+- Regression coverage added in `tests/jinky-hardware-profile.test.ts`.
+
 ## 212. Jinky Local Knowledge heading-aware chunking (v1.6.504, 2026-12-30)
 
 - `chunkRagDocument` now detects Markdown headings at the calculated boundary or within the final four lines of a chunk. When found, it ends the current passage before the heading and starts the next passage at the heading.
