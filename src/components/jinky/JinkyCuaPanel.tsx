@@ -78,7 +78,7 @@ export function JinkyCuaPanel() {
     try {
       const response = await fetch('/api/jinky/cua/driver/status', { cache: 'no-store' });
       const data = await readPayload(response);
-      setDriver(data as unknown as CuaDriverStatus);
+      setDriver(data as unknown as CuaInstalledDriverStatus);
     } catch {
       setDriver(null);
     }
