@@ -1,3 +1,10 @@
+## 190. Blender Game Export Recovery and Scene Preservation (v1.6.481, 2026-12-30)
+
+- The Blender-to-UE game asset exporter now limits each run to 500 meshes, writes each FBX to a temporary file, checks that the output is non-empty, and atomically replaces the destination only after a successful export. An individual failure is recorded in the manifest and does not prevent later objects from exporting.
+- The manifest records successful asset count, failure count and file sizes. The exporter's finally block restores the user's prior object selection and active object. Export remains static-mesh only.
+- Added tests/jinky-blender-game-export.test.ts and the test:jinky-blender-game-export package command. These checks cover the exporter contract; actual FBX generation still requires Blender runtime acceptance.
+- Build status remains complete; ongoing work is testing, defect prevention and general updates.
+
 ## 189. Jinky Bounded Voice Synthesis and Blender-to-Unreal Import Hardening (v1.6.480, 2026-12-30)
 
 - Voice queue synthesis is now demand-driven: queued sentences hold text/overrides and only the drain loop starts the next local TTS request after current playback finishes. This prevents long assistant responses from issuing a burst of concurrent synthesis requests and keeps local memory/VRAM pressure bounded. cancelAll() still aborts the active fetch and discards unsynthesized queue items.
