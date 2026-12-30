@@ -94,3 +94,10 @@
 - Click and scroll continue to consume their capture ID when issued. Non-input control actions do not needlessly invalidate it. This tightens the existing screenshot-bound coordinate safety model without changing session consent or high-impact approvals.
 - Added focused action-classification coverage; no new dependency or remote desktop service.
 
+
+
+## v1.6.502 — Blender source transform diagnostics for Unreal handoff
+
+- Blender static and skeletal exports now record source object scale and Euler rotation (degrees), plus negative-scale, non-uniform-scale and near-zero-scale-axis flags. These are diagnostics only; exported FBX transform handling and source scenes are unchanged.
+- Unreal Engine 5.9 import manifest parsing validates finite, bounded transform vectors and carries the diagnostics into static-asset and skeletal-submesh reports.
+- Added regression coverage for exporter and importer metadata. No CAD or 3D-printing workflow is included.
