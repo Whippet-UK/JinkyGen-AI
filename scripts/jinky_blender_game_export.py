@@ -250,8 +250,6 @@ def main():
                         "triangleCount": len(evaluated_mesh.loop_triangles),
                         "triangleBudget": args.triangle_budget if args.triangle_budget > 0 else None,
                         "triangleBudgetExceeded": bool(args.triangle_budget > 0 and len(evaluated_mesh.loop_triangles) > args.triangle_budget),
-                        "triangleBudget": args.triangle_budget if args.triangle_budget > 0 else None,
-                        "triangleBudgetExceeded": bool(args.triangle_budget > 0 and len(evaluated_mesh.loop_triangles) > args.triangle_budget),
                         "dimensions": [round(float(value), 6) for value in evaluated.dimensions],
                     }
                 finally:
@@ -293,8 +291,6 @@ def main():
         except (ReferenceError, RuntimeError):
             view_layer.objects.active = None
 
-    manifest["triangleBudget"] = args.triangle_budget if args.triangle_budget > 0 else None
-    manifest["triangleBudgetExceededCount"] = sum(1 for asset in manifest["assets"] if asset.get("triangleBudgetExceeded"))
     manifest["triangleBudget"] = args.triangle_budget if args.triangle_budget > 0 else None
     manifest["triangleBudgetExceededCount"] = sum(1 for asset in manifest["assets"] if asset.get("triangleBudgetExceeded"))
     manifest["exportedAssetCount"] = len(manifest["assets"])
