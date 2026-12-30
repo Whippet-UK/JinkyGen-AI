@@ -36,6 +36,19 @@ def safe_name(value):
     return (name[:72] or "GameAsset")
 
 
+def collect_object_transform_metadata(obj):
+    scale = [round(float(value), 6) for value in obj.scale]
+    rotation = [round(float(value * 57.29577951308232), 4) for value in obj.rotation_euler]
+    absolute_scale = [abs(value) for value in scale]
+    return {
+        "sourceScale": scale,
+        "sourceRotationEulerDegrees": rotation,
+        "hasNegativeScale": any(value < 0 for value in scale),
+        "hasNonUniformScale": max(absolute_scale) - min(absolute_scale) > 1e-5,
+        "hasZeroScaleAxis": any(value <= 1e-8 for value in absolute_scale),
+    }
+
+
 def collect_mesh_quality_metadata(mesh, obj):
     uv_layer_count = len(mesh.uv_layers)
     material_slots = list(obj.material_slots)
@@ -48,6 +61,7 @@ def collect_mesh_quality_metadata(mesh, obj):
     smooth_shaded_polygons = sum(1 for polygon in mesh.polygons if polygon.use_smooth)
     polygon_count = len(mesh.polygons)
     return {
+        **collect_object_transform_metadata(obj),
         "uvLayerCount": uv_layer_count,
         "missingUvMap": uv_layer_count == 0,
         "materialSlotCount": len(material_slots),
@@ -291,6 +305,7 @@ def main():
                     "sourceObject": obj.name,
                     "file": os.path.basename(filepath),
                     "kind": "static-mesh",
+                    **collect_object_transform_metadata(obj),
                     "generateCollision": bool(args.generate_collision),
                     **exported_stats,
                     "materials": [slot.material.name for slot in obj.material_slots if slot.material],
