@@ -1,3 +1,9 @@
+## 197. Local knowledge source refresh refinements (v1.6.488, 2026-12-30)
+
+- RAG upsert matches source paths case-insensitively within identical global/project scope, avoiding case-only duplicates during folder re-indexing. Existing IDs and added timestamps are preserved.
+- Pasted notes now use the shared upsert helper rather than a separate append-only path. This permits updating a note at the 30-document limit and enforces the total 2 MB budget against the replacement size.
+- Regression coverage added for case-only path refresh and byte-budget replacement/rejection. PDF extraction remains unsupported; Office DOCX/PPTX/XLSX extraction remains local and bounded.
+
 ## 196. CUA screenshot binding invalidation (v1.6.487, 2026-12-30)
 
 - Cua Driver screenshot capture IDs are now invalidated after keyboard or text input, because those actions can change the UI and make coordinates from the previous screenshot stale. Pixel actions must obtain a fresh screenshot binding. Click/scroll continue to consume their binding as before.
