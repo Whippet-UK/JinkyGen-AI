@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 type CuaNativeCapabilityStatus = {
   available: boolean;
@@ -62,24 +62,32 @@ export function JinkyCuaPanel() {
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const statusRequestIdRef = useRef(0);
+  const driverRequestIdRef = useRef(0);
 
   const refresh = useCallback(async () => {
+    const requestId = ++statusRequestIdRef.current;
     try {
       const response = await fetch('/api/jinky/cua/status', { cache: 'no-store' });
       const data = await readPayload(response);
+      if (requestId !== statusRequestIdRef.current) return;
       setStatus(data as unknown as CuaRuntimeStatus);
       setError(null);
     } catch (cause) {
+      if (requestId !== statusRequestIdRef.current) return;
       setError(cause instanceof Error ? cause.message : 'Could not read computer-use status.');
     }
   }, []);
 
   const refreshDriver = useCallback(async () => {
+    const requestId = ++driverRequestIdRef.current;
     try {
       const response = await fetch('/api/jinky/cua/driver/status', { cache: 'no-store' });
       const data = await readPayload(response);
+      if (requestId !== driverRequestIdRef.current) return;
       setDriver(data as unknown as CuaInstalledDriverStatus);
     } catch {
+      if (requestId !== driverRequestIdRef.current) return;
       setDriver(null);
     }
   }, []);
