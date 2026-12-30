@@ -1,3 +1,9 @@
+## v1.6.481 — 2026-12-30 — Blender Game Export Recovery and Scene Preservation
+
+- **Recoverable per-object FBX export (`scripts/jinky_blender_game_export.py`):** The Blender game exporter now caps a batch at 500 mesh objects, exports each object to a temporary FBX before atomically replacing its destination, checks for a non-empty output, records individual failures and continues with remaining objects. The versioned manifest now includes exported/failure counts and output file sizes for each asset.
+- **Scene-state preservation:** The exporter restores the original object selection and active object in a finally block, including after an individual export failure. It explicitly exports mesh objects only; this remains a static-mesh FBX handoff and does not claim skeletal animation export.
+- **Regression coverage:** Added focused exporter contract coverage and a package script test:jinky-blender-game-export. No dependency, cloud service, model download or CAD/3D-printing feature added.
+
 ## v1.6.480 — 2026-12-30 — Jinky Bounded Voice Synthesis and Blender-to-Unreal Import Hardening
 
 - **Bounded local speech synthesis (src/utils/jinkyVoice.ts):** Queue entries now retain text and voice overrides rather than starting synthesis immediately. The drain loop starts one TTS request only when the preceding sentence has finished playback, bounding local TTS concurrency and avoiding a burst of simultaneous Kokoro/sidecar synthesis work for long responses. Active synthesis remains abortable through cancelAll(); queued items have not yet opened network requests and are discarded on cancellation.
