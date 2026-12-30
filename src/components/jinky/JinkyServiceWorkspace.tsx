@@ -723,6 +723,8 @@ export const JinkyServiceWorkspace: React.FC = () => {
   const voiceSidecarStoppedManuallyRef = useRef(false);
   const abortRef = useRef<AbortController | null>(null);
   const validationControllerRef = useRef<AbortController | null>(null);
+  const serviceStatusRequestIdRef = useRef(0);
+  const voiceStatusRequestIdRef = useRef(0);
   const { confirmDialog, requestConfirm } = useInlineConfirm();
   const messageSaveTimerRef = useRef<number | null>(null);
   const copyTimerRef = useRef<number | null>(null);
@@ -977,10 +979,12 @@ export const JinkyServiceWorkspace: React.FC = () => {
   }, []);
 
   const refreshStatus = useCallback(async () => {
+    const requestId = ++serviceStatusRequestIdRef.current;
     try {
       const response = await fetch('/api/jinky/status', { cache: 'no-store' });
       const data = await readJsonResponse(response);
       if (!response.ok) throw new Error(typeof data.error === 'string' ? data.error : 'Jinky status is unavailable.');
+      if (requestId !== serviceStatusRequestIdRef.current) return;
       const nextStatus = data as unknown as JinkyServiceStatus;
       setStatus(nextStatus);
       setStatusError(null);
@@ -999,6 +1003,7 @@ export const JinkyServiceWorkspace: React.FC = () => {
         lastObservedServiceState.current = observedState;
       }
     } catch (cause) {
+      if (requestId !== serviceStatusRequestIdRef.current) return;
       const message = cause instanceof Error ? cause.message : 'Jinky status is unavailable.';
       setStatus(null);
       setStatusError(message);
@@ -1016,10 +1021,12 @@ export const JinkyServiceWorkspace: React.FC = () => {
   }, []);
 
   const refreshVoiceStatus = useCallback(async () => {
+    const requestId = ++voiceStatusRequestIdRef.current;
     try {
       const response = await fetch('/api/jinky/voice/status', { cache: 'no-store' });
       if (!response.ok) return;
       const data = await readJsonResponse(response);
+      if (requestId !== voiceStatusRequestIdRef.current) return;
       setVoiceStatus(data as unknown as JinkyVoiceStatus);
     } catch {
       // Voice sidecar is optional; keep text chat working silently when unavailable.
