@@ -1,3 +1,7 @@
+## Observable Jinky voice queue acceptance — v1.6.491 (2026-12-30)
+
+- Voice enqueue reports acceptance or rejection, and a status snapshot exposes pending sentence/character counts plus synthesis and processing state. This supports accurate queue feedback while preserving bounded local speech synthesis and cancellation.
+
 ## Spreadsheet formula retention and stricter game metadata — v1.6.490 (2026-12-30)
 
 - XLSX knowledge extraction retains formulas alongside cached values, and keeps formula-only cells when cached results are absent. Existing shared-string, inline-string and numeric cell handling is preserved.
