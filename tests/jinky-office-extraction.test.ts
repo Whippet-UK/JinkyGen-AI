@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { extractOfficeText, isSupportedOfficeFileName, MAX_OFFICE_ARCHIVE_BYTES } from '../src/utils/jinkyOfficeExtraction.ts';
+import { extractOfficeText, isSupportedOfficeFileName, MAX_OFFICE_ARCHIVE_BYTES, sortOfficeSheetNames } from '../src/utils/jinkyOfficeExtraction.ts';
 
 test('Office extraction recognises only supported Open XML formats', () => {
   assert.equal(isSupportedOfficeFileName('brief.docx'), true);
@@ -51,4 +51,18 @@ test('Office extraction rejects malformed ZIP end records and trailing data', as
     arrayBuffer: async () => bytes.buffer,
   } as File;
   await assert.rejects(() => extractOfficeText(file, 200 * 1024), /ZIP directory not found/);
+});
+
+
+test('spreadsheet sheet ordering is numeric rather than lexicographic', () => {
+  const entries = [
+    ['xl/worksheets/sheet10.xml', 'ten'],
+    ['xl/worksheets/sheet2.xml', 'two'],
+    ['xl/worksheets/sheet1.xml', 'one'],
+  ] as const;
+  assert.deepEqual(sortOfficeSheetNames([...entries]).map(([name]) => name), [
+    'xl/worksheets/sheet1.xml',
+    'xl/worksheets/sheet2.xml',
+    'xl/worksheets/sheet10.xml',
+  ]);
 });
