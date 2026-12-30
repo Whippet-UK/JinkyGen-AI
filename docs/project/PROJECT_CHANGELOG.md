@@ -1,3 +1,8 @@
+## v1.6.510 — 2026-12-30 — Jinky microphone capture isolation
+
+- Routed the microphone capture processor through a zero-gain audio node before the audio destination. This preserves the browser audio graph needed by ScriptProcessor callbacks while preventing live microphone input from being played back through speakers during listening.
+- Disconnects the silent output node during microphone shutdown alongside the existing processor and source cleanup.
+
 ## v1.6.509 — 2026-12-30 — Jinky computer-use capability metadata
 
 - Updated the registered computer-use capability descriptor to match the actual unified `/api/jinky/cua/session` gateway, rather than the removed legacy `/run` route.
