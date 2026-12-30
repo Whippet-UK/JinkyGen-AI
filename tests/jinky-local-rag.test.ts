@@ -202,3 +202,28 @@ test('vector retrieval reflects edited document content when its ID is unchanged
   assert.equal(after.hits[0]?.docId, 'editable-source');
   assert.match(after.hits[0]?.text ?? '', /Turbine calibration/);
 });
+
+
+test('retrieval boosts exact multi-term phrases and broader query concept coverage', () => {
+  const docs = [
+    makeDoc({
+      id: 'exact-phrase',
+      name: 'exact.md',
+      content: 'The Unreal Engine asset import pipeline validates local FBX files before import.',
+    }),
+    makeDoc({
+      id: 'partial-match',
+      name: 'partial.md',
+      content: 'Unreal assets are useful. FBX export can be configured separately.',
+    }),
+  ];
+  const exact = retrieveLocalRagContext('asset import pipeline', docs, null, { mode: 'lexical', topK: 2 });
+  assert.equal(exact.hits[0]?.docId, 'exact-phrase');
+  assert.ok((exact.hits[0]?.score ?? 0) > (exact.hits[1]?.score ?? 0));
+
+  const coverage = retrieveLocalRagContext('Unreal FBX import pipeline', [
+    makeDoc({ id: 'wide', name: 'wide.md', content: 'Unreal FBX import pipeline supports repeatable game asset handoff.' }),
+    makeDoc({ id: 'narrow', name: 'narrow.md', content: 'Unreal FBX export is available.' }),
+  ], null, { mode: 'lexical', topK: 2 });
+  assert.equal(coverage.hits[0]?.docId, 'wide');
+});
