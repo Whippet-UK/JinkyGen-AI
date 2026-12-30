@@ -45,6 +45,8 @@ def collect_mesh_quality_metadata(mesh, obj):
         or material_slots[polygon.material_index].material is None
     )
     zero_area_polygons = sum(1 for polygon in mesh.polygons if polygon.area <= 1e-12)
+    smooth_shaded_polygons = sum(1 for polygon in mesh.polygons if polygon.use_smooth)
+    polygon_count = len(mesh.polygons)
     return {
         "uvLayerCount": uv_layer_count,
         "missingUvMap": uv_layer_count == 0,
@@ -53,6 +55,9 @@ def collect_mesh_quality_metadata(mesh, obj):
         "missingMaterialAssignments": unassigned_material_polygons > 0,
         "zeroAreaPolygonCount": zero_area_polygons,
         "hasDegeneratePolygons": zero_area_polygons > 0,
+        "smoothShadedPolygonCount": smooth_shaded_polygons,
+        "flatShadedPolygonCount": polygon_count - smooth_shaded_polygons,
+        "smoothShadingCoverage": round(smooth_shaded_polygons / polygon_count, 4) if polygon_count else 0.0,
     }
 
 
