@@ -9,10 +9,10 @@
 
 ## 0. Active / Interrupted Task (UPDATE THIS FIRST)
 
-- **Last updated:** 2026-12-29 (`v1.6.444` — **CartelLife3D v2 Dedicated 4-Map World Builder, Dynamic Heat Districts, Boss Strongholds, Defenses, Loyalty Quests & Live Plot Banners**: `L_CartelCity_Main`, `L_Cartel_Warehouses`, `L_Cartel_Mansion`, `L_Cartel_Airport` registered in `+MapsToCook`, independent district heat, emerald/red/gold `CL_Banner_*` swaps, Loyalty Missions & informant betrayals, CCTV/Shutters/Turrets defense upgrades, every-3rd-wave Boss Strongholds w/ named Lieutenants & `Tycoon` defenders, trophy counters, and 1-click `Trust Quest` / `+Def` HUD buttons)
-- **Current build point:** **CONFIRMED (Windows):** `Cartellife3d.exe` packages and runs live at 46 FPS in `Downtown_West` (`image_0716a0bf.png`); exact `Content\CitySampleVehicles` folders confirmed (`vehicle01_Van`–`vehicle13_Car`). **VERIFIED (Linux only):** `v1.6.444` passed Python syntax check, static C++ audit (`CPP_FILES=13`, 16 template files intact), `jinky-game-projects` tests, `compile_applet`, and `lint_applet`.
-- **In-progress / interrupted work:** None (`v1.6.444` complete; ready for final Windows UE 5.9 build, map-gen, and playtest).
-- **Exact next action:** Run Windows UE 5.9 build & playtest of `CartelLife3D v2` (rebuild maps via `build_cartel_life_world.py` to generate all 4 companion `.umap` files + `+MapsToCook`, compile module, package `.exe`, and test Fast Travel, district heat, plot banners, Loyalty Quests, defense upgrades, and Boss Strongholds).
+- **Last updated:** 2026-12-29 (`v1.6.445` — **CartelLife3D v2 Physical Plot Guards, Visual Clickable 4-District World Map & Quick-Buy Drawer**: idempotent `SyncPlotGuardActors()` outside owned plot doorways, `2×2` clickable heat map in `ROUTES`/`WORLD MAP` w/ `[HERE]`/`[BOSS!]` badges, scrollable `PROPERTIES` quick-buy for 4 fronts + Home/Vehicle/Weapon tiers, plot `Guards: X` + `Travel` button in `TURF WARS`, and documented 7 optional SFX drop-in hooks)
+- **Current build point:** **CONFIRMED (Windows):** `Cartellife3d.exe` packages and runs live at 46 FPS in `Downtown_West` (`image_0716a0bf.png`); exact `Content\CitySampleVehicles` folders confirmed (`vehicle01_Van`–`vehicle13_Car`). **VERIFIED (Linux only):** `v1.6.445` passed static C++ audit (`CPP_FILES=13`, 16 template files intact), `jinky-game-projects` tests, `compile_applet`, and `lint_applet`.
+- **In-progress / interrupted work:** None (all planned `CartelLife3D v2` code & polish items complete; only Windows UE 5.9 build/playtest, optional external Fab/Mixamo/audio drops, and GitHub sync from `C:\PanelForge` remain).
+- **Exact next action:** Sync repo to `C:\PanelForge` (commit/push there), run `build_cartel_life_world.py` in UE 5.9 to generate all 4 companion `.umap` files + `+MapsToCook`, compile module, package `.exe`, and playtest.
 
 ---
 

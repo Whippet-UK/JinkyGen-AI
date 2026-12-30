@@ -7,6 +7,17 @@
 
 ---
 
+## v1.6.445 — 2026-12-29 — CartelLife3D v2: Physical Plot Guard NPCs, Visual 4-District World Map & Quick-Buy Properties/Homes/Vehicles/Weapons
+
+- **Why**: User asked to build all remaining optional polish items before Windows UE 5.9 testing.
+- **What changed** (all C++ changes strictly inside the existing 16 template files under `scripts/cartel_life_3d/template/` so `installCartelLifeModule()` remains exact at 16 files):
+  - `scripts/cartel_life_3d/template/CartelEntities.cpp`: upgraded `ACartelNPC::GetPromptText()` for recruited `PlotGuard` NPCs (`CitizenId` lookup displaying `Level`, `Protection`, `WeaponTier`, and `Loyalty`).
+  - `scripts/cartel_life_3d/template/CartelGameSubsystem.{h,cpp}`: implemented idempotent `SyncPlotGuardActors()` spawning active non-busted `PlotGuard` recruits outside owned `CL_Banner_*` plot/hub doorways (max 2/anchor, 12 total for FPS), wired into `ApplyTurfVisuals()`, `HireCitizenById()`, `FireRecruitById()`, and `CycleRecruitRole()`. Added `GetPlotGuardCount()`, `GetDistrictPlotCounts()`, `GetHomeTierLabel()`, `GetVehicleTierLabel()`, `GetWeaponTierLabel()`, `GetNextHomeTierCost()`, `GetNextVehicleTierCost()`, `GetNextWeaponTierCost()`, `BuyCoreProperty()` (`Laundromat`/`GrowHouse`/`Warehouse`/`Mansion`), `BuyNextHomeTier()`, `BuyNextVehicleTier()`, and `BuyNextWeaponTier()`.
+  - `scripts/cartel_life_3d/template/SCartelHudWidget.{h,cpp}`: replaced text-only `ROUTES` top block with a visual clickable `2×2` 4-district heat map (`MainCity`, `Warehouses`, `Mansion`, `Airport`, live color-coded heat bars, `[HERE]`/`[BOSS!]` badges, Owned/Rival plot counts, 1-click `TRAVEL`), added scrollable **Quick-Buy** section inside `PROPERTIES` (4 core fronts + Home/Vehicle/Weapon tier upgrade cards), and added live `Guards: X` count + 1-click `Travel` button on every plot card in `TURF WARS`.
+  - `scripts/cartel_life_3d/CITY_AND_EMPIRE_DESIGN.md`: added Section 8.5 documenting `v1.6.445` and listing all 7 exact optional SFX drop-in hook names (`S_deal`, `S_wash`, `S_hide`, `S_mix`, `S_fail`, `S_upgrade`, `S_victory`).
+- **Validation (Linux container)**: static C++ audit, `12/12` `tests/jinky-game-projects.test.ts`, `compile_applet`, and `lint_applet` executed. **VERIFIED (Linux only)** — Windows UE 5.9 map-gen, compile, and playtest pending. No `.git` remote in this container.
+- **Dependencies**: none added, removed, or upgraded.
+
 ## v1.6.444 — 2026-12-29 — CartelLife3D v2: Dedicated 4-Map World Builder, Dynamic Heat Districts, Boss Strongholds, Defenses, Loyalty Quests & Live Plot Banners
 
 - **Why**: User asked to continue building the remaining planned upgrades plus extra gameplay suggestions and automatically include worthwhile improvements.

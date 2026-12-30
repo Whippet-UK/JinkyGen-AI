@@ -736,6 +736,7 @@ void UCartelGameSubsystem::ApplyTurfVisuals()
 		St->SetTurfCaptured(bAlley ? State.bTurfAlleyOwned : State.bTurfNorthOwned);
 	}
 	ApplyPlotBannerVisuals();
+	SyncPlotGuardActors();
 }
 
 void UCartelGameSubsystem::ApplyUpgradeEffectsToPlayer()
@@ -3629,6 +3630,7 @@ bool UCartelGameSubsystem::HireCitizenById(const FString& CitizenId)
 		else Rec.AssignedRole = ECartelRecruitRole::StreetRunner;
 		State.RecruitedCrew.Add(Rec);
 		State.AvailableCitizens.RemoveAt(i);
+		SyncPlotGuardActors();
 		PlayCartelSfx(TEXT("upgrade"));
 		SaveSlot(State.ActiveSaveSlot, true);
 		const FString Msg = FString::Printf(TEXT("Hired %s [%s Lv%d] as %s (-%s Clean)."), *Rec.Name, *GetWealthTierLabel(Rec.WealthTier), Rec.Level, *GetRecruitRoleLabel(Rec.AssignedRole), *FormatMoney(Rec.HireFeeClean));
@@ -3647,6 +3649,7 @@ bool UCartelGameSubsystem::FireRecruitById(const FString& CitizenId)
 		if (State.RecruitedCrew[i].CitizenId != CitizenId) continue;
 		const FString Name = State.RecruitedCrew[i].Name;
 		State.RecruitedCrew.RemoveAt(i);
+		SyncPlotGuardActors();
 		SaveSlot(State.ActiveSaveSlot, true);
 		LogActivity(FString::Printf(TEXT("Fired %s from crew roster."), *Name), ECartelToastTone::Info);
 		PushToast(TEXT("Recruit Dismissed"), FString::Printf(TEXT("%s removed from roster (%d/%d slots)."), *Name, State.RecruitedCrew.Num(), GetMaxRecruitCapacity()), ECartelToastTone::Info, 3.5);
@@ -3669,6 +3672,7 @@ bool UCartelGameSubsystem::CycleRecruitRole(const FString& CitizenId)
 			if (CanAssignRecruitToRole(R, Cand, Reason))
 			{
 				R.AssignedRole = Cand;
+				SyncPlotGuardActors();
 				SaveSlot(State.ActiveSaveSlot, true);
 				PushToast(TEXT("Role Assigned"), FString::Printf(TEXT("%s [%s] -> %s"), *R.Name, *GetWealthTierLabel(R.WealthTier), *GetRecruitRoleLabel(Cand)), ECartelToastTone::Success, 3.0);
 				BumpRevision();
@@ -4108,4 +4112,354 @@ void UCartelGameSubsystem::ApplyPlotBannerVisuals()
 			Mid->SetVectorParameterValue(TEXT("BaseColor"), Col);
 		}
 	}
+}
+
+void UCartelGameSubsystem::SyncPlotGuardActors()
+{
+	if (!CachedWorld.IsValid()) return;
+	UWorld* World = CachedWorld.Get();
+
+	// Idempotent rebuild: remove previous physical plot guard actors
+	TArray<AActor*> ExistingNpcs;
+	UGameplayStatics::GetAllActorsOfClass(World, ACartelNPC::StaticClass(), ExistingNpcs);
+	for (AActor* A : ExistingNpcs)
+	{
+		if (A && A->Tags.Contains(FName(TEXT("CL_PlotGuard"))))
+		{
+			A->Destroy();
+		}
+	}
+
+	// Collect active PlotGuard recruits (non-busted)
+	TArray<FCartelCitizenProfile> Guards;
+	for (const FCartelCitizenProfile& R : State.RecruitedCrew)
+	{
+		if (!R.bBusted && R.AssignedRole == ECartelRecruitRole::PlotGuard)
+		{
+			Guards.Add(R);
+		}
+	}
+	if (Guards.Num() == 0) return;
+
+	// Locate owned plot/hub banner positions across the current map
+	TArray<AActor*> Boxes;
+	UGameplayStatics::GetAllActorsOfClass(World, AStaticMeshActor::StaticClass(), Boxes);
+	TArray<FVector> OwnedAnchorPts;
+	for (AActor* A : Boxes)
+	{
+		AStaticMeshActor* Sm = Cast<AStaticMeshActor>(A);
+		if (!Sm) continue;
+		FString BannerKey;
+		for (const FName& Tag : Sm->Tags)
+		{
+			const FString Ts = Tag.ToString();
+			if (Ts.StartsWith(TEXT("CL_Banner_")))
+			{
+				BannerKey = Ts.RightChop(10);
+				break;
+			}
+		}
+		if (BannerKey.IsEmpty()) continue;
+
+		bool bOwned = false;
+		for (const FCartelTakeoverPlot& P : State.TakeoverPlots)
+		{
+			if (!P.OwnerFaction.Equals(TEXT("Player"), ESearchCase::IgnoreCase)) continue;
+			const FString CompactPlot = P.Name.Replace(TEXT(" "), TEXT(""));
+			if (CompactPlot.Contains(BannerKey) || BannerKey.Contains(CompactPlot.Left(6)))
+			{
+				bOwned = true;
+				break;
+			}
+		}
+		if (!bOwned)
+		{
+			if (BannerKey == TEXT("Laundromat") && State.bOwnsLaundromat) bOwned = true;
+			else if (BannerKey == TEXT("GrowHouse") && State.bOwnsGrowHouse) bOwned = true;
+			else if (BannerKey == TEXT("Warehouse") && State.bOwnsWarehouse) bOwned = true;
+			else if (BannerKey == TEXT("Mansion") && State.bOwnsMansion) bOwned = true;
+			else if (BannerKey == TEXT("Safehouse")) bOwned = true;
+		}
+		if (bOwned) OwnedAnchorPts.Add(Sm->GetActorLocation());
+	}
+	if (OwnedAnchorPts.Num() == 0) return;
+
+	// Spawn physical guard NPCs evenly outside owned plot doorways (max 2 per anchor, 12 total for crisp FPS)
+	const int32 SpawnCount = FMath::Min3(Guards.Num(), OwnedAnchorPts.Num() * 2, 12);
+	for (int32 i = 0; i < SpawnCount; ++i)
+	{
+		const FCartelCitizenProfile& G = Guards[i];
+		const FVector Anchor = OwnedAnchorPts[i % OwnedAnchorPts.Num()];
+		const int32 SlotAtPlot = i / OwnedAnchorPts.Num();
+		const FVector SideOffset = (SlotAtPlot == 0) ? FVector(210.f, -110.f, 0.f) : FVector(-210.f, -110.f, 0.f);
+		const FVector PatrolA = FCartelRealAssets::SnapPointToGround(World, Anchor + SideOffset, Anchor.Z);
+		const FVector PatrolB = FCartelRealAssets::SnapPointToGround(World, Anchor + SideOffset + FVector(0.f, 220.f, 0.f), Anchor.Z);
+
+		FActorSpawnParameters Params;
+		Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+		ACartelNPC* Npc = World->SpawnActor<ACartelNPC>(PatrolA + FVector(0.f, 0.f, 92.f), FRotator::ZeroRotator, Params);
+		if (Npc)
+		{
+			Npc->Tags.Add(FName(TEXT("CL_PlotGuard")));
+			Npc->SetCitizenId(G.CitizenId);
+			Npc->ConfigureNpc(ECartelNpcRole::Crew, G.Name, { PatrolA, PatrolB });
+		}
+	}
+}
+
+int32 UCartelGameSubsystem::GetPlotGuardCount(const FString& PlotId) const
+{
+	int32 Count = 0;
+	for (const FCartelCitizenProfile& R : State.RecruitedCrew)
+	{
+		if (!R.bBusted && R.AssignedRole == ECartelRecruitRole::PlotGuard && R.AssignedPlotId == PlotId)
+		{
+			++Count;
+		}
+	}
+	return Count;
+}
+
+void UCartelGameSubsystem::GetDistrictPlotCounts(const FString& DistrictName, int32& OutOwned, int32& OutRival, bool& OutHasBoss) const
+{
+	OutOwned = 0;
+	OutRival = 0;
+	OutHasBoss = false;
+	for (const FCartelTakeoverPlot& P : State.TakeoverPlots)
+	{
+		const bool bMatches =
+			(DistrictName == TEXT("MainCity") && (P.District == TEXT("MainCity") || P.District == TEXT("Downtown") || P.District == TEXT("Suburbs") || P.District.IsEmpty())) ||
+			(DistrictName == TEXT("Warehouses") && (P.District == TEXT("Warehouses") || P.District == TEXT("Docks") || P.District == TEXT("Industrial"))) ||
+			(DistrictName == TEXT("Mansion") && (P.District == TEXT("Mansion") || P.District == TEXT("Hillside"))) ||
+			(DistrictName == TEXT("Airport") && (P.District == TEXT("Airport") || P.District == TEXT("Airfield")));
+		if (!bMatches) continue;
+		if (P.OwnerFaction.Equals(TEXT("Player"), ESearchCase::IgnoreCase))
+		{
+			++OutOwned;
+		}
+		else
+		{
+			++OutRival;
+			if (P.bIsBossStronghold) OutHasBoss = true;
+		}
+	}
+}
+
+FString UCartelGameSubsystem::GetHomeTierLabel(int32 Tier)
+{
+	switch (Tier)
+	{
+	case 0: return TEXT("Street");
+	case 1: return TEXT("Motel Room");
+	case 2: return TEXT("Apartment");
+	case 3: return TEXT("Suburban House");
+	default: return TEXT("Hillside Mansion");
+	}
+}
+
+FString UCartelGameSubsystem::GetVehicleTierLabel(int32 Tier)
+{
+	switch (Tier)
+	{
+	case 0: return TEXT("On Foot (1.0x)");
+	case 1: return TEXT("Sedan (1.1x)");
+	case 2: return TEXT("Cargo Van (1.5x)");
+	case 3: return TEXT("Armored SUV (1.8x)");
+	case 4: return TEXT("Freight Lorry (3.0x)");
+	default: return TEXT("Tour Coach (3.5x)");
+	}
+}
+
+FString UCartelGameSubsystem::GetWeaponTierLabel(int32 Tier)
+{
+	switch (Tier)
+	{
+	case 0: return TEXT("Fists");
+	case 1: return TEXT("Knife");
+	case 2: return TEXT("Bat");
+	case 3: return TEXT("Pistol");
+	case 4: return TEXT("SMG");
+	default: return TEXT("Rifle");
+	}
+}
+
+int32 UCartelGameSubsystem::GetNextHomeTierCost() const
+{
+	if (State.HomeTier <= 0) return 800;
+	if (State.HomeTier == 1) return 2800;
+	if (State.HomeTier == 2) return 9500;
+	if (State.HomeTier == 3) return 65000;
+	return 0;
+}
+
+int32 UCartelGameSubsystem::GetNextVehicleTierCost() const
+{
+	if (State.VehicleTier <= 0) return 1200;
+	if (State.VehicleTier == 1) return 3800;
+	if (State.VehicleTier == 2) return 7500;
+	if (State.VehicleTier == 3) return 18000;
+	if (State.VehicleTier == 4) return 32000;
+	return 0;
+}
+
+int32 UCartelGameSubsystem::GetNextWeaponTierCost() const
+{
+	if (State.WeaponTier <= 0) return 350;
+	if (State.WeaponTier == 1) return 750;
+	if (State.WeaponTier == 2) return 2200;
+	if (State.WeaponTier == 3) return 5500;
+	if (State.WeaponTier == 4) return 12000;
+	return 0;
+}
+
+bool UCartelGameSubsystem::BuyCoreProperty(const FString& PropertyKey)
+{
+	if (PropertyKey == TEXT("Laundromat"))
+	{
+		if (State.bOwnsLaundromat) { PushToast(TEXT("Already Owned"), TEXT("Downtown Laundromat is already yours."), ECartelToastTone::Info, 2.5); return false; }
+		if (State.CashClean < 5000) { PushToast(TEXT("Need $5,000 Clean"), TEXT("Laundromat costs $5,000 Clean Cash."), ECartelToastTone::Warning, 3.5); return false; }
+		State.CashClean -= 5000;
+		State.bOwnsLaundromat = true;
+		State.Reputation += 2;
+		ApplyCashPalletVisibility();
+		ApplyCrewVisibility();
+		ApplyTurfVisuals();
+		PlayCartelSfx(TEXT("upgrade"));
+		SaveSlot(State.ActiveSaveSlot, true);
+		LogActivity(TEXT("Purchased Downtown Laundromat ($5,000 Clean) via Properties drawer!"), ECartelToastTone::Success);
+		PushToast(TEXT("Laundromat Acquired!"), TEXT("12% wash rate unlocked! Crew Lookout & hub Cash Pallets active."), ECartelToastTone::Success, 5.0);
+		BumpRevision();
+		return true;
+	}
+	if (PropertyKey == TEXT("GrowHouse"))
+	{
+		if (State.bOwnsGrowHouse) { PushToast(TEXT("Already Owned"), TEXT("Suburban Grow House is already yours."), ECartelToastTone::Info, 2.5); return false; }
+		if (State.CashClean < 12000) { PushToast(TEXT("Need $12,000 Clean"), TEXT("Grow House costs $12,000 Clean Cash."), ECartelToastTone::Warning, 3.5); return false; }
+		State.CashClean -= 12000;
+		State.bOwnsGrowHouse = true;
+		State.Reputation += 3;
+		ApplyCashPalletVisibility();
+		ApplyTurfVisuals();
+		PlayCartelSfx(TEXT("upgrade"));
+		SaveSlot(State.ActiveSaveSlot, true);
+		LogActivity(TEXT("Purchased Suburban Grow House ($12,000 Clean) via Properties drawer!"), ECartelToastTone::Success);
+		PushToast(TEXT("Grow House Acquired!"), TEXT("+4 Raw overnight harvest & Grow House Cash Pallet unlocked."), ECartelToastTone::Success, 5.0);
+		BumpRevision();
+		return true;
+	}
+	if (PropertyKey == TEXT("Warehouse"))
+	{
+		if (State.bOwnsWarehouse) { PushToast(TEXT("Already Owned"), TEXT("Distribution Warehouse is already yours."), ECartelToastTone::Info, 2.5); return false; }
+		if (State.CashClean < 28000) { PushToast(TEXT("Need $28,000 Clean"), TEXT("Warehouse costs $28,000 Clean Cash."), ECartelToastTone::Warning, 3.5); return false; }
+		State.CashClean -= 28000;
+		State.bOwnsWarehouse = true;
+		State.Reputation += 5;
+		ApplyCashPalletVisibility();
+		ApplyTurfVisuals();
+		PlayCartelSfx(TEXT("upgrade"));
+		SaveSlot(State.ActiveSaveSlot, true);
+		LogActivity(TEXT("Purchased Distribution Warehouse ($28,000 Clean) via Properties drawer!"), ECartelToastTone::Success);
+		PushToast(TEXT("Warehouse Acquired!"), TEXT("Safe Hub & +8 Raw overnight wholesale drop unlocked!"), ECartelToastTone::Success, 5.0);
+		BumpRevision();
+		return true;
+	}
+	if (PropertyKey == TEXT("Mansion"))
+	{
+		if (State.bOwnsMansion) { PushToast(TEXT("Already Owned"), TEXT("Fortified Hillside Mansion is already yours."), ECartelToastTone::Info, 2.5); return false; }
+		if (State.CashClean < 65000) { PushToast(TEXT("Need $65,000 Clean"), TEXT("Mansion costs $65,000 Clean Cash."), ECartelToastTone::Warning, 3.5); return false; }
+		State.CashClean -= 65000;
+		State.bOwnsMansion = true;
+		State.HomeTier = FMath::Max(State.HomeTier, 4);
+		State.bVictoryAchieved = true;
+		State.Reputation += 10;
+		ApplyCashPalletVisibility();
+		ApplyTurfVisuals();
+		PlayCartelSfx(TEXT("victory"));
+		SaveSlot(State.ActiveSaveSlot, true);
+		LogActivity(TEXT("EMPIRE COMPLETE! Purchased Fortified Hillside Mansion ($65,000 Clean)."), ECartelToastTone::Success);
+		PushToast(TEXT("EMPIRE VICTORY!"), TEXT("Fortified Mansion acquired! 5% laundering & $5k/day auto-wash unlocked."), ECartelToastTone::Success, 7.0);
+		OpenVictoryScreen();
+		BumpRevision();
+		return true;
+	}
+	return false;
+}
+
+bool UCartelGameSubsystem::BuyNextHomeTier()
+{
+	if (State.HomeTier >= 4)
+	{
+		PushToast(TEXT("Home Maxed"), TEXT("You already live in the Fortified Hillside Mansion!"), ECartelToastTone::Info, 2.5);
+		return false;
+	}
+	const int32 Cost = GetNextHomeTierCost();
+	if (State.CashClean < Cost)
+	{
+		PushToast(TEXT("Need Clean Cash"), FString::Printf(TEXT("Next home (%s) costs %s Clean."), *GetHomeTierLabel(State.HomeTier + 1), *FormatMoney(Cost)), ECartelToastTone::Warning, 3.5);
+		return false;
+	}
+	if (State.HomeTier == 3)
+	{
+		return BuyCoreProperty(TEXT("Mansion"));
+	}
+	State.CashClean -= Cost;
+	State.HomeTier += 1;
+	State.Reputation += 2;
+	PlayCartelSfx(TEXT("upgrade"));
+	SaveSlot(State.ActiveSaveSlot, true);
+	const FString Msg = FString::Printf(TEXT("Upgraded home to %s (-%s Clean)! Higher-tier citizens unlocked."), *GetHomeTierLabel(State.HomeTier), *FormatMoney(Cost));
+	LogActivity(Msg, ECartelToastTone::Success);
+	PushToast(TEXT("Home Upgraded!"), Msg, ECartelToastTone::Success, 4.5);
+	BumpRevision();
+	return true;
+}
+
+bool UCartelGameSubsystem::BuyNextVehicleTier()
+{
+	if (State.VehicleTier >= 5)
+	{
+		PushToast(TEXT("Fleet Maxed"), TEXT("You already own the top-tier Tour Coach!"), ECartelToastTone::Info, 2.5);
+		return false;
+	}
+	const int32 Cost = GetNextVehicleTierCost();
+	if (State.CashClean < Cost)
+	{
+		PushToast(TEXT("Need Clean Cash"), FString::Printf(TEXT("Next vehicle (%s) costs %s Clean."), *GetVehicleTierLabel(State.VehicleTier + 1), *FormatMoney(Cost)), ECartelToastTone::Warning, 3.5);
+		return false;
+	}
+	State.CashClean -= Cost;
+	State.VehicleTier += 1;
+	State.Reputation += 1;
+	PlayCartelSfx(TEXT("upgrade"));
+	SaveSlot(State.ActiveSaveSlot, true);
+	const FString Msg = FString::Printf(TEXT("Bought %s (-%s Clean)! Bigger wholesale cargo capacity unlocked."), *GetVehicleTierLabel(State.VehicleTier), *FormatMoney(Cost));
+	LogActivity(Msg, ECartelToastTone::Success);
+	PushToast(TEXT("Vehicle Acquired!"), Msg, ECartelToastTone::Success, 4.5);
+	BumpRevision();
+	return true;
+}
+
+bool UCartelGameSubsystem::BuyNextWeaponTier()
+{
+	if (State.WeaponTier >= 5)
+	{
+		PushToast(TEXT("Weapons Maxed"), TEXT("You already carry a top-tier Rifle (T5)!"), ECartelToastTone::Info, 2.5);
+		return false;
+	}
+	const int32 Cost = GetNextWeaponTierCost();
+	if (State.CashClean < Cost)
+	{
+		PushToast(TEXT("Need Clean Cash"), FString::Printf(TEXT("Next weapon (%s) costs %s Clean."), *GetWeaponTierLabel(State.WeaponTier + 1), *FormatMoney(Cost)), ECartelToastTone::Warning, 3.5);
+		return false;
+	}
+	State.CashClean -= Cost;
+	State.WeaponTier += 1;
+	State.CombatStat += 4;
+	PlayCartelSfx(TEXT("upgrade"));
+	SaveSlot(State.ActiveSaveSlot, true);
+	const FString Msg = FString::Printf(TEXT("Equipped %s (T%d, -%s Clean)! +4 Combat & stronger Turf War odds."), *GetWeaponTierLabel(State.WeaponTier), State.WeaponTier, *FormatMoney(Cost));
+	LogActivity(Msg, ECartelToastTone::Success);
+	PushToast(TEXT("Weapon Upgraded!"), Msg, ECartelToastTone::Success, 4.5);
+	BumpRevision();
+	return true;
 }

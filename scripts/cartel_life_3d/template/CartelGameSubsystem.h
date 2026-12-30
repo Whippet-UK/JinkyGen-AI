@@ -122,6 +122,21 @@ public:
 	bool CompleteLoyaltyMission(const FString& CitizenId);
 	void ApplyPlotBannerVisuals();
 
+	// v1.6.445 Physical Plot Guards, Interactive World Map & Quick-Buy Gear/Properties
+	void SyncPlotGuardActors();
+	int32 GetPlotGuardCount(const FString& PlotId) const;
+	void GetDistrictPlotCounts(const FString& DistrictName, int32& OutOwned, int32& OutRival, bool& OutHasBoss) const;
+	static FString GetHomeTierLabel(int32 Tier);
+	static FString GetVehicleTierLabel(int32 Tier);
+	static FString GetWeaponTierLabel(int32 Tier);
+	int32 GetNextHomeTierCost() const;
+	int32 GetNextVehicleTierCost() const;
+	int32 GetNextWeaponTierCost() const;
+	bool BuyCoreProperty(const FString& PropertyKey);
+	bool BuyNextHomeTier();
+	bool BuyNextVehicleTier();
+	bool BuyNextWeaponTier();
+
 	// Save / Load (3 slots)
 	bool SaveSlot(int32 SlotIndex, bool bSilent = false);
 	bool LoadSlot(int32 SlotIndex, bool bRestorePosition = false);

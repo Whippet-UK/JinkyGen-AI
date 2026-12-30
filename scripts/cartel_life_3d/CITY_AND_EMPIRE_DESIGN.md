@@ -95,3 +95,11 @@ Because cramming 15+ full buildings into `Downtown_West`'s tiny demo plaza cause
   - Live current-district heat readout directly on the top HUD emblem + 4-district heat summary inside `PROPERTIES` and `ROUTES`.
   - One-click `Trust Quest` (in `RECRUITS`) and `+Def ($Cost)` (in `TURF WARS`) buttons.
 
+### 8.5 Final Polish & External Asset Drop-In (`v1.6.445`)
+- **Physical Plot Guard NPCs** (`IMPLEMENTED`): `SyncPlotGuardActors()` spawns active non-busted `PlotGuard` recruits outside owned plot/hub doorways (using `CL_Banner_*` anchors, snapped to ground via `SnapPointToGround`, idempotent zero duplicates, capped at 2 per plot / 12 total for crisp FPS) with custom `[E]` prompts showing `Level`, `Protection`, `WeaponTier`, and `Loyalty`.
+- **Visual Clickable 4-District World Map** (`IMPLEMENTED`): `ROUTES` / `WORLD MAP` drawer now renders an interactive `2×2` color-coded heat map (`MainCity`, `Warehouses`, `Mansion`, `Airport`) with live heat bars, `[HERE]` / `[BOSS!]` badges, Owned/Rival plot counts, and 1-click `TRAVEL` buttons.
+- **In-Drawer Property, Home, Vehicle & Weapon Quick-Buy** (`IMPLEMENTED`): scrollable `PROPERTIES` drawer includes 1-click purchase tiles for `Laundromat ($5k)`, `Grow House ($12k)`, `Warehouse ($28k)`, and `Mansion ($65k)` plus tier-upgrade cards for **Home (`Street → Hillside Mansion`)**, **Vehicle (`On Foot → Tour Coach 3.5x`)**, and **Weapon (`Fists → Rifle T5`)**.
+- **Bonus auto-added improvements (`v1.6.445`)**: live stationed `Guards: X` count and a 1-click `Travel` button on every plot card inside `TURF WARS` so you can jump straight to a Boss Stronghold or raided district.
+- **Optional External Audio Drop-In Paths** (`/Game/CartelLife/Audio/S_<HookName>` — already wired via `PlayCartelSfx()`):
+  - `S_deal`, `S_wash`, `S_hide`, `S_mix`, `S_fail`, `S_upgrade`, `S_victory`.
+- **Optional External Character/City Drop-In Guides**: see `MIXAMO_FAB_CHARACTER_SWAP.md` and `FAB_CITY_INTEGRATION_GUIDE.md`.

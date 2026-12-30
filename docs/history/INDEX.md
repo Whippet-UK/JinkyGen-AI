@@ -1,3 +1,7 @@
+## 2026-12-29 — v1.6.445 CartelLife3D v2 (Physical Plot Guard NPCs, Visual 4-District World Map & Quick-Buy Properties/Homes/Vehicles/Weapons)
+
+- Added idempotent `SyncPlotGuardActors()` spawning active `PlotGuard` recruits outside owned plot/hub doorways, visual clickable `2×2` 4-district heat map in `ROUTES`/`WORLD MAP`, scrollable `PROPERTIES` quick-buy for core fronts + Home/Vehicle/Weapon tiers, live `Guards: X` count + `Travel` button in `TURF WARS`, and documented all 7 optional SFX drop-in hooks.
+
 ## 2026-12-29 — v1.6.444 CartelLife3D v2 (4-Map World Builder, Dynamic Heat Districts, Boss Strongholds, Defenses, Loyalty Quests & Live Plot Banners)
 
 - Added dedicated 4-map world builder (`L_CartelCity_Main`, `L_Cartel_Warehouses`, `L_Cartel_Mansion`, `L_Cartel_Airport`) + `+MapsToCook` registration for all 5 maps, Dynamic Heat Districts, emerald/red/gold `CL_Banner_*` plot banners, Loyalty Missions & informant betrayals, Plot Defense upgrades (CCTV/Shutters/Turrets), every-3rd-wave Boss Strongholds w/ named Lieutenants & `Tycoon` defenders, trophy counters, and 1-click `Trust Quest` / `+Def` HUD buttons.

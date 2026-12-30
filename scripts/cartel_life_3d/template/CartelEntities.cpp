@@ -1234,6 +1234,17 @@ FString ACartelNPC::GetPromptText(UCartelGameSubsystem* Sub) const
 	{
 		return FString::Printf(TEXT("[E] Fight %s (Stat Clash — Combat %d + Gear)"), *NpcName, Sub->GetState().CombatStat);
 	}
+	if (!CitizenId.IsEmpty())
+	{
+		for (const FCartelCitizenProfile& R : Sub->GetState().RecruitedCrew)
+		{
+			if (R.CitizenId == CitizenId)
+			{
+				return FString::Printf(TEXT("%s [Plot Guard • Lv%d • Prot %d • Wpn T%d • Loy %d%%]"),
+					*R.Name, R.Level, R.Protection, R.WeaponTier, R.Loyalty);
+			}
+		}
+	}
 	return FString::Printf(TEXT("%s (Crew Member — Working your empire)"), *NpcName);
 }
 

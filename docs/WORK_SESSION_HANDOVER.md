@@ -1,3 +1,15 @@
+## 154. CartelLife3D v2 — Physical Plot Guard NPCs, Visual 4-District World Map & Quick-Buy Properties/Homes/Vehicles/Weapons (`v1.6.445`, 2026-12-29)
+
+- **Input from user**: Confirmed building all remaining optional polish items (`v1.6.445`) before Windows UE 5.9 testing.
+- **Implemented (`v1.6.445`, VERIFIED Linux only)**:
+  - All C++ edits strictly inside existing **16 template files** under `scripts/cartel_life_3d/template/`:
+    - `CartelEntities.cpp`: `PlotGuard` prompt shows guard `Level`, `Protection`, `WeaponTier`, and `Loyalty`.
+    - `CartelGameSubsystem.{h,cpp}`: idempotent `SyncPlotGuardActors()` spawns active non-busted `PlotGuard` recruits outside owned `CL_Banner_*` doorways (max 2/anchor, 12 total), wired into `ApplyTurfVisuals()`, `HireCitizenById()`, `FireRecruitById()`, `CycleRecruitRole()`. Added `GetPlotGuardCount()`, `GetDistrictPlotCounts()`, tier labels/costs, `BuyCoreProperty()` (`Laundromat`/`GrowHouse`/`Warehouse`/`Mansion`), `BuyNextHomeTier()`, `BuyNextVehicleTier()`, `BuyNextWeaponTier()`.
+    - `SCartelHudWidget.{h,cpp}`: visual clickable `2×2` 4-district heat map in `ROUTES` / `WORLD MAP` (`[HERE]`/`[BOSS!]`, live heat bar, Owned/Rival counts, 1-click `TRAVEL`), scrollable Quick-Buy panel in `PROPERTIES` (4 fronts + Home/Vehicle/Weapon tier upgrades), and live `Guards: X` count + 1-click `Travel` button on each plot card in `TURF WARS`.
+  - `CITY_AND_EMPIRE_DESIGN.md`: added Section 8.5 including all 7 exact optional SFX drop-in hooks (`/Game/CartelLife/Audio/S_deal|wash|hide|mix|fail|upgrade|victory`).
+- **Validation (Linux container)**: static C++ audit, `tests/jinky-game-projects.test.ts`, `compile_applet`, and `lint_applet` executed. No dependency changes; no `.git` remote in this container.
+- **Exact next action**: Sync repo to `C:\PanelForge`, commit/push from Windows, rebuild maps via `build_cartel_life_world.py`, compile UE 5.9 module, package `.exe`, and playtest. Optional external asset drops: Fab/Mixamo meshes and WAV cues for the 7 audio hooks.
+
 ## 153. CartelLife3D v2 — Dedicated 4-Map World Builder, Dynamic Heat Districts, Boss Strongholds, Defenses, Loyalty Quests & Live Plot Banners (`v1.6.444`, 2026-12-29)
 
 - **Input from user**: Requested continuing with the extra gameplay & map upgrades and automatically adding helpful improvements while reporting what was suggested and added.

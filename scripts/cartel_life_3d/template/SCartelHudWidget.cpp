@@ -1706,17 +1706,32 @@ void SCartelHudWidget::Construct(const FArguments& InArgs)
 							MakePhoneBtn(TEXT("Close"), FOnClicked::CreateLambda([this]() { if (Sub.IsValid()) Sub->CloseAllDrawers(); return FReply::Handled(); }), FLinearColor(0.24f, 0.28f, 0.36f, 1.f), 8.f)
 						]
 					]
-					+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 0.f, 0.f, 12.f))
+					+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 0.f, 0.f, 8.f))
 					[
-						SNew(SBorder)
-						.BorderImage(HudSubCardBrush.Get())
-						.Padding(FMargin(12.f))
+						SNew(SBox).MaxDesiredHeight(380.f)
 						[
-							SNew(STextBlock)
-							.Text(this, &SCartelHudWidget::GetPropertiesText)
-							.Font(FontSmall)
-							.AutoWrapText(true)
-							.ColorAndOpacity(FLinearColor(0.92f, 0.95f, 0.98f, 1.f))
+							SNew(SScrollBox)
+							+ SScrollBox::Slot().Padding(FMargin(0.f, 0.f, 0.f, 10.f))
+							[
+								SNew(SBorder)
+								.BorderImage(HudSubCardBrush.Get())
+								.Padding(FMargin(12.f))
+								[
+									SNew(STextBlock)
+									.Text(this, &SCartelHudWidget::GetPropertiesText)
+									.Font(FontSmall)
+									.AutoWrapText(true)
+									.ColorAndOpacity(FLinearColor(0.92f, 0.95f, 0.98f, 1.f))
+								]
+							]
+							+ SScrollBox::Slot().Padding(FMargin(0.f, 0.f, 0.f, 4.f))
+							[
+								SNew(STextBlock).Text(FText::FromString(TEXT("QUICK-BUY PROPERTIES, HOMES, VEHICLES & WEAPONS"))).Font(FontMicro).ColorAndOpacity(FLinearColor(0.45f, 0.92f, 0.62f, 1.f))
+							]
+							+ SScrollBox::Slot()
+							[
+								SAssignNew(QuickBuyBox, SVerticalBox)
+							]
 						]
 					]
 					+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 0.f, 0.f, 6.f))
@@ -1778,17 +1793,32 @@ void SCartelHudWidget::Construct(const FArguments& InArgs)
 							MakePhoneBtn(TEXT("Close"), FOnClicked::CreateLambda([this]() { if (Sub.IsValid()) Sub->CloseAllDrawers(); return FReply::Handled(); }), FLinearColor(0.24f, 0.28f, 0.36f, 1.f), 8.f)
 						]
 					]
-					+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 0.f, 0.f, 12.f))
+					+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 0.f, 0.f, 6.f))
 					[
-						SNew(SBorder)
-						.BorderImage(HudSubCardBrush.Get())
-						.Padding(FMargin(12.f))
+						SNew(STextBlock).Text(FText::FromString(TEXT("INTERACTIVE 4-DISTRICT HEAT MAP (CLICK TRAVEL)"))).Font(FontMicro).ColorAndOpacity(FLinearColor(0.45f, 0.86f, 1.0f, 1.f))
+					]
+					+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 0.f, 0.f, 10.f))
+					[
+						SAssignNew(WorldMapGridBox, SVerticalBox)
+					]
+					+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 0.f, 0.f, 10.f))
+					[
+						SNew(SBox).MaxDesiredHeight(120.f)
 						[
-							SNew(STextBlock)
-							.Text(this, &SCartelHudWidget::GetRoutesText)
-							.Font(FontSmall)
-							.AutoWrapText(true)
-							.ColorAndOpacity(FLinearColor(0.92f, 0.95f, 0.98f, 1.f))
+							SNew(SScrollBox)
+							+ SScrollBox::Slot()
+							[
+								SNew(SBorder)
+								.BorderImage(HudSubCardBrush.Get())
+								.Padding(FMargin(10.f))
+								[
+									SNew(STextBlock)
+									.Text(this, &SCartelHudWidget::GetRoutesText)
+									.Font(FontSmall)
+									.AutoWrapText(true)
+									.ColorAndOpacity(FLinearColor(0.92f, 0.95f, 0.98f, 1.f))
+								]
+							]
 						]
 					]
 					+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 0.f, 0.f, 6.f))
@@ -2851,13 +2881,14 @@ void SCartelHudWidget::RebuildDynamicPanels()
 						[
 							SNew(STextBlock)
 							.Text(FText::FromString(FString::Printf(
-								TEXT("Income: +%s/day Dirty  •  Wash Bonus: +%s  •  Recruit Cap: +%d  •  Garrison: %d  •  Def Lv%d  •  Sec: %s"),
+								TEXT("Income: +%s/day Dirty  •  Wash Bonus: +%s  •  Recruit Cap: +%d  •  Garrison: %d  •  Def Lv%d  •  Sec: %s  •  Guards: %d"),
 								*UCartelGameSubsystem::FormatMoney(P.DailyDirtyIncome),
 								*UCartelGameSubsystem::FormatMoney(P.DailyWashCapBonus),
 								P.RecruitCapBonus,
 								P.GarrisonPower,
 								P.DefenseLevel,
-								*UCartelGameSubsystem::GetSecurityUpgradeLabel(P.SecurityUpgradeLevel))))
+								*UCartelGameSubsystem::GetSecurityUpgradeLabel(P.SecurityUpgradeLevel),
+								Sub->GetPlotGuardCount(P.PlotId))))
 							.Font(FontTiny)
 							.ColorAndOpacity(FLinearColor(0.84f, 0.90f, 0.96f, 1.f))
 						]
@@ -2870,7 +2901,24 @@ void SCartelHudWidget::RebuildDynamicPanels()
 							.ColorAndOpacity(FLinearColor(0.96f, 0.82f, 0.40f, 1.f))
 						]
 					]
-					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(FMargin(8.f, 0.f, 4.f, 0.f))
+					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(FMargin(6.f, 0.f, 4.f, 0.f))
+					[
+						MakeActionBtn(
+							TEXT("Travel"),
+							FOnClicked::CreateLambda([this, District = P.District]() {
+								if (Sub.IsValid())
+								{
+									const FString Zone = (District == TEXT("Warehouses") || District == TEXT("Docks") || District == TEXT("Industrial")) ? TEXT("Warehouses")
+										: (District == TEXT("Mansion") || District == TEXT("Hillside")) ? TEXT("Mansion")
+										: (District == TEXT("Airport") || District == TEXT("Airfield")) ? TEXT("Airport")
+										: TEXT("MainCity");
+									Sub->FastTravelToZone(Zone);
+								}
+								return FReply::Handled();
+							}),
+							FLinearColor(0.20f, 0.34f, 0.56f, 1.f))
+					]
+					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(FMargin(0.f, 0.f, 4.f, 0.f))
 					[
 						SNew(SBox)
 						.Visibility((bOwned && P.SecurityUpgradeLevel < 3) ? EVisibility::Visible : EVisibility::Collapsed)
@@ -2903,6 +2951,199 @@ void SCartelHudWidget::RebuildDynamicPanels()
 				]
 			];
 		}
+	}
+
+	// 5) Visual Clickable 4-District World Map (ROUTES / WORLD MAP Drawer)
+	if (WorldMapGridBox.IsValid())
+	{
+		WorldMapGridBox->ClearChildren();
+		const FCartelGameState& St = Sub->GetState();
+		auto HeatBarColor = [](double H) -> FLinearColor {
+			if (H >= 80.0) return FLinearColor(0.96f, 0.22f, 0.20f, 1.f);
+			if (H >= 60.0) return FLinearColor(0.98f, 0.50f, 0.14f, 1.f);
+			if (H >= 25.0) return FLinearColor(0.98f, 0.78f, 0.20f, 1.f);
+			return FLinearColor(0.28f, 0.88f, 0.48f, 1.f);
+		};
+		auto MakeDistrictCard = [&](const FString& ZoneKey, const FString& Title, const FString& SubLine) {
+			const double H = Sub->GetDistrictHeat(ZoneKey);
+			const FLinearColor HCol = HeatBarColor(H);
+			int32 Owned = 0, Rival = 0;
+			bool bHasBoss = false;
+			Sub->GetDistrictPlotCounts(ZoneKey, Owned, Rival, bHasBoss);
+			const bool bHere = St.CurrentZoneName.Equals(ZoneKey, ESearchCase::IgnoreCase);
+			const float Pct = FMath::Clamp(static_cast<float>(H / 100.0), 0.04f, 1.f);
+			return SNew(SBorder)
+				.BorderImage(HudSubCardBrush.Get())
+				.BorderBackgroundColor(bHere ? FLinearColor(0.10f, 0.20f, 0.30f, 0.96f) : FLinearColor(0.06f, 0.08f, 0.12f, 0.96f))
+				.Padding(FMargin(10.f, 8.f))
+				[
+					SNew(SVerticalBox)
+					+ SVerticalBox::Slot().AutoHeight()
+					[
+						SNew(SHorizontalBox)
+						+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)
+						[
+							SNew(STextBlock)
+							.Text(FText::FromString(FString::Printf(TEXT("%s%s%s"),
+								*Title,
+								bHere ? TEXT(" [HERE]") : TEXT(""),
+								bHasBoss ? TEXT(" [BOSS!]") : TEXT(""))))
+							.Font(FontBold)
+							.ColorAndOpacity(bHasBoss ? FLinearColor(0.99f, 0.80f, 0.24f, 1.f) : (bHere ? FLinearColor(0.42f, 0.88f, 1.0f, 1.f) : FLinearColor::White))
+						]
+						+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+						[
+							MakeActionBtn(
+								bHere ? TEXT("ACTIVE") : TEXT("TRAVEL"),
+								FOnClicked::CreateLambda([this, ZoneKey]() { if (Sub.IsValid()) Sub->FastTravelToZone(ZoneKey); return FReply::Handled(); }),
+								bHere ? FLinearColor(0.20f, 0.38f, 0.56f, 1.f) : FLinearColor(0.14f, 0.46f, 0.30f, 1.f))
+						]
+					]
+					+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 2.f, 0.f, 4.f))
+					[
+						SNew(STextBlock)
+						.Text(FText::FromString(FString::Printf(TEXT("%s  •  Plots: %d Owned / %d Rival"), *SubLine, Owned, Rival)))
+						.Font(FontMicro)
+						.ColorAndOpacity(FLinearColor(0.76f, 0.84f, 0.92f, 1.f))
+					]
+					+ SVerticalBox::Slot().AutoHeight()
+					[
+						SNew(SHorizontalBox)
+						+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(FMargin(0.f, 0.f, 6.f, 0.f))
+						[
+							SNew(STextBlock)
+							.Text(FText::FromString(FString::Printf(TEXT("HEAT %d%%"), static_cast<int32>(FMath::RoundToInt(H)))))
+							.Font(FontMicro)
+							.ColorAndOpacity(HCol)
+						]
+						+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)
+						[
+							SNew(SBox).HeightOverride(7.f)
+							[
+								SNew(SBorder)
+								.BorderImage(HudBarWhiteBrush.Get())
+								.BorderBackgroundColor(FLinearColor(0.14f, 0.17f, 0.22f, 0.9f))
+								.Padding(0.f)
+								[
+									SNew(SHorizontalBox)
+									+ SHorizontalBox::Slot().FillWidth(Pct)
+									[ SNew(SBorder).BorderImage(HudBarWhiteBrush.Get()).BorderBackgroundColor(HCol) ]
+									+ SHorizontalBox::Slot().FillWidth(1.f - Pct)
+									[ SNew(SBox) ]
+								]
+							]
+						]
+					]
+				];
+		};
+
+		WorldMapGridBox->AddSlot().AutoHeight().Padding(FMargin(0.f, 0.f, 0.f, 6.f))
+		[
+			SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot().FillWidth(1.f).Padding(FMargin(0.f, 0.f, 6.f, 0.f))
+			[ MakeDistrictCard(TEXT("MainCity"), TEXT("MAIN CITY"), TEXT("2-Ring Boulevard • Clock Tower")) ]
+			+ SHorizontalBox::Slot().FillWidth(1.f)
+			[ MakeDistrictCard(TEXT("Warehouses"), TEXT("WAREHOUSES"), TEXT("Industrial Docks • Cranes")) ]
+		];
+		WorldMapGridBox->AddSlot().AutoHeight()
+		[
+			SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot().FillWidth(1.f).Padding(FMargin(0.f, 0.f, 6.f, 0.f))
+			[ MakeDistrictCard(TEXT("Mansion"), TEXT("MANSION HILLS"), TEXT("Hillside Estate • Vault")) ]
+			+ SHorizontalBox::Slot().FillWidth(1.f)
+			[ MakeDistrictCard(TEXT("Airport"), TEXT("AIRFIELD"), TEXT("Runway • Smuggling Hangar")) ]
+		];
+	}
+
+	// 6) Properties / Homes / Vehicles / Weapons Quick-Buy Box
+	if (QuickBuyBox.IsValid())
+	{
+		QuickBuyBox->ClearChildren();
+		const FCartelGameState& St = Sub->GetState();
+		auto MakeFrontTile = [&](const FString& Key, const FString& Name, int32 Cost, bool bOwned) {
+			return MakeActionBtn(
+				bOwned ? FString::Printf(TEXT("%s [OWNED]"), *Name) : FString::Printf(TEXT("%s (%s)"), *Name, *UCartelGameSubsystem::FormatMoney(Cost)),
+				FOnClicked::CreateLambda([this, Key]() { if (Sub.IsValid()) Sub->BuyCoreProperty(Key); return FReply::Handled(); }),
+				bOwned ? FLinearColor(0.14f, 0.44f, 0.28f, 1.f) : (St.CashClean >= Cost ? FLinearColor(0.18f, 0.36f, 0.56f, 1.f) : FLinearColor(0.24f, 0.26f, 0.30f, 1.f)));
+		};
+
+		QuickBuyBox->AddSlot().AutoHeight().Padding(FMargin(0.f, 0.f, 0.f, 6.f))
+		[
+			SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot().FillWidth(1.f).Padding(FMargin(0.f, 0.f, 4.f, 0.f))
+			[ MakeFrontTile(TEXT("Laundromat"), TEXT("Laundromat"), 5000, St.bOwnsLaundromat) ]
+			+ SHorizontalBox::Slot().FillWidth(1.f).Padding(FMargin(0.f, 0.f, 4.f, 0.f))
+			[ MakeFrontTile(TEXT("GrowHouse"), TEXT("Grow House"), 12000, St.bOwnsGrowHouse) ]
+			+ SHorizontalBox::Slot().FillWidth(1.f).Padding(FMargin(0.f, 0.f, 4.f, 0.f))
+			[ MakeFrontTile(TEXT("Warehouse"), TEXT("Warehouse"), 28000, St.bOwnsWarehouse) ]
+			+ SHorizontalBox::Slot().FillWidth(1.f)
+			[ MakeFrontTile(TEXT("Mansion"), TEXT("Mansion"), 65000, St.bOwnsMansion) ]
+		];
+
+		auto MakeTierUpgradeCard = [&](const FString& Title, const FString& CurrentLabel, const FString& NextLabel, int32 Cost, bool bMaxed, FOnClicked OnBuy) {
+			return SNew(SBorder)
+				.BorderImage(HudSubCardBrush.Get())
+				.Padding(FMargin(10.f, 6.f))
+				[
+					SNew(SHorizontalBox)
+					+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)
+					[
+						SNew(SVerticalBox)
+						+ SVerticalBox::Slot().AutoHeight()
+						[
+							SNew(STextBlock).Text(FText::FromString(FString::Printf(TEXT("%s: %s"), *Title, *CurrentLabel))).Font(FontBold).ColorAndOpacity(FLinearColor::White)
+						]
+						+ SVerticalBox::Slot().AutoHeight()
+						[
+							SNew(STextBlock)
+							.Text(FText::FromString(bMaxed ? TEXT("MAX TIER OWNED") : FString::Printf(TEXT("Next: %s (%s Clean)"), *NextLabel, *UCartelGameSubsystem::FormatMoney(Cost))))
+							.Font(FontMicro)
+							.ColorAndOpacity(bMaxed ? FLinearColor(0.45f, 0.94f, 0.62f, 1.f) : FLinearColor(0.98f, 0.82f, 0.30f, 1.f))
+						]
+					]
+					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+					[
+						MakeActionBtn(
+							bMaxed ? TEXT("MAXED") : FString::Printf(TEXT("Upgrade (%s)"), *UCartelGameSubsystem::FormatMoney(Cost)),
+							OnBuy,
+							bMaxed ? FLinearColor(0.16f, 0.42f, 0.28f, 1.f) : (St.CashClean >= Cost ? FLinearColor(0.56f, 0.40f, 0.12f, 1.f) : FLinearColor(0.24f, 0.26f, 0.30f, 1.f)))
+					]
+				];
+		};
+
+		const int32 HomeCost = Sub->GetNextHomeTierCost();
+		const int32 VehCost = Sub->GetNextVehicleTierCost();
+		const int32 WpnCost = Sub->GetNextWeaponTierCost();
+		QuickBuyBox->AddSlot().AutoHeight().Padding(FMargin(0.f, 0.f, 0.f, 4.f))
+		[
+			MakeTierUpgradeCard(
+				TEXT("HOME"),
+				UCartelGameSubsystem::GetHomeTierLabel(St.HomeTier),
+				UCartelGameSubsystem::GetHomeTierLabel(FMath::Min(St.HomeTier + 1, 4)),
+				HomeCost,
+				St.HomeTier >= 4,
+				FOnClicked::CreateLambda([this]() { if (Sub.IsValid()) Sub->BuyNextHomeTier(); return FReply::Handled(); }))
+		];
+		QuickBuyBox->AddSlot().AutoHeight().Padding(FMargin(0.f, 0.f, 0.f, 4.f))
+		[
+			MakeTierUpgradeCard(
+				TEXT("VEHICLE"),
+				UCartelGameSubsystem::GetVehicleTierLabel(St.VehicleTier),
+				UCartelGameSubsystem::GetVehicleTierLabel(FMath::Min(St.VehicleTier + 1, 5)),
+				VehCost,
+				St.VehicleTier >= 5,
+				FOnClicked::CreateLambda([this]() { if (Sub.IsValid()) Sub->BuyNextVehicleTier(); return FReply::Handled(); }))
+		];
+		QuickBuyBox->AddSlot().AutoHeight()
+		[
+			MakeTierUpgradeCard(
+				TEXT("WEAPON"),
+				FString::Printf(TEXT("%s (T%d)"), *UCartelGameSubsystem::GetWeaponTierLabel(St.WeaponTier), St.WeaponTier),
+				FString::Printf(TEXT("%s (T%d)"), *UCartelGameSubsystem::GetWeaponTierLabel(FMath::Min(St.WeaponTier + 1, 5)), FMath::Min(St.WeaponTier + 1, 5)),
+				WpnCost,
+				St.WeaponTier >= 5,
+				FOnClicked::CreateLambda([this]() { if (Sub.IsValid()) Sub->BuyNextWeaponTier(); return FReply::Handled(); }))
+		];
 	}
 }
 

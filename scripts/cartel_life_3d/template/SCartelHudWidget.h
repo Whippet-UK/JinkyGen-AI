@@ -103,6 +103,8 @@ private:
 	TSharedPtr<class SVerticalBox> RecruitsRosterBox;
 	TSharedPtr<class SVerticalBox> CitizensMarketBox;
 	TSharedPtr<class SVerticalBox> TakeoverPlotsBox;
+	TSharedPtr<class SVerticalBox> WorldMapGridBox;
+	TSharedPtr<class SVerticalBox> QuickBuyBox;
 	TSharedPtr<struct FSlateBrush> HudPanelBrush;
 	TSharedPtr<struct FSlateBrush> HudCardBrush;
 	TSharedPtr<struct FSlateBrush> HudSubCardBrush;
