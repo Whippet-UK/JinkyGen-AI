@@ -1,3 +1,7 @@
+## Blender export manifest path privacy — v1.6.483 (2026-12-30)
+
+- Exported Blender asset manifests retain the source blend filename without including its absolute local filesystem path, reducing accidental disclosure of drive, user-profile and project-directory information when bundles are shared.
+
 ## Collision-safe Blender-to-Unreal asset imports — v1.6.482 (2026-12-30)
 
 - UE 5.9 assigns a stable import name from each FBX's source-relative path, preventing duplicate basenames or case-only filename variants from silently overwriting assets in a common destination folder.
