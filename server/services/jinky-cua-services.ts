@@ -271,6 +271,7 @@ export function registerJinkyCuaServices(app: Express, deps: JinkyCuaServiceDeps
       } else {
         // Fallback for installations where the logon task was not registered.
         const child = spawn(current.path, ['serve'], { detached: true, stdio: 'ignore', windowsHide: true });
+        child.on('error', () => undefined);
         child.unref();
       }
       return res.json({ started: true, message: 'Cua Driver start requested.', status: await inspectCuaDriver() });
