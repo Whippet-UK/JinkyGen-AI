@@ -1,3 +1,7 @@
+## Jinky computer-use capability descriptor alignment — v1.6.509 (2026-12-30)
+
+- The registered computer-use capability now describes the actual `/api/jinky/cua/session` gateway, managed Cua Driver selection, guarded native fallback and local vision requirement. It no longer refers to the removed legacy live-session route or overstates runtime acceptance.
+
 ## Jinky CUA live runtime reporting — v1.6.508 (2026-12-30)
 
 - The CUA status endpoint and live-session start responses share one runtime snapshot path. When the managed Cua Driver is active, readiness and adapter details describe that actual Driver-backed runtime instead of a native-only fallback snapshot.
