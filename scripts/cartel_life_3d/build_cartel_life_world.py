@@ -244,6 +244,33 @@ def _spawn_point_light(actor_sub, label: str, loc: tuple, rgb: tuple, intensity:
     comp.set_cast_shadows(False)
 
 
+def _spawn_box_rot(
+    actor_sub,
+    cube_mesh,
+    name: str,
+    loc: tuple,
+    scale: tuple,
+    rot_yaw: float = 0.0,
+    mat=None,
+    tag: Optional[str] = None,
+):
+    actor = actor_sub.spawn_actor_from_class(
+        unreal.StaticMeshActor,
+        unreal.Vector(*loc),
+        unreal.Rotator(roll=0.0, pitch=0.0, yaw=float(rot_yaw)),
+    )
+    actor.set_actor_label(name)
+    if tag:
+        actor.tags.append(unreal.Name(tag))
+    comp = actor.static_mesh_component
+    comp.set_mobility(unreal.ComponentMobility.MOVABLE)
+    comp.set_static_mesh(cube_mesh)
+    actor.set_actor_scale3d(unreal.Vector(*scale))
+    if mat:
+        comp.set_material(0, mat)
+    return actor
+
+
 def _spawn_building_shell(
     actor_sub,
     cube_mesh,
@@ -258,65 +285,275 @@ def _spawn_building_shell(
     door_side: str = "east",
     door_width: float = 280.0,
     base_z: float = 0.0,
+    floor_mat=None,
+    glass_mat=None,
+    sign_mat=None,
 ) -> None:
-    """Spawn a clean hollow building shell with doorway on the specified side."""
-    wall_t = 36.0
+    """Spawn a detailed hollow storefront shell (recessed windows, pilasters, parapet, AC unit, sign & warm awning)."""
+    wall_t = 34.0
     z_mid = base_z + height * 0.5
     s_h = height / 100.0
     wt = wall_t / 100.0
-    # Floor slightly above ground to avoid z-fighting
-    _spawn_box(actor_sub, cube_mesh, f"{prefix}_Floor", (cx, cy, base_z - 4.0), (sx / 100.0, sy / 100.0, 0.24), trim_mat)
-    # Roof slab
-    _spawn_box(actor_sub, cube_mesh, f"{prefix}_Roof", (cx, cy, base_z + height + 14.0), ((sx + 60.0) / 100.0, (sy + 60.0) / 100.0, 0.28), trim_mat)
-
+    f_mat = floor_mat or trim_mat
+    g_mat = glass_mat or trim_mat
+    sg_mat = sign_mat or trim_mat
+    # Grounded concrete/tile foundation pad + interior floor (no z-fighting, no all-wood look)
+    _spawn_box(actor_sub, cube_mesh, f"{prefix}_Foundation", (cx, cy, base_z - 12.0), ((sx + 80.0) / 100.0, (sy + 80.0) / 100.0, 0.24), trim_mat)
+    _spawn_box(actor_sub, cube_mesh, f"{prefix}_Floor", (cx, cy, base_z + 1.0), (sx / 100.0, sy / 100.0, 0.08), f_mat)
+    # Roof slab + raised parapet coping rim + rooftop HVAC unit so silhouettes match Downtown_West
+    roof_z = base_z + height + 14.0
+    _spawn_box(actor_sub, cube_mesh, f"{prefix}_Roof", (cx, cy, roof_z), ((sx + 56.0) / 100.0, (sy + 56.0) / 100.0, 0.28), trim_mat)
     hx = sx * 0.5
     hy = sy * 0.5
+    parapet_h = 0.52
+    parapet_z = roof_z + 32.0
+    _spawn_box(actor_sub, cube_mesh, f"{prefix}_Parapet_N", (cx, cy + hy + 12.0, parapet_z), ((sx + 56.0) / 100.0, 0.26, parapet_h), trim_mat)
+    _spawn_box(actor_sub, cube_mesh, f"{prefix}_Parapet_S", (cx, cy - hy - 12.0, parapet_z), ((sx + 56.0) / 100.0, 0.26, parapet_h), trim_mat)
+    _spawn_box(actor_sub, cube_mesh, f"{prefix}_Parapet_E", (cx + hx + 12.0, cy, parapet_z), (0.26, (sy + 56.0) / 100.0, parapet_h), trim_mat)
+    _spawn_box(actor_sub, cube_mesh, f"{prefix}_Parapet_W", (cx - hx - 12.0, cy, parapet_z), (0.26, (sy + 56.0) / 100.0, parapet_h), trim_mat)
+    _spawn_box(actor_sub, cube_mesh, f"{prefix}_RoofAC", (cx - sx * 0.18, cy + sy * 0.16, roof_z + 44.0), (1.35, 1.05, 0.72), trim_mat)
+    _spawn_box(actor_sub, cube_mesh, f"{prefix}_RoofVent", (cx + sx * 0.20, cy - sy * 0.14, roof_z + 36.0), (0.68, 0.68, 0.56), trim_mat)
+
+    # Corner pilasters give architectural depth instead of flat box edges
+    for sx_i in (-1.0, 1.0):
+        for sy_i in (-1.0, 1.0):
+            _spawn_box(
+                actor_sub,
+                cube_mesh,
+                f"{prefix}_Pilaster_{int(sx_i)}_{int(sy_i)}",
+                (cx + sx_i * (hx + 4.0), cy + sy_i * (hy + 4.0), z_mid),
+                (0.46, 0.46, s_h + 0.12),
+                trim_mat,
+            )
+
     dw = door_width
     door_h = 240.0
     hdr_h = max(height - door_h, 40.0)
 
-    def solid_x(name, x, w_len):
-        _spawn_box(actor_sub, cube_mesh, name, (x, cy, z_mid), (wt, w_len / 100.0, s_h), wall_mat)
+    def add_window_band_x(name, x, outward_sign, span_len):
+        if span_len < 360.0:
+            return
+        for idx, offset in enumerate((-span_len * 0.28, span_len * 0.28)):
+            wy = cy + offset
+            # Sill + frame + recessed tinted glass pane
+            _spawn_box(actor_sub, cube_mesh, f"{name}_WinFrame_{idx}", (x + outward_sign * 14.0, wy, base_z + 155.0), (0.14, 1.48, 1.32), trim_mat)
+            _spawn_box(actor_sub, cube_mesh, f"{name}_WinGlass_{idx}", (x + outward_sign * 19.0, wy, base_z + 155.0), (0.06, 1.30, 1.12), g_mat)
+            _spawn_box(actor_sub, cube_mesh, f"{name}_WinSill_{idx}", (x + outward_sign * 22.0, wy, base_z + 88.0), (0.24, 1.58, 0.10), trim_mat)
 
-    def solid_y(name, y, w_len):
+    def add_window_band_y(name, y, outward_sign, span_len):
+        if span_len < 360.0:
+            return
+        for idx, offset in enumerate((-span_len * 0.28, span_len * 0.28)):
+            wx = cx + offset
+            _spawn_box(actor_sub, cube_mesh, f"{name}_WinFrame_{idx}", (wx, y + outward_sign * 14.0, base_z + 155.0), (1.48, 0.14, 1.32), trim_mat)
+            _spawn_box(actor_sub, cube_mesh, f"{name}_WinGlass_{idx}", (wx, y + outward_sign * 19.0, base_z + 155.0), (1.30, 0.06, 1.12), g_mat)
+            _spawn_box(actor_sub, cube_mesh, f"{name}_WinSill_{idx}", (wx, y + outward_sign * 22.0, base_z + 88.0), (1.58, 0.24, 0.10), trim_mat)
+
+    def solid_x(name, x, w_len, outward_sign):
+        _spawn_box(actor_sub, cube_mesh, name, (x, cy, z_mid), (wt, w_len / 100.0, s_h), wall_mat)
+        # Exterior wainscot plinth skirt
+        _spawn_box(actor_sub, cube_mesh, f"{name}_Base", (x + outward_sign * 6.0, cy, base_z + 42.0), (wt + 0.08, w_len / 100.0, 0.84), trim_mat)
+        add_window_band_x(name, x, outward_sign, w_len)
+
+    def solid_y(name, y, w_len, outward_sign):
         _spawn_box(actor_sub, cube_mesh, name, (cx, y, z_mid), (w_len / 100.0, wt, s_h), wall_mat)
+        _spawn_box(actor_sub, cube_mesh, f"{name}_Base", (cx, y + outward_sign * 6.0, base_z + 42.0), (w_len / 100.0, wt + 0.08, 0.84), trim_mat)
+        add_window_band_y(name, y, outward_sign, w_len)
 
     def door_x(name, x, outward_sign):
         side_len = (sy - dw) * 0.5
         if side_len > 20.0:
             _spawn_box(actor_sub, cube_mesh, f"{name}_L", (x, cy - (dw * 0.5 + side_len * 0.5), z_mid), (wt, side_len / 100.0, s_h), wall_mat)
             _spawn_box(actor_sub, cube_mesh, f"{name}_R", (x, cy + (dw * 0.5 + side_len * 0.5), z_mid), (wt, side_len / 100.0, s_h), wall_mat)
-        _spawn_box(actor_sub, cube_mesh, f"{name}_Header", (x, cy, base_z + door_h + hdr_h * 0.5), (wt + 0.06, dw / 100.0, hdr_h / 100.0), trim_mat)
-        _spawn_box(actor_sub, cube_mesh, f"{name}_Awning", (x + outward_sign * 56.0, cy, base_z + door_h + 12.0), (0.95, (dw + 110.0) / 100.0, 0.14), trim_mat)
+            if side_len > 150.0:
+                for side_sgn, suf in ((-1.0, "L"), (1.0, "R")):
+                    wy = cy + side_sgn * (dw * 0.5 + side_len * 0.5)
+                    _spawn_box(actor_sub, cube_mesh, f"{name}_ShopGlass_{suf}", (x + outward_sign * 19.0, wy, base_z + 135.0), (0.06, max(0.8, (side_len - 70.0) / 100.0), 1.55), g_mat)
+        # Door jambs + header + awning + illuminated fascia sign
+        for side_sgn in (-1.0, 1.0):
+            _spawn_box(actor_sub, cube_mesh, f"{name}_Jamb_{int(side_sgn)}", (x + outward_sign * 4.0, cy + side_sgn * (dw * 0.5), base_z + door_h * 0.5), (wt + 0.14, 0.18, door_h / 100.0), trim_mat)
+        _spawn_box(actor_sub, cube_mesh, f"{name}_Header", (x, cy, base_z + door_h + hdr_h * 0.5), (wt + 0.08, dw / 100.0, hdr_h / 100.0), trim_mat)
+        _spawn_box(actor_sub, cube_mesh, f"{name}_Awning", (x + outward_sign * 66.0, cy, base_z + door_h + 12.0), (1.15, (dw + 130.0) / 100.0, 0.14), trim_mat)
+        _spawn_box(actor_sub, cube_mesh, f"{name}_SignBar", (x + outward_sign * 26.0, cy, base_z + door_h + 48.0), (0.12, (dw + 110.0) / 100.0, 0.44), sg_mat)
+        _spawn_box(actor_sub, cube_mesh, f"{name}_Step", (x + outward_sign * 44.0, cy, base_z + 3.0), (0.90, (dw + 40.0) / 100.0, 0.12), trim_mat)
 
     def door_y(name, y, outward_sign):
         side_len = (sx - dw) * 0.5
         if side_len > 20.0:
             _spawn_box(actor_sub, cube_mesh, f"{name}_L", (cx - (dw * 0.5 + side_len * 0.5), y, z_mid), (side_len / 100.0, wt, s_h), wall_mat)
             _spawn_box(actor_sub, cube_mesh, f"{name}_R", (cx + (dw * 0.5 + side_len * 0.5), y, z_mid), (side_len / 100.0, wt, s_h), wall_mat)
-        _spawn_box(actor_sub, cube_mesh, f"{name}_Header", (cx, y, base_z + door_h + hdr_h * 0.5), (dw / 100.0, wt + 0.06, hdr_h / 100.0), trim_mat)
-        _spawn_box(actor_sub, cube_mesh, f"{name}_Awning", (cx, y + outward_sign * 56.0, base_z + door_h + 12.0), ((dw + 110.0) / 100.0, 0.95, 0.14), trim_mat)
+            if side_len > 150.0:
+                for side_sgn, suf in ((-1.0, "L"), (1.0, "R")):
+                    wx = cx + side_sgn * (dw * 0.5 + side_len * 0.5)
+                    _spawn_box(actor_sub, cube_mesh, f"{name}_ShopGlass_{suf}", (wx, y + outward_sign * 19.0, base_z + 135.0), (max(0.8, (side_len - 70.0) / 100.0), 0.06, 1.55), g_mat)
+        for side_sgn in (-1.0, 1.0):
+            _spawn_box(actor_sub, cube_mesh, f"{name}_Jamb_{int(side_sgn)}", (cx + side_sgn * (dw * 0.5), y + outward_sign * 4.0, base_z + door_h * 0.5), (0.18, wt + 0.14, door_h / 100.0), trim_mat)
+        _spawn_box(actor_sub, cube_mesh, f"{name}_Header", (cx, y, base_z + door_h + hdr_h * 0.5), (dw / 100.0, wt + 0.08, hdr_h / 100.0), trim_mat)
+        _spawn_box(actor_sub, cube_mesh, f"{name}_Awning", (cx, y + outward_sign * 66.0, base_z + door_h + 12.0), ((dw + 130.0) / 100.0, 1.15, 0.14), trim_mat)
+        _spawn_box(actor_sub, cube_mesh, f"{name}_SignBar", (cx, y + outward_sign * 26.0, base_z + door_h + 48.0), ((dw + 110.0) / 100.0, 0.12, 0.44), sg_mat)
+        _spawn_box(actor_sub, cube_mesh, f"{name}_Step", (cx, y + outward_sign * 44.0, base_z + 3.0), ((dw + 40.0) / 100.0, 0.90, 0.12), trim_mat)
 
-    # West wall (-X)
     if door_side == "west":
         door_x(f"{prefix}_WestDoor", cx - hx, -1.0)
     else:
-        solid_x(f"{prefix}_WestWall", cx - hx, sy)
-    # East wall (+X)
+        solid_x(f"{prefix}_WestWall", cx - hx, sy, -1.0)
     if door_side == "east":
         door_x(f"{prefix}_EastDoor", cx + hx, 1.0)
     else:
-        solid_x(f"{prefix}_EastWall", cx + hx, sy)
-    # South wall (-Y)
+        solid_x(f"{prefix}_EastWall", cx + hx, sy, 1.0)
     if door_side == "south":
         door_y(f"{prefix}_SouthDoor", cy - hy, -1.0)
     else:
-        solid_y(f"{prefix}_SouthWall", cy - hy, sx)
-    # North wall (+Y)
+        solid_y(f"{prefix}_SouthWall", cy - hy, sx, -1.0)
     if door_side == "north":
         door_y(f"{prefix}_NorthDoor", cy + hy, 1.0)
     else:
-        solid_y(f"{prefix}_NorthWall", cy + hy, sx)
+        solid_y(f"{prefix}_NorthWall", cy + hy, sx, 1.0)
+
+
+def _spawn_glb_prop(actor_sub, project_dir: Path, glb_name: str, label: str, loc: tuple, yaw: float = 0.0, scale: float = 1.0) -> bool:
+    """Spawn a sculpted CouchToCartel59 SM_C2C_*.glb prop cleanly grounded at loc."""
+    mesh = _try_import_blender_plot_glb(project_dir, glb_name)
+    if mesh is None:
+        return False
+    act = actor_sub.spawn_actor_from_class(
+        unreal.StaticMeshActor,
+        unreal.Vector(float(loc[0]), float(loc[1]), float(loc[2])),
+        unreal.Rotator(roll=0.0, pitch=0.0, yaw=float(yaw)),
+    )
+    if act:
+        act.set_actor_label(label)
+        act.static_mesh_component.set_mobility(unreal.ComponentMobility.MOVABLE)
+        act.static_mesh_component.set_static_mesh(mesh)
+        act.set_actor_scale3d(unreal.Vector(scale, scale, scale))
+        return True
+    return False
+
+
+def _dress_plot_interior(actor_sub, project_dir: Path, plot_prefix: str, cx: float, cy: float, bz: float) -> int:
+    """Furnish each plot with sculpted CouchToCartel59 Blender assets (couch, lamp, coffee table, washers, racks, pool, etc.)."""
+    layout_map = {
+        "CL_Plot_Safehouse": [
+            ("SM_C2C_FriendsCouch.glb", "Couch", (-40, -140, 2), 90.0, 1.0),
+            ("SM_C2C_CoffeeTableSet.glb", "CoffeeTable", (95, -140, 2), 90.0, 1.0),
+            ("SM_C2C_FloorLamp.glb", "FloorLamp", (-165, 220, 2), 0.0, 1.0),
+            ("SM_C2C_WeaponWall.glb", "WeaponWall", (-270, 0, 2), 90.0, 1.0),
+            ("SM_C2C_ProductCrate.glb", "ProductCrate", (175, 210, 2), -15.0, 1.0),
+        ],
+        "CL_Plot_Laundromat": [
+            ("SM_C2C_WasherBank.glb", "WasherBank", (230, -150, 2), -90.0, 1.0),
+            ("SM_C2C_DryerStack.glb", "DryerStack", (230, 180, 2), -90.0, 1.0),
+            ("SM_C2C_FoldingCounter.glb", "FoldingCounter", (-60, 150, 2), 0.0, 1.0),
+            ("SM_C2C_LaundromatSign.glb", "LaundroSign", (-495, 190, 2), -90.0, 1.0),
+        ],
+        "CL_Plot_GrowHouse": [
+            ("SM_C2C_GrowRack.glb", "GrowRack_A", (-160, -150, 2), 0.0, 1.0),
+            ("SM_C2C_GrowRack.glb", "GrowRack_B", (155, -150, 2), 0.0, 1.0),
+            ("SM_C2C_TrimBench.glb", "TrimBench", (-150, 190, 2), 180.0, 1.0),
+            ("SM_C2C_VentDuctUnit.glb", "VentDuct", (230, 185, 2), -90.0, 1.0),
+            ("SM_C2C_SoilRack.glb", "SoilRack", (40, 230, 2), 180.0, 1.0),
+            ("SM_C2C_BlackoutCurtain.glb", "Blackout", (390, 0, 40), -90.0, 1.0),
+        ],
+        "CL_Plot_Warehouse": [
+            ("SM_C2C_PalletRack.glb", "PalletRack_A", (-340, -160, 2), 0.0, 1.0),
+            ("SM_C2C_PalletRack.glb", "PalletRack_B", (320, -160, 2), 0.0, 1.0),
+            ("SM_C2C_Forklift.glb", "Forklift", (0, -90, 2), 35.0, 1.0),
+            ("SM_C2C_OfficeBooth.glb", "OfficeBooth", (-340, 240, 2), 0.0, 1.0),
+            ("SM_C2C_RollupDoor.glb", "RollupDoor", (0, -475, 2), 0.0, 1.0),
+            ("SM_C2C_ProductCrate.glb", "Crate_A", (290, 210, 2), 14.0, 1.0),
+            ("SM_C2C_CargoVan.glb", "ParkedVan", (760, -280, 2), 15.0, 1.0),
+        ],
+        "CL_Plot_Mansion": [
+            ("SM_C2C_VaultDesk.glb", "VaultDesk", (-240, 0, 2), 90.0, 1.0),
+            ("SM_C2C_FriendsCouch.glb", "LoungeSofa", (180, -240, 2), 180.0, 1.0),
+            ("SM_C2C_CoffeeTableSet.glb", "LoungeTable", (180, -110, 2), 0.0, 1.0),
+            ("SM_C2C_FloorLamp.glb", "LoungeLamp", (-40, -280, 2), 0.0, 1.0),
+            ("SM_C2C_InfinityPool.glb", "Pool", (980, 140, 2), 0.0, 1.0),
+            ("SM_C2C_PalmCluster.glb", "Palms_A", (820, -460, 2), 25.0, 1.0),
+            ("SM_C2C_PalmCluster.glb", "Palms_B", (820, 620, 2), 115.0, 1.0),
+            ("SM_C2C_LuxuryCoupe.glb", "Coupe", (780, -180, 2), 90.0, 1.0),
+            ("SM_C2C_SecurityGate.glb", "Gate", (760, 0, 2), 90.0, 1.0),
+            ("SM_C2C_Helicopter.glb", "Helipad", (-1020, 580, 2), 45.0, 1.0),
+        ],
+    }
+    key = plot_prefix
+    if key not in layout_map:
+        for k in layout_map:
+            if k.replace("CL_Plot_", "").lower() in plot_prefix.lower():
+                key = k
+                break
+    placed = 0
+    for glb_name, suf, (dx, dy, dz), yaw, sc in layout_map.get(key, []):
+        if _spawn_glb_prop(actor_sub, project_dir, glb_name, f"{plot_prefix}_{suf}", (cx + dx, cy + dy, bz + dz), yaw=yaw, scale=sc):
+            placed += 1
+    return placed
+
+
+def _find_downtown_west_props() -> Dict[str, List[object]]:
+    """Collect real Downtown_West street props (trees, planters, benches, dumpsters, poles, tables) to enrich companion maps."""
+    cats: Dict[str, List[object]] = {"tree": [], "bench": [], "planter": [], "prop": [], "lamp": []}
+    if unreal is None:
+        return cats
+    try:
+        ar = unreal.AssetRegistryHelpers.get_asset_registry()
+        assets = ar.get_assets_by_path("/Game/Downtown_West", recursive=True)
+    except Exception:  # noqa: BLE001
+        return cats
+    for data in assets:
+        if str(data.asset_class_path.asset_name) != "StaticMesh":
+            continue
+        nm = str(data.asset_name).lower()
+        if any(skip in nm for skip in ("road", "sidewalk", "curb", "wall", "roof", "floor", "sky", "ground", "merge", "lod", "collision")):
+            continue
+        if any(w in nm for w in ("tree", "palm", "hedge", "bush")):
+            if len(cats["tree"]) < 6:
+                obj = data.get_asset()
+                if obj is not None:
+                    cats["tree"].append(obj)
+        elif any(w in nm for w in ("bench", "seat", "chair")):
+            if len(cats["bench"]) < 4:
+                obj = data.get_asset()
+                if obj is not None:
+                    cats["bench"].append(obj)
+        elif any(w in nm for w in ("planter", "pot", "flower")):
+            if len(cats["planter"]) < 4:
+                obj = data.get_asset()
+                if obj is not None:
+                    cats["planter"].append(obj)
+        elif any(w in nm for w in ("lamp", "light_pole", "streetlight", "pole")):
+            if len(cats["lamp"]) < 3:
+                obj = data.get_asset()
+                if obj is not None:
+                    cats["lamp"].append(obj)
+        elif any(w in nm for w in ("trash", "bin", "cone", "barrier", "hydrant", "mailbox", "news", "bollard", "sign", "crate")):
+            if len(cats["prop"]) < 8:
+                obj = data.get_asset()
+                if obj is not None:
+                    cats["prop"].append(obj)
+    _log(f"Downtown_West prop pool: { {k: len(v) for k, v in cats.items()} }")
+    return cats
+
+
+def _spawn_dw_mesh(actor_sub, mesh, label: str, loc: tuple, yaw: float = 0.0, scale: float = 1.0) -> None:
+    if mesh is None:
+        return
+    act = actor_sub.spawn_actor_from_class(
+        unreal.StaticMeshActor,
+        unreal.Vector(float(loc[0]), float(loc[1]), float(loc[2])),
+        unreal.Rotator(roll=0.0, pitch=0.0, yaw=float(yaw)),
+    )
+    if act:
+        act.set_actor_label(label)
+        act.static_mesh_component.set_mobility(unreal.ComponentMobility.MOVABLE)
+        act.static_mesh_component.set_static_mesh(mesh)
+        act.set_actor_scale3d(unreal.Vector(scale, scale, scale))
+
+
+def _spawn_road_loop_markers(actor_sub, points: List[tuple], loop_name: str = "CL_RoadLoop") -> None:
+    """Emit tagged road-center waypoints so C++ ambient traffic sticks strictly to paved roads."""
+    for idx, pt in enumerate(points):
+        tag = f"{loop_name}_{idx}"
+        _spawn_marker(actor_sub, tag, (float(pt[0]), float(pt[1]), float(pt[2])))
 
 
 def _spawn_streetlamp(actor_sub, cube_mesh, label: str, x: float, y: float, arm_dir_x: float, mat_pole, mat_bulb) -> None:
@@ -336,6 +573,8 @@ def _ensure_always_cook_dirs(project_dir: Path) -> None:
         "/Game/CitySampleCrowd/Character/Male",
         "/Game/CitySampleCrowd/Character/Anims",
     ]
+    if (project_dir / "Content" / "CitySampleCrowd" / "Character" / "Female").is_dir():
+        wanted_dirs.append("/Game/CitySampleCrowd/Character/Female")
     if (project_dir / "Content" / "Models").exists():
         wanted_dirs.append("/Game/Models")
     veh_root = project_dir / "Content" / "CitySampleVehicles"
@@ -446,7 +685,7 @@ def _setup_district_atmosphere(actor_sub, sun_pitch: float, sun_yaw: float, sun_
 
 
 def _spawn_plot_or_shell(actor_sub, cube_mesh, project_dir: Path, mats: Dict[str, object], prefix: str, glb_name: str, cx: float, cy: float, sx: float, sy: float, h: float, w_slot: str, t_slot: str, door_side: str, door_w: float, banner_key: Optional[str] = None) -> None:
-    """Place an exported Blender plot GLB if available, otherwise a hollow walkable shell + optional takeover banner."""
+    """Place an exported Blender plot GLB if available, otherwise a detailed hollow storefront shell + CouchToCartel59 props + banner."""
     glb_mesh = _try_import_blender_plot_glb(project_dir, glb_name) if glb_name else None
     if glb_mesh is not None:
         glb_actor = actor_sub.spawn_actor_from_class(unreal.StaticMeshActor, unreal.Vector(cx, cy, 0.0), unreal.Rotator(roll=0.0, pitch=0.0, yaw=0.0))
@@ -455,7 +694,26 @@ def _spawn_plot_or_shell(actor_sub, cube_mesh, project_dir: Path, mats: Dict[str
             glb_actor.static_mesh_component.set_mobility(unreal.ComponentMobility.MOVABLE)
             glb_actor.static_mesh_component.set_static_mesh(glb_mesh)
     else:
-        _spawn_building_shell(actor_sub, cube_mesh, prefix, cx, cy, sx, sy, h, mats.get(w_slot), mats.get(t_slot), door_side=door_side, door_width=door_w, base_z=0.0)
+        _spawn_building_shell(
+            actor_sub,
+            cube_mesh,
+            prefix,
+            cx,
+            cy,
+            sx,
+            sy,
+            h,
+            mats.get(w_slot),
+            mats.get(t_slot),
+            door_side=door_side,
+            door_width=door_w,
+            base_z=0.0,
+            floor_mat=mats.get("tile") or mats.get("concrete"),
+            glass_mat=mats.get("glass") or mats.get("trim"),
+            sign_mat=mats.get("stripe") or mats.get("trim"),
+        )
+    # Dress every plot interior/exterior with sculpted SM_C2C_* Blender props
+    _dress_plot_interior(actor_sub, project_dir, prefix, cx, cy, 0.0)
     if banner_key:
         bx, by = cx, cy
         if door_side == "east":
@@ -470,10 +728,15 @@ def _spawn_plot_or_shell(actor_sub, cube_mesh, project_dir: Path, mats: Dict[str
         _spawn_plot_banner(actor_sub, cube_mesh, banner_key, (bx, by, h - 55.0), scale, mats.get("stripe") or mats.get("trim"))
 
 
-def _build_companion_district_maps(project_dir: Path, level_sub, actor_sub, cube_mesh, mats: Dict[str, object]) -> List[str]:
-    """Build all 4 dedicated spacious district maps (v1.6.444) so Fast Travel OpenLevel() works seamlessly!"""
+def _build_companion_district_maps(project_dir: Path, level_sub, actor_sub, cube_mesh, mats: Dict[str, object], dw_props: Optional[Dict[str, List[object]]] = None) -> List[str]:
+    """Build all 4 dedicated rich district maps with full roads, curbs, crosswalks, skyline blocks, Downtown_West props, C2C Blender props & road-loop waypoints."""
     built: List[str] = []
     ue_sub = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem)
+    props = dw_props or {}
+    trees = props.get("tree", [])
+    benches = props.get("bench", [])
+    planters = props.get("planter", [])
+    misc_props = props.get("prop", [])
 
     def _new_district(map_pkg: str) -> bool:
         try:
@@ -487,145 +750,249 @@ def _build_companion_district_maps(project_dir: Path, level_sub, actor_sub, cube
             _safe_set_prop(world.get_world_settings(), "force_no_precomputed_lighting", True)
         return ok
 
-    # 1) L_CartelCity_Main — 2-ring boulevard separating fast alley shortcuts from wide truck avenues + Clock Tower landmark
+    def _scatter_street_dressing(coords: List[tuple], prefix: str) -> None:
+        for idx, (px, py, yaw) in enumerate(coords):
+            if trees:
+                _spawn_dw_mesh(actor_sub, trees[idx % len(trees)], f"{prefix}_Tree_{idx}", (px, py, 0.0), yaw=yaw, scale=1.0)
+            else:
+                _spawn_box(actor_sub, cube_mesh, f"{prefix}_Planter_{idx}", (px, py, 35.0), (1.1, 1.1, 0.7), mats.get("concrete"))
+            if benches and idx % 2 == 0:
+                _spawn_dw_mesh(actor_sub, benches[idx % len(benches)], f"{prefix}_Bench_{idx}", (px + 140.0, py, 0.0), yaw=yaw + 90.0)
+            if planters and idx % 2 == 1:
+                _spawn_dw_mesh(actor_sub, planters[idx % len(planters)], f"{prefix}_Pot_{idx}", (px - 130.0, py, 0.0), yaw=yaw)
+            if misc_props and idx % 3 == 0:
+                _spawn_dw_mesh(actor_sub, misc_props[idx % len(misc_props)], f"{prefix}_Prop_{idx}", (px + 90.0, py - 120.0, 0.0), yaw=yaw)
+
+    def _spawn_skyline_ring(blocks: List[tuple]) -> None:
+        for b_name, bx, by, bsx, bsy, bh, bslot in blocks:
+            _spawn_box(actor_sub, cube_mesh, b_name, (bx, by, bh * 0.5), (bsx / 100.0, bsy / 100.0, bh / 100.0), mats.get(bslot))
+            _spawn_box(actor_sub, cube_mesh, f"{b_name}_RoofRim", (bx, by, bh + 18.0), ((bsx + 40.0) / 100.0, (bsy + 40.0) / 100.0, 0.42), mats.get("trim"))
+
+    # 1) L_CartelCity_Main — 2-ring boulevard + curbs + crosswalks + dashed lanes + skyline + Downtown_West props + Clock Tower
     city_pkg = "/Game/Maps/L_CartelCity_Main"
     if _new_district(city_pkg):
         _setup_district_atmosphere(actor_sub, -32, 40, 2.5, (1.0, 0.90, 0.78), 0.58, 0.0065)
-        _spawn_box(actor_sub, cube_mesh, "City_Base", (0, 0, -28), (240.0, 240.0, 0.4), mats.get("concrete"))
-        # Outer wide truck ring (R = 8200cm, 16m wide road for vehicle04_Truck & vehicle10_Bus!)
+        _spawn_box(actor_sub, cube_mesh, "City_Base", (0, 0, -28), (260.0, 260.0, 0.4), mats.get("concrete"))
         for lbl, loc, sc in [
             ("Ring_N", (0, 8200, -14), (180.0, 16.0, 0.24)),
             ("Ring_S", (0, -8200, -14), (180.0, 16.0, 0.24)),
             ("Ring_E", (8200, 0, -14), (16.0, 180.0, 0.24)),
             ("Ring_W", (-8200, 0, -14), (16.0, 180.0, 0.24)),
-            # Inner cross boulevard (fast city center loop)
             ("Ave_NS", (0, 0, -13), (12.0, 168.0, 0.24)),
             ("Ave_EW", (0, 0, -13), (168.0, 12.0, 0.24)),
         ]:
             _spawn_box(actor_sub, cube_mesh, lbl, loc, sc, mats.get("asphalt"))
+        # Dashed yellow road stripes & raised curbs along inner cross boulevard
+        for idx in range(-14, 15):
+            if abs(idx) > 2:
+                _spawn_box(actor_sub, cube_mesh, f"CityDash_NS_{idx}", (0, idx * 540, -0.5), (0.18, 2.4, 0.02), mats.get("stripe"))
+                _spawn_box(actor_sub, cube_mesh, f"CityDash_EW_{idx}", (idx * 540, 0, -0.5), (2.4, 0.18, 0.02), mats.get("stripe"))
+        for s_lbl, loc, sc in [
+            ("Curb_NS_W", (-620, 0, 5), (0.36, 150.0, 0.16)),
+            ("Curb_NS_E", (620, 0, 5), (0.36, 150.0, 0.16)),
+            ("Curb_EW_N", (0, 620, 5), (150.0, 0.36, 0.16)),
+            ("Curb_EW_S", (0, -620, 5), (150.0, 0.36, 0.16)),
+        ]:
+            _spawn_box(actor_sub, cube_mesh, s_lbl, loc, sc, mats.get("concrete"))
+        for i in range(-4, 5):
+            _spawn_box(actor_sub, cube_mesh, f"CityXWalk_N_{i}", (i * 125, 920, -0.3), (0.55, 2.8, 0.02), mats.get("concrete"))
+            _spawn_box(actor_sub, cube_mesh, f"CityXWalk_S_{i}", (i * 125, -920, -0.3), (0.55, 2.8, 0.02), mats.get("concrete"))
         # Clock Tower Landmark at center plaza
         _spawn_box(actor_sub, cube_mesh, "Landmark_ClockTower_Base", (0, 0, 1200), (5.2, 5.2, 24.0), mats.get("brick"))
         _spawn_box(actor_sub, cube_mesh, "Landmark_ClockTower_Cap", (0, 0, 2480), (6.0, 6.0, 2.2), mats.get("trim"))
         _spawn_point_light(actor_sub, "Landmark_ClockGlow", (0, 0, 2150), (1.0, 0.86, 0.48), 1800.0, 3200.0)
-        # Fast foot-escape alley walls inside NE quadrant
         _spawn_box(actor_sub, cube_mesh, "Alley_Shortcut_1", (3200, 3400, 170), (0.5, 18.0, 3.4), mats.get("brick"))
         _spawn_box(actor_sub, cube_mesh, "Alley_Shortcut_2", (4400, 3400, 170), (0.5, 18.0, 3.4), mats.get("brick"))
-        # Spacious city plots (zero rooftop overlaps!)
-        _spawn_plot_or_shell(actor_sub, cube_mesh, project_dir, mats, "City_Motel", "SM_CL_RoomMotel.glb", -3200, -2800, 960, 860, 340, "brick", "wood", "east", 260, "AlleyKiosk")
+        # Plots positioned strictly inside block quadrants (clear of every road!)
+        _spawn_plot_or_shell(actor_sub, cube_mesh, project_dir, mats, "CL_Plot_Safehouse", "SM_CL_RoomMotel.glb", -3200, -2800, 960, 860, 360, "brick", "trim", "east", 260, "AlleyKiosk")
         _spawn_plot_or_shell(actor_sub, cube_mesh, project_dir, mats, "City_Apt", "SM_CL_ApartmentFlat.glb", -3200, 2800, 1080, 980, 420, "brick", "trim", "east", 280, "SouthsideGarage")
-        _spawn_plot_or_shell(actor_sub, cube_mesh, project_dir, mats, "City_House", "SM_CL_SuburbanHouse.glb", -6000, 5600, 1120, 960, 360, "concrete", "wood", "south", 280)
-        _spawn_plot_or_shell(actor_sub, cube_mesh, project_dir, mats, "City_Laundromat", "SM_CL_LaundromatBiz.glb", 3200, -2800, 1040, 920, 380, "tile", "trim", "west", 300, "HarborCarWash")
-        _spawn_plot_or_shell(actor_sub, cube_mesh, project_dir, mats, "City_Nightclub", "SM_CL_NightclubFront.glb", 5800, 5400, 1180, 980, 440, "trim", "brick", "west", 320, "VelvetNightclub")
-        _spawn_plot_or_shell(actor_sub, cube_mesh, project_dir, mats, "City_Weapons", "SM_CL_WeaponsShop.glb", 5600, -5600, 880, 780, 340, "concrete", "trim", "west", 260, "NeonTechFront")
-        _spawn_plot_or_shell(actor_sub, cube_mesh, project_dir, mats, "City_VehicleLot", "SM_CL_VehicleLot.glb", -5600, -5600, 1500, 1200, 320, "concrete", "trim", "east", 460)
-        # Streetlamps around plaza & outer ring
-        for idx, ly in enumerate([-5200, -1800, 1800, 5200]):
+        _spawn_plot_or_shell(actor_sub, cube_mesh, project_dir, mats, "CL_Plot_GrowHouse", "SM_CL_SuburbanHouse.glb", -5600, 5200, 1120, 960, 380, "concrete", "trim", "south", 280)
+        _spawn_plot_or_shell(actor_sub, cube_mesh, project_dir, mats, "CL_Plot_Laundromat", "SM_CL_LaundromatBiz.glb", 3200, -2800, 1040, 920, 380, "tile", "trim", "west", 300, "HarborCarWash")
+        _spawn_plot_or_shell(actor_sub, cube_mesh, project_dir, mats, "City_Nightclub", "SM_CL_NightclubFront.glb", 5400, 5200, 1180, 980, 440, "trim", "brick", "west", 320, "VelvetNightclub")
+        _spawn_plot_or_shell(actor_sub, cube_mesh, project_dir, mats, "City_Weapons", "SM_CL_WeaponsShop.glb", 5400, -5400, 880, 780, 340, "concrete", "trim", "west", 260, "NeonTechFront")
+        _spawn_plot_or_shell(actor_sub, cube_mesh, project_dir, mats, "City_VehicleLot", "SM_CL_VehicleLot.glb", -5400, -5400, 1500, 1200, 320, "concrete", "trim", "east", 460)
+        # Surrounding downtown skyline towers framing all 4 edges (zero bare horizon!)
+        _spawn_skyline_ring([
+            ("CitySky_N1", -4800, 10800, 3400, 2200, 1800, "concrete"),
+            ("CitySky_N2", 0, 11000, 3800, 2200, 2400, "brick"),
+            ("CitySky_N3", 4800, 10800, 3400, 2200, 1650, "trim"),
+            ("CitySky_S1", -4800, -10800, 3400, 2200, 1750, "brick"),
+            ("CitySky_S2", 0, -11000, 3800, 2200, 2100, "concrete"),
+            ("CitySky_S3", 4800, -10800, 3400, 2200, 1550, "brick"),
+            ("CitySky_E1", 10800, -4200, 2200, 3600, 1950, "concrete"),
+            ("CitySky_E2", 10800, 4200, 2200, 3600, 2250, "trim"),
+            ("CitySky_W1", -10800, -4200, 2200, 3600, 1800, "brick"),
+            ("CitySky_W2", -10800, 4200, 2200, 3600, 2050, "concrete"),
+        ])
+        for idx, ly in enumerate([-5600, -2800, -1200, 1200, 2800, 5600]):
             _spawn_streetlamp(actor_sub, cube_mesh, f"CityLamp_W_{idx}", -740.0, float(ly), 1.0, mats.get("trim"), mats.get("stripe"))
             _spawn_streetlamp(actor_sub, cube_mesh, f"CityLamp_E_{idx}", 740.0, float(ly), -1.0, mats.get("trim"), mats.get("stripe"))
-        ps = actor_sub.spawn_actor_from_class(unreal.PlayerStart, unreal.Vector(-1800, -2800, 108), unreal.Rotator(0, 0, 0))
+        _scatter_street_dressing([
+            (-980, -3400, 0), (980, -3400, 180), (-980, 1800, 0), (980, 1800, 180),
+            (-2600, -980, 90), (2600, -980, 90), (-2600, 980, -90), (2600, 980, -90),
+            (-4200, -6800, 0), (4200, 6800, 180),
+        ], "CityStreet")
+        # Road-locked ambient traffic loop right on the paved outer boulevard ring (R=8200cm)!
+        _spawn_road_loop_markers(actor_sub, [
+            (-8200, -8200, 4), (-8200, 8200, 4), (8200, 8200, 4), (8200, -8200, 4),
+        ])
+        ps = actor_sub.spawn_actor_from_class(unreal.PlayerStart, unreal.Vector(-1800, -2800, 108), unreal.Rotator(roll=0.0, pitch=0.0, yaw=0.0))
         if ps: ps.set_actor_label("CL_PlayerStart")
         for mname, mloc in [
             ("CL_Spawn_PackingTable", (-3200, -2950, 8)), ("CL_Spawn_MixingTable", (-3200, -2650, 8)),
             ("CL_Spawn_ApartmentBed", (-3480, -2800, 8)), ("CL_Spawn_DeadDrop", (3800, 3600, 8)),
             ("CL_Spawn_StreetExchange", (-1200, 2600, 8)), ("CL_Spawn_LaundromatSign", (2450, -2800, 8)),
-            ("CL_Spawn_LaundromatCounter", (3200, -2800, 8)), ("CL_Spawn_GrowHouseSign", (-5200, 5200, 8)),
-            ("CL_Spawn_GrowHouseRack", (-6000, 5600, 8)), ("CL_Spawn_WarehouseSign", (1400, 7400, 8)),
+            ("CL_Spawn_LaundromatCounter", (3200, -2800, 8)), ("CL_Spawn_GrowHouseSign", (-4900, 4600, 8)),
+            ("CL_Spawn_GrowHouseRack", (-5600, 5200, 8)), ("CL_Spawn_WarehouseSign", (1400, 7400, 8)),
             ("CL_Spawn_WarehouseRack", (2200, 7800, 8)), ("CL_Spawn_MansionSign", (-1400, -7400, 8)),
             ("CL_Spawn_VaultDesk", (-2000, -7800, 8)), ("CL_Spawn_TurfAlley", (3800, 2600, 8)),
             ("CL_Spawn_TurfNorth", (-2200, 5200, 8)), ("CL_Spawn_CashPallet_House", (-2950, -3050, 8)),
-            ("CL_Spawn_CashPallet_Laundromat", (3500, -3050, 8)), ("CL_Spawn_CashPallet_GrowHouse", (-5750, 5800, 8)),
+            ("CL_Spawn_CashPallet_Laundromat", (3500, -3050, 8)), ("CL_Spawn_CashPallet_GrowHouse", (-5350, 5400, 8)),
             ("CL_Spawn_CashPallet_Warehouse", (2450, 7800, 8)), ("CL_Spawn_CashPallet_Mansion", (-1750, -8050, 8)),
             ("CL_Spawn_Dumpster_Alley", (3500, 4200, 8)), ("CL_Spawn_Dumpster_North", (-1600, 4100, 8)),
-            ("CL_Spawn_PlayerCar", (-1100, -2600, 8)),
+            ("CL_Spawn_PlayerCar", (-200, -2600, 8)),
         ]:
             _spawn_marker(actor_sub, mname, mloc)
-        nav = actor_sub.spawn_actor_from_class(unreal.NavMeshBoundsVolume, unreal.Vector(0, 0, 200), unreal.Rotator(0, 0, 0))
-        if nav: nav.set_actor_scale3d(unreal.Vector(240.0, 240.0, 10.0))
+        nav = actor_sub.spawn_actor_from_class(unreal.NavMeshBoundsVolume, unreal.Vector(0, 0, 200), unreal.Rotator(roll=0.0, pitch=0.0, yaw=0.0))
+        if nav: nav.set_actor_scale3d(unreal.Vector(250.0, 250.0, 10.0))
         if level_sub.save_current_level():
             built.append(city_pkg)
             _log(f"Built dedicated district map: {city_pkg}")
 
-    # 2) L_Cartel_Warehouses — Industrial Dockyard + Dock Cranes landmark + S/M/L warehouses
+    # 2) L_Cartel_Warehouses — Industrial Dockyard with perimeter loop road, skyline, cranes, cargo vans & forklifts
     wh_pkg = "/Game/Maps/L_Cartel_Warehouses"
     if _new_district(wh_pkg):
         _setup_district_atmosphere(actor_sub, -28, 120, 2.2, (0.94, 0.90, 0.84), 0.52, 0.0085)
-        _spawn_box(actor_sub, cube_mesh, "WH_ConcreteApron", (0, 0, -28), (180.0, 180.0, 0.4), mats.get("concrete"))
-        _spawn_box(actor_sub, cube_mesh, "WH_TruckLane", (0, -2400, -14), (170.0, 18.0, 0.24), mats.get("asphalt"))
-        _spawn_plot_or_shell(actor_sub, cube_mesh, project_dir, mats, "WH_Small", "SM_CL_WarehouseHall.glb", -4200, 2200, 1400, 1000, 460, "concrete", "trim", "south", 420, "DockDepot")
-        _spawn_plot_or_shell(actor_sub, cube_mesh, project_dir, mats, "WH_Medium", "SM_CL_WarehouseHall.glb", 0, 2400, 1800, 1200, 520, "concrete", "trim", "south", 480)
-        _spawn_plot_or_shell(actor_sub, cube_mesh, project_dir, mats, "WH_Large", "SM_CL_WarehouseHall.glb", 4600, 2400, 2200, 1300, 580, "brick", "trim", "south", 520)
-        # Dock Cranes landmarks along North pier edge
+        _spawn_box(actor_sub, cube_mesh, "WH_ConcreteApron", (0, 0, -28), (200.0, 200.0, 0.4), mats.get("concrete"))
+        for lbl, loc, sc in [
+            ("WH_Road_S", (0, -2600, -14), (160.0, 16.0, 0.24)),
+            ("WH_Road_N", (0, 4600, -14), (160.0, 14.0, 0.24)),
+            ("WH_Road_W", (-7200, 1000, -14), (14.0, 86.0, 0.24)),
+            ("WH_Road_E", (7200, 1000, -14), (14.0, 86.0, 0.24)),
+        ]:
+            _spawn_box(actor_sub, cube_mesh, lbl, loc, sc, mats.get("asphalt"))
+        for idx in range(-10, 11):
+            _spawn_box(actor_sub, cube_mesh, f"WH_Dash_{idx}", (idx * 680, -2600, -0.5), (2.4, 0.18, 0.02), mats.get("stripe"))
+        _spawn_plot_or_shell(actor_sub, cube_mesh, project_dir, mats, "CL_Plot_Warehouse", "SM_CL_WarehouseHall.glb", -4200, 1800, 1400, 1000, 460, "concrete", "trim", "south", 420, "DockDepot")
+        _spawn_plot_or_shell(actor_sub, cube_mesh, project_dir, mats, "WH_Medium", "SM_CL_WarehouseHall.glb", 0, 1900, 1800, 1200, 520, "concrete", "trim", "south", 480)
+        _spawn_plot_or_shell(actor_sub, cube_mesh, project_dir, mats, "WH_Large", "SM_CL_WarehouseHall.glb", 4600, 1900, 2200, 1300, 580, "brick", "trim", "south", 520)
+        _spawn_skyline_ring([
+            ("WH_Sky_W1", -9400, 2000, 1800, 4200, 1400, "concrete"),
+            ("WH_Sky_E1", 9400, 2000, 1800, 4200, 1300, "brick"),
+            ("WH_Sky_S1", -3600, -6800, 3200, 2000, 1500, "brick"),
+            ("WH_Sky_S2", 3600, -6800, 3200, 2000, 1650, "concrete"),
+        ])
         for idx, cx in enumerate([-4200, 4200]):
             _spawn_box(actor_sub, cube_mesh, f"DockCrane_Tower_{idx}", (cx, 6600, 950), (1.4, 1.4, 19.0), mats.get("trim"))
             _spawn_box(actor_sub, cube_mesh, f"DockCrane_Boom_{idx}", (cx, 5400, 1820), (1.1, 24.0, 1.1), mats.get("stripe") or mats.get("trim"))
             _spawn_point_light(actor_sub, f"DockCrane_Beacon_{idx}", (cx, 6600, 1950), (1.0, 0.56, 0.16), 1400.0, 2600.0)
-        ps = actor_sub.spawn_actor_from_class(unreal.PlayerStart, unreal.Vector(0, -1800, 108), unreal.Rotator(roll=0.0, pitch=0.0, yaw=90.0))
+        for idx, lx in enumerate([-5200, -1800, 1800, 5200]):
+            _spawn_streetlamp(actor_sub, cube_mesh, f"WHLamp_{idx}", float(lx), -1720.0, 0.0, mats.get("trim"), mats.get("stripe"))
+        _scatter_street_dressing([(-5800, -1600, 0), (-1800, -1600, 90), (2200, -1600, 180), (5800, -1600, -90)], "WHStreet")
+        _spawn_glb_prop(actor_sub, project_dir, "SM_C2C_CargoVan.glb", "WH_HeroVan", (-2200, -1000, 2), yaw=0.0)
+        _spawn_glb_prop(actor_sub, project_dir, "SM_C2C_Forklift.glb", "WH_HeroForklift", (2200, -900, 2), yaw=125.0)
+        _spawn_road_loop_markers(actor_sub, [
+            (-7200, -2600, 4), (-7200, 4600, 4), (7200, 4600, 4), (7200, -2600, 4),
+        ])
+        ps = actor_sub.spawn_actor_from_class(unreal.PlayerStart, unreal.Vector(0, -1600, 108), unreal.Rotator(roll=0.0, pitch=0.0, yaw=90.0))
         if ps: ps.set_actor_label("CL_PlayerStart")
         for mname, mloc in [
-            ("CL_Spawn_WarehouseSign", (-400, -1200, 8)), ("CL_Spawn_WarehouseRack", (0, 2400, 8)),
-            ("CL_Spawn_CashPallet_Warehouse", (400, 2500, 8)), ("CL_Spawn_PackingTable", (-4200, 2200, 8)),
-            ("CL_Spawn_MixingTable", (-3850, 2200, 8)), ("CL_Spawn_DeadDrop", (4800, -4800, 8)),
-            ("CL_Spawn_TurfNorth", (4600, 1400, 8)), ("CL_Spawn_PlayerCar", (800, -2400, 8)),
+            ("CL_Spawn_WarehouseSign", (-400, -1000, 8)), ("CL_Spawn_WarehouseRack", (0, 1900, 8)),
+            ("CL_Spawn_CashPallet_Warehouse", (400, 2000, 8)), ("CL_Spawn_PackingTable", (-4200, 1800, 8)),
+            ("CL_Spawn_MixingTable", (-3850, 1800, 8)), ("CL_Spawn_DeadDrop", (4800, -4200, 8)),
+            ("CL_Spawn_TurfNorth", (4600, 1000, 8)), ("CL_Spawn_PlayerCar", (800, -2600, 8)),
         ]:
             _spawn_marker(actor_sub, mname, mloc)
-        nav = actor_sub.spawn_actor_from_class(unreal.NavMeshBoundsVolume, unreal.Vector(0, 0, 200), unreal.Rotator(0, 0, 0))
-        if nav: nav.set_actor_scale3d(unreal.Vector(180.0, 180.0, 10.0))
+        nav = actor_sub.spawn_actor_from_class(unreal.NavMeshBoundsVolume, unreal.Vector(0, 0, 200), unreal.Rotator(roll=0.0, pitch=0.0, yaw=0.0))
+        if nav: nav.set_actor_scale3d(unreal.Vector(200.0, 200.0, 10.0))
         if level_sub.save_current_level():
             built.append(wh_pkg)
             _log(f"Built dedicated district map: {wh_pkg}")
 
-    # 3) L_Cartel_Mansion — Scenic Hillside Estate + warm Villa Lights + pool deck + vault
+    # 3) L_Cartel_Mansion — Scenic Hillside Estate with circular drive, palms, pool, helicopter, security gate & city view
     mn_pkg = "/Game/Maps/L_Cartel_Mansion"
     if _new_district(mn_pkg):
         _setup_district_atmosphere(actor_sub, -18, 220, 2.0, (1.0, 0.80, 0.56), 0.48, 0.0055)
-        _spawn_box(actor_sub, cube_mesh, "Mansion_Grounds", (0, 0, -28), (160.0, 160.0, 0.4), mats.get("concrete"))
-        _spawn_box(actor_sub, cube_mesh, "Mansion_Driveway", (0, -2800, -14), (14.0, 68.0, 0.24), mats.get("asphalt"))
-        _spawn_box(actor_sub, cube_mesh, "Mansion_PoolDeck", (2400, 800, -8), (16.0, 26.0, 0.16), mats.get("tile"))
-        _spawn_plot_or_shell(actor_sub, cube_mesh, project_dir, mats, "Mansion_Estate", "SM_CL_MansionEstate.glb", 0, 2000, 2200, 1600, 560, "concrete", "wood", "south", 420)
-        # Perimeter walls & warm villa gate beacons
+        _spawn_box(actor_sub, cube_mesh, "Mansion_Grounds", (0, 0, -28), (180.0, 180.0, 0.4), mats.get("concrete"))
+        for lbl, loc, sc in [
+            ("Mansion_Driveway_NS", (0, -3000, -14), (14.0, 62.0, 0.24)),
+            ("Mansion_Loop_S", (0, -5600, -14), (110.0, 14.0, 0.24)),
+            ("Mansion_Loop_N", (0, -1200, -14), (110.0, 12.0, 0.24)),
+            ("Mansion_Loop_W", (-5200, -3400, -14), (12.0, 52.0, 0.24)),
+            ("Mansion_Loop_E", (5200, -3400, -14), (12.0, 52.0, 0.24)),
+        ]:
+            _spawn_box(actor_sub, cube_mesh, lbl, loc, sc, mats.get("asphalt"))
+        _spawn_box(actor_sub, cube_mesh, "Mansion_PoolDeck", (2400, 1200, -8), (16.0, 26.0, 0.16), mats.get("tile"))
+        _spawn_plot_or_shell(actor_sub, cube_mesh, project_dir, mats, "CL_Plot_Mansion", "SM_CL_MansionEstate.glb", 0, 2200, 2200, 1600, 560, "concrete", "trim", "south", 420)
         for wx, wy, sc in [
-            (0, -6400, (140.0, 0.5, 3.2)), (0, 6400, (140.0, 0.5, 3.2)),
-            (-7000, 0, (0.5, 130.0, 3.2)), (7000, 0, (0.5, 130.0, 3.2)),
+            (0, -6800, (150.0, 0.5, 3.2)), (0, 6800, (150.0, 0.5, 3.2)),
+            (-7400, 0, (0.5, 140.0, 3.2)), (7400, 0, (0.5, 140.0, 3.2)),
         ]:
             _spawn_box(actor_sub, cube_mesh, "Mansion_Perimeter", (wx, wy, 150), sc, mats.get("concrete"))
+        _spawn_skyline_ring([
+            ("Mansion_DistantCity_1", -6200, 9200, 3600, 1800, 1800, "concrete"),
+            ("Mansion_DistantCity_2", 0, 9600, 4200, 1800, 2200, "trim"),
+            ("Mansion_DistantCity_3", 6200, 9200, 3600, 1800, 1600, "brick"),
+        ])
         for lx in (-900, 900):
             _spawn_point_light(actor_sub, "Villa_WarmLight", (lx, -400, 320), (1.0, 0.82, 0.42), 1400.0, 2200.0)
+        _scatter_street_dressing([(-2400, -2400, 0), (2400, -2400, 180), (-3600, 2000, 90), (3600, 2000, -90)], "MansionGarden")
+        _spawn_road_loop_markers(actor_sub, [
+            (-5200, -5600, 4), (-5200, -1200, 4), (5200, -1200, 4), (5200, -5600, 4),
+        ])
         ps = actor_sub.spawn_actor_from_class(unreal.PlayerStart, unreal.Vector(0, -2400, 108), unreal.Rotator(roll=0.0, pitch=0.0, yaw=90.0))
         if ps: ps.set_actor_label("CL_PlayerStart")
         for mname, mloc in [
-            ("CL_Spawn_MansionSign", (0, -800, 8)), ("CL_Spawn_VaultDesk", (0, 2050, 8)),
+            ("CL_Spawn_MansionSign", (0, -800, 8)), ("CL_Spawn_VaultDesk", (-240, 2200, 8)),
             ("CL_Spawn_CashPallet_Mansion", (480, 2100, 8)), ("CL_Spawn_ApartmentBed", (-520, 2150, 8)),
             ("CL_Spawn_PlayerCar", (620, -2600, 8)),
         ]:
             _spawn_marker(actor_sub, mname, mloc)
-        nav = actor_sub.spawn_actor_from_class(unreal.NavMeshBoundsVolume, unreal.Vector(0, 0, 200), unreal.Rotator(0, 0, 0))
-        if nav: nav.set_actor_scale3d(unreal.Vector(160.0, 160.0, 10.0))
+        nav = actor_sub.spawn_actor_from_class(unreal.NavMeshBoundsVolume, unreal.Vector(0, 0, 200), unreal.Rotator(roll=0.0, pitch=0.0, yaw=0.0))
+        if nav: nav.set_actor_scale3d(unreal.Vector(180.0, 180.0, 10.0))
         if level_sub.save_current_level():
             built.append(mn_pkg)
             _log(f"Built dedicated district map: {mn_pkg}")
 
-    # 4) L_Cartel_Airport — Regional Airfield + Runway Beacon Tower + Hangar + striped runway
+    # 4) L_Cartel_Airport — Regional Airfield with service road loop, terminal, hangar, control tower, helicopter & skyline
     ap_pkg = "/Game/Maps/L_Cartel_Airport"
     if _new_district(ap_pkg):
         _setup_district_atmosphere(actor_sub, -30, 75, 2.4, (0.96, 0.94, 0.92), 0.56, 0.0045)
-        _spawn_box(actor_sub, cube_mesh, "Airport_Tarmac", (0, 0, -28), (220.0, 160.0, 0.4), mats.get("concrete"))
+        _spawn_box(actor_sub, cube_mesh, "Airport_Tarmac", (0, 0, -28), (240.0, 180.0, 0.4), mats.get("concrete"))
         _spawn_box(actor_sub, cube_mesh, "Airport_Runway", (0, -3400, -14), (200.0, 22.0, 0.24), mats.get("asphalt"))
+        _spawn_box(actor_sub, cube_mesh, "Airport_ServiceN", (0, 1400, -14), (160.0, 12.0, 0.24), mats.get("asphalt"))
+        _spawn_box(actor_sub, cube_mesh, "Airport_ServiceW", (-7600, -1000, -14), (12.0, 56.0, 0.24), mats.get("asphalt"))
+        _spawn_box(actor_sub, cube_mesh, "Airport_ServiceE", (7600, -1000, -14), (12.0, 56.0, 0.24), mats.get("asphalt"))
         for idx in range(-9, 10):
             _spawn_box(actor_sub, cube_mesh, f"Runway_Stripe_{idx}", (idx * 980, -3400, -1.0), (5.0, 0.35, 0.02), mats.get("stripe"))
-        _spawn_plot_or_shell(actor_sub, cube_mesh, project_dir, mats, "Airport_Hangar", "SM_CL_AirportHangar.glb", -2400, 2600, 2200, 1600, 620, "concrete", "trim", "south", 680)
-        # Runway Beacon Tower landmark
+        _spawn_plot_or_shell(actor_sub, cube_mesh, project_dir, mats, "Airport_Hangar", "SM_CL_AirportHangar.glb", -2400, 3200, 2200, 1600, 620, "concrete", "trim", "south", 680)
+        _spawn_plot_or_shell(actor_sub, cube_mesh, project_dir, mats, "Airport_Terminal", "SM_CL_NightclubFront.glb", 1600, 3600, 1800, 1100, 480, "tile", "trim", "south", 440)
         _spawn_box(actor_sub, cube_mesh, "Airport_ControlTower", (4200, 2800, 720), (5.0, 5.0, 14.4), mats.get("concrete"))
         _spawn_box(actor_sub, cube_mesh, "Airport_ControlCap", (4200, 2800, 1500), (6.4, 6.4, 1.8), mats.get("trim"))
         _spawn_point_light(actor_sub, "Airport_BeaconLight", (4200, 2800, 1680), (0.35, 0.92, 0.55), 1800.0, 3600.0)
+        _spawn_skyline_ring([
+            ("AP_Sky_N1", -6400, 7400, 3800, 2000, 1400, "concrete"),
+            ("AP_Sky_N2", 6400, 7400, 3800, 2000, 1550, "brick"),
+        ])
+        _spawn_glb_prop(actor_sub, project_dir, "SM_C2C_Helicopter.glb", "AP_Heli", (2600, -400, 2), yaw=20.0)
+        _spawn_glb_prop(actor_sub, project_dir, "SM_C2C_CargoVan.glb", "AP_CargoVan", (-4200, 1900, 2), yaw=90.0)
+        _spawn_glb_prop(actor_sub, project_dir, "SM_C2C_Forklift.glb", "AP_Forklift", (-1200, 2400, 2), yaw=-35.0)
+        _spawn_glb_prop(actor_sub, project_dir, "SM_C2C_PalletRack.glb", "AP_CargoRack", (-2400, 3400, 2), yaw=0.0)
+        for idx, lx in enumerate([-5600, -2400, 800, 4000]):
+            _spawn_streetlamp(actor_sub, cube_mesh, f"APLamp_{idx}", float(lx), 860.0, 0.0, mats.get("trim"), mats.get("stripe"))
+        _scatter_street_dressing([(-5200, 2100, 0), (5400, 2200, 180)], "APStreet")
+        _spawn_road_loop_markers(actor_sub, [
+            (-7600, -3400, 4), (-7600, 1400, 4), (7600, 1400, 4), (7600, -3400, 4),
+        ])
         ps = actor_sub.spawn_actor_from_class(unreal.PlayerStart, unreal.Vector(-2400, 0, 108), unreal.Rotator(roll=0.0, pitch=0.0, yaw=90.0))
         if ps: ps.set_actor_label("CL_PlayerStart")
         for mname, mloc in [
-            ("CL_Spawn_DeadDrop", (-2400, 2400, 8)), ("CL_Spawn_CashPallet_Warehouse", (-1900, 2600, 8)),
-            ("CL_Spawn_StreetExchange", (2600, 1800, 8)), ("CL_Spawn_PlayerCar", (-1200, -1200, 8)),
+            ("CL_Spawn_DeadDrop", (-2400, 2600, 8)), ("CL_Spawn_CashPallet_Warehouse", (-1900, 3000, 8)),
+            ("CL_Spawn_StreetExchange", (1600, 2600, 8)), ("CL_Spawn_PlayerCar", (-1200, 1400, 8)),
         ]:
             _spawn_marker(actor_sub, mname, mloc)
-        nav = actor_sub.spawn_actor_from_class(unreal.NavMeshBoundsVolume, unreal.Vector(0, 0, 200), unreal.Rotator(0, 0, 0))
-        if nav: nav.set_actor_scale3d(unreal.Vector(220.0, 160.0, 10.0))
+        nav = actor_sub.spawn_actor_from_class(unreal.NavMeshBoundsVolume, unreal.Vector(0, 0, 200), unreal.Rotator(roll=0.0, pitch=0.0, yaw=0.0))
+        if nav: nav.set_actor_scale3d(unreal.Vector(240.0, 180.0, 10.0))
         if level_sub.save_current_level():
             built.append(ap_pkg)
             _log(f"Built dedicated district map: {ap_pkg}")
@@ -668,9 +1035,11 @@ def _find_downtown_west_materials(project_dir: Path) -> Dict[str, object]:
     keywords = {
         "brick": ["brick", "masonry"],
         "concrete": ["concrete", "stucco", "plaster"],
-        "trim": ["trim", "metal", "iron", "dark", "roof", "asphalt"],
+        "trim": ["trim", "metal", "iron", "dark", "roof"],
+        "asphalt": ["asphalt", "road", "tar"],
         "wood": ["wood", "plank", "board"],
         "tile": ["tile", "marble", "terrazzo"],
+        "glass": ["glass", "window"],
     }
     for data in assets:
         cls_name = str(data.asset_class_path.asset_name)
@@ -678,7 +1047,7 @@ def _find_downtown_west_materials(project_dir: Path) -> Dict[str, object]:
             continue
         name_l = str(data.asset_name).lower()
         pkg_l = str(data.package_name).lower()
-        if "glass" in name_l or "decal" in name_l or "foliage" in pkg_l or "leaf" in name_l or "bark" in name_l:
+        if "decal" in name_l or "foliage" in pkg_l or "leaf" in name_l or "bark" in name_l:
             continue
         for slot, words in keywords.items():
             if slot in out:
@@ -693,8 +1062,11 @@ def _find_downtown_west_materials(project_dir: Path) -> Dict[str, object]:
         ("brick", "M_StreetBrick"),
         ("concrete", "M_SidewalkConcrete"),
         ("trim", "M_DarkTrim"),
+        ("asphalt", "M_AsphaltWet"),
         ("wood", "M_ApartmentWood"),
         ("tile", "M_LaundromatTile"),
+        ("glass", "M_DarkTrim"),
+        ("stripe", "M_RoadStripe"),
     ):
         if slot not in out:
             local = unreal.EditorAssetLibrary.load_asset(f"/Game/CartelLife/Materials/{fb_name}.{fb_name}")
@@ -703,40 +1075,153 @@ def _find_downtown_west_materials(project_dir: Path) -> Dict[str, object]:
     return out
 
 
-def _trace_ground_z(world, x: float, y: float, ref_z: float, reject_above_delta: float = 180.0) -> Optional[float]:
-    """Trace downward from just above street level so Downtown_West rooftops are NEVER selected as ground."""
+_ROAD_TOKENS = ("road", "asphalt", "street", "lane", "highway", "crosswalk", "intersection", "curb_road")
+
+
+def _extract_hit_info(hit):
+    """Safely extract (b_hit, z, actor_label, mat_summary) from UE 5.x HitResult."""
+    if hit is None:
+        return False, 0.0, "", ""
+    b_hit = False
+    pt = None
+    hit_actor = None
+    hit_comp = None
+    try:
+        tup = hit.to_tuple()
+        b_hit = bool(tup[0])
+        pt = tup[4]
+        if len(tup) > 9:
+            hit_actor = tup[9]
+        if len(tup) > 10:
+            hit_comp = tup[10]
+    except Exception:  # noqa: BLE001
+        b_hit = bool(getattr(hit, "blocking_hit", False))
+        pt = getattr(hit, "impact_point", None)
+        hit_actor = getattr(hit, "hit_actor", None)
+        hit_comp = getattr(hit, "hit_component", None)
+    if not b_hit or pt is None:
+        return False, 0.0, "", ""
+    label = ""
+    try:
+        if hit_actor is not None:
+            label = str(hit_actor.get_actor_label()).lower()
+    except Exception:  # noqa: BLE001
+        label = ""
+    mats_txt = ""
+    try:
+        if hit_comp is not None and hasattr(hit_comp, "get_material"):
+            m0 = hit_comp.get_material(0)
+            if m0 is not None:
+                mats_txt = str(m0.get_name()).lower()
+    except Exception:  # noqa: BLE001
+        mats_txt = ""
+    return True, float(pt.z), label, mats_txt
+
+
+def _is_road_surface(actor_label: str, mat_summary: str) -> bool:
+    combined = f"{actor_label} {mat_summary}"
+    return any(tok in combined for tok in _ROAD_TOKENS)
+
+
+def _trace_ground_info(world, x: float, y: float, ref_z: float, reject_above_delta: float = 180.0):
+    """Trace downward from street height and return (z, is_road, actor_label, mat_name) or None if on roof/void."""
     if world is None:
-        return ref_z
+        return float(ref_z), False, "", ""
     try:
         start = unreal.Vector(float(x), float(y), float(ref_z + 240.0))
         end = unreal.Vector(float(x), float(y), float(ref_z - 360.0))
         hit = unreal.SystemLibrary.line_trace_single(
+            world, start, end, unreal.TraceTypeQuery.TRACE_TYPE_QUERY1, False, [], unreal.DrawDebugTrace.NONE, True
+        )
+        b_hit, hz, label, mats_txt = _extract_hit_info(hit)
+        if b_hit and hz <= float(ref_z) + reject_above_delta:
+            return hz, _is_road_surface(label, mats_txt), label, mats_txt
+        return None
+    except Exception as exc:  # noqa: BLE001
+        _log(f"Ground trace fallback at ({x:.0f},{y:.0f}): {exc}")
+        return float(ref_z), False, "", ""
+
+
+def _trace_ground_z(world, x: float, y: float, ref_z: float, reject_above_delta: float = 180.0) -> Optional[float]:
+    info = _trace_ground_info(world, x, y, ref_z, reject_above_delta)
+    return None if info is None else float(info[0])
+
+
+def _footprint_is_clear_non_road(world, cx: float, cy: float, ref_z: float, half_w: float, half_d: float) -> Optional[float]:
+    """5-point footprint check: guarantees NO building corner sits on asphalt/road or clips an existing wall/roof."""
+    samples = [
+        (cx, cy),
+        (cx - half_w * 0.85, cy - half_d * 0.85),
+        (cx + half_w * 0.85, cy - half_d * 0.85),
+        (cx - half_w * 0.85, cy + half_d * 0.85),
+        (cx + half_w * 0.85, cy + half_d * 0.85),
+    ]
+    zs: List[float] = []
+    for sx, sy in samples:
+        info = _trace_ground_info(world, sx, sy, ref_z, 130.0)
+        if info is None:
+            return None
+        hz, is_road, _, _ = info
+        if is_road:
+            return None
+        zs.append(hz)
+    if max(zs) - min(zs) > 48.0:
+        return None
+    # Check upward clearance inside footprint so we never embed a plot inside a Downtown_West building
+    try:
+        hit_up = unreal.SystemLibrary.line_trace_single(
             world,
-            start,
-            end,
+            unreal.Vector(float(cx), float(cy), float(zs[0] + 65.0)),
+            unreal.Vector(float(cx), float(cy), float(zs[0] + 380.0)),
             unreal.TraceTypeQuery.TRACE_TYPE_QUERY1,
             False,
             [],
             unreal.DrawDebugTrace.NONE,
             True,
         )
-        if hit is not None:
-            b_hit = False
-            pt = None
-            try:
-                b_hit = bool(hit.to_tuple()[0])
-                pt = hit.to_tuple()[4]
-            except Exception:  # noqa: BLE001
-                b_hit = bool(getattr(hit, "blocking_hit", False))
-                pt = getattr(hit, "impact_point", None)
-            if b_hit and pt is not None:
-                hz = float(pt.z)
-                if hz <= float(ref_z) + reject_above_delta:
-                    return hz
-                return None
-    except Exception as exc:  # noqa: BLE001
-        _log(f"Ground trace fallback at ({x:.0f},{y:.0f}): {exc}")
-    return ref_z
+        b_up, _, _, _ = _extract_hit_info(hit_up)
+        if b_up:
+            return None
+    except Exception:  # noqa: BLE001
+        pass
+    return sum(zs) / len(zs)
+
+
+def _find_buildable_lot_spot(world, base_x: float, base_y: float, ref_z: float, half_w: float, half_d: float, label: str) -> tuple:
+    """Search radially outward from preferred coords until a flat, clear, NON-ROAD lot is found."""
+    import math
+    z0 = _footprint_is_clear_non_road(world, base_x, base_y, ref_z, half_w, half_d)
+    if z0 is not None:
+        return base_x, base_y, z0
+    for radius in (450.0, 900.0, 1350.0, 1850.0, 2400.0, 3100.0):
+        for ang_deg in range(0, 360, 30):
+            rad = math.radians(ang_deg)
+            tx = base_x + math.cos(rad) * radius
+            ty = base_y + math.sin(rad) * radius
+            tz = _footprint_is_clear_non_road(world, tx, ty, ref_z, half_w, half_d)
+            if tz is not None:
+                _log(f"Moved {label} off road/obstruction to clear lot ({tx:.0f}, {ty:.0f}, z={tz:.0f})")
+                return tx, ty, tz
+    # Fallback: at least avoid roofs
+    return _find_street_level_spot(world, base_x, base_y, ref_z, label)
+
+
+def _find_road_spot(world, base_x: float, base_y: float, ref_z: float, label: str) -> tuple:
+    """Find the closest paved road/asphalt point (used for player car & road-locked traffic loop)."""
+    import math
+    info0 = _trace_ground_info(world, base_x, base_y, ref_z, 120.0)
+    if info0 is not None and info0[1]:
+        return base_x, base_y, info0[0]
+    for radius in (260.0, 520.0, 820.0, 1180.0, 1650.0):
+        for ang_deg in range(0, 360, 30):
+            rad = math.radians(ang_deg)
+            tx = base_x + math.cos(rad) * radius
+            ty = base_y + math.sin(rad) * radius
+            info = _trace_ground_info(world, tx, ty, ref_z, 120.0)
+            if info is not None and info[1]:
+                _log(f"Snapped {label} to paved road ({tx:.0f}, {ty:.0f}, z={info[0]:.0f}, mat={info[3]})")
+                return tx, ty, info[0]
+    return _find_street_level_spot(world, base_x, base_y, ref_z, label)
 
 
 def _find_street_level_spot(world, base_x: float, base_y: float, ref_z: float, label: str) -> tuple:
@@ -744,9 +1229,9 @@ def _find_street_level_spot(world, base_x: float, base_y: float, ref_z: float, l
     z0 = _trace_ground_z(world, base_x, base_y, ref_z, 180.0)
     if z0 is not None:
         return base_x, base_y, z0
+    import math
     for radius in (360.0, 720.0, 1100.0, 1500.0):
         for ang_deg in range(0, 360, 45):
-            import math
             rad = math.radians(ang_deg)
             tx = base_x + math.cos(rad) * radius
             ty = base_y + math.sin(rad) * radius
@@ -849,13 +1334,14 @@ def _build_from_downtown_west(project_dir: Path, level_sub, actor_sub) -> bool:
     # keeping plots strictly at street level (never on top of Downtown_West building roofs!).
     cube_mesh = unreal.EditorAssetLibrary.load_asset("/Engine/BasicShapes/Cube.Cube")
     dw_mats = _find_downtown_west_materials(project_dir)
+    dw_props = _find_downtown_west_props()
     plots = [
         # (prefix, center_dx, center_dy, sx, sy, height, wall_slot, trim_slot, door_side, door_w, light_rgb, light_int)
-        ("CL_Plot_Safehouse",  -620,    60,  780,  820, 380, "brick",    "trim", "east",  280, (1.00, 0.84, 0.58), 900.0),
-        ("CL_Plot_Laundromat", 1720,  -460,  920,  860, 400, "tile",     "trim", "west",  300, (0.46, 0.84, 1.00), 950.0),
-        ("CL_Plot_GrowHouse",  2020,  1680,  900,  820, 380, "brick",    "trim", "west",  280, (0.76, 0.34, 1.00), 950.0),
-        ("CL_Plot_Warehouse", -1920,  1750, 1180,  980, 520, "concrete", "trim", "south", 420, (1.00, 0.78, 0.44), 1250.0),
-        ("CL_Plot_Mansion",   -2020, -1850, 1240, 1060, 460, "concrete", "wood", "east",  380, (1.00, 0.86, 0.42), 1150.0),
+        ("CL_Plot_Safehouse",  -920,   180,  780,  820, 380, "brick",    "trim", "east",  280, (1.00, 0.84, 0.58), 900.0),
+        ("CL_Plot_Laundromat", 2120,  -680,  920,  860, 400, "tile",     "trim", "west",  300, (0.46, 0.84, 1.00), 950.0),
+        ("CL_Plot_GrowHouse",  2420,  2180,  900,  820, 380, "brick",    "trim", "west",  280, (0.76, 0.34, 1.00), 950.0),
+        ("CL_Plot_Warehouse", -2320,  2250, 1180,  980, 520, "concrete", "trim", "south", 420, (1.00, 0.78, 0.44), 1250.0),
+        ("CL_Plot_Mansion",   -2420, -2350, 1240, 1060, 460, "concrete", "trim", "east",  380, (1.00, 0.86, 0.42), 1150.0),
     ]
     plot_glbs = {
         "CL_Plot_Safehouse": "SM_CL_ApartmentFlat.glb",
@@ -866,9 +1352,10 @@ def _build_from_downtown_west(project_dir: Path, level_sub, actor_sub) -> bool:
     }
     plot_centers: Dict[str, tuple] = {}
     imported_glb_count = 0
+    dressed_props_count = 0
     if cube_mesh:
         for prefix, dx, dy, sx, sy, h, w_slot, t_slot, d_side, d_w, l_rgb, l_int in plots:
-            cx, cy, bz = _find_street_level_spot(world, ax + dx, ay + dy, gz0, prefix)
+            cx, cy, bz = _find_buildable_lot_spot(world, ax + dx, ay + dy, gz0, sx * 0.5, sy * 0.5, prefix)
             plot_centers[prefix] = (cx, cy, bz)
             glb_mesh = _try_import_blender_plot_glb(project_dir, plot_glbs.get(prefix, ""))
             if glb_mesh is not None:
@@ -893,11 +1380,25 @@ def _build_from_downtown_west(project_dir: Path, level_sub, actor_sub) -> bool:
                     door_side=d_side,
                     door_width=d_w,
                     base_z=bz,
+                    floor_mat=dw_mats.get("tile") or dw_mats.get("concrete"),
+                    glass_mat=dw_mats.get("glass") or dw_mats.get("trim"),
+                    sign_mat=dw_mats.get("stripe") or dw_mats.get("trim"),
                 )
+            dressed_props_count += _dress_plot_interior(actor_sub, project_dir, prefix, cx, cy, bz)
             _spawn_point_light(actor_sub, f"{prefix}_Light", (cx, cy, bz + h - 42.0), l_rgb, l_int, 980.0)
             banner_key = prefix.replace("CL_Plot_", "")
             _spawn_plot_banner(actor_sub, cube_mesh, banner_key, (cx, cy, bz + h + 32.0), (2.4, 0.22, 0.36), dw_mats.get("trim"))
-        _log(f"Spawned {len(plots)} street-level plot buildings ({imported_glb_count} Blender GLB, {len(plots) - imported_glb_count} Downtown_West shell)")
+        _log(f"Spawned {len(plots)} non-road plot buildings ({imported_glb_count} Blender GLB, {len(plots) - imported_glb_count} detailed Downtown_West shell, {dressed_props_count} C2C interior props)")
+
+    # Emit road-locked CL_RoadLoop_* waypoints from REAL Downtown_West asphalt hits so cars stick strictly to paved roads!
+    road_loop_pts: List[tuple] = []
+    for rx, ry in [
+        (ax - 1200, ay - 2400), (ax - 1200, ay + 2400),
+        (ax + 1200, ay + 2400), (ax + 1200, ay - 2400),
+    ]:
+        px_r, py_r, pz_r = _find_road_spot(world, rx, ry, gz0, "CL_RoadLoop")
+        road_loop_pts.append((px_r, py_r, pz_r + 4.0))
+    _spawn_road_loop_markers(actor_sub, road_loop_pts)
 
     # 23 gameplay markers seated cleanly relative to each resolved plot center (zero rooftop orphans!)
     sh_x, sh_y, sh_z = plot_centers.get("CL_Plot_Safehouse", (ax - 620, ay + 60, gz0))
@@ -943,12 +1444,14 @@ def _build_from_downtown_west(project_dir: Path, level_sub, actor_sub) -> bool:
     for tag_name, (px, py, forced_z) in abs_markers.items():
         if forced_z is not None:
             fx, fy, fz = px, py, float(forced_z) + 8.0
+        elif tag_name == "CL_Spawn_PlayerCar":
+            fx, fy, fz = _find_road_spot(world, px, py, gz0, tag_name)
         else:
             fx, fy, fz = _find_street_level_spot(world, px, py, gz0, tag_name)
         _spawn_marker(actor_sub, tag_name, (fx, fy, fz))
         placed[tag_name] = [round(fx, 1), round(fy, 1), round(fz, 1)]
 
-    nav = actor_sub.spawn_actor_from_class(unreal.NavMeshBoundsVolume, unreal.Vector(ax, ay, az + 200.0), unreal.Rotator(0, 0, 0))
+    nav = actor_sub.spawn_actor_from_class(unreal.NavMeshBoundsVolume, unreal.Vector(ax, ay, az + 200.0), unreal.Rotator(roll=0.0, pitch=0.0, yaw=0.0))
     if nav:
         nav.set_actor_label("CL_NavMeshBounds")
         nav.set_actor_scale3d(unreal.Vector(140.0, 140.0, 12.0))
@@ -976,7 +1479,7 @@ def _build_from_downtown_west(project_dir: Path, level_sub, actor_sub) -> bool:
     umap_file = project_dir / "Content" / "Maps" / "L_CartelBlock_Main.umap"
     if not umap_file.exists() or not saved_copy:
         raise RuntimeError(f"Could not Save As gameplay map {umap_file} from {src_asset} (saved={saved_copy})")
-    companion_maps = _build_companion_district_maps(project_dir, level_sub, actor_sub, cube_mesh, dw_mats) if cube_mesh else []
+    companion_maps = _build_companion_district_maps(project_dir, level_sub, actor_sub, cube_mesh, dw_mats, dw_props) if cube_mesh else []
     _write_result(
         project_dir,
         {
@@ -1138,15 +1641,24 @@ def build_world() -> None:
     # T1–T5 Districts spaced properly across the city so the car matters!
     # =========================================================================
     # T1 Starter Apartment (West Mid Block, ~24m west of road center)
-    _spawn_building_shell(actor_sub, cube_mesh, "T1_Apt", -2400, 0, 1100, 1200, 340, mats["brick"], mats["wood"], door_side="east", door_width=280)
+    _spawn_building_shell(actor_sub, cube_mesh, "T1_Apt", -2400, 0, 1100, 1200, 340, mats["brick"], mats["plaster"], door_side="east", door_width=280, floor_mat=mats["concrete"])
+    _dress_plot_interior(actor_sub, project_dir, "CL_Plot_Safehouse", -2400, 0, 0.0)
     # T2 Downtown Laundromat (~50m east-south across Main Ave)
-    _spawn_building_shell(actor_sub, cube_mesh, "T2_Laundromat", 2600, -1400, 1100, 1000, 360, mats["tile"], mats["plaster"], door_side="west", door_width=300)
+    _spawn_building_shell(actor_sub, cube_mesh, "T2_Laundromat", 2600, -1400, 1100, 1000, 360, mats["tile"], mats["plaster"], door_side="west", door_width=300, floor_mat=mats["tile"])
+    _dress_plot_interior(actor_sub, project_dir, "CL_Plot_Laundromat", 2600, -1400, 0.0)
     # T3 Suburban Grow House (~80m north-east block)
-    _spawn_building_shell(actor_sub, cube_mesh, "T3_GrowHouse", 3200, 7200, 1100, 960, 340, mats["brick"], mats["plaster"], door_side="south", door_width=280)
+    _spawn_building_shell(actor_sub, cube_mesh, "T3_GrowHouse", 3200, 7200, 1100, 960, 340, mats["brick"], mats["plaster"], door_side="south", door_width=280, floor_mat=mats["concrete"])
+    _dress_plot_interior(actor_sub, project_dir, "CL_Plot_GrowHouse", 3200, 7200, 0.0)
     # T4 Distribution Warehouse (~85m north-west block)
-    _spawn_building_shell(actor_sub, cube_mesh, "T4_Warehouse", -3400, 7400, 1600, 1100, 440, mats["concrete"], mats["plaster"], door_side="east", door_width=340)
+    _spawn_building_shell(actor_sub, cube_mesh, "T4_Warehouse", -3400, 7400, 1600, 1100, 440, mats["concrete"], mats["plaster"], door_side="east", door_width=340, floor_mat=mats["concrete"])
+    _dress_plot_interior(actor_sub, project_dir, "CL_Plot_Warehouse", -3400, 7400, 0.0)
     # T5 Fortified Hillside Mansion (~90m south-west block)
-    _spawn_building_shell(actor_sub, cube_mesh, "T5_Mansion", -3800, -7800, 1600, 1200, 460, mats["plaster"], mats["wood"], door_side="east", door_width=340)
+    _spawn_building_shell(actor_sub, cube_mesh, "T5_Mansion", -3800, -7800, 1600, 1200, 460, mats["concrete"], mats["plaster"], door_side="east", door_width=340, floor_mat=mats["tile"])
+    _dress_plot_interior(actor_sub, project_dir, "CL_Plot_Mansion", -3800, -7800, 0.0)
+    # Road-locked ambient traffic loop along the paved Main Ave & Cross Streets
+    _spawn_road_loop_markers(actor_sub, [
+        (0, -4800, 4), (0, 4800, 4), (4800, 4800, 4), (4800, -4800, 4),
+    ])
 
     # Alley Walls (East South Block near Dead Drop)
     _spawn_box(actor_sub, cube_mesh, "Alley_BackWall", (2200, -7800, 175), (14.0, 0.45, 3.5), mats["brick"])

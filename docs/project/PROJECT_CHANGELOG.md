@@ -7,6 +7,26 @@
 
 ---
 
+## v1.6.451 — 2026-12-30 — CartelLife3D v2: Fix All 9 Live Playtest Issues (`CL3D-010`) — Women/Outfit Variety, Road-Locked Cars & Plots, Sculpted `SM_C2C_*` Interiors, Rich Companion Maps, Map/Waypoint/Next Day & Direct Hotkeys
+
+- **Why**: After confirming **`v1.6.450`** compiled, built maps, packaged, and ran live on Windows (`CL3D-009` closed), the user reported 9 concrete live playtest issues: (1) no women / identical outfits, (2) cars driving off roads, (3) buildings spawning in the middle of roads, (4) no map button, (5) no objective waypoint, (6) no Next Day option, (7) couldn't open top tabs without opening the phone, (8) wood-only / blocky plot buildings & assets, and (9) bare companion maps lacking roads and `Downtown_West` scenery.
+- **What changed**:
+  - `server/services/jinky-game-projects.ts`: added `C2C_PROP_PACK_BUNDLES` (all 6 `scripts/blender_c2c_*/build_all_*.py` packs), `CARTEL_EXPECTED_C2C_PROPS` (28 `SM_C2C_*.glb` filenames), and `syncOrExportC2cPropsForCartelLife()` (fast-copies sibling `couch-to-cartel-ue59/Content/Models/SM_C2C_*.glb` if present, otherwise runs Blender with an in-memory `OUT_DIR` redirect + XY/minZ centering wrapper without modifying the source packs), wired into `buildCartelLifePbrMap()`.
+  - `scripts/cartel_life_3d/build_cartel_life_world.py`:
+    - Upgraded `_spawn_building_shell()` with foundation pad, interior floor, parapet coping, rooftop HVAC/vent, corner pilasters, wainscot plinth, recessed tinted glass windows + frames + sills, door jambs, awning, illuminated fascia sign bar, and entry step (eliminated all-wood walls).
+    - Added `_spawn_glb_prop()` & `_dress_plot_interior()` furnishing all 5 plots (`Safehouse`, `Laundromat`, `GrowHouse`, `Warehouse`, `Mansion`) with the 28 sculpted `CouchToCartel59` Blender `SM_C2C_*.glb` props.
+    - Upgraded ground tracing (`_ROAD_TOKENS`, `_is_road_surface()`, `_footprint_is_clear_non_road()`, `_find_buildable_lot_spot()`, `_find_road_spot()`) so plots reject roads/asphalt/roofs across a 5-point footprint, `CL_Spawn_PlayerCar` snaps to paved road, and `CL_RoadLoop_*` markers emit real paved road coordinates.
+    - Added `/Game/CitySampleCrowd/Character/Female` (when present) to `+DirectoriesToAlwaysCook`.
+    - Upgraded all 4 companion maps (`L_CartelCity_Main`, `L_Cartel_Warehouses`, `L_Cartel_Mansion`, `L_Cartel_Airport`) with perimeter loop roads, curbs, crosswalks, yellow lane dashes, skyline towers, streetlamps, `Downtown_West` trees/benches/planters/props, `SM_C2C_*` hero props, and `CL_RoadLoop_*` traffic markers.
+  - `scripts/cartel_life_3d/template/CartelEntities.{h,cpp}`: added dynamic `AssetRegistry` discovery of `/Game/CitySampleCrowd/Character/Female` bodies/heads/tops/bottoms/shoes (graceful Male fallback if absent), `ApplyFabricTintToMesh()` via UE 5.x `GetAllVectorParameterInfo()` + `SetVectorParameterValueByInfo()` on both top and pants (skipping skin/eye/hair/lip/brow/teeth), expanded `StreetPalette` (12 colors) + `PantsPalette` (6 colors), female name detection & subtle height scaling, sculpted `/Game/Models/SM_C2C_*` mesh auto-loading inside `ACartelStation::BuildVisuals()`, and forward bumper collision avoidance + smooth turning in `ACartelVehicle::UpdateTrafficCruise()`.
+  - `scripts/cartel_life_3d/template/CartelGameMode.{h,cpp}` & `CartelGameSubsystem.{h,cpp}`:
+    - Bound direct hotkeys `[1]` Properties, `[2]` Recruits, `[3]`/`[M]` Map & Routes, `[4]` Turf Wars, `[N]` Next Day, and `[Alt]`/`[G]` Free Cursor Toggle (no phone required!).
+    - Locked all 6 ambient fleet vehicles to discovered `CL_RoadLoop_*` markers with opposite-direction `±160cm–210cm` lane offsets; expanded `PedNames` to 10 diverse citizens (6 women + 4 men).
+    - Added 3D pulsing gold `ObjectiveBeaconActor` + shared `GetActiveObjectiveLocation()` & directional `GetObjectiveCompassText()`.
+  - `scripts/cartel_life_3d/template/SCartelHudWidget.{h,cpp}`: added top-bar **`MAP [M]`**, **`NEXT DAY [N]`**, and **`[Alt] Cursor`** pills (with `[1]`–`[4]` labels on existing tabs), directional compass waypoint readout in Row 2, clickable minimap opening `WORLD MAP` with pulsing gold `MapObjectiveDot`, rewired `MAP` quick tile to `ToggleRoutes()`, and updated controls/Help text. `Construct()` remains 563 lines (well below MSVC 14.52's `C4883` limit).
+- **Validation (Linux container)**: Python AST clean (1,762 lines), 16/16 template files audited (balanced braces/parens/brackets, 0 `Printf` mismatches or stray `%`, `Construct` 563 lines / `BuildPhoneOverlay` 586 lines / `BuildModalsOverlay` 419 lines), all 6 Blender bundle paths verified on disk (`28` `SM_C2C_*.glb` props), `13/13` `tests/jinky-game-projects.test.ts`, `compile_applet`, and `lint_applet` passed. **Attempted fix — VERIFIED (Linux only); Windows rebuild & playtest confirmation pending.**
+- **Dependencies**: none added, removed, or upgraded.
+
 ## v1.6.450 — 2026-12-30 — Fix UE 5.9 MSVC `C7595` Unescaped `%` & `C4883` `SCartelHudWidget::Construct` Size Error (`CL3D-009`)
 
 - **Why**: After confirming **`v1.6.449`** fixed the Windows UTF-16LE `.uproject` HTTP 400 (`CL3D-008`), `Build PBR Map` compiled 5 of 7 C++ files cleanly and failed only on 2 unescaped literal `%` characters in `CartelGameSubsystem.cpp` (`C7595`) and `SCartelHudWidget::Construct` exceeding MSVC 14.52's function-size optimization limit (`C4883`).

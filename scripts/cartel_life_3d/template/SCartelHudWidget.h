@@ -23,6 +23,9 @@ private:
 	FText GetTopStatsText() const;
 	FText GetClockAndCurfewText() const;
 	FText GetObjectiveText() const;
+	FText GetObjectiveCompassText() const;
+	FText GetCursorToggleText() const;
+	FSlateColor GetCursorToggleColor() const;
 	EVisibility GetSuspicionVisibility() const;
 	TOptional<float> GetSuspicionFraction() const;
 	FSlateColor GetSuspicionBarColor() const;
@@ -107,6 +110,7 @@ private:
 	TSharedPtr<class SBorder> MapCarDot;
 	TSharedPtr<class SBorder> MapCopDot0;
 	TSharedPtr<class SBorder> MapCopDot1;
+	TSharedPtr<class SBorder> MapObjectiveDot;
 	TSharedPtr<class SHorizontalBox> ProximityRecruitsBox;
 	TSharedPtr<class SVerticalBox> RecruitsRosterBox;
 	TSharedPtr<class SVerticalBox> CitizensMarketBox;

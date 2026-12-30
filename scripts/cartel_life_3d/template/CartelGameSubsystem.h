@@ -33,6 +33,8 @@ public:
 	bool IsPropertiesOpen() const { return bPropertiesOpen; }
 	bool IsRoutesOpen() const { return bRoutesOpen; }
 	bool IsAnyDrawerOpen() const { return bHelpOpen || bDevOpen || bPhoneOpen || bSettingsOpen || bDealOpen || bVictoryOpen || bRecruitsOpen || bTurfWarsOpen || bPropertiesOpen || bRoutesOpen; }
+	bool IsCursorUnlocked() const { return bCursorUnlocked; }
+	void ToggleCursorMode();
 	int32 GetPhoneTab() const { return PhoneTabIndex; }
 	void SetPhoneTab(int32 TabIndex);
 
@@ -181,6 +183,8 @@ public:
 	int32 GetCarriedCount() const;
 	double GetHeatMultiplier() const;
 	FString GetRankTitle() const;
+	bool GetActiveObjectiveLocation(FVector& OutLocation, FString& OutLabel) const;
+	FString GetObjectiveCompassText() const;
 	FString GetActiveObjectiveText() const;
 	FString GetNextStepHint() const;
 	FString GetDebugSummary() const;
@@ -208,6 +212,7 @@ private:
 	void ApplyUpgradeEffectsToPlayer();
 	void UpdateSunLighting(UWorld* World);
 	void LogActivity(const FString& Message, ECartelToastTone Tone = ECartelToastTone::Info);
+	void UpdateObjectiveBeacon();
 	void SyncPlayerInputMode();
 	void BumpRevision() { ++UiRevision; }
 
@@ -230,10 +235,12 @@ private:
 	bool bTurfWarsOpen = false;
 	bool bPropertiesOpen = false;
 	bool bRoutesOpen = false;
+	bool bCursorUnlocked = false;
 	int32 PhoneTabIndex = -1; // -1 = Home Screen, 0..3 = Apps
 	int32 PendingDealOrderIndex = -1;
 	FString PendingDealBuyerName;
 	TWeakObjectPtr<ACartelNPC> PendingDealNpc;
+	TWeakObjectPtr<AActor> ObjectiveBeaconActor;
 	bool bWorldPopulatedForCurrentMap = false;
 	bool bPendingRestoreZoneOnSpawn = false;
 	int32 UiRevision = 1;

@@ -4,6 +4,16 @@
 
 ---
 
+## CL3D-010 — Live playtest batch: no women/variety, cars off-road, plots on roads, missing Map/Waypoint/Next Day, cursor lock, blocky wood plots, bare companion maps (2026-12-30)
+
+- **Symptom (user live Windows playtest of `v1.6.450`):** (1) No women / pedestrians dressed the same, (2) traffic cars not sticking to roads, (3) buildings spawning in the middle of roads, (4) no map button, (5) no objective waypoint, (6) no Next Day option, (7) unable to click top tabs without opening the phone, (8) plots & plot assets looked wood-only/blocky compared to `CouchToCartel59` sculpted Blender assets, and (9) some companion maps were bare with no roads or `Downtown_West` assets.
+- **Attempted fix (`v1.6.451`):**
+  - `server/services/jinky-game-projects.ts`: added `syncOrExportC2cPropsForCartelLife()` copying or Blender-exporting all 28 sculpted `SM_C2C_*.glb` props from the 6 `scripts/blender_c2c_*` packs into `Content/Models/` during `buildCartelLifePbrMap()`.
+  - `scripts/cartel_life_3d/build_cartel_life_world.py`: upgraded `_spawn_building_shell()` (no wood-only walls), dressed all 5 plots with `SM_C2C_*` props, added 5-point non-road lot placement (`_footprint_is_clear_non_road()`), emitted `CL_RoadLoop_*` markers from real paved roads, added `CitySampleCrowd/Character/Female` cook entry, and populated all 4 companion maps with loop roads, curbs, crosswalks, lane dashes, skyline towers, streetlamps, `Downtown_West` props, and `SM_C2C_*` props.
+  - `scripts/cartel_life_3d/template/CartelEntities.{h,cpp}`: added `Female` `CitySampleCrowd` dynamic discovery, multi-parameter fabric tinting for tops & pants (`ApplyFabricTintToMesh()`), 12 shirt + 6 pants colors, sculpted `SM_C2C_*` station meshes, and traffic forward obstacle avoidance.
+  - `scripts/cartel_life_3d/template/CartelGameMode.{h,cpp}`, `CartelGameSubsystem.{h,cpp}`, `SCartelHudWidget.{h,cpp}`: bound `[1-4]`, `[M]` Map, `[N]` Next Day, and `[Alt]/[G]` Free Cursor Toggle; locked all 6 vehicles to `CL_RoadLoop_*` lanes; expanded `PedNames` to 6 women + 4 men; added 3D pulsing gold `ObjectiveBeaconActor`, directional compass strip, clickable minimap with pulsing `MapObjectiveDot`, and top-bar **`MAP [M]`**, **`NEXT DAY [N]`**, **`[Alt] Cursor`** pills.
+- **Validation status:** Attempted fix **VERIFIED (Linux only)**; Windows rebuild (`Install / Update CartelLife3D` → `Build PBR Map` → `Package .exe`) & live playtest confirmation pending.
+
 ## CL3D-009 — `Build PBR Map` compile error: `C7595` unescaped `%` in `CartelGameSubsystem.cpp` & `C4883` `SCartelHudWidget::Construct` function size (2026-12-30)
 
 - **Symptom (user Windows log, `ExitCode=6`):** `Cartellife3d.cpp`, `CartelGameMode.cpp`, `Module.Cartellife3d.gen.cpp`, `CartelCharacter.cpp`, and `CartelEntities.cpp` compiled cleanly. Two files failed under MSVC 14.52:
@@ -12,7 +22,7 @@
 - **Attempted fix (`v1.6.450`):**
   - `scripts/cartel_life_3d/template/CartelGameSubsystem.cpp`: escaped `70%+` → `70%%+` and `+14%` → `+14%%`. Audited all `Printf` format strings across all 16 template files (0 mismatches, 0 stray `%`).
   - `scripts/cartel_life_3d/template/SCartelHudWidget.{h,cpp}`: promoted `MakeRoundBrush`, `MakePhoneBtnStyle`, `MakePhoneBtn`, `MakeBtn` and split `Construct()` into `BuildPhoneOverlay()` (586 lines), `BuildModalsOverlay()` (419 lines), and `BuildEmpireDrawersOverlay()` (336 lines), reducing `Construct()` to **548 lines**.
-- **Validation status:** Attempted fix **VERIFIED (Linux only)**; Windows `Build PBR Map` re-run pending.
+- **Validation status:** **CONFIRMED (Windows)** — `v1.6.450` compiled cleanly, built maps, packaged, and ran live on Windows (playtest findings tracked in `CL3D-010`).
 
 ## CL3D-008 — `Install CartelLife3D` HTTP 400 on UTF-16LE BOM `.uproject` (`Unexpected token '', "{\u0000\r\u0000\n\u0000\t\u0000"...`) (2026-12-30)
 

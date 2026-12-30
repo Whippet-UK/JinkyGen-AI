@@ -93,16 +93,116 @@ void FCartelRealAssets::UpdateCrowdLocomotionAnim(
 	}
 }
 
+static void ApplyFabricTintToMesh(USkeletalMeshComponent* MeshComp, const FLinearColor& Tint)
+{
+	if (!MeshComp || Tint.A <= 0.01f) return;
+	const int32 MatCount = MeshComp->GetNumMaterials();
+	for (int32 m = 0; m < MatCount; ++m)
+	{
+		if (UMaterialInstanceDynamic* Mid = MeshComp->CreateAndSetMaterialInstanceDynamic(m))
+		{
+			TArray<FMaterialParameterInfo> ParamInfos;
+			TArray<FGuid> ParamIds;
+			Mid->GetAllVectorParameterInfo(ParamInfos, ParamIds);
+			bool bTintedAny = false;
+			for (const FMaterialParameterInfo& Info : ParamInfos)
+			{
+				const FString PName = Info.Name.ToString().ToLower();
+				if (PName.Contains(TEXT("skin")) || PName.Contains(TEXT("eye")) || PName.Contains(TEXT("hair")) ||
+					PName.Contains(TEXT("lip")) || PName.Contains(TEXT("brow")) || PName.Contains(TEXT("teeth")))
+				{
+					continue;
+				}
+				if (PName.Contains(TEXT("color")) || PName.Contains(TEXT("tint")) || PName.Contains(TEXT("albedo")) ||
+					PName.Contains(TEXT("fabric")) || PName.Contains(TEXT("cloth")) || PName.Contains(TEXT("shirt")) ||
+					PName.Contains(TEXT("jacket")) || PName.Contains(TEXT("pants")) || PName.Contains(TEXT("diffuse")) ||
+					PName.Contains(TEXT("base")))
+				{
+					Mid->SetVectorParameterValueByInfo(Info, Tint);
+					bTintedAny = true;
+				}
+			}
+			if (!bTintedAny)
+			{
+				Mid->SetVectorParameterValue(TEXT("Color"), Tint);
+				Mid->SetVectorParameterValue(TEXT("BaseColor"), Tint);
+				Mid->SetVectorParameterValue(TEXT("TintColor"), Tint);
+				Mid->SetVectorParameterValue(TEXT("ShirtColor"), Tint);
+				Mid->SetVectorParameterValue(TEXT("JacketColor"), Tint);
+			}
+		}
+	}
+}
+
 bool FCartelRealAssets::AssembleCrowdCharacter(
 	USkeletalMeshComponent* MasterMesh,
 	AActor* Owner,
 	TArray<TObjectPtr<USkeletalMeshComponent>>& OutParts,
 	const FString& HeadSubfolder,
 	const TArray<const TCHAR*>& OutfitMeshPaths,
-	const FLinearColor& OptionalTint)
+	const FLinearColor& OptionalTint,
+	bool bFemale,
+	const FLinearColor& PantsTint)
 {
 	if (!MasterMesh || !Owner) return false;
-	USkeletalMesh* BodySk = LoadObject<USkeletalMesh>(nullptr, TEXT("/Game/CitySampleCrowd/Character/Male/NormalWeight/Meshes/m_tal_nrw_body.m_tal_nrw_body"));
+	FAssetRegistryModule& ARModule = FModuleManager::LoadModuleChecked<FAssetRegistryModule>(TEXT("AssetRegistry"));
+	IAssetRegistry& AR = ARModule.Get();
+
+	USkeletalMesh* BodySk = nullptr;
+	bool bUsingFemaleAssets = false;
+	FString GenderRoot = TEXT("/Game/CitySampleCrowd/Character/Male");
+	TArray<FAssetData> FemaleBodies;
+	TArray<FAssetData> FemaleHeads;
+	TArray<FAssetData> FemaleTops;
+	TArray<FAssetData> FemaleBottoms;
+	TArray<FAssetData> FemaleShoes;
+
+	if (bFemale)
+	{
+		TArray<FAssetData> FAssets;
+		AR.GetAssetsByPath(FName(TEXT("/Game/CitySampleCrowd/Character/Female")), FAssets, true);
+		for (const FAssetData& Data : FAssets)
+		{
+			if (Data.AssetClassPath.GetAssetName() != FName(TEXT("SkeletalMesh"))) continue;
+			const FString Nm = Data.AssetName.ToString().ToLower();
+			const FString Pkg = Data.PackageName.ToString().ToLower();
+			if (Nm.Contains(TEXT("body")) && !Nm.Contains(TEXT("head")))
+			{
+				FemaleBodies.Add(Data);
+			}
+			else if (Pkg.Contains(TEXT("/f_0")) || Nm.Contains(TEXT("head")) || Nm.Contains(TEXT("face")))
+			{
+				FemaleHeads.Add(Data);
+			}
+			else if (Nm.Contains(TEXT("shoe")) || Nm.Contains(TEXT("boot")) || Nm.Contains(TEXT("heel")) || Nm.Contains(TEXT("flat")) || Nm.Contains(TEXT("loafer")) || Nm.Contains(TEXT("sneaker")))
+			{
+				FemaleShoes.Add(Data);
+			}
+			else if (Nm.Contains(TEXT("pant")) || Nm.Contains(TEXT("jean")) || Nm.Contains(TEXT("skirt")) || Nm.Contains(TEXT("slack")) || Nm.Contains(TEXT("short")) || Nm.Contains(TEXT("bottom")) || Nm.Contains(TEXT("trouser")))
+			{
+				FemaleBottoms.Add(Data);
+			}
+			else if (Nm.Contains(TEXT("shirt")) || Nm.Contains(TEXT("top")) || Nm.Contains(TEXT("blouse")) || Nm.Contains(TEXT("jacket")) || Nm.Contains(TEXT("coat")) || Nm.Contains(TEXT("blazer")) || Nm.Contains(TEXT("sweater")) || Nm.Contains(TEXT("dress")) || Nm.Contains(TEXT("cardigan")) || Nm.Contains(TEXT("turtleneck")))
+			{
+				FemaleTops.Add(Data);
+			}
+		}
+		if (FemaleBodies.Num() > 0)
+		{
+			const int32 Seed = FMath::Abs(static_cast<int32>(GetTypeHash(Owner->GetName() + HeadSubfolder)));
+			BodySk = Cast<USkeletalMesh>(FemaleBodies[Seed % FemaleBodies.Num()].GetAsset());
+			if (BodySk)
+			{
+				bUsingFemaleAssets = true;
+				GenderRoot = TEXT("/Game/CitySampleCrowd/Character/Female");
+			}
+		}
+	}
+
+	if (!BodySk)
+	{
+		BodySk = LoadObject<USkeletalMesh>(nullptr, TEXT("/Game/CitySampleCrowd/Character/Male/NormalWeight/Meshes/m_tal_nrw_body.m_tal_nrw_body"));
+	}
 	if (!BodySk) return false;
 
 	// Clear any previous modular parts cleanly
@@ -118,12 +218,12 @@ bool FCartelRealAssets::AssembleCrowdCharacter(
 	MasterMesh->SetAnimationMode(EAnimationMode::AnimationSingleNode);
 	MasterMesh->SetVisibility(true, false);
 
-	auto AttachFollower = [&](USkeletalMesh* PartMesh, const FString& PartLabel) {
-		if (!PartMesh) return;
+	auto AttachFollower = [&](USkeletalMesh* PartMesh, const FString& PartLabel) -> USkeletalMeshComponent* {
+		if (!PartMesh) return nullptr;
 		USkeletalMeshComponent* Follower = NewObject<USkeletalMeshComponent>(
 			Owner,
 			MakeUniqueObjectName(Owner, USkeletalMeshComponent::StaticClass(), FName(*PartLabel)));
-		if (!Follower) return;
+		if (!Follower) return nullptr;
 		Follower->SetupAttachment(MasterMesh);
 		Follower->SetSkeletalMeshAsset(PartMesh);
 		Follower->SetLeaderPoseComponent(MasterMesh);
@@ -131,14 +231,50 @@ bool FCartelRealAssets::AssembleCrowdCharacter(
 		Follower->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 		Follower->RegisterComponent();
 		OutParts.Add(Follower);
+		return Follower;
 	};
 
-	// Attach distinct MetaHuman face mesh from /Game/CitySampleCrowd/Character/Male/<m_00X>
+	const int32 PickSeed = FMath::Abs(static_cast<int32>(GetTypeHash(HeadSubfolder + Owner->GetName())));
+
+	if (bUsingFemaleAssets)
+	{
+		if (FemaleHeads.Num() > 0)
+		{
+			if (USkeletalMesh* FHead = Cast<USkeletalMesh>(FemaleHeads[PickSeed % FemaleHeads.Num()].GetAsset()))
+			{
+				AttachFollower(FHead, TEXT("CrowdHead_Female"));
+			}
+		}
+		if (FemaleTops.Num() > 0)
+		{
+			if (USkeletalMesh* FTop = Cast<USkeletalMesh>(FemaleTops[(PickSeed / 3) % FemaleTops.Num()].GetAsset()))
+			{
+				USkeletalMeshComponent* Comp = AttachFollower(FTop, TEXT("CrowdTop_Female"));
+				ApplyFabricTintToMesh(Comp, OptionalTint);
+			}
+		}
+		if (FemaleBottoms.Num() > 0)
+		{
+			if (USkeletalMesh* FBot = Cast<USkeletalMesh>(FemaleBottoms[(PickSeed / 5) % FemaleBottoms.Num()].GetAsset()))
+			{
+				USkeletalMeshComponent* Comp = AttachFollower(FBot, TEXT("CrowdBottom_Female"));
+				ApplyFabricTintToMesh(Comp, PantsTint);
+			}
+		}
+		if (FemaleShoes.Num() > 0)
+		{
+			if (USkeletalMesh* FShoe = Cast<USkeletalMesh>(FemaleShoes[(PickSeed / 7) % FemaleShoes.Num()].GetAsset()))
+			{
+				AttachFollower(FShoe, TEXT("CrowdShoes_Female"));
+			}
+		}
+		return true;
+	}
+
+	// Male head assembly (also used as graceful fallback when Female pack is not yet installed)
 	if (!HeadSubfolder.IsEmpty())
 	{
-		const FString HeadPath = FString::Printf(TEXT("/Game/CitySampleCrowd/Character/Male/%s"), *HeadSubfolder);
-		FAssetRegistryModule& ARModule = FModuleManager::LoadModuleChecked<FAssetRegistryModule>(TEXT("AssetRegistry"));
-		IAssetRegistry& AR = ARModule.Get();
+		const FString HeadPath = FString::Printf(TEXT("%s/%s"), *GenderRoot, *HeadSubfolder);
 		TArray<FAssetData> HeadAssets;
 		AR.GetAssetsByPath(FName(*HeadPath), HeadAssets, true);
 		for (const FAssetData& Data : HeadAssets)
@@ -154,27 +290,19 @@ bool FCartelRealAssets::AssembleCrowdCharacter(
 		}
 	}
 
-	// Attach shirt/blazer, pants/belt, shoes (apply subtle per-person fabric tint so crowds never look cloned)
-	const bool bApplyTint = (OptionalTint.A > 0.01f);
+	// Attach shirt/blazer, pants/belt, shoes with full fabric vector-param tinting on top AND pants
 	for (int32 i = 0; i < OutfitMeshPaths.Num(); ++i)
 	{
 		if (USkeletalMesh* OutfitSk = LoadObject<USkeletalMesh>(nullptr, OutfitMeshPaths[i]))
 		{
-			AttachFollower(OutfitSk, FString::Printf(TEXT("CrowdOutfit_%d"), i));
-			if (bApplyTint && i == 0 && OutParts.Num() > 0 && OutParts.Last())
+			USkeletalMeshComponent* Comp = AttachFollower(OutfitSk, FString::Printf(TEXT("CrowdOutfit_%d"), i));
+			if (i == 0)
 			{
-				const int32 MatCount = OutParts.Last()->GetNumMaterials();
-				for (int32 m = 0; m < MatCount; ++m)
-				{
-					if (UMaterialInstanceDynamic* Mid = OutParts.Last()->CreateAndSetMaterialInstanceDynamic(m))
-					{
-						Mid->SetVectorParameterValue(TEXT("Color"), OptionalTint);
-						Mid->SetVectorParameterValue(TEXT("BaseColor"), OptionalTint);
-						Mid->SetVectorParameterValue(TEXT("TintColor"), OptionalTint);
-						Mid->SetVectorParameterValue(TEXT("ShirtColor"), OptionalTint);
-						Mid->SetVectorParameterValue(TEXT("JacketColor"), OptionalTint);
-					}
-				}
+				ApplyFabricTintToMesh(Comp, OptionalTint);
+			}
+			else if (i == 1)
+			{
+				ApplyFabricTintToMesh(Comp, PantsTint);
 			}
 		}
 	}
@@ -259,6 +387,42 @@ void ACartelStation::BuildVisuals()
 	FVector DetailLoc(0.f, 0.f, 88.f);
 	float BaseRough = 0.48f;
 	float BaseMetal = 0.10f;
+
+	// Upgrade stations directly to sculpted CouchToCartel59 Blender GLB meshes whenever imported in /Game/Models/
+	const TCHAR* C2cMeshPath = nullptr;
+	FLinearColor C2cLightColor(0.96f, 0.78f, 0.28f, 1.f);
+	float C2cLightIntensity = 420.f;
+	switch (StationKind)
+	{
+	case ECartelStationKind::PackingTable:       C2cMeshPath = TEXT("/Game/Models/SM_C2C_ProductCrate.SM_C2C_ProductCrate");     C2cLightColor = FLinearColor(0.95f, 0.82f, 0.56f, 1.f); C2cLightIntensity = 240.f; break;
+	case ECartelStationKind::MixingTable:        C2cMeshPath = TEXT("/Game/Models/SM_C2C_TrimBench.SM_C2C_TrimBench");           C2cLightColor = FLinearColor(0.82f, 0.72f, 0.92f, 1.f); C2cLightIntensity = 220.f; break;
+	case ECartelStationKind::LaundromatCounter:  C2cMeshPath = TEXT("/Game/Models/SM_C2C_FoldingCounter.SM_C2C_FoldingCounter"); C2cLightColor = FLinearColor(0.25f, 0.80f, 1.0f, 1.f);  C2cLightIntensity = 420.f; break;
+	case ECartelStationKind::LaundromatBuySign:  C2cMeshPath = TEXT("/Game/Models/SM_C2C_LaundromatSign.SM_C2C_LaundromatSign"); C2cLightColor = FLinearColor(1.0f, 0.78f, 0.22f, 1.f);  C2cLightIntensity = 520.f; break;
+	case ECartelStationKind::GrowHouseRack:      C2cMeshPath = TEXT("/Game/Models/SM_C2C_GrowRack.SM_C2C_GrowRack");             C2cLightColor = FLinearColor(0.72f, 0.32f, 1.0f, 1.f);  C2cLightIntensity = 680.f; break;
+	case ECartelStationKind::WarehouseRack:      C2cMeshPath = TEXT("/Game/Models/SM_C2C_PalletRack.SM_C2C_PalletRack");         C2cLightColor = FLinearColor(1.0f, 0.68f, 0.26f, 1.f);  C2cLightIntensity = 600.f; break;
+	case ECartelStationKind::VaultDesk:          C2cMeshPath = TEXT("/Game/Models/SM_C2C_VaultDesk.SM_C2C_VaultDesk");           C2cLightColor = FLinearColor(1.0f, 0.86f, 0.32f, 1.f);  C2cLightIntensity = 760.f; break;
+	case ECartelStationKind::CashPallet:         C2cMeshPath = TEXT("/Game/Models/SM_C2C_CashPallet.SM_C2C_CashPallet");         C2cLightColor = FLinearColor(0.42f, 0.86f, 0.48f, 1.f); C2cLightIntensity = 180.f; break;
+	default: break;
+	}
+	if (C2cMeshPath)
+	{
+		if (UStaticMesh* SculptedMesh = LoadObject<UStaticMesh>(nullptr, C2cMeshPath))
+		{
+			BaseMesh->SetStaticMesh(SculptedMesh);
+			BaseMesh->SetRelativeLocation(FVector::ZeroVector);
+			BaseMesh->SetRelativeScale3D(FVector(1.f, 1.f, 1.f));
+			AccentMesh->SetVisibility(false);
+			if (DetailMesh) DetailMesh->SetVisibility(false);
+			if (BeaconLight)
+			{
+				BeaconLight->SetLightColor(C2cLightColor);
+				BeaconLight->SetIntensity(C2cLightIntensity);
+			}
+			return;
+		}
+	}
+	AccentMesh->SetVisibility(true);
+	if (DetailMesh) DetailMesh->SetVisibility(true);
 
 	BaseMesh->SetStaticMesh(Cube);
 	AccentMesh->SetStaticMesh(Cube);
@@ -845,41 +1009,62 @@ void ACartelNPC::BuildProceduralBody()
 		FLinearColor(0.24f, 0.30f, 0.38f, 1.f), // Slate blue
 		FLinearColor(0.32f, 0.26f, 0.22f, 1.f), // Warm brown
 		FLinearColor(0.22f, 0.34f, 0.28f, 1.f), // Olive green
-		FLinearColor(0.40f, 0.20f, 0.22f, 1.f), // Burgundy
+		FLinearColor(0.54f, 0.18f, 0.24f, 1.f), // Burgundy
 		FLinearColor(0.28f, 0.28f, 0.32f, 1.f), // Charcoal
-		FLinearColor(0.50f, 0.44f, 0.36f, 1.f), // Sand khaki
-		FLinearColor(0.18f, 0.24f, 0.36f, 1.f), // Navy
-		FLinearColor(0.44f, 0.32f, 0.20f, 1.f), // Rust tan
-		FLinearColor(0.36f, 0.34f, 0.42f, 1.f), // Muted plum
-		FLinearColor(0.26f, 0.36f, 0.38f, 1.f), // Teal slate
+		FLinearColor(0.58f, 0.48f, 0.36f, 1.f), // Sand khaki
+		FLinearColor(0.16f, 0.26f, 0.44f, 1.f), // Navy
+		FLinearColor(0.54f, 0.34f, 0.18f, 1.f), // Rust tan
+		FLinearColor(0.42f, 0.30f, 0.48f, 1.f), // Muted plum
+		FLinearColor(0.20f, 0.42f, 0.44f, 1.f), // Teal slate
+		FLinearColor(0.62f, 0.26f, 0.36f, 1.f), // Rose berry
+		FLinearColor(0.64f, 0.56f, 0.26f, 1.f), // Ochre mustard
+	};
+	const FLinearColor PantsPalette[] = {
+		FLinearColor(0.10f, 0.12f, 0.16f, 1.f), // Dark denim
+		FLinearColor(0.18f, 0.22f, 0.30f, 1.f), // Classic blue jeans
+		FLinearColor(0.22f, 0.20f, 0.18f, 1.f), // Charcoal slacks
+		FLinearColor(0.36f, 0.30f, 0.22f, 1.f), // Khaki chinos
+		FLinearColor(0.14f, 0.16f, 0.14f, 1.f), // Olive cargo
+		FLinearColor(0.08f, 0.08f, 0.10f, 1.f), // Jet black
 	};
 	const TCHAR* PedHeads[] = { TEXT("m_001"), TEXT("m_002"), TEXT("m_003"), TEXT("m_005"), TEXT("m_006") };
+
+	// Detect female characters by name so ~50% of citizens & key contacts load female CitySampleCrowd bodies/outfits!
+	const bool bIsFemale =
+		NpcName.Contains(TEXT("Nadia")) || NpcName.Contains(TEXT("Elena")) || NpcName.Contains(TEXT("Tina")) ||
+		NpcName.Contains(TEXT("Priya")) || NpcName.Contains(TEXT("Sasha")) || NpcName.Contains(TEXT("Maya")) ||
+		NpcName.Contains(TEXT("Sofia")) || NpcName.Contains(TEXT("Chloe")) || NpcName.Contains(TEXT("Amara")) ||
+		NpcName.Contains(TEXT("Rosa"))  || NpcName.Contains(TEXT("Leila")) || NpcName.Contains(TEXT("Nina"));
+	FLinearColor PantsTint = PantsPalette[(Hash / 11) % 6];
 
 	if (Role == ECartelNpcRole::Police)
 	{
 		HeadFolder = TEXT("m_001");
 		OutfitPaths = { AllTops[3], AllPants[1], AllShoes[1] };
+		PantsTint = FLinearColor(0.05f, 0.08f, 0.16f, 1.f);
 	}
 	else if (Role == ECartelNpcRole::Rival)
 	{
 		HeadFolder = PedHeads[(Hash + 3) % 5];
 		OutfitPaths = { AllTops[2], AllPants[Hash % 2], AllShoes[1] };
-		FabricTint = FLinearColor(0.56f, 0.14f, 0.14f, 1.f); // Distinct crimson rival jacket
+		FabricTint = FLinearColor(0.56f, 0.14f, 0.14f, 1.f);
+		PantsTint = FLinearColor(0.08f, 0.08f, 0.10f, 1.f);
 	}
 	else if (Role == ECartelNpcRole::Crew)
 	{
 		HeadFolder = PedHeads[Hash % 5];
 		OutfitPaths = { AllTops[(Hash % 2) + 1], AllPants[(Hash / 2) % 2], AllShoes[Hash % 2] };
-		FabricTint = FLinearColor(0.14f, 0.42f, 0.26f, 1.f); // Distinct emerald crew/guard accent
+		FabricTint = FLinearColor(0.14f, 0.42f, 0.26f, 1.f);
 	}
 	else if (Role == ECartelNpcRole::Dealer || Role == ECartelNpcRole::CorruptCop)
 	{
 		HeadFolder = (Role == ECartelNpcRole::CorruptCop) ? TEXT("m_005") : TEXT("m_003");
 		OutfitPaths = { (Role == ECartelNpcRole::CorruptCop) ? AllTops[3] : AllTops[2], AllPants[0], AllShoes[1] };
+		FabricTint = (Role == ECartelNpcRole::CorruptCop) ? FLinearColor(0.10f, 0.16f, 0.28f, 1.f) : FLinearColor(0.28f, 0.20f, 0.14f, 1.f);
 	}
 	else if (Role == ECartelNpcRole::Pedestrian)
 	{
-		HeadFolder = PedHeads[Hash % 5]; // Keep m_004 exclusive to the player
+		HeadFolder = PedHeads[Hash % 5];
 		int32 TopIdx = Hash % 4;
 		int32 PantIdx = (Hash / 3) % 2;
 		if (UCartelGameSubsystem* Sub = GetGameInstance() ? GetGameInstance()->GetSubsystem<UCartelGameSubsystem>() : nullptr)
@@ -887,23 +1072,26 @@ void ACartelNPC::BuildProceduralBody()
 			FCartelCitizenProfile Profile;
 			if (Sub->GetCitizenProfileByName(NpcName, Profile))
 			{
-				// Wealth-matched dressing: broke/working wear casual shirts; Wealthy+ wear tailored blazers & slacks
 				if (Profile.WealthTier >= ECartelWealthTier::Wealthy) { TopIdx = 2 + (Hash % 2); PantIdx = 1; }
 				else if (Profile.WealthTier <= ECartelWealthTier::Poor) { TopIdx = 0; PantIdx = 0; }
 			}
 		}
 		OutfitPaths = { AllTops[TopIdx], AllPants[PantIdx], AllShoes[(Hash / 7) % 2] };
-		FabricTint = StreetPalette[(Hash / 5) % 10];
+		FabricTint = StreetPalette[(Hash / 5) % 12];
 	}
 	else
 	{
 		HeadFolder = NpcName.Contains(TEXT("Trev")) ? TEXT("m_003") : (NpcName.Contains(TEXT("Nadia")) ? TEXT("m_006") : TEXT("m_002"));
 		OutfitPaths = { AllTops[Hash % 3], AllPants[(Hash / 2) % 2], AllShoes[Hash % 2] };
-		FabricTint = StreetPalette[Hash % 10];
+		FabricTint = StreetPalette[Hash % 12];
 	}
 
-	if (FCartelRealAssets::AssembleCrowdCharacter(GetMesh(), this, CrowdParts, HeadFolder, OutfitPaths, FabricTint))
+	if (FCartelRealAssets::AssembleCrowdCharacter(GetMesh(), this, CrowdParts, HeadFolder, OutfitPaths, FabricTint, bIsFemale, PantsTint))
 	{
+		const float HeightScale = bIsFemale
+			? (0.93f + static_cast<float>(Hash % 5) * 0.01f)
+			: (0.97f + static_cast<float>(Hash % 7) * 0.013f);
+		SetActorScale3D(FVector(HeightScale, HeightScale, HeightScale));
 		IdleAnim = FCartelRealAssets::FindCrowdAnim(TEXT("MTN_N_Idle"));
 		WalkAnim = FCartelRealAssets::FindCrowdAnim(TEXT("MTN_N_Walk_F"));
 		RunAnim = FCartelRealAssets::FindCrowdAnim(TEXT("MTN_N_WalkQuickly_F"));
@@ -1675,23 +1863,37 @@ void ACartelVehicle::UpdateTrafficCruise(float DeltaTime)
 	const FVector MyLoc = GetActorLocation();
 	float TargetSpeed = CruiseSpeed;
 
-	// Gently brake if the player walks directly into the lane
-	if (APawn* Player = UGameplayStatics::GetPlayerPawn(GetWorld(), 0))
+	// Gently brake if the player walks into the lane OR if a building/vehicle blocks the bumper
+	if (UWorld* World = GetWorld())
 	{
-		const FVector ToPlayer = Player->GetActorLocation() - MyLoc;
-		const float Dist = ToPlayer.Size2D();
-		if (Dist < 420.f && FVector::DotProduct(GetActorForwardVector(), ToPlayer.GetSafeNormal2D()) > 0.55f)
+		if (APawn* Player = UGameplayStatics::GetPlayerPawn(World, 0))
 		{
-			TargetSpeed = 0.f;
+			const FVector ToPlayer = Player->GetActorLocation() - MyLoc;
+			const float Dist = ToPlayer.Size2D();
+			if (Dist < 420.f && FVector::DotProduct(GetActorForwardVector(), ToPlayer.GetSafeNormal2D()) > 0.55f)
+			{
+				TargetSpeed = 0.f;
+			}
+		}
+		if (TargetSpeed > 0.f)
+		{
+			FHitResult FwdHit;
+			FCollisionQueryParams TraceParams(SCENE_QUERY_STAT(CartelTrafficFwd), false, this);
+			const FVector TraceStart = MyLoc + GetActorForwardVector() * 240.f + FVector(0.f, 0.f, 95.f);
+			const FVector TraceEnd = TraceStart + GetActorForwardVector() * 440.f;
+			if (World->LineTraceSingleByChannel(FwdHit, TraceStart, TraceEnd, ECC_Visibility, TraceParams) && FwdHit.bBlockingHit)
+			{
+				TargetSpeed = 0.f;
+			}
 		}
 	}
 
-	CurrentSpeed = FMath::FInterpTo(CurrentSpeed, TargetSpeed, DeltaTime, 2.4f);
+	CurrentSpeed = FMath::FInterpTo(CurrentSpeed, TargetSpeed, DeltaTime, 2.8f);
 
 	const FVector Goal = RoutePoints[CurrentRouteIdx];
 	FVector ToGoal = Goal - MyLoc;
 	ToGoal.Z = 0.f;
-	if (ToGoal.Size() < 260.f)
+	if (ToGoal.Size() < 280.f)
 	{
 		CurrentRouteIdx = (CurrentRouteIdx + 1) % RoutePoints.Num();
 	}
@@ -1699,7 +1901,7 @@ void ACartelVehicle::UpdateTrafficCruise(float DeltaTime)
 	{
 		const FRotator DesiredRot = ToGoal.Rotation();
 		const FRotator CurRot = GetActorRotation();
-		const FRotator SmoothRot = FMath::RInterpTo(CurRot, FRotator(0.f, DesiredRot.Yaw, 0.f), DeltaTime, 2.6f);
+		const FRotator SmoothRot = FMath::RInterpTo(CurRot, FRotator(0.f, DesiredRot.Yaw, 0.f), DeltaTime, 3.2f);
 		SetActorRotation(SmoothRot);
 
 		FVector NextLoc = MyLoc + GetActorForwardVector() * CurrentSpeed * DeltaTime;

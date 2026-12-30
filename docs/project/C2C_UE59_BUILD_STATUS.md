@@ -9,10 +9,10 @@
 
 ## 0. Active / Interrupted Task (UPDATE THIS FIRST)
 
-- **Last updated:** 2026-12-30 (`v1.6.450` — **Fix MSVC `C7595`/`C4883` (`CL3D-009`)**: escaped `70%%+` & `+14%%` in `CartelGameSubsystem.cpp`, split `SCartelHudWidget::Construct` from 1,908 → 548 lines)
-- **Current build point:** **CONFIRMED (Windows):** `v1.6.449` UTF-16 `.uproject` fix resolved `CL3D-008`; 5/7 C++ files compile cleanly (`Cartellife3d.cpp`, `CartelGameMode.cpp`, `Module.Cartellife3d.gen.cpp`, `CartelCharacter.cpp`, `CartelEntities.cpp`); `Cartellife3d.exe` v1 runs at 46 FPS in `Downtown_West`. **VERIFIED (Linux only):** `v1.6.450` passed brace/format/font-scope audits, `13/13` `tests/jinky-game-projects.test.ts`, `compile_applet`, and `lint_applet`.
-- **In-progress / interrupted work:** None (`CL3D-009` attempted fix ready to push & confirm on Windows).
-- **Exact next action:** Push **`v1.6.450`** to GitHub, pull into `C:\PanelForge`, click **Install / Update CartelLife3D**, then **Build PBR Map** → **Package .exe** → playtest.
+- **Last updated:** 2026-12-30 (`v1.6.451` — **CartelLife3D v2 Live Playtest Overhaul (`CL3D-010`)**: all 9 reported playtest issues fixed across plots, sculpted 28 `SM_C2C_*` Blender props, female NPCs + outfit tinting, road-locked plots & traffic, rich companion maps, `MAP [M]`, `NEXT DAY [N]`, pulsing 3D/minimap waypoints, and direct `[1-4]` / `[Alt]` cursor hotkeys)
+- **Current build point:** **CONFIRMED (Windows):** `v1.6.449` (`CL3D-008`) & `v1.6.450` (`CL3D-009`) compiled cleanly, built maps, packaged, and ran live on Windows. **VERIFIED (Linux only):** `v1.6.451` passed Python AST, 16/16 template static audits (`Construct` 563 lines, 0 `Printf` errors), all 6 `blender_c2c_*` bundle path checks (`28` GLBs), `13/13` `tests/jinky-game-projects.test.ts`, `compile_applet`, and `lint_applet`.
+- **In-progress / interrupted work:** None (`CL3D-010` overhaul ready to push & confirm on Windows).
+- **Exact next action:** Push **`v1.6.451`** to GitHub, pull into `C:\PanelForge`, click **Install / Update CartelLife3D** → **Build PBR Map** → **Package .exe** → playtest.
 
 ---
 

@@ -25,7 +25,9 @@ struct __CL_API__ FCartelRealAssets
 		TArray<TObjectPtr<USkeletalMeshComponent>>& OutParts,
 		const FString& HeadSubfolder,
 		const TArray<const TCHAR*>& OutfitMeshPaths,
-		const FLinearColor& OptionalTint = FLinearColor(0.f, 0.f, 0.f, 0.f));
+		const FLinearColor& OptionalTint = FLinearColor(0.f, 0.f, 0.f, 0.f),
+		bool bFemale = false,
+		const FLinearColor& PantsTint = FLinearColor(0.f, 0.f, 0.f, 0.f));
 
 	static UAnimSequence* FindCrowdAnim(const TCHAR* NameHint);
 

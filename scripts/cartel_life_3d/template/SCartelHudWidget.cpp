@@ -347,30 +347,47 @@ void SCartelHudWidget::Construct(const FArguments& InArgs)
 				[
 					SNew(SBox)
 				]
-				// Primary Navigation Pills (from reference design!)
-				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(FMargin(0.f, 0.f, 6.f, 0.f))
+				// Primary Navigation Pills (direct hotkeys [1]-[4], [M] Map, [N] Next Day, [Alt] Cursor — no phone needed!)
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(FMargin(0.f, 0.f, 5.f, 0.f))
 				[
-					MakeNavPill(TEXT("PROPERTIES"), FOnClicked::CreateLambda([this]() { if (Sub.IsValid()) Sub->ToggleProperties(); return FReply::Handled(); }),
+					MakeNavPill(TEXT("PROPERTIES [1]"), FOnClicked::CreateLambda([this]() { if (Sub.IsValid()) Sub->ToggleProperties(); return FReply::Handled(); }),
 						FLinearColor(0.11f, 0.16f, 0.24f, 0.96f), FLinearColor(0.38f, 0.66f, 0.96f, 0.55f), TAttribute<FText>())
 				]
-				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(FMargin(0.f, 0.f, 6.f, 0.f))
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(FMargin(0.f, 0.f, 5.f, 0.f))
 				[
-					MakeNavPill(TEXT("RECRUITS"), FOnClicked::CreateLambda([this]() { if (Sub.IsValid()) Sub->ToggleRecruits(); return FReply::Handled(); }),
+					MakeNavPill(TEXT("RECRUITS [2]"), FOnClicked::CreateLambda([this]() { if (Sub.IsValid()) Sub->ToggleRecruits(); return FReply::Handled(); }),
 						FLinearColor(0.10f, 0.22f, 0.18f, 0.96f), FLinearColor(0.30f, 0.88f, 0.58f, 0.60f),
 						TAttribute<FText>::Create(TAttribute<FText>::FGetter::CreateSP(this, &SCartelHudWidget::GetRecruitsBadgeText)))
 				]
-				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(FMargin(0.f, 0.f, 6.f, 0.f))
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(FMargin(0.f, 0.f, 5.f, 0.f))
 				[
-					MakeNavPill(TEXT("ROUTES"), FOnClicked::CreateLambda([this]() { if (Sub.IsValid()) Sub->ToggleRoutes(); return FReply::Handled(); }),
-						FLinearColor(0.18f, 0.15f, 0.08f, 0.96f), FLinearColor(0.96f, 0.76f, 0.24f, 0.60f), TAttribute<FText>())
+					MakeNavPill(TEXT("MAP [M]"), FOnClicked::CreateLambda([this]() { if (Sub.IsValid()) Sub->ToggleRoutes(); return FReply::Handled(); }),
+						FLinearColor(0.18f, 0.15f, 0.08f, 0.96f), FLinearColor(0.96f, 0.76f, 0.24f, 0.68f), TAttribute<FText>())
 				]
-				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(FMargin(0.f, 0.f, 8.f, 0.f))
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(FMargin(0.f, 0.f, 5.f, 0.f))
 				[
-					MakeNavPill(TEXT("TURF WARS"), FOnClicked::CreateLambda([this]() { if (Sub.IsValid()) Sub->ToggleTurfWars(); return FReply::Handled(); }),
+					MakeNavPill(TEXT("TURF [4]"), FOnClicked::CreateLambda([this]() { if (Sub.IsValid()) Sub->ToggleTurfWars(); return FReply::Handled(); }),
 						FLinearColor(0.26f, 0.09f, 0.10f, 0.96f), FLinearColor(0.96f, 0.30f, 0.28f, 0.68f),
 						TAttribute<FText>::Create(TAttribute<FText>::FGetter::CreateSP(this, &SCartelHudWidget::GetTurfBadgeText)))
 				]
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(FMargin(0.f, 0.f, 6.f, 0.f))
+				[
+					MakeNavPill(TEXT("NEXT DAY [N]"), FOnClicked::CreateLambda([this]() { if (Sub.IsValid()) Sub->SleepNextDay(); return FReply::Handled(); }),
+						FLinearColor(0.16f, 0.12f, 0.26f, 0.96f), FLinearColor(0.72f, 0.54f, 0.98f, 0.68f), TAttribute<FText>())
+				]
 				// Compact utility cluster
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(FMargin(0.f, 0.f, 4.f, 0.f))
+				[
+					SNew(SButton)
+					.ButtonStyle(MakePhoneBtnStyle(FLinearColor(0.14f, 0.18f, 0.26f, 0.96f), 8.f, FLinearColor(0.55f, 0.72f, 0.96f, 0.5f), 1.f))
+					.OnClicked(FOnClicked::CreateLambda([this]() { if (Sub.IsValid()) Sub->ToggleCursorMode(); return FReply::Handled(); }))
+					[
+						SNew(STextBlock)
+						.Text(this, &SCartelHudWidget::GetCursorToggleText)
+						.Font(FontMicro)
+						.ColorAndOpacity(this, &SCartelHudWidget::GetCursorToggleColor)
+					]
+				]
 				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(FMargin(0.f, 0.f, 4.f, 0.f))
 				[
 					MakePhoneBtn(TEXT("Phone [Tab]"), FOnClicked::CreateLambda([this]() { if (Sub.IsValid()) Sub->TogglePhone(); return FReply::Handled(); }), FLinearColor(0.14f, 0.42f, 0.28f, 1.f), 8.f)
@@ -400,9 +417,9 @@ void SCartelHudWidget::Construct(const FArguments& InArgs)
 					.Visibility(EVisibility::HitTestInvisible)
 					[
 						SNew(STextBlock)
-						.Text(this, &SCartelHudWidget::GetObjectiveText)
+						.Text(this, &SCartelHudWidget::GetObjectiveCompassText)
 						.Font(FontMicro)
-						.ColorAndOpacity(FLinearColor(0.44f, 0.94f, 0.68f, 1.f))
+						.ColorAndOpacity(FLinearColor(1.0f, 0.84f, 0.26f, 1.f))
 					]
 				]
 				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(FMargin(0.f, 0.f, 8.f, 0.f))
@@ -535,7 +552,7 @@ void SCartelHudWidget::Construct(const FArguments& InArgs)
 					+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 2.f, 0.f, 0.f))
 					[
 						SNew(STextBlock)
-						.Text(FText::FromString(TEXT("WASD Move  |  Shift Sprint  |  C Crouch  |  E Interact  |  F Car  |  V Cam  |  Tab Phone  |  F5 Save  |  F9 Load")))
+						.Text(FText::FromString(TEXT("WASD Move | E Interact | F Car | [1-4] Tabs | [M] Map | [N] Next Day | [Alt]/[G] Cursor | [Tab] Phone | F5 Save")))
 						.Font(FontMicro)
 						.ColorAndOpacity(FLinearColor(0.70f, 0.77f, 0.86f, 1.f))
 					]
@@ -570,8 +587,8 @@ void SCartelHudWidget::Construct(const FArguments& InArgs)
 			.Visibility(this, &SCartelHudWidget::GetHudOverlayChipsVisibility)
 			+ SHorizontalBox::Slot().AutoWidth().Padding(FMargin(0.f, 0.f, 8.f, 0.f))
 			[
-				MakeQuickTile(TEXT("MAP"), TEXT("WORLD MAP"), FLinearColor(0.06f, 0.11f, 0.18f, 0.92f), FLinearColor(0.40f, 0.78f, 1.0f, 0.75f),
-					FOnClicked::CreateLambda([this]() { if (Sub.IsValid()) { if (!Sub->IsPhoneOpen()) Sub->TogglePhone(); Sub->SetPhoneTab(3); } return FReply::Handled(); }))
+				MakeQuickTile(TEXT("MAP [M]"), TEXT("WORLD MAP"), FLinearColor(0.06f, 0.11f, 0.18f, 0.92f), FLinearColor(0.40f, 0.78f, 1.0f, 0.75f),
+					FOnClicked::CreateLambda([this]() { if (Sub.IsValid()) Sub->ToggleRoutes(); return FReply::Handled(); }))
 			]
 			+ SHorizontalBox::Slot().AutoWidth().Padding(FMargin(0.f, 0.f, 8.f, 0.f))
 			[
@@ -594,27 +611,21 @@ void SCartelHudWidget::Construct(const FArguments& InArgs)
 		.Padding(FMargin(16.f, 14.f))
 		[
 			SNew(SBox)
-			.WidthOverride(132.f)
-			.HeightOverride(132.f)
+			.WidthOverride(136.f)
+			.HeightOverride(136.f)
 			.Visibility(this, &SCartelHudWidget::GetMinimapVisibility)
 			[
-				SNew(SBorder)
-				.BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush"))
-				.BorderBackgroundColor(FLinearColor(0.04f, 0.06f, 0.09f, 0.84f))
-				.Padding(FMargin(2.f))
+				SNew(SButton)
+				.ButtonStyle(MakePhoneBtnStyle(FLinearColor(0.04f, 0.06f, 0.09f, 0.88f), 8.f, FLinearColor(0.96f, 0.76f, 0.24f, 0.55f), 1.4f))
+				.ContentPadding(FMargin(2.f))
+				.OnClicked(FOnClicked::CreateLambda([this]() { if (Sub.IsValid()) Sub->ToggleRoutes(); return FReply::Handled(); }))
 				[
 					SNew(SOverlay)
-					// Wet vertical road strip down the middle
 					+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Fill)
 					[
-						SNew(SBox).WidthOverride(16.f)
-						[
-							SNew(SBorder)
-							.BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush"))
-							.BorderBackgroundColor(FLinearColor(0.16f, 0.18f, 0.22f, 0.72f))
-						]
+						SNew(SBox).WidthOverride(14.f)
+						[ SNew(SBorder).BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush")).BorderBackgroundColor(FLinearColor(0.16f, 0.18f, 0.22f, 0.72f)) ]
 					]
-					// Hub dots (static references around center)
 					+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
 					[ SAssignNew(MapCarDot, SBorder).BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush")).BorderBackgroundColor(FLinearColor(0.26f, 0.88f, 1.0f, 1.f)).Padding(FMargin(3.f)) ]
 					+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
@@ -622,9 +633,13 @@ void SCartelHudWidget::Construct(const FArguments& InArgs)
 					+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
 					[ SAssignNew(MapCopDot1, SBorder).BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush")).BorderBackgroundColor(FLinearColor(0.98f, 0.22f, 0.22f, 1.f)).Padding(FMargin(3.f)) ]
 					+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
-					[ SAssignNew(MapPlayerDot, SBorder).BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush")).BorderBackgroundColor(FLinearColor(1.0f, 0.86f, 0.22f, 1.f)).Padding(FMargin(4.f)) ]
+					[ SAssignNew(MapObjectiveDot, SBorder).BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush")).BorderBackgroundColor(FLinearColor(1.0f, 0.84f, 0.16f, 1.f)).Padding(FMargin(4.5f)) ]
+					+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
+					[ SAssignNew(MapPlayerDot, SBorder).BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush")).BorderBackgroundColor(FLinearColor(0.32f, 0.96f, 0.62f, 1.f)).Padding(FMargin(3.5f)) ]
 					+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(FMargin(4.f, 2.f))
 					[ SNew(STextBlock).Text(FText::FromString(TEXT("N"))).Font(FontTiny).ColorAndOpacity(FLinearColor(0.75f, 0.82f, 0.90f, 0.85f)) ]
+					+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Bottom).Padding(FMargin(0.f, 0.f, 0.f, 2.f))
+					[ SNew(STextBlock).Text(FText::FromString(TEXT("MAP [M]"))).Font(FontMicro).ColorAndOpacity(FLinearColor(0.98f, 0.84f, 0.30f, 0.92f)) ]
 				]
 			]
 		]
@@ -1272,7 +1287,7 @@ TSharedRef<SWidget> SCartelHudWidget::BuildModalsOverlay()
 							"3. WANTED STARS (1-5) & BRIBES: Heat raises stars and Officer Bell's chase speed. Wipe Heat or bail out busted crew via Sgt. Morales [E] or Phone.\n"
 							"4. DIPLOMACY & CREW: Sign 3-day Truces ($500) to avoid rival skirmishes & earn 25% buyout discounts. Keep Crew Morale 70%+ for +1 overnight bonus.\n"
 							"5. FAST TRAVEL & AUTO-SAVE: Progress auto-saves every 45s & at milestones (auto-loads Slot 1). Travel between Main City, Warehouses, Mansion & Airport.\n\n"
-							"Controls: WASD Move/Drive | Mouse Look | Shift Sprint | C Crouch | E Interact | F Car | V 1st/3rd | O Settings | Tab Phone | F1 Help | F2 Dev | F5 Save | F9 Load")))
+							"Controls: WASD Move/Drive | Mouse Look | Shift Sprint | C Crouch | E Interact | F Car | V 1st/3rd | [1] Properties | [2] Recruits | [3]/[M] Map | [4] Turf | [N] Next Day | [Alt]/[G] Cursor | [O] Settings | [Tab] Phone | F1 Help | F2 Dev | F5 Save | F9 Load")))
 					]
 					+ SVerticalBox::Slot().AutoHeight()
 					[
@@ -2046,6 +2061,23 @@ void SCartelHudWidget::UpdateMinimapDots()
 	{
 		MapCopDot1->SetVisibility(EVisibility::Collapsed);
 	}
+
+	if (MapObjectiveDot.IsValid())
+	{
+		FVector ObjPos = FVector::ZeroVector;
+		FString ObjLabel;
+		if (Sub->GetActiveObjectiveLocation(ObjPos, ObjLabel))
+		{
+			MapObjectiveDot->SetVisibility(EVisibility::HitTestInvisible);
+			MapObjectiveDot->SetRenderTransform(FSlateRenderTransform(WorldToMap(ObjPos)));
+			const float Pulse = 0.65f + 0.35f * static_cast<float>(FMath::Sin(FPlatformTime::Seconds() * 5.0));
+			MapObjectiveDot->SetBorderBackgroundColor(FLinearColor(1.0f, 0.84f, 0.14f, Pulse));
+		}
+		else
+		{
+			MapObjectiveDot->SetVisibility(EVisibility::Collapsed);
+		}
+	}
 }
 
 FText SCartelHudWidget::GetTopStatsText() const
@@ -2108,6 +2140,27 @@ FSlateColor SCartelHudWidget::GetWantedStarsColor() const
 FText SCartelHudWidget::GetObjectiveText() const
 {
 	return Sub.IsValid() ? FText::FromString(Sub->GetActiveObjectiveText()) : FText::GetEmpty();
+}
+
+FText SCartelHudWidget::GetObjectiveCompassText() const
+{
+	return Sub.IsValid() ? FText::FromString(Sub->GetObjectiveCompassText()) : FText::GetEmpty();
+}
+
+FText SCartelHudWidget::GetCursorToggleText() const
+{
+	if (!Sub.IsValid()) return FText::FromString(TEXT("[Alt] Cursor"));
+	return Sub->IsCursorUnlocked()
+		? FText::FromString(TEXT("CURSOR ON [Alt]"))
+		: FText::FromString(TEXT("[Alt] Cursor"));
+}
+
+FSlateColor SCartelHudWidget::GetCursorToggleColor() const
+{
+	if (!Sub.IsValid()) return FSlateColor(FLinearColor::White);
+	return Sub->IsCursorUnlocked()
+		? FSlateColor(FLinearColor(1.0f, 0.86f, 0.24f, 1.f))
+		: FSlateColor(FLinearColor(0.82f, 0.90f, 1.0f, 1.f));
 }
 
 EVisibility SCartelHudWidget::GetSuspicionVisibility() const

@@ -1256,6 +1256,210 @@ export const CARTEL_EXPECTED_PLOT_GLBS = [
   'SM_CL_AirportHangar.glb',
 ] as const;
 
+export const C2C_PROP_PACK_BUNDLES = [
+  'scripts/blender_c2c_stage1/build_all_stage1_props.py',
+  'scripts/blender_c2c_shared_props/build_all_shared_props.py',
+  'scripts/blender_c2c_tier2_laundromat/build_all_tier2_laundromat.py',
+  'scripts/blender_c2c_tier3_grow_house/build_all_tier3_grow_house.py',
+  'scripts/blender_c2c_tier4_warehouse/build_all_tier4_warehouse.py',
+  'scripts/blender_c2c_tier5_mansion/build_all_tier5_mansion.py',
+] as const;
+
+export const CARTEL_EXPECTED_C2C_PROPS = [
+  'SM_C2C_FriendsCouch.glb',
+  'SM_C2C_CoffeeTableSet.glb',
+  'SM_C2C_CashPallet.glb',
+  'SM_C2C_ProductCrate.glb',
+  'SM_C2C_WeaponWall.glb',
+  'SM_C2C_FloorLamp.glb',
+  'SM_C2C_GrowRack.glb',
+  'SM_C2C_RustySedan.glb',
+  'SM_C2C_CargoVan.glb',
+  'SM_C2C_CrewPawn.glb',
+  'SM_C2C_WasherBank.glb',
+  'SM_C2C_DryerStack.glb',
+  'SM_C2C_FoldingCounter.glb',
+  'SM_C2C_LaundromatSign.glb',
+  'SM_C2C_TrimBench.glb',
+  'SM_C2C_VentDuctUnit.glb',
+  'SM_C2C_BlackoutCurtain.glb',
+  'SM_C2C_SoilRack.glb',
+  'SM_C2C_PalletRack.glb',
+  'SM_C2C_RollupDoor.glb',
+  'SM_C2C_Forklift.glb',
+  'SM_C2C_OfficeBooth.glb',
+  'SM_C2C_VaultDesk.glb',
+  'SM_C2C_InfinityPool.glb',
+  'SM_C2C_PalmCluster.glb',
+  'SM_C2C_LuxuryCoupe.glb',
+  'SM_C2C_Helicopter.glb',
+  'SM_C2C_SecurityGate.glb',
+] as const;
+
+export interface C2cPropsSyncSummary {
+  ok: boolean;
+  copiedCount: number;
+  exportedCount: number;
+  readyCount: number;
+  totalExpected: number;
+  warning: string | null;
+}
+
+export async function syncOrExportC2cPropsForCartelLife(
+  projectDir: string,
+  repoRoot: string = process.cwd(),
+  opts?: {
+    resolveBlender?: typeof resolveBlenderExecutablePath;
+    runBlender?: (exePath: string, args: string[], env: NodeJS.ProcessEnv) => Promise<{ exitCode: number | null; output: string }>;
+  },
+): Promise<C2cPropsSyncSummary> {
+  const modelsDir = path.join(projectDir, 'Content', 'Models');
+  await fs.mkdir(modelsDir, { recursive: true });
+  const totalExpected = CARTEL_EXPECTED_C2C_PROPS.length;
+
+  // 1) Fast zero-cost copy from sibling CouchToCartel59 project if already exported on disk
+  let copiedCount = 0;
+  const siblingModelsDir = path.join(path.dirname(projectDir), 'couch-to-cartel-ue59', 'Content', 'Models');
+  const siblingExists = (await statIfExists(siblingModelsDir)).isDir;
+  if (siblingExists) {
+    for (const file of CARTEL_EXPECTED_C2C_PROPS) {
+      const dst = path.join(modelsDir, file);
+      if ((await statIfExists(dst)).isFile) continue;
+      const src = path.join(siblingModelsDir, file);
+      if ((await statIfExists(src)).isFile) {
+        try {
+          await fs.copyFile(src, dst);
+          copiedCount += 1;
+        } catch {
+          // Ignore locked/unreadable sibling prop and fall back to Blender export
+        }
+      }
+    }
+  }
+
+  const countReady = async () => {
+    let count = 0;
+    for (const file of CARTEL_EXPECTED_C2C_PROPS) {
+      if ((await statIfExists(path.join(modelsDir, file))).isFile) count += 1;
+    }
+    return count;
+  };
+
+  let readyCount = await countReady();
+  if (readyCount >= totalExpected) {
+    return { ok: true, copiedCount, exportedCount: 0, readyCount, totalExpected, warning: null };
+  }
+
+  // 2) Export any missing sculpted SM_C2C_*.glb props directly via headless Blender (zero edits to source packs)
+  const bundlePaths: string[] = [];
+  for (const rel of C2C_PROP_PACK_BUNDLES) {
+    const abs = path.join(repoRoot, ...rel.split('/'));
+    if ((await statIfExists(abs)).isFile) bundlePaths.push(abs);
+  }
+  if (bundlePaths.length === 0) {
+    return {
+      ok: readyCount > 0,
+      copiedCount,
+      exportedCount: 0,
+      readyCount,
+      totalExpected,
+      warning: `CouchToCartel Blender prop bundles not found (${readyCount}/${totalExpected} props ready).`,
+    };
+  }
+
+  const resolveBlender = opts?.resolveBlender ?? resolveBlenderExecutablePath;
+  const resolved = await resolveBlender();
+  if (!resolved.ok) {
+    return {
+      ok: readyCount > 0,
+      copiedCount,
+      exportedCount: 0,
+      readyCount,
+      totalExpected,
+      warning: `Blender not configured (${resolved.reason}); ${readyCount}/${totalExpected} sculpted C2C props ready.`,
+    };
+  }
+
+  // In-memory wrapper patches OUT_DIR to CL_MODELS_OUT_DIR and centers each prop's XY bbox + minZ=0 before export
+  const pyWrapper = [
+    'import os, re, json, bpy',
+    'from mathutils import Vector',
+    'out_dir = os.environ["CL_MODELS_OUT_DIR"]',
+    'os.makedirs(out_dir, exist_ok=True)',
+    `bundles = ${JSON.stringify(bundlePaths)}`,
+    'center_snippet = """',
+    'try:',
+    '    _objs = [o for o in col.objects if getattr(o, "type", None) == "MESH"]',
+    '    if _objs:',
+    '        _pts = [o.matrix_world @ Vector(c) for o in _objs for c in o.bound_box]',
+    '        _cx = (min(p.x for p in _pts) + max(p.x for p in _pts)) * 0.5',
+    '        _cy = (min(p.y for p in _pts) + max(p.y for p in _pts)) * 0.5',
+    '        _mz = min(p.z for p in _pts)',
+    '        for o in _objs:',
+    '            o.location.x -= _cx',
+    '            o.location.y -= _cy',
+    '            o.location.z -= _mz',
+    '        bpy.context.view_layer.update()',
+    'except Exception:',
+    '    pass',
+    '"""',
+    'exported = 0',
+    'for bpath in bundles:',
+    '    src = open(bpath, "r", encoding="utf-8").read()',
+    '    mod_ns = {}',
+    '    m = re.search(r"PROPS\\s*=\\s*\\{", src)',
+    '    if not m: continue',
+    '    exec(compile(src.split("\\nresult = run_props()")[0], bpath, "exec"), mod_ns, mod_ns)',
+    '    props = mod_ns.get("PROPS", {})',
+    '    for pid, pcode in props.items():',
+    '        patched = re.sub(r"OUT_DIR\\s*=\\s*r?\\"[^\\"]+\\"", f"OUT_DIR = {out_dir!r}", pcode)',
+    '        glb_m = re.search(r"SM_C2C_[A-Za-z0-9_]+\\.glb", patched)',
+    '        if glb_m and os.path.isfile(os.path.join(out_dir, glb_m.group(0))):',
+    '            continue',
+    '        patched = patched.replace("bpy.ops.export_scene.gltf(", center_snippet + "\\nbpy.ops.export_scene.gltf(")',
+    '        pns = {"Vector": Vector}',
+    '        try:',
+    '            exec(compile(patched, pid, "exec"), pns, pns)',
+    '            exported += 1',
+    '        except Exception as exc:',
+    '            print(f"[C2CProps] Skipped {pid}: {exc}")',
+    'print(f"[C2CProps] Exported {exported} sculpted C2C props to {out_dir}")',
+  ].join('\n');
+
+  const env: NodeJS.ProcessEnv = { ...process.env, CL_MODELS_OUT_DIR: modelsDir };
+  const args = ['--background', '--python-expr', pyWrapper];
+  try {
+    await (opts?.runBlender
+      ? opts.runBlender(resolved.executablePath, args, env)
+      : runProcessStreaming(
+          resolved.executablePath,
+          args,
+          240_000,
+          'Exporting 28 sculpted CouchToCartel59 Blender props to Content/Models/…',
+          { env },
+        ));
+  } catch (err) {
+    const afterCount = await countReady();
+    return {
+      ok: afterCount > 0,
+      copiedCount,
+      exportedCount: Math.max(0, afterCount - readyCount),
+      readyCount: afterCount,
+      totalExpected,
+      warning: `Sculpted C2C prop export partially skipped (${err instanceof Error ? err.message : String(err)}) — ${afterCount}/${totalExpected} ready.`,
+    };
+  }
+  const afterCount = await countReady();
+  return {
+    ok: afterCount > 0,
+    copiedCount,
+    exportedCount: Math.max(0, afterCount - readyCount),
+    readyCount: afterCount,
+    totalExpected,
+    warning: afterCount < totalExpected ? `${afterCount}/${totalExpected} sculpted C2C props ready.` : null,
+  };
+}
+
 export async function exportCartelLifePlotModels(
   projectDir: string,
   repoRoot: string = process.cwd(),
@@ -1859,11 +2063,16 @@ export async function buildCartelLifePbrMap(opts: {
 
     const pbr = await fetchCartelLifePbrTextures(projectDir, repoRoot, opts.unrealDir, opts.runPython);
 
-    // Automatically export the 10 Blender plot building GLBs into Content/Models/ before UE builds the map
+    // Automatically export the 10 Blender plot building GLBs AND sync/export the 28 sculpted C2C props into Content/Models/
     let plotModels: PlotModelsExportSummary | undefined;
     if (!opts.skipBlenderPlotExport && (Boolean(opts.runBlender) || !opts.runEditorCmd)) {
       updateLiveJob('Checking Blender 5.3.1 plot buildings (Content/Models/SM_CL_*.glb)…');
       plotModels = await exportCartelLifePlotModels(projectDir, repoRoot, {
+        resolveBlender: opts.resolveBlender,
+        runBlender: opts.runBlender,
+      });
+      updateLiveJob('Syncing 28 sculpted CouchToCartel59 Blender props (Content/Models/SM_C2C_*.glb)…');
+      await syncOrExportC2cPropsForCartelLife(projectDir, repoRoot, {
         resolveBlender: opts.resolveBlender,
         runBlender: opts.runBlender,
       });

@@ -38,6 +38,14 @@ void ACartelPlayerController::SetupInputComponent()
 	InputComponent->BindKey(EKeys::Tab, IE_Pressed, this, &ACartelPlayerController::OnTogglePhone).bExecuteWhenPaused = true;
 	InputComponent->BindKey(EKeys::P, IE_Pressed, this, &ACartelPlayerController::OnTogglePhone).bExecuteWhenPaused = true;
 	InputComponent->BindKey(EKeys::O, IE_Pressed, this, &ACartelPlayerController::OnToggleSettings).bExecuteWhenPaused = true;
+	InputComponent->BindKey(EKeys::One, IE_Pressed, this, &ACartelPlayerController::OnToggleProperties).bExecuteWhenPaused = true;
+	InputComponent->BindKey(EKeys::Two, IE_Pressed, this, &ACartelPlayerController::OnToggleRecruits).bExecuteWhenPaused = true;
+	InputComponent->BindKey(EKeys::Three, IE_Pressed, this, &ACartelPlayerController::OnToggleRoutes).bExecuteWhenPaused = true;
+	InputComponent->BindKey(EKeys::M, IE_Pressed, this, &ACartelPlayerController::OnToggleRoutes).bExecuteWhenPaused = true;
+	InputComponent->BindKey(EKeys::Four, IE_Pressed, this, &ACartelPlayerController::OnToggleTurfWars).bExecuteWhenPaused = true;
+	InputComponent->BindKey(EKeys::N, IE_Pressed, this, &ACartelPlayerController::OnNextDay).bExecuteWhenPaused = true;
+	InputComponent->BindKey(EKeys::G, IE_Pressed, this, &ACartelPlayerController::OnToggleCursor).bExecuteWhenPaused = true;
+	InputComponent->BindKey(EKeys::LeftAlt, IE_Pressed, this, &ACartelPlayerController::OnToggleCursor).bExecuteWhenPaused = true;
 	InputComponent->BindKey(EKeys::F5, IE_Pressed, this, &ACartelPlayerController::OnQuickSave).bExecuteWhenPaused = true;
 	InputComponent->BindKey(EKeys::F9, IE_Pressed, this, &ACartelPlayerController::OnQuickLoad).bExecuteWhenPaused = true;
 	InputComponent->BindKey(EKeys::Escape, IE_Pressed, this, &ACartelPlayerController::OnEscapePressed).bExecuteWhenPaused = true;
@@ -45,16 +53,16 @@ void ACartelPlayerController::SetupInputComponent()
 
 void ACartelPlayerController::RefreshInputModeForHud()
 {
-	bool bDrawerOpen = false;
+	bool bShowCursor = false;
 	if (UGameInstance* GI = GetGameInstance())
 	{
 		if (UCartelGameSubsystem* Sub = GI->GetSubsystem<UCartelGameSubsystem>())
 		{
-			bDrawerOpen = Sub->IsAnyDrawerOpen();
+			bShowCursor = Sub->IsAnyDrawerOpen() || Sub->IsCursorUnlocked();
 		}
 	}
 
-	if (bDrawerOpen)
+	if (bShowCursor)
 	{
 		FInputModeGameAndUI Mode;
 		Mode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
@@ -114,6 +122,72 @@ void ACartelPlayerController::OnToggleSettings()
 	}
 }
 
+void ACartelPlayerController::OnToggleProperties()
+{
+	if (UGameInstance* GI = GetGameInstance())
+	{
+		if (UCartelGameSubsystem* Sub = GI->GetSubsystem<UCartelGameSubsystem>())
+		{
+			Sub->ToggleProperties();
+		}
+	}
+}
+
+void ACartelPlayerController::OnToggleRecruits()
+{
+	if (UGameInstance* GI = GetGameInstance())
+	{
+		if (UCartelGameSubsystem* Sub = GI->GetSubsystem<UCartelGameSubsystem>())
+		{
+			Sub->ToggleRecruits();
+		}
+	}
+}
+
+void ACartelPlayerController::OnToggleRoutes()
+{
+	if (UGameInstance* GI = GetGameInstance())
+	{
+		if (UCartelGameSubsystem* Sub = GI->GetSubsystem<UCartelGameSubsystem>())
+		{
+			Sub->ToggleRoutes();
+		}
+	}
+}
+
+void ACartelPlayerController::OnToggleTurfWars()
+{
+	if (UGameInstance* GI = GetGameInstance())
+	{
+		if (UCartelGameSubsystem* Sub = GI->GetSubsystem<UCartelGameSubsystem>())
+		{
+			Sub->ToggleTurfWars();
+		}
+	}
+}
+
+void ACartelPlayerController::OnNextDay()
+{
+	if (UGameInstance* GI = GetGameInstance())
+	{
+		if (UCartelGameSubsystem* Sub = GI->GetSubsystem<UCartelGameSubsystem>())
+		{
+			Sub->SleepNextDay();
+		}
+	}
+}
+
+void ACartelPlayerController::OnToggleCursor()
+{
+	if (UGameInstance* GI = GetGameInstance())
+	{
+		if (UCartelGameSubsystem* Sub = GI->GetSubsystem<UCartelGameSubsystem>())
+		{
+			Sub->ToggleCursorMode();
+		}
+	}
+}
+
 void ACartelPlayerController::OnQuickSave()
 {
 	if (UGameInstance* GI = GetGameInstance())
@@ -142,7 +216,7 @@ void ACartelPlayerController::OnEscapePressed()
 	{
 		if (UCartelGameSubsystem* Sub = GI->GetSubsystem<UCartelGameSubsystem>())
 		{
-			if (Sub->IsAnyDrawerOpen())
+			if (Sub->IsAnyDrawerOpen() || Sub->IsCursorUnlocked())
 			{
 				Sub->CloseAllDrawers();
 			}

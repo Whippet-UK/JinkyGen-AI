@@ -133,12 +133,14 @@ void UCartelGameSubsystem::Deinitialize()
 	}
 	HudWidget.Reset();
 	HudRootOverlay.Reset();
+	ObjectiveBeaconActor.Reset();
 	Super::Deinitialize();
 }
 
 void UCartelGameSubsystem::OnPostLoadMap(UWorld* LoadedWorld)
 {
 	if (!LoadedWorld || !LoadedWorld->IsGameWorld()) return;
+	ObjectiveBeaconActor.Reset();
 	bWorldPopulatedForCurrentMap = false;
 	EnsureWorldAndHudReady(LoadedWorld);
 }
@@ -313,31 +315,84 @@ void UCartelGameSubsystem::PopulateWorldEntities(UWorld* World)
 	const FVector RawCarPos = FindMarkerPos(TEXT("CL_Spawn_PlayerCar"), FVector(-340.f, -450.f, 2.f));
 	SpawnFleetVehicle(ECartelVehicleKind::PlayerSedan, TEXT("vehicle06_Car"), TEXT("Street Sedan"), RawCarPos, 90.f, {}, 0.f);
 
-	// Ambient cruising city fleet using exact user-confirmed Content/CitySampleVehicles folders
-	const TArray<FVector> OuterLoop = {
-		FleetCenter + FVector(-1400.f, -2400.f, 0.f),
-		FleetCenter + FVector(-1400.f,  2400.f, 0.f),
-		FleetCenter + FVector( 1400.f,  2400.f, 0.f),
-		FleetCenter + FVector( 1400.f, -2400.f, 0.f),
+	// Ambient cruising city fleet locked to paved CL_RoadLoop_* markers emitted by build_cartel_life_world.py
+	struct FRoadMarkerPair { int32 Index = 0; FVector Pos = FVector::ZeroVector; };
+	TArray<FRoadMarkerPair> DiscoveredRoadPts;
+	for (AActor* M : Markers)
+	{
+		if (!M) continue;
+		for (const FName& T : M->Tags)
+		{
+			const FString TagStr = T.ToString();
+			if (TagStr.StartsWith(TEXT("CL_RoadLoop_")))
+			{
+				const FString NumStr = TagStr.Mid(12);
+				const int32 Idx = NumStr.IsNumeric() ? FCString::Atoi(*NumStr) : DiscoveredRoadPts.Num();
+				DiscoveredRoadPts.Add({ Idx, M->GetActorLocation() });
+				break;
+			}
+		}
+	}
+	DiscoveredRoadPts.Sort([](const FRoadMarkerPair& A, const FRoadMarkerPair& B) { return A.Index < B.Index; });
+
+	TArray<FVector> PrimaryRoadLoop;
+	for (const FRoadMarkerPair& Pair : DiscoveredRoadPts)
+	{
+		PrimaryRoadLoop.Add(Pair.Pos);
+	}
+	if (PrimaryRoadLoop.Num() < 3)
+	{
+		PrimaryRoadLoop = {
+			FleetCenter + FVector(-1400.f, -2400.f, 0.f),
+			FleetCenter + FVector(-1400.f,  2400.f, 0.f),
+			FleetCenter + FVector( 1400.f,  2400.f, 0.f),
+			FleetCenter + FVector( 1400.f, -2400.f, 0.f),
+		};
+	}
+
+	auto BuildLaneLoop = [](const TArray<FVector>& BaseLoop, float LaneOffset, bool bReverse, int32 StartIdx) -> TArray<FVector> {
+		const int32 N = BaseLoop.Num();
+		if (N == 0) return {};
+		TArray<FVector> Ordered;
+		Ordered.Reserve(N);
+		for (int32 i = 0; i < N; ++i)
+		{
+			const int32 SrcIdx = bReverse
+				? ((StartIdx - i) % N + N) % N
+				: (StartIdx + i) % N;
+			const int32 NextIdx = bReverse
+				? ((StartIdx - i - 1) % N + N) % N
+				: (StartIdx + i + 1) % N;
+			FVector Dir = BaseLoop[NextIdx] - BaseLoop[SrcIdx];
+			Dir.Z = 0.f;
+			if (!Dir.Normalize()) Dir = FVector(1.f, 0.f, 0.f);
+			const FVector Right(-Dir.Y, Dir.X, 0.f);
+			Ordered.Add(BaseLoop[SrcIdx] + Right * LaneOffset);
+		}
+		return Ordered;
 	};
-	const TArray<FVector> CrossLoop = {
-		FleetCenter + FVector( 1250.f, -2200.f, 0.f),
-		FleetCenter + FVector(-1250.f, -2200.f, 0.f),
-		FleetCenter + FVector(-1250.f,  2200.f, 0.f),
-		FleetCenter + FVector( 1250.f,  2200.f, 0.f),
+
+	auto InitialYawForLoop = [](const TArray<FVector>& Loop) -> float {
+		if (Loop.Num() < 2) return 0.f;
+		FVector Dir = Loop[1] - Loop[0];
+		Dir.Z = 0.f;
+		return Dir.IsNearlyZero() ? 0.f : Dir.Rotation().Yaw;
 	};
-	const TArray<FVector> AvePatrol = {
-		FleetCenter + FVector(-380.f,  2600.f, 0.f),
-		FleetCenter + FVector(-380.f, -2600.f, 0.f),
-		FleetCenter + FVector( 380.f, -2600.f, 0.f),
-		FleetCenter + FVector( 380.f,  2600.f, 0.f),
-	};
-	SpawnFleetVehicle(ECartelVehicleKind::CityCoach,     TEXT("vehicle10_Bus"),   TEXT("City Coach"),     OuterLoop[0], 90.f,  OuterLoop, 280.f);
-	SpawnFleetVehicle(ECartelVehicleKind::CargoVan,      TEXT("vehicle01_Van"),   TEXT("Cargo Van"),      OuterLoop[2], -90.f, { OuterLoop[2], OuterLoop[3], OuterLoop[0], OuterLoop[1] }, 370.f);
-	SpawnFleetVehicle(ECartelVehicleKind::FreightLorry,  TEXT("vehicle04_Truck"), TEXT("Freight Lorry"),  CrossLoop[0], 180.f, CrossLoop, 260.f);
-	SpawnFleetVehicle(ECartelVehicleKind::TrashTruck,    TEXT("vehicle11_Truck"), TEXT("Trash Truck"),    CrossLoop[2], 0.f,   { CrossLoop[2], CrossLoop[3], CrossLoop[0], CrossLoop[1] }, 240.f);
-	SpawnFleetVehicle(ECartelVehicleKind::TrafficCar,    TEXT("vehicle05_Car"),   TEXT("City Sedan"),     OuterLoop[1], 0.f,   { OuterLoop[1], OuterLoop[2], OuterLoop[3], OuterLoop[0] }, 430.f);
-	SpawnFleetVehicle(ECartelVehicleKind::PoliceCruiser, TEXT("vehicle02_Car"),   TEXT("Police Cruiser"), AvePatrol[0], -90.f, AvePatrol, 410.f);
+
+	const int32 RN = PrimaryRoadLoop.Num();
+	const TArray<FVector> LaneA0 = BuildLaneLoop(PrimaryRoadLoop,  160.f, false, 0);
+	const TArray<FVector> LaneA1 = BuildLaneLoop(PrimaryRoadLoop,  160.f, false, RN / 2);
+	const TArray<FVector> LaneB0 = BuildLaneLoop(PrimaryRoadLoop, -160.f, true,  RN / 4);
+	const TArray<FVector> LaneB1 = BuildLaneLoop(PrimaryRoadLoop, -160.f, true,  (RN * 3) / 4);
+	const TArray<FVector> LaneC0 = BuildLaneLoop(PrimaryRoadLoop,  210.f, false, RN / 3);
+	const TArray<FVector> LaneP0 = BuildLaneLoop(PrimaryRoadLoop, -210.f, true,  0);
+
+	SpawnFleetVehicle(ECartelVehicleKind::CityCoach,     TEXT("vehicle10_Bus"),   TEXT("City Coach"),     LaneA0[0], InitialYawForLoop(LaneA0), LaneA0, 290.f);
+	SpawnFleetVehicle(ECartelVehicleKind::CargoVan,      TEXT("vehicle01_Van"),   TEXT("Cargo Van"),      LaneB0[0], InitialYawForLoop(LaneB0), LaneB0, 360.f);
+	SpawnFleetVehicle(ECartelVehicleKind::FreightLorry,  TEXT("vehicle04_Truck"), TEXT("Freight Lorry"),  LaneA1[0], InitialYawForLoop(LaneA1), LaneA1, 250.f);
+	SpawnFleetVehicle(ECartelVehicleKind::TrashTruck,    TEXT("vehicle11_Truck"), TEXT("Trash Truck"),    LaneB1[0], InitialYawForLoop(LaneB1), LaneB1, 230.f);
+	SpawnFleetVehicle(ECartelVehicleKind::TrafficCar,    TEXT("vehicle05_Car"),   TEXT("City Sedan"),     LaneC0[0], InitialYawForLoop(LaneC0), LaneC0, 420.f);
+	SpawnFleetVehicle(ECartelVehicleKind::PoliceCruiser, TEXT("vehicle02_Car"),   TEXT("Police Cruiser"), LaneP0[0], InitialYawForLoop(LaneP0), LaneP0, 400.f);
 
 	const FVector AptPos = FindMarkerPos(TEXT("CL_Spawn_ApartmentBed"), FVector(-2720.f, 360.f, 0.f));
 	const FVector DeadDropPos = FindMarkerPos(TEXT("CL_Spawn_DeadDrop"), FVector(1800.f, -6400.f, 0.f));
@@ -373,13 +428,18 @@ void UCartelGameSubsystem::PopulateWorldEntities(UWorld* World)
 	// Corrupt Cop / Bribe Contact (wipe Heat or bail out busted crew)
 	SpawnNpcAt(ECartelNpcRole::CorruptCop, TEXT("Sgt. Morales"), { FMath::Lerp(ExchangePos, LaundroPos, 0.45) + FVector(-260.f, 140.f, 0.f) }, -1);
 
-	// Roaming Pedestrians (rob for starter clean cash or sell bags to)
-	const TArray<FString> PedNames = { TEXT("Marcus"), TEXT("Elena"), TEXT("Samir"), TEXT("Tina"), TEXT("Owen"), TEXT("Priya") };
+	// Roaming Pedestrians (10 diverse citizens: 6 women + 4 men; rob for clean cash or sell bags)
+	const TArray<FString> PedNames = {
+		TEXT("Marcus"), TEXT("Elena"), TEXT("Samir"), TEXT("Tina"), TEXT("Owen"),
+		TEXT("Priya"), TEXT("Maya"), TEXT("Sofia"), TEXT("Chloe"), TEXT("Amara")
+	};
 	for (int32 i = 0; i < PedNames.Num(); ++i)
 	{
 		const float Angle = static_cast<float>(i) * (2.f * PI / static_cast<float>(PedNames.Num()));
-		const FVector P0 = CenterPt + FVector(FMath::Cos(Angle) * 760.f, FMath::Sin(Angle) * 760.f, 0.f);
-		const FVector P1 = CenterPt + FVector(FMath::Cos(Angle + 1.1f) * 1450.f, FMath::Sin(Angle + 1.1f) * 1450.f, 0.f);
+		const float RadiusA = (i % 2 == 0) ? 780.f : 1120.f;
+		const float RadiusB = (i % 2 == 0) ? 1480.f : 1780.f;
+		const FVector P0 = CenterPt + FVector(FMath::Cos(Angle) * RadiusA, FMath::Sin(Angle) * RadiusA, 0.f);
+		const FVector P1 = CenterPt + FVector(FMath::Cos(Angle + 1.05f) * RadiusB, FMath::Sin(Angle + 1.05f) * RadiusB, 0.f);
 		SpawnNpcAt(ECartelNpcRole::Pedestrian, PedNames[i], { P0, P1 }, -1);
 	}
 
@@ -616,6 +676,7 @@ bool UCartelGameSubsystem::HandleTick(float DeltaTime)
 		}
 	}
 
+	UpdateObjectiveBeacon();
 	return true;
 }
 
@@ -2177,6 +2238,13 @@ void UCartelGameSubsystem::SetPhoneTab(int32 TabIndex)
 	BumpRevision();
 }
 
+void UCartelGameSubsystem::ToggleCursorMode()
+{
+	bCursorUnlocked = !bCursorUnlocked;
+	SyncPlayerInputMode();
+	BumpRevision();
+}
+
 void UCartelGameSubsystem::CloseAllDrawers()
 {
 	bHelpOpen = false;
@@ -2189,10 +2257,65 @@ void UCartelGameSubsystem::CloseAllDrawers()
 	bTurfWarsOpen = false;
 	bPropertiesOpen = false;
 	bRoutesOpen = false;
+	bCursorUnlocked = false;
 	PendingDealOrderIndex = -1;
 	PendingDealNpc.Reset();
 	SyncPlayerInputMode();
 	BumpRevision();
+}
+
+void UCartelGameSubsystem::UpdateObjectiveBeacon()
+{
+	UWorld* World = CachedWorld.Get();
+	if (!World || !World->IsGameWorld()) return;
+
+	FVector TargetPos = FVector::ZeroVector;
+	FString TargetLabel;
+	if (!GetActiveObjectiveLocation(TargetPos, TargetLabel))
+	{
+		if (ObjectiveBeaconActor.IsValid())
+		{
+			ObjectiveBeaconActor->SetActorHiddenInGame(true);
+		}
+		return;
+	}
+
+	if (!ObjectiveBeaconActor.IsValid())
+	{
+		UStaticMesh* Cyl = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
+		if (!Cyl) return;
+		FActorSpawnParameters Params;
+		Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+		AStaticMeshActor* Beacon = World->SpawnActor<AStaticMeshActor>(TargetPos + FVector(0.f, 0.f, 900.f), FRotator::ZeroRotator, Params);
+		if (!Beacon) return;
+		if (UStaticMeshComponent* Mesh = Beacon->GetStaticMeshComponent())
+		{
+			Mesh->SetMobility(EComponentMobility::Movable);
+			Mesh->SetStaticMesh(Cyl);
+			Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+			Mesh->SetCastShadow(false);
+			Mesh->SetWorldScale3D(FVector(0.32f, 0.32f, 18.0f));
+			if (UMaterialInterface* BaseMat = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial")))
+			{
+				if (UMaterialInstanceDynamic* MID = UMaterialInstanceDynamic::Create(BaseMat, Mesh))
+				{
+					MID->SetVectorParameterValue(TEXT("Color"), FLinearColor(1.0f, 0.80f, 0.16f, 0.85f));
+					MID->SetScalarParameterValue(TEXT("Roughness"), 0.15f);
+					MID->SetScalarParameterValue(TEXT("Metallic"), 0.2f);
+					Mesh->SetMaterial(0, MID);
+				}
+			}
+		}
+		ObjectiveBeaconActor = Beacon;
+	}
+
+	if (AActor* Beacon = ObjectiveBeaconActor.Get())
+	{
+		const double Pulse = 0.85 + 0.22 * FMath::Sin(FPlatformTime::Seconds() * 3.6);
+		Beacon->SetActorHiddenInGame(false);
+		Beacon->SetActorLocation(TargetPos + FVector(0.f, 0.f, 920.f + static_cast<float>(FMath::Sin(FPlatformTime::Seconds() * 2.5)) * 45.f));
+		Beacon->SetActorScale3D(FVector(static_cast<float>(0.28 * Pulse), static_cast<float>(0.28 * Pulse), 18.0f));
+	}
 }
 
 // ============================================================================
@@ -3105,32 +3228,37 @@ FString UCartelGameSubsystem::GetRankTitle() const
 	return TEXT("Small-Time Dealer");
 }
 
-FString UCartelGameSubsystem::GetActiveObjectiveText() const
+bool UCartelGameSubsystem::GetActiveObjectiveLocation(FVector& OutLocation, FString& OutLabel) const
 {
-	if (!CachedWorld.IsValid()) return TEXT("OBJ: Explore the block");
-	ACartelCharacter* Player = Cast<ACartelCharacter>(UGameplayStatics::GetPlayerCharacter(CachedWorld.Get(), 0));
-	if (!Player) return TEXT("OBJ: Ready");
+	OutLocation = FVector::ZeroVector;
+	OutLabel = TEXT("Explore the block");
+	if (!CachedWorld.IsValid()) return false;
 
-	FString TargetName = TEXT("Apartment Bed");
 	ECartelStationKind WantStation = ECartelStationKind::ApartmentBed;
+	ECartelNpcRole WantNpcRole = ECartelNpcRole::Pedestrian;
 	int32 WantBuyerIdx = -1;
+	bool bWantNpc = false;
 
 	if (State.RawUnits == 0 && State.BaggedUnits == 0 && State.DeadDropReadyUnits == 0 && State.CashClean < 60 && State.CashDirty < 60)
 	{
-		return TEXT("OBJ: Rob a Pedestrian [E] for $60+ Clean");
+		OutLabel = TEXT("Rob a Pedestrian [E] for $60+");
+		WantNpcRole = ECartelNpcRole::Pedestrian;
+		bWantNpc = true;
 	}
-	if (State.RawUnits == 0 && State.BaggedUnits == 0 && State.DeadDropReadyUnits == 0 && (State.CashClean >= 60 || State.CashDirty >= 60))
+	else if (State.RawUnits == 0 && State.BaggedUnits == 0 && State.DeadDropReadyUnits == 0 && (State.CashClean >= 60 || State.CashDirty >= 60))
 	{
-		return TEXT("OBJ: Buy Raw from Trey (Dealer) [E]");
+		OutLabel = TEXT("Buy Raw from Trey (Dealer) [E]");
+		WantNpcRole = ECartelNpcRole::Dealer;
+		bWantNpc = true;
 	}
-	if (State.DeadDropReadyUnits > 0 && State.RawUnits == 0)
+	else if (State.DeadDropReadyUnits > 0 && State.RawUnits == 0)
 	{
-		TargetName = TEXT("Alley Dead Drop");
+		OutLabel = TEXT("Alley Dead Drop");
 		WantStation = ECartelStationKind::DeadDrop;
 	}
 	else if (State.BaggedUnits < 2 && State.RawUnits > 0)
 	{
-		TargetName = TEXT("Packing Table");
+		OutLabel = TEXT("Packing Table");
 		WantStation = ECartelStationKind::PackingTable;
 	}
 	else if (State.BaggedUnits >= 1)
@@ -3139,80 +3267,133 @@ FString UCartelGameSubsystem::GetActiveObjectiveText() const
 		{
 			if (!State.Orders[i].bCompleted)
 			{
-				TargetName = State.Orders[i].BuyerName;
+				OutLabel = State.Orders[i].BuyerName;
 				WantBuyerIdx = i;
+				WantNpcRole = ECartelNpcRole::Buyer;
+				bWantNpc = true;
 				break;
 			}
 		}
 	}
 
-	if (WantBuyerIdx == -1 && WantStation == ECartelStationKind::ApartmentBed)
+	if (!bWantNpc && WantStation == ECartelStationKind::ApartmentBed)
 	{
 		if (!State.bOwnsLaundromat && State.CashClean < 5000)
 		{
-			TargetName = TEXT("Street Exchange");
+			OutLabel = TEXT("Street Exchange");
 			WantStation = ECartelStationKind::StreetExchange;
 		}
 		else if (!State.bOwnsLaundromat && State.CashClean >= 5000)
 		{
-			TargetName = TEXT("Laundromat Sign");
+			OutLabel = TEXT("Laundromat Sign");
 			WantStation = ECartelStationKind::LaundromatBuySign;
 		}
 		else if (!State.bOwnsGrowHouse && State.CashClean >= 12000)
 		{
-			TargetName = TEXT("Grow House Sign");
+			OutLabel = TEXT("Grow House Sign");
 			WantStation = ECartelStationKind::GrowHouseSign;
 		}
 		else if (!State.bOwnsWarehouse && State.CashClean >= 28000)
 		{
-			TargetName = TEXT("Warehouse Sign");
+			OutLabel = TEXT("Warehouse Sign");
 			WantStation = ECartelStationKind::WarehouseSign;
 		}
 		else if (!State.bOwnsMansion && State.CashClean >= 65000)
 		{
-			TargetName = TEXT("Mansion Sign");
+			OutLabel = TEXT("Mansion Sign");
 			WantStation = ECartelStationKind::MansionSign;
+		}
+		else
+		{
+			OutLabel = TEXT("Apartment Bed");
 		}
 	}
 
-	FVector TargetPos = FVector::ZeroVector;
-	bool bFound = false;
-	if (WantBuyerIdx >= 0)
+	if (bWantNpc)
 	{
+		ACartelCharacter* Player = Cast<ACartelCharacter>(UGameplayStatics::GetPlayerCharacter(CachedWorld.Get(), 0));
+		const FVector PlayerPos = Player ? Player->GetActorLocation() : FVector::ZeroVector;
 		TArray<AActor*> Npcs;
 		UGameplayStatics::GetAllActorsOfClass(CachedWorld.Get(), ACartelNPC::StaticClass(), Npcs);
+		float BestDistSq = TNumericLimits<float>::Max();
+		bool bFound = false;
 		for (AActor* A : Npcs)
 		{
 			if (ACartelNPC* Npc = Cast<ACartelNPC>(A))
 			{
-				if (Npc->GetRole() == ECartelNpcRole::Buyer && Npc->GetOrderIndex() == WantBuyerIdx)
+				if (Npc->GetRole() != WantNpcRole) continue;
+				if (WantBuyerIdx >= 0 && Npc->GetOrderIndex() != WantBuyerIdx) continue;
+				const float DistSq = FVector::DistSquared2D(PlayerPos, Npc->GetActorLocation());
+				if (DistSq < BestDistSq)
 				{
-					TargetPos = Npc->GetActorLocation();
+					BestDistSq = DistSq;
+					OutLocation = Npc->GetActorLocation();
 					bFound = true;
-					break;
 				}
 			}
 		}
-	}
-	else
-	{
-		TArray<AActor*> Stations;
-		UGameplayStatics::GetAllActorsOfClass(CachedWorld.Get(), ACartelStation::StaticClass(), Stations);
-		for (AActor* A : Stations)
-		{
-			if (ACartelStation* St = Cast<ACartelStation>(A))
-			{
-				if (St->GetStationKind() == WantStation)
-				{
-					TargetPos = St->GetActorLocation();
-					bFound = true;
-					break;
-				}
-			}
-		}
+		return bFound;
 	}
 
-	if (!bFound) return FString::Printf(TEXT("OBJ: %s"), *TargetName);
+	TArray<AActor*> Stations;
+	UGameplayStatics::GetAllActorsOfClass(CachedWorld.Get(), ACartelStation::StaticClass(), Stations);
+	for (AActor* A : Stations)
+	{
+		if (ACartelStation* St = Cast<ACartelStation>(A))
+		{
+			if (St->GetStationKind() == WantStation)
+			{
+				OutLocation = St->GetActorLocation();
+				return true;
+			}
+		}
+	}
+	return false;
+}
+
+FString UCartelGameSubsystem::GetObjectiveCompassText() const
+{
+	if (!CachedWorld.IsValid()) return TEXT("");
+	ACartelCharacter* Player = Cast<ACartelCharacter>(UGameplayStatics::GetPlayerCharacter(CachedWorld.Get(), 0));
+	if (!Player) return TEXT("");
+	FVector TargetPos = FVector::ZeroVector;
+	FString Label;
+	if (!GetActiveObjectiveLocation(TargetPos, Label)) return TEXT("");
+
+	FVector ToTarget = TargetPos - Player->GetActorLocation();
+	const int32 Meters = static_cast<int32>(FMath::RoundToInt(static_cast<double>(ToTarget.Size2D()) / 100.0));
+	ToTarget.Z = 0.f;
+	if (!ToTarget.Normalize()) return FString::Printf(TEXT("WAYPOINT: %s (HERE)"), *Label);
+
+	FVector Forward = Player->GetActorForwardVector();
+	Forward.Z = 0.f;
+	if (!Forward.Normalize()) Forward = FVector(1.f, 0.f, 0.f);
+	const FVector Right(-Forward.Y, Forward.X, 0.f);
+	const float FwdDot = FVector::DotProduct(Forward, ToTarget);
+	const float RightDot = FVector::DotProduct(Right, ToTarget);
+
+	const TCHAR* Arrow = TEXT("AHEAD");
+	if (FwdDot < -0.5f) Arrow = TEXT("BEHIND");
+	else if (RightDot > 0.45f && FwdDot > 0.2f) Arrow = TEXT("RIGHT-AHEAD");
+	else if (RightDot < -0.45f && FwdDot > 0.2f) Arrow = TEXT("LEFT-AHEAD");
+	else if (RightDot > 0.45f) Arrow = TEXT("RIGHT");
+	else if (RightDot < -0.45f) Arrow = TEXT("LEFT");
+
+	return FString::Printf(TEXT(">> %s (%dm %s)"), *Label, FMath::Max(0, Meters), Arrow);
+}
+
+FString UCartelGameSubsystem::GetActiveObjectiveText() const
+{
+	if (!CachedWorld.IsValid()) return TEXT("OBJ: Explore the block");
+	ACartelCharacter* Player = Cast<ACartelCharacter>(UGameplayStatics::GetPlayerCharacter(CachedWorld.Get(), 0));
+	if (!Player) return TEXT("OBJ: Ready");
+
+	FVector TargetPos = FVector::ZeroVector;
+	FString TargetName;
+	if (!GetActiveObjectiveLocation(TargetPos, TargetName))
+	{
+		return FString::Printf(TEXT("OBJ: %s"), *TargetName);
+	}
 	const int32 Meters = static_cast<int32>(FMath::RoundToInt(static_cast<double>(FVector::Dist2D(Player->GetActorLocation(), TargetPos)) / 100.0));
 	return FString::Printf(TEXT("OBJ: %s — %dm"), *TargetName, FMath::Max(0, Meters));
 }

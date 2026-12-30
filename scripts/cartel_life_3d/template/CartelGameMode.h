@@ -24,6 +24,12 @@ private:
 	void OnToggleDev();
 	void OnTogglePhone();
 	void OnToggleSettings();
+	void OnToggleProperties();
+	void OnToggleRecruits();
+	void OnToggleRoutes();
+	void OnToggleTurfWars();
+	void OnNextDay();
+	void OnToggleCursor();
 	void OnQuickSave();
 	void OnQuickLoad();
 	void OnEscapePressed();

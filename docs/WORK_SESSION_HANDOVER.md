@@ -1,3 +1,16 @@
+## 160. CartelLife3D v2 — Fix All 9 Live Playtest Issues (`v1.6.451`, 2026-12-30)
+
+- **Windows confirmation:** **`v1.6.450`** resolved `CL3D-009` (`C7595` & `C4883`), compiled cleanly, built maps, packaged, and ran live on Windows.
+- **Playtest defects fixed (`CL3D-010`, VERIFIED Linux only — Windows rebuild/playtest pending):**
+  1. **Women & outfit diversity:** Dynamic `AssetRegistry` loading of `/Game/CitySampleCrowd/Character/Female` (+ cook entry), `ApplyFabricTintToMesh()` across top & pants vector params, 12 shirt + 6 pants colors, subtle female height scaling, and 10 pedestrians (6 women + 4 men).
+  2. **Cars stuck to roads:** `build_cartel_life_world.py` emits `CL_RoadLoop_*` markers from real road hits; `PopulateWorldEntities()` builds offset `±160cm–210cm` lanes for all 6 traffic vehicles; `UpdateTrafficCruise()` adds forward bumper collision trace & smooth turns.
+  3. **No plots in roads:** 5-point `_footprint_is_clear_non_road()` rejects roads/asphalt/roofs before placing any of the 5 plots; `CL_Spawn_PlayerCar` snaps to paved road.
+  4. **Sculpted Blender props & better plots:** `syncOrExportC2cPropsForCartelLife()` copies or exports all 28 sculpted `CouchToCartel59` `SM_C2C_*.glb` props into `Content/Models/` during `buildCartelLifePbrMap()`; upgraded `_spawn_building_shell()`, dressed all 5 interiors with `SM_C2C_*`, and loaded sculpted meshes in `ACartelStation::BuildVisuals()`.
+  5. **Rich companion maps:** Added loop roads, curbs, crosswalks, yellow lane dashes, skyline towers, streetlamps, `Downtown_West` scenery, `SM_C2C_*` hero props, and `CL_RoadLoop_*` markers to all 4 companion maps.
+  6. **Map, Waypoint, Next Day & Direct Hotkeys:** Added **`MAP [M]`**, **`NEXT DAY [N]`**, **`[Alt] Cursor`** pills, `[1]`–`[4]` direct hotkeys (no phone needed), pulsing gold 3D `ObjectiveBeaconActor`, Row 2 directional compass readout, and clickable minimap with pulsing `MapObjectiveDot`.
+- **Validation (Linux container):** Python AST clean, 16/16 template files balanced & `Printf`-clean (`Construct` 563 lines), all 6 `blender_c2c_*` bundles exist on disk (`28` GLBs), `13/13` `tests/jinky-game-projects.test.ts`, `compile_applet`, and `lint_applet` passed. No `.git` remote in this container.
+- **Exact next action:** Push **`v1.6.451`** to GitHub, pull into `C:\PanelForge`, click **Install / Update CartelLife3D** → **Build PBR Map** → **Package .exe** → playtest.
+
 ## 159. Fix UE 5.9 MSVC `C7595` & `C4883` Compile Errors (`v1.6.450`, 2026-12-30)
 
 - **Windows confirmation:** **`v1.6.449`** resolved the UTF-16LE `.uproject` HTTP 400 (`CL3D-008`), and 5/7 C++ files compiled cleanly under MSVC 14.52.
