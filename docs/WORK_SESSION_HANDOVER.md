@@ -1,3 +1,8 @@
+## 185. Jinky Voice Synthesis Cancellation (v1.6.476, 2026-12-30)
+
+- `JinkySpeechQueue.cancelAll()` now aborts active as well as pending local TTS fetches. Previously the currently dequeued sentence was no longer present in the pending array and its HTTP synthesis request continued until completion, even though its audio was discarded.
+- Tracks synthesis AbortControllers until settlement and clears them on cancellation. Playback stop and epoch checks remain in place. Added regression coverage for the in-flight/dequeued request. All build phases remain complete; general refinement only. CAD/3D printing excluded.
+
 ## 184. Jinky Local Retrieval Phrase & Concept Coverage (v1.6.475, 2026-12-30)
 
 - Local retrieval now rewards query concept coverage and exact contiguous multi-term phrases, reducing cases where a chunk matching only one keyword outranks a passage that answers the full query. The scoring is deterministic and local; applies across lexical, hybrid and vector modes.
