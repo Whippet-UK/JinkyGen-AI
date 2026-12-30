@@ -48,32 +48,32 @@ export function registerJinkyCuaServices(app: Express, deps: JinkyCuaServiceDeps
     return false;
   };
 
-  app.get('/api/jinky/cua/status', async (req, res) => {
-    if (!localOnly(req, res)) return;
-    try {
-      const driverInfo = await inspectCuaDriverRuntime();
-      let runtime: Awaited<ReturnType<typeof getCuaRuntimeStatusAsync>>;
-      if (driverInfo.installed && driverInfo.running && driverInfo.executable) {
-        const adapters = createCuaDriverAdapters(driverInfo.executable);
-        runtime = getCuaRuntimeStatus({
-          capture: adapters.capture,
-          input: adapters.input,
-          accessibility: adapters.accessibility,
+  const getRuntimeSnapshot = async () => {
+    const driverInfo = await inspectCuaDriverRuntime();
+    const runtime = driverInfo.installed && driverInfo.running && driverInfo.executable
+      ? getCuaRuntimeStatus({
+          capture: createCuaDriverAdapters(driverInfo.executable).capture,
+          input: createCuaDriverAdapters(driverInfo.executable).input,
+          accessibility: createCuaDriverAdapters(driverInfo.executable).accessibility,
           vision: resolveConfiguredCuaVisionProvider(),
           packages: [],
           hasGuiDisplay: true,
-        });
-      } else {
-        runtime = await getCuaRuntimeStatusAsync();
-      }
-      return res.json({
-        ...runtime,
-        cuaDriver: { installed: driverInfo.installed, running: driverInfo.running, autostart: driverInfo.autostart, version: driverInfo.version, reason: driverInfo.reason },
-        sessionStarting,
-        lastSessionResult,
-        lastSessionFinishedAt,
-        pendingConfirmations: listPendingCuaConfirmations(),
-      });
+        })
+      : await getCuaRuntimeStatusAsync();
+    return {
+      ...runtime,
+      cuaDriver: { installed: driverInfo.installed, running: driverInfo.running, autostart: driverInfo.autostart, version: driverInfo.version, reason: driverInfo.reason },
+      sessionStarting,
+      lastSessionResult,
+      lastSessionFinishedAt,
+      pendingConfirmations: listPendingCuaConfirmations(),
+    };
+  };
+
+  app.get('/api/jinky/cua/status', async (req, res) => {
+    if (!localOnly(req, res)) return;
+    try {
+      return res.json(await getRuntimeSnapshot());
     } catch (error) {
       return res.status(500).json({ error: error instanceof Error ? error.message : 'Could not inspect CUA runtime.' });
     }
@@ -118,7 +118,7 @@ export function registerJinkyCuaServices(app: Express, deps: JinkyCuaServiceDeps
       const vision = resolveConfiguredCuaVisionProvider();
       if (!capture.available || !input.available || input.dryRun || !vision.available) {
         sessionStarting = false;
-        const runtime = await getCuaRuntimeStatusAsync();
+        const runtime = await getRuntimeSnapshot();
         return res.status(503).json({
           error: 'Live computer use is not ready. No desktop actions were started.',
           runtime,
@@ -169,7 +169,7 @@ export function registerJinkyCuaServices(app: Express, deps: JinkyCuaServiceDeps
       return res.status(202).json({
         accepted: true,
         message: 'Live desktop-control session accepted. Jinky will request approval before high-impact actions.',
-        runtime: await getCuaRuntimeStatusAsync(),
+        runtime: await getRuntimeSnapshot(),
       });
     } catch (error) {
       sessionStarting = false;
