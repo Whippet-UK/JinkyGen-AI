@@ -210,3 +210,34 @@ test('JinkySpeechQueue publishes queue snapshots as work enters, synthesizes and
     globalThis.fetch = originalFetch;
   }
 });
+
+
+test('JinkySpeechQueue clears only waiting speech and preserves active synthesis', async () => {
+  const originalFetch = globalThis.fetch;
+  let activeSignal: AbortSignal | undefined;
+  globalThis.fetch = ((_input: RequestInfo | URL, init?: RequestInit) => {
+    activeSignal = init?.signal ?? undefined;
+    return new Promise<Response>((_resolve, reject) => {
+      init?.signal?.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')), { once: true });
+    });
+  }) as typeof fetch;
+  try {
+    const queue = new JinkySpeechQueue();
+    queue.enqueue('Currently synthesizing.');
+    queue.enqueue('Waiting sentence one.');
+    queue.enqueue('Waiting sentence two.');
+    const removed = queue.clearPending();
+    assert.equal(removed, 2);
+    assert.equal(activeSignal?.aborted, false, 'active synthesis must continue');
+    assert.deepEqual(queue.getQueueStatus(), {
+      pendingSentences: 0,
+      pendingCharacters: 0,
+      synthesizing: true,
+      processing: true,
+    });
+    queue.cancelAll();
+    assert.equal(activeSignal?.aborted, true, 'full stop still aborts active synthesis');
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
