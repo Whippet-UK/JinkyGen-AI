@@ -326,7 +326,7 @@ def main():
     manifest["triangleBudgetExceededCount"] = sum(1 for asset in manifest["assets"] if asset.get("kind") != "skeletal-mesh" and asset.get("triangleBudgetExceeded")) + sum(1 for asset in manifest["assets"] for mesh in asset.get("meshGeometry", []) if mesh.get("triangleBudgetExceeded"))
     manifest["qualityWarningCount"] = sum(
         sum(1 for flag in (asset.get("missingUvMap"), asset.get("missingMaterialAssignments"), asset.get("hasDegeneratePolygons")) if flag)
-        + sum(1 for mesh in asset.get("meshGeometry", []) for flag in (mesh.get("missingUvMap"), mesh.get("missingMaterialAssignments")) if flag)
+        + sum(1 for mesh in asset.get("meshGeometry", []) for flag in (mesh.get("missingUvMap"), mesh.get("missingMaterialAssignments"), mesh.get("hasDegeneratePolygons")) if flag)
         for asset in manifest["assets"]
     )
     manifest["exportedAssetCount"] = len(manifest["assets"])
