@@ -1,3 +1,13 @@
+## 174. Jinky Local Office Document Extraction (`v1.6.465`, 2026-12-30)
+
+- **Implemented on `main`:** Local Knowledge file and folder selection now accepts DOCX, PPTX and XLSX. Browser-side ZIP/XML extraction converts Word paragraphs, PowerPoint slide text and spreadsheet cell values into ordinary RAG documents, retaining relative source paths and existing retrieval citations.
+- **No external processing:** built-in browser decompression/XML parsing only; no new package, cloud upload, server-side conversion or background scan. Originals are untouched.
+- **Bounds:** source archive max 20 MB; individual expanded XML part max 8 MB; aggregate expanded XML max 16 MB; max 128 selected XML parts; extracted text max 200 KB/document; existing 2 MB total/30-document index limits still apply.
+- **Not supported:** PDF, legacy binary .doc/.ppt/.xls, password-protected archives and unsupported compression. PDF remains an outstanding extraction capability.
+- Added `tests/jinky-office-extraction.test.ts` and `test:jinky-office-extraction` script. No test/CI result is recorded here.
+- All build phases remain complete; this is general refinement. CAD/3D printing excluded.
+- **Remaining Jinky capabilities:** live Windows CUA acceptance and planner/pointer-interruption refinement; richer memory curation and semantic/visual knowledge galaxy; PDF extraction; full-duplex voice/wake word; improved vision; model/context continuity; supported personal integrations; simulation lab; Blender-to-Unreal 5.9 game-asset workflow.
+
 ## 173. Jinky Local Knowledge Storage Hardening (`v1.6.464`, 2026-12-30)
 
 - **Implemented on `main`:** added `normalizeRagDocumentCollection` as the local knowledge storage-boundary validator. Load/save now re-sanitize documents, discard duplicate IDs, and enforce both maximum document count and aggregate 2 MB storage budget.
