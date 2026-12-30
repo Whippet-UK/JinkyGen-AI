@@ -1668,3 +1668,10 @@
 ## Latest Jinky update — v1.6.502
 
 Blender-to-Unreal 5.9 game-asset exports now include source object scale and Euler rotation in degrees, with negative-scale, non-uniform-scale and near-zero-scale-axis diagnostics for static meshes and skeletal submeshes. Unreal's manifest parser validates finite, bounded vectors and carries the metadata into import reports. These are inspection warnings only: no source scene transforms are changed. Regression coverage was added to the Blender exporter and Unreal importer test files. Direct commits on `main`: `ada0c3a`, `1be26cc`, `9010108`, `90be087`, `8ea2c7d`, `e9a10bd`, `859d432`.
+
+
+## Latest Jinky update — v1.6.511
+
+- Unified the common inference entry point so typed prompts, microphone transcripts and voice interruptions use the same profile-shortcode expansion and project-scoped local RAG retrieval. Internal repair/retry prompts deliberately bypass user knowledge enrichment.
+- Removed duplicate typed-submit-only preprocessing so retrieved excerpts are injected once. Corrected the Auto Orchestrate status text to reflect the implemented DAG proposal, review and explicit approval workflow.
+- No new dependency or hosted-model fallback was added. Model files and the external llama.cpp installation remain untouched.
