@@ -1,3 +1,7 @@
+## 188. Jinky Microphone Transcription Cancellation (v1.6.479, 2026-12-30)
+
+- `startMicSilenceMonitor()` now keeps an AbortController for the active `/api/jinky/stt` fetch. The returned controller's `stop()` aborts transcription as well as stopping the media tracks, processor and AudioContext. The transcription catch path already suppresses errors after `stopped`, and `finally` clears the active controller. This avoids wasting local Whisper work and avoids processing a late transcript after the user has stopped listening. It does not change microphone permission requirements or make capture always-on.
+
 ## 187. Jinky Local Knowledge Cache Privacy (v1.6.478, 2026-12-30)
 
 - The 256-entry local embedding LRU uses complete text as keys to prevent stale-vector reuse and hash-collision ambiguity. Those keys therefore retain source text in memory. `loadLocalRagDocuments()` and `saveLocalRagDocuments()` now clear the cache at index lifecycle boundaries, so replacing, deleting, or reloading the curated index releases previously cached source strings. The cache remains bounded and local; this change does not alter retrieval scores or persisted document data.
