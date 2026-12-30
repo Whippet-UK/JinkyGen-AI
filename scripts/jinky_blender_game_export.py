@@ -73,7 +73,7 @@ def export_skeletal_character(args, output_dir):
             mesh_smooth_type="FACE", use_tspace=True,
             apply_scale_options="FBX_SCALE_ALL", axis_forward="-Z", axis_up="Y",
             path_mode="COPY", embed_textures=True,
-            bake_anim=bool(armature.animation_data and armature.animation_data.action),
+            bake_anim=bool(armature.animation_data and bpy.data.actions),
             bake_anim_use_all_actions=True, add_leaf_bones=False, use_custom_props=True,
         )
         if not os.path.isfile(temporary_path) or os.path.getsize(temporary_path) <= 0:
@@ -97,9 +97,7 @@ def export_skeletal_character(args, output_dir):
             view_layer.objects.active = original_active
         except (ReferenceError, RuntimeError):
             view_layer.objects.active = None
-    actions = []
-    if armature.animation_data and armature.animation_data.action:
-        actions.append(armature.animation_data.action.name[:128])
+    actions = [action.name[:128] for action in list(bpy.data.actions)[:64]] if armature.animation_data else []
     manifest = {
         "schemaVersion": 1,
         "createdAt": datetime.now(timezone.utc).isoformat(),
@@ -111,7 +109,7 @@ def export_skeletal_character(args, output_dir):
             "file": os.path.basename(filepath), "kind": "skeletal-mesh",
             "armature": armature.name[:160], "boneCount": len(armature.data.bones),
             "meshObjects": [mesh.name[:160] for mesh in meshes[:100]],
-            "animationActions": actions, "animationExportMode": "all-armature-actions" if actions else "none", "generateCollision": False,
+            "animationActions": actions, "animationActionDatablockCount": len(bpy.data.actions) if armature.animation_data else 0, "animationExportMode": "all-armature-actions" if actions else "none", "generateCollision": False,
             "fileSizeBytes": os.path.getsize(filepath),
         }],
         "failures": [], "exportedAssetCount": 1, "failureCount": 0,
