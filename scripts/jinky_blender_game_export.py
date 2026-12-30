@@ -32,6 +32,9 @@ def safe_name(value):
 
 
 def main():
+    if bpy.context.mode != "OBJECT":
+        raise RuntimeError("Switch Blender to Object Mode before running the game asset exporter.")
+
     args = arguments()
     output_dir = os.path.abspath(args.output)
     os.makedirs(output_dir, exist_ok=True)
