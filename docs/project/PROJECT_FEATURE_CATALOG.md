@@ -1,3 +1,9 @@
+## Richer local Office and game-asset handoff metadata — v1.6.489 (2026-12-30)
+
+- DOCX knowledge indexing now captures headers, footers, footnotes, endnotes and comments alongside the main document body; PPTX indexing now captures speaker notes as well as slide content. Existing local-only ZIP/XML/output bounds remain in force.
+- Blender static-mesh FBX manifests now include evaluated post-modifier vertex, polygon and triangle counts plus dimensions. Unreal 5.9 validates and preserves those fields in its import report for downstream inspection.
+- This remains a static-mesh handoff. Collision generation, LOD authoring, skeletal meshes/rigging/animation and Blueprint integration are not included. PDF extraction is still unsupported.
+
 ## Local knowledge source refresh refinements — v1.6.488 (2026-12-30)
 
 - Curated RAG upsert treats source paths case-insensitively within the same scope/project, preserving identity on re-index. Pasted notes share the same bounded upsert logic as file/folder indexing, including replacement-aware document and total-byte limits.
