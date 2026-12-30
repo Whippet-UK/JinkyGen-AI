@@ -116,3 +116,13 @@ test('Blender exporter records UV and material-assignment quality warnings for s
   assert.equal((source.match(/collect_mesh_quality_metadata\(evaluated_mesh, obj\)/g) || []).length, 2);
   assert.match(source, /"qualityWarningCount": sum\(/);
 });
+
+
+test('Blender exporter reports zero-area polygons as non-blocking geometry warnings', async () => {
+  const source = await fs.readFile(exporterPath, 'utf8');
+  assert.match(source, /zero_area_polygons = sum\(1 for polygon in mesh\.polygons if polygon\.area <= 1e-12\)/);
+  assert.match(source, /"zeroAreaPolygonCount": zero_area_polygons/);
+  assert.match(source, /"hasDegeneratePolygons": zero_area_polygons > 0/);
+  assert.match(source, /mesh\.get\("hasDegeneratePolygons"\)/);
+  assert.match(source, /asset\.get\("hasDegeneratePolygons"\)/);
+});
