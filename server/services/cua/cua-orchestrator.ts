@@ -406,17 +406,33 @@ export async function runCuaSession(config: CuaSessionConfig): Promise<CuaSessio
   };
   let expectedPointer: { logicalX: number; logicalY: number } | null = null;
   let stepsExecuted = 0;
+  const stoppedDuringSetup = (detail: string): CuaSessionResult => {
+    const entry = recordCuaAuditEntry({
+      sessionId,
+      step: 0,
+      actionType: 'emergency_stop',
+      rationale: 'Emergency stop during CUA startup',
+      outcome: 'stopped',
+      detail,
+      redacted: false,
+      frameSha256: null,
+      marker: null,
+    });
+    sessionAudit.push(entry);
+    return { sessionId, status: 'stopped', stepsExecuted, summary: detail, auditEntries: sessionAudit };
+  };
 
   try {
     // Register the session before asynchronous monitor discovery so Emergency
     // Stop can abort startup as well as the later vision/action loop.
     const monitors = await capture.listMonitors();
-    if (internalAbort.signal.aborted) throw new Error('CUA session stopped during monitor discovery.');
+    if (internalAbort.signal.aborted) return stoppedDuringSetup('Emergency Stop received during monitor discovery; no desktop actions were started.');
     const probe = input.dryRun ? null : await probeCuaNativePackages();
-    if (internalAbort.signal.aborted) throw new Error('CUA session stopped during emergency-stop setup.');
+    if (internalAbort.signal.aborted) return stoppedDuringSetup('Emergency Stop received during native driver setup; no desktop actions were started.');
     if (probe) {
       interruptHandle = await startNativeEmergencyStopHook(probe, () => internalAbort.abort());
     }
+    if (internalAbort.signal.aborted) return stoppedDuringSetup('Emergency Stop received during emergency-stop hook setup; no desktop actions were started.');
   for (let step = 1; step <= maxSteps; step++) {
     sessionSnapshot.currentStep = step;
     if (internalAbort.signal.aborted) {
