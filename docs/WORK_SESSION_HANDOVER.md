@@ -1,3 +1,9 @@
+## 216. Jinky computer-use capability metadata alignment (v1.6.509, 2026-12-30)
+
+- Updated the `computer-use` capability notes in `server/services/jinky-creative-capabilities.ts`: current route is `POST /api/jinky/cua/session`, with managed Cua Driver selection or guarded native adapters.
+- Clarified local vision provider and GUI/input requirements, and that live Windows acceptance depends on the actual runtime environment. Removed references to the deleted `/api/jinky/cua/run` route.
+- Related commits: `8582faa` capability descriptor; `1ac5a38` version; `509b3ad` changelog; feature catalogue entry.
+
 ## 215. Jinky CUA driver-aware runtime snapshot (v1.6.508, 2026-12-30)
 
 - Added one `getRuntimeSnapshot` path in `server/services/jinky-cua-services.ts`, shared by GET status and POST live-session responses.
