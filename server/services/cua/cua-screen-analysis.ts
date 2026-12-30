@@ -12,6 +12,8 @@ export interface CuaFrameSnapshot {
   bytes: Buffer;
   sha256: string;
   activeWindowTitle: string | null;
+  /** One-use screenshot binding returned by Cua Driver; pixel actions must use this exact capture. */
+  captureId?: string;
 }
 
 export function computeFrameSha256(bytes: Buffer): string {
