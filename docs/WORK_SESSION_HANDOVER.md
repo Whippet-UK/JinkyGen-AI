@@ -1,3 +1,16 @@
+## 152. CartelLife3D v2 — Reference HUD, Proximity Recruit Cards, Citizen Wealth Tiers/Stats, Takeover Plots & Endless Rival Waves (`v1.6.443`, 2026-12-29)
+
+- **Input from user**: Requested enhancing UI inspired by `public/assets/aistudio/image_83dd6eff_6664c325.jpg`, preventing recruit portrait clutter via proximity cards while keeping full management in a tab, 7 citizen wealth tiers (`poor → rich`, `$0` rob possible on broke targets) with full stats/levels, hiring requirements & high-tier job restrictions, takeover plots transferring surviving enemy recruits on victory, endless enemy/plot wave design, and extra gameplay/map-design suggestions.
+- **Implemented (`v1.6.443`, VERIFIED Linux only)**:
+  - Kept all C++ edits inside the existing **16 template files** under `scripts/cartel_life_3d/template/`:
+    - `CartelTypes.h`: `ECartelWealthTier` (`Destitute → Tycoon`), `ECartelRecruitRole`, `ECartelPlotKind`, `FCartelCitizenProfile`, `FCartelTakeoverPlot`, and extended `FCartelGameState`.
+    - `CartelEntities.{h,cpp}`: `CitizenId` binding and detailed pedestrian `[E]` prompt showing wealth tier, level, job title, `$0–$X` clean rob range, and protection.
+    - `CartelGameSubsystem.{h,cpp}`: citizen generator, hiring gates (`Rep`/`Charisma`/`HomeTier`/`Clean Cash`), executive job gating (`Wealthy+` refuse `StreetRunner`/`WarehousePacker`), `$0`-capable robbery balance, crew automation/defection risk, 6 initial takeover plots, endless procedural rival waves (`SpawnRivalWavePlot`), overnight counter-raids, surviving recruit transfers on Attack/Bribe takeover, backward-compatible save/load, and 4 new drawer toggles.
+    - `SCartelHudWidget.{h,cpp}`: reference-inspired top bar (gold emblem, green `DIRTY CASH` tile, gold `CLEAN CASH` tile, 8-segment Heat meter, rounded nav pills `PROPERTIES`/`RECRUITS`/`ROUTES`/`TURF WARS` w/ live badges), **bottom-left max-3 proximity recruit cards** (`MSC`/`STL`/`CHR`/`LOY` mini bars + `+X MORE CREW` badge), bottom-right quick action tiles (`WORLD MAP`/`FRONTS`/`MANAGE CREW`), and 4 rounded scrollable drawers (`RECRUITS`, `TURF WARS`, `PROPERTIES`, `ROUTES`) using pre-allocated reusable brushes (zero per-frame allocation) while preserving the handheld smartphone UI. Fixed `SBox::Padding` inside `MakeHeatSegment`.
+    - `CITY_AND_EMPIRE_DESIGN.md`: added Section 8 with full system breakdown + gameplay/map-design suggestions.
+- **Validation (Linux container)**: static C++ audit (`CPP_FILES=13`, 105 `Sub->` calls verified, 16 template files intact), `tests/jinky-game-projects.test.ts`, `compile_applet`, and `lint_applet` executed. No dependency changes; no `.git` remote in this container (sync to `C:\PanelForge`).
+- **Exact next action**: Proceed to **`v1.6.444`** dedicated spacious multi-map world builder (`L_CartelCity_Main`, `L_Cartel_Warehouses`, `L_Cartel_Mansion`, `L_Cartel_Airport`) before final Windows build testing.
+
 ## 151. CartelLife3D v2 — Wanted Stars, Corrupt Cop, Market Spikes, Cartel Diplomacy, Street Errands, Auto-Save, Fast Travel & Empire Ops (`v1.6.442`, 2026-12-29)
 
 - **Input from user**: Requested implementing all 6 gameplay suggestions (Wanted Stars 1–5, Corrupt Cop/Bribe Contact, Dynamic Market Demand Spikes +35%, Cartel Diplomacy truces/turf wars, Street Errands/Odd Jobs, Persistent Auto-Save & Fast Travel Signposts) plus additional enhancements.

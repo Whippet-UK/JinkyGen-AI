@@ -1202,11 +1202,33 @@ FString ACartelNPC::GetPromptText(UCartelGameSubsystem* Sub) const
 	if (Role == ECartelNpcRole::Pedestrian)
 	{
 		const FCartelGameState& St = Sub->GetState();
+		FCartelCitizenProfile Profile;
+		if (Sub->GetCitizenProfileByName(NpcName, Profile))
+		{
+			const FString TierTag = UCartelGameSubsystem::GetWealthTierLabel(Profile.WealthTier);
+			if (St.BaggedUnits >= 1)
+			{
+				return FString::Printf(TEXT("[E] Sell 1 Bag to %s [%s Lv%d %s] (+Dirty | Bags: %d)"), *NpcName, *TierTag, Profile.Level, *Profile.JobTitle, St.BaggedUnits);
+			}
+			if (Profile.bRobbedToday)
+			{
+				return FString::Printf(TEXT("%s [%s Lv%d %s] — Already picked clean today!"), *NpcName, *TierTag, Profile.Level, *Profile.JobTitle);
+			}
+			return FString::Printf(
+				TEXT("[E] Rob %s [%s Lv%d %s | $%d-$%d Clean | Prot %d]"),
+				*NpcName,
+				*TierTag,
+				Profile.Level,
+				*Profile.JobTitle,
+				Profile.MinRobCash,
+				Profile.MaxRobCash,
+				Profile.Protection);
+		}
 		if (St.BaggedUnits >= 1)
 		{
 			return FString::Printf(TEXT("[E] Sell 1 Bag to %s (+Dirty Cash | You have %d)"), *NpcName, St.BaggedUnits);
 		}
-		return FString::Printf(TEXT("[E] Rob %s (Random $20-$165 Clean | Risk Heat)"), *NpcName);
+		return FString::Printf(TEXT("[E] Rob %s ($0-$165 Clean | Risk Heat)"), *NpcName);
 	}
 	if (Role == ECartelNpcRole::Rival)
 	{

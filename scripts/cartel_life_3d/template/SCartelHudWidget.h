@@ -70,6 +70,27 @@ private:
 	FText GetDebugSummaryText() const;
 	FText GetActivityLogText() const;
 
+	// v1.6.443 Reference-inspired HUD & dynamic empire drawers
+	FText GetDirtyCashText() const;
+	FText GetCleanCashText() const;
+	FText GetHudTopMetaText() const;
+	FText GetHeatLevelLabelText() const;
+	FSlateColor GetHeatSegmentColor(int32 SegmentIdx) const;
+	EVisibility GetRecruitsVisibility() const;
+	EVisibility GetTurfWarsVisibility() const;
+	EVisibility GetPropertiesVisibility() const;
+	EVisibility GetRoutesVisibility() const;
+	EVisibility GetHudOverlayChipsVisibility() const;
+	EVisibility GetMoreRecruitsVisibility() const;
+	FText GetMoreRecruitsBadgeText() const;
+	FText GetRecruitsHeaderText() const;
+	FText GetTurfWarsHeaderText() const;
+	FText GetPropertiesText() const;
+	FText GetRoutesText() const;
+	FText GetRecruitsBadgeText() const;
+	FText GetTurfBadgeText() const;
+	void RebuildDynamicPanels();
+
 	void UpdateMinimapDots();
 	FReply OnQuitClicked();
 
@@ -78,6 +99,20 @@ private:
 	TSharedPtr<class SBorder> MapCarDot;
 	TSharedPtr<class SBorder> MapCopDot0;
 	TSharedPtr<class SBorder> MapCopDot1;
+	TSharedPtr<class SHorizontalBox> ProximityRecruitsBox;
+	TSharedPtr<class SVerticalBox> RecruitsRosterBox;
+	TSharedPtr<class SVerticalBox> CitizensMarketBox;
+	TSharedPtr<class SVerticalBox> TakeoverPlotsBox;
+	TSharedPtr<struct FSlateBrush> HudPanelBrush;
+	TSharedPtr<struct FSlateBrush> HudCardBrush;
+	TSharedPtr<struct FSlateBrush> HudSubCardBrush;
+	TSharedPtr<struct FSlateBrush> HudEmblemBrush;
+	TSharedPtr<struct FSlateBrush> HudDirtyBrush;
+	TSharedPtr<struct FSlateBrush> HudCleanBrush;
+	TSharedPtr<struct FSlateBrush> HudAvatarWhiteBrush;
+	TSharedPtr<struct FSlateBrush> HudBarWhiteBrush;
+	TSharedPtr<struct FSlateBrush> HudPillWhiteBrush;
+	int32 LastBuiltRevision = -1;
 	TArray<TSharedPtr<struct FSlateBrush>> PhoneBrushes;
 	TArray<TSharedPtr<struct FButtonStyle>> PhoneButtonStyles;
 	double SmoothedFps = 60.0;

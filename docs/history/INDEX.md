@@ -1,3 +1,11 @@
+## 2026-12-29 — v1.6.443 CartelLife3D v2 (Reference HUD, Proximity Recruit Cards, Citizen Wealth Tiers/Stats, Takeover Plots & Endless Waves)
+
+- Rebuilt HUD inspired by `image_83dd6eff_6664c325.jpg` (gold emblem, cash tiles, 8-segment Heat bar, nav pills, bottom-right quick tiles, **max-3 proximity recruit cards** + `+X MORE`), added 7 citizen wealth tiers (`Destitute → Tycoon`, `$0` rob possible), hiring gates & exec job restrictions, takeover plots w/ surviving enemy recruit transfer, endless rival waves + counter-raids, and 4 rounded scrollable drawers while preserving the mobile smartphone UI.
+
+## 2026-12-29 — v1.6.442 CartelLife3D v2 (Wanted Stars, Corrupt Cop, Market Spikes, Diplomacy, Errands, Auto-Save, Fast Travel & Smartphone UI)
+
+- Added Wanted Stars (1–5), Corrupt Cop (`Sgt. Morales`) & crew bailout, +35% Market Demand Spikes, Cartel Diplomacy truces, Street Errands, Crew Morale, Airfield/Smuggling, auto-save, Fast Travel Signposts, and bottom-right handheld mobile smartphone UI (`[Tab]`/`[P]`).
+
 ## 2026-12-29 — v1.6.441 CartelLife3D v2 (Blender 5.3.1 Plot Buildings Pack & `CitySampleVehicles` Fleet Traffic)
 
 - Added 1-shot Blender 5.3.1 pack `scripts/blender_cartel_plots/` (10 furnished plots + bundle + manifest + README), wired confirmed `CitySampleVehicles` folders into live cruising/drivable traffic (`vehicle06_Car`, `vehicle10_Bus`, `vehicle01_Van`, `vehicle04_Truck`, `vehicle08_Truck`, `vehicle11_Truck`, `vehicle05_Car`, `vehicle02_Car` w/ police lightbar), and added auto-import hook for `Content/Models/SM_CL_*.glb`.

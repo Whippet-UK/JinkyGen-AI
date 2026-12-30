@@ -110,7 +110,11 @@ public:
 	void TriggerDealAnimation();
 	void ForceStartChase();
 	void ResetToPatrol();
+	void SetCitizenId(const FString& InCitizenId) { CitizenId = InCitizenId; }
+	FString GetCitizenId() const { return CitizenId; }
 	FString GetPromptText(class UCartelGameSubsystem* Sub) const;
+
+	FString CitizenId;
 
 protected:
 	virtual void BeginPlay() override;

@@ -28,7 +28,11 @@ public:
 	bool IsSettingsOpen() const { return bSettingsOpen; }
 	bool IsDealOpen() const { return bDealOpen; }
 	bool IsVictoryOpen() const { return bVictoryOpen; }
-	bool IsAnyDrawerOpen() const { return bHelpOpen || bDevOpen || bPhoneOpen || bSettingsOpen || bDealOpen || bVictoryOpen; }
+	bool IsRecruitsOpen() const { return bRecruitsOpen; }
+	bool IsTurfWarsOpen() const { return bTurfWarsOpen; }
+	bool IsPropertiesOpen() const { return bPropertiesOpen; }
+	bool IsRoutesOpen() const { return bRoutesOpen; }
+	bool IsAnyDrawerOpen() const { return bHelpOpen || bDevOpen || bPhoneOpen || bSettingsOpen || bDealOpen || bVictoryOpen || bRecruitsOpen || bTurfWarsOpen || bPropertiesOpen || bRoutesOpen; }
 	int32 GetPhoneTab() const { return PhoneTabIndex; }
 	void SetPhoneTab(int32 TabIndex);
 
@@ -36,6 +40,10 @@ public:
 	void ToggleDevPanel();
 	void TogglePhone();
 	void ToggleSettings();
+	void ToggleRecruits();
+	void ToggleTurfWars();
+	void ToggleProperties();
+	void ToggleRoutes();
 	void OpenVictoryScreen();
 	void ContinueSandbox();
 	void CloseAllDrawers();
@@ -75,6 +83,34 @@ public:
 	void AddSuspicion(double Delta);
 	void HandlePlayerBusted();
 	void PlayCartelSfx(const FString& HookName);
+
+	// Rich Citizens, Recruits & Endless Gang Takeover Plots (v1.6.443)
+	static FString GetWealthTierLabel(ECartelWealthTier Tier);
+	static FString GetRecruitRoleLabel(ECartelRecruitRole Role);
+	static FString GetPlotKindLabel(ECartelPlotKind Kind);
+	FCartelCitizenProfile GenerateCitizenProfile(ECartelWealthTier Tier, const FString& SourceFaction = TEXT("Civilian"), int32 MinLevel = 1);
+	void EnsureCitizensAndPlotsInitialized();
+	void RefreshAvailableCitizens();
+	void SpawnRivalWavePlot(bool bSilent = false);
+	int32 GetMaxRecruitCapacity() const;
+	bool CanHireCitizen(const FCartelCitizenProfile& C, FString& OutReason) const;
+	bool CanAssignRecruitToRole(const FCartelCitizenProfile& C, ECartelRecruitRole Role, FString& OutReason) const;
+	bool HireCitizenById(const FString& CitizenId);
+	bool FireRecruitById(const FString& CitizenId);
+	bool CycleRecruitRole(const FString& CitizenId);
+	bool BoostRecruitLoyalty(const FString& CitizenId);
+	bool HealRecruitById(const FString& CitizenId);
+	bool AttackTakeoverPlot(const FString& PlotId, bool bBribe);
+	TArray<FCartelCitizenProfile> GetProximityRecruits(UWorld* World, int32 MaxCount = 3) const;
+	int32 GetTotalBodyguardPower() const;
+	int32 GetTotalExecWashBonus() const;
+	double GetTotalBrokerDealMultiplier() const;
+	int32 GetTotalPlotIncomePerDay() const;
+	int32 GetOwnedPlotCount() const;
+	int32 GetRivalPlotCount() const;
+	bool GetCitizenProfileByName(const FString& NpcName, FCartelCitizenProfile& OutProfile) const;
+	FString GetPropertiesSummaryText() const;
+	FString GetRoutesSummaryText() const;
 
 	// Save / Load (3 slots)
 	bool SaveSlot(int32 SlotIndex, bool bSilent = false);
@@ -165,6 +201,10 @@ private:
 	bool bSettingsOpen = false;
 	bool bDealOpen = false;
 	bool bVictoryOpen = false;
+	bool bRecruitsOpen = false;
+	bool bTurfWarsOpen = false;
+	bool bPropertiesOpen = false;
+	bool bRoutesOpen = false;
 	int32 PhoneTabIndex = -1; // -1 = Home Screen, 0..3 = Apps
 	int32 PendingDealOrderIndex = -1;
 	FString PendingDealBuyerName;

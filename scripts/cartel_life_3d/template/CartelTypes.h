@@ -67,6 +67,108 @@ enum class ECartelStationKind : uint8
 	FastTravelSign
 };
 
+UENUM(BlueprintType)
+enum class ECartelWealthTier : uint8
+{
+	Destitute,     // Can yield $0 on robbery; easy recruit, low-tier jobs
+	Poor,          // $0-$35
+	WorkingClass,  // $15-$120
+	MiddleClass,   // $60-$380
+	Wealthy,       // $250-$1,200 (requires Rep/Home/Charisma, high-money jobs only!)
+	Elite,         // $800-$3,800 (requires high Rep/Mansion/Charisma, executive jobs only!)
+	Tycoon         // $2,500-$9,500 (endgame boss/financier recruit, elite jobs only!)
+};
+
+UENUM(BlueprintType)
+enum class ECartelRecruitRole : uint8
+{
+	Unassigned,
+	Lookout,          // Low+ tier: reduces police suspicion
+	StreetRunner,     // Low-Middle tier only (Wealthy+ refuse!)
+	WarehousePacker,  // Low-Middle tier only (Wealthy+ refuse!)
+	Bodyguard,        // Any combat-capable: protects player in fights/robberies
+	PlotGuard,        // Defends owned takeover plots from rival counter-raids
+	BusinessExec,     // Wealthy+ / high FinanceSkill: huge daily cash wash bonus
+	SyndicateBroker   // Wealthy+ / high CharismaSkill: massive deal & smuggling multiplier
+};
+
+UENUM(BlueprintType)
+enum class ECartelPlotKind : uint8
+{
+	Shopfront,
+	Warehouse,
+	Nightclub,
+	Hideout,
+	TechFront
+};
+
+USTRUCT()
+struct FCartelCitizenProfile
+{
+	GENERATED_BODY()
+
+	FString CitizenId;
+	FString Name;
+	FString JobTitle = TEXT("Local");
+	ECartelWealthTier WealthTier = ECartelWealthTier::WorkingClass;
+	int32 Level = 1; // 1..15
+
+	// Core stats (1..100)
+	int32 MaxHp = 100;
+	int32 Hp = 100;
+	int32 Muscle = 12;          // Combat / intimidation
+	int32 Stealth = 12;         // Robbery / evasion / lookout
+	int32 Charisma = 12;        // Influence / negotiation / buyer bonus
+	int32 Protection = 10;      // Bodyguarding & plot defense
+	int32 Weapons = 10;         // Weapon mastery (+ WeaponTier)
+	int32 WeaponTier = 0;       // 0..5
+	int32 Loyalty = 75;         // 0..100 (low loyalty risks defection after takeover!)
+
+	// Job-specific skills (1..100)
+	int32 LogisticsSkill = 10;  // Warehouse packing & cargo throughput
+	int32 FinanceSkill = 10;    // Business laundering cap & fee reduction
+	int32 StreetSkill = 10;     // Street runner sales payout
+
+	// Robbery loot bounds (derived from WealthTier; Destitute/Poor can be $0!)
+	int32 MinRobCash = 0;
+	int32 MaxRobCash = 40;
+
+	// Hiring requirements & status
+	int32 HireFeeClean = 250;
+	int32 MinReputationReq = 0;
+	int32 MinCharismaReq = 10;
+	int32 MinHomeTierReq = 0; // 0=Street, 1=Room, 2=Apt, 3=House, 4=Mansion
+	bool bHired = false;
+	bool bBusted = false;
+	bool bCapturedFromRival = false;
+	bool bRobbedToday = false;
+	FString SourceFaction = TEXT("Civilian");
+	FString AssignedPlotId;
+	ECartelRecruitRole AssignedRole = ECartelRecruitRole::Unassigned;
+};
+
+USTRUCT()
+struct FCartelTakeoverPlot
+{
+	GENERATED_BODY()
+
+	FString PlotId;
+	FString Name;
+	FString District = TEXT("Downtown");
+	ECartelPlotKind Kind = ECartelPlotKind::Shopfront;
+	FString OwnerFaction = TEXT("Redline"); // "Player" or rival faction name
+	int32 Tier = 1;                         // 1..5 (scales endlessly with rival waves!)
+	int32 DailyDirtyIncome = 280;
+	int32 DailyWashCapBonus = 0;
+	int32 RecruitCapBonus = 2;
+	int32 BribeCostDirty = 1800;
+	int32 GarrisonPower = 26;
+	int32 DefenseLevel = 1;
+	int32 RaidCooldownDays = 0;
+	bool bProceduralWave = false;
+	TArray<FCartelCitizenProfile> Defenders; // Surviving defenders transfer to Player on takeover!
+};
+
 USTRUCT()
 struct FCartelBuyerOrder
 {
@@ -197,6 +299,16 @@ struct FCartelGameState
 	// Persistent Auto-Save & Fast Travel location
 	FString CurrentZoneName = TEXT("MainCity");
 	FString LastAutoSaveLabel = TEXT("Pending");
+
+	// v1.6.443 Rich Citizen Roster, Recruits & Endless Gang Takeover Plots
+	int32 RivalWaveNumber = 1;
+	int32 PlotsTakenOverCount = 0;
+	int32 RecruitsCapturedCount = 0;
+	int32 NextCitizenSerial = 1;
+	int32 NextPlotSerial = 1;
+	TArray<FCartelCitizenProfile> AvailableCitizens;
+	TArray<FCartelCitizenProfile> RecruitedCrew;
+	TArray<FCartelTakeoverPlot> TakeoverPlots;
 
 	TArray<FCartelBuyerOrder> Orders;
 	TArray<FCartelActivityEntry> ActivityLog;

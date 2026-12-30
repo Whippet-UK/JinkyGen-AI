@@ -144,6 +144,90 @@ void SCartelHudWidget::Construct(const FArguments& InArgs)
 			];
 	};
 
+	// Allocate reusable rounded brushes once (zero per-frame / per-rebuild allocation!)
+	HudPanelBrush = MakeShared<FSlateRoundedBoxBrush>(FLinearColor(0.045f, 0.06f, 0.088f, 0.96f), 14.f, FLinearColor(0.92f, 0.72f, 0.24f, 0.35f), 1.4f);
+	HudCardBrush = MakeShared<FSlateRoundedBoxBrush>(FLinearColor(0.055f, 0.075f, 0.11f, 0.88f), 10.f, FLinearColor(1.f, 1.f, 1.f, 0.12f), 1.0f);
+	HudSubCardBrush = MakeShared<FSlateRoundedBoxBrush>(FLinearColor(0.085f, 0.11f, 0.155f, 0.92f), 8.f, FLinearColor(1.f, 1.f, 1.f, 0.08f), 1.0f);
+	HudEmblemBrush = MakeShared<FSlateRoundedBoxBrush>(FLinearColor(0.075f, 0.062f, 0.032f, 0.94f), 10.f, FLinearColor(0.96f, 0.74f, 0.20f, 0.85f), 1.8f);
+	HudDirtyBrush = MakeShared<FSlateRoundedBoxBrush>(FLinearColor(0.05f, 0.16f, 0.095f, 0.92f), 9.f, FLinearColor(0.24f, 0.86f, 0.44f, 0.65f), 1.2f);
+	HudCleanBrush = MakeShared<FSlateRoundedBoxBrush>(FLinearColor(0.16f, 0.13f, 0.04f, 0.92f), 9.f, FLinearColor(0.98f, 0.78f, 0.22f, 0.65f), 1.2f);
+	HudAvatarWhiteBrush = MakeShared<FSlateRoundedBoxBrush>(FLinearColor::White, 8.f, FLinearColor(1.f, 1.f, 1.f, 0.25f), 1.0f);
+	HudBarWhiteBrush = MakeShared<FSlateRoundedBoxBrush>(FLinearColor::White, 3.f);
+	HudPillWhiteBrush = MakeShared<FSlateRoundedBoxBrush>(FLinearColor::White, 7.f, FLinearColor(1.f, 1.f, 1.f, 0.16f), 1.0f);
+
+	auto MakeHeatSegment = [&](int32 Idx) {
+		return SNew(SBox)
+			.WidthOverride(13.f)
+			.HeightOverride(11.f)
+			[
+				SNew(SBorder)
+				.BorderImage(HudBarWhiteBrush.Get())
+				.BorderBackgroundColor(this, &SCartelHudWidget::GetHeatSegmentColor, Idx)
+			];
+	};
+
+	auto MakeNavPill = [&](const FString& Label, FOnClicked OnClick, const FLinearColor& Fill, const FLinearColor& Outline, TAttribute<FText> BadgeAttr) {
+		return SNew(SOverlay)
+			+ SOverlay::Slot()
+			[
+				SNew(SButton)
+				.ButtonStyle(MakePhoneBtnStyle(Fill, 9.f, Outline, 1.2f))
+				.OnClicked(OnClick)
+				.ContentPadding(FMargin(12.f, 7.f))
+				[
+					SNew(STextBlock)
+					.Text(FText::FromString(Label))
+					.Font(FontMicro)
+					.ColorAndOpacity(FLinearColor(0.96f, 0.97f, 0.99f, 1.f))
+				]
+			]
+			+ SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Top).Padding(FMargin(0.f, -4.f, -4.f, 0.f))
+			[
+				SNew(SBorder)
+				.Visibility(BadgeAttr.IsBound() ? EVisibility::HitTestInvisible : EVisibility::Collapsed)
+				.BorderImage(MakeRoundBrush(FLinearColor(0.90f, 0.22f, 0.20f, 1.f), 6.f, FLinearColor(0.03f, 0.04f, 0.06f, 1.f), 1.f))
+				.Padding(FMargin(4.f, 1.f))
+				[
+					SNew(STextBlock)
+					.Text(BadgeAttr)
+					.Font(FontMicro)
+					.ColorAndOpacity(FLinearColor::White)
+				]
+			];
+	};
+
+	auto MakeQuickTile = [&](const FString& Icon, const FString& Label, const FLinearColor& Bg, const FLinearColor& Accent, FOnClicked OnClick) {
+		return SNew(SBox)
+			.WidthOverride(92.f)
+			.HeightOverride(58.f)
+			[
+				SNew(SButton)
+				.ButtonStyle(MakePhoneBtnStyle(Bg, 10.f, Accent, 1.2f))
+				.OnClicked(OnClick)
+				.HAlign(HAlign_Center)
+				.VAlign(VAlign_Center)
+				[
+					SNew(SVerticalBox)
+					+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)
+					[
+						SNew(STextBlock)
+						.Text(FText::FromString(Icon))
+						.Font(FontBold)
+						.ColorAndOpacity(Accent)
+						.Justification(ETextJustify::Center)
+					]
+					+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(FMargin(0.f, 2.f, 0.f, 0.f))
+					[
+						SNew(STextBlock)
+						.Text(FText::FromString(Label))
+						.Font(FontMicro)
+						.ColorAndOpacity(FLinearColor(0.95f, 0.97f, 0.99f, 1.f))
+						.Justification(ETextJustify::Center)
+					]
+				]
+			];
+	};
+
 	auto MakeBtn = [&](const FString& Label, FOnClicked OnClick, const FLinearColor& Tint = FLinearColor(0.16f, 0.20f, 0.26f, 1.f)) {
 		return SNew(SButton)
 			.ButtonColorAndOpacity(Tint)
@@ -193,134 +277,253 @@ void SCartelHudWidget::Construct(const FArguments& InArgs)
 			]
 		]
 
-		// Top-left compact stats HUD
+		// =====================================================================
+		// Top Command Bar (reference-inspired: emblem, cash tiles, heat bar, nav pills)
+		// =====================================================================
 		+ SOverlay::Slot()
-		.HAlign(HAlign_Left)
+		.HAlign(HAlign_Fill)
 		.VAlign(VAlign_Top)
-		.Padding(FMargin(16.f, 14.f))
+		.Padding(FMargin(14.f, 10.f))
 		[
-			SNew(SBorder)
-			.BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush"))
-			.BorderBackgroundColor(FLinearColor(0.05f, 0.07f, 0.10f, 0.82f))
-			.Padding(FMargin(12.f, 8.f))
-			.Visibility(EVisibility::SelfHitTestInvisible)
+			SNew(SVerticalBox)
+			// Row 1: Main sleek bar
+			+ SVerticalBox::Slot().AutoHeight()
 			[
-				SNew(SVerticalBox)
-				+ SVerticalBox::Slot().AutoHeight()
+				SNew(SHorizontalBox)
+				// Gold-bordered Logo Emblem
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(FMargin(0.f, 0.f, 10.f, 0.f))
 				[
-					SNew(STextBlock)
-					.Text(FText::FromString(TEXT("CARTEL LIFE 3D")))
-					.Font(FontBold)
-					.ColorAndOpacity(FLinearColor(0.96f, 0.72f, 0.18f, 1.f))
+					SNew(SBorder)
+					.BorderImage(HudEmblemBrush.Get())
+					.Padding(FMargin(12.f, 6.f))
+					[
+						SNew(SVerticalBox)
+						+ SVerticalBox::Slot().AutoHeight()
+						[
+							SNew(STextBlock)
+							.Text(FText::FromString(TEXT("CARTEL LIFE 3D")))
+							.Font(FontTitle)
+							.ColorAndOpacity(FLinearColor(0.99f, 0.80f, 0.26f, 1.f))
+						]
+						+ SVerticalBox::Slot().AutoHeight()
+						[
+							SNew(STextBlock)
+							.Text(this, &SCartelHudWidget::GetHudTopMetaText)
+							.Font(FontMicro)
+							.ColorAndOpacity(FLinearColor(0.76f, 0.83f, 0.92f, 1.f))
+						]
+					]
 				]
-				+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 2.f))
+				// DIRTY CASH tile (emerald)
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(FMargin(0.f, 0.f, 8.f, 0.f))
 				[
-					SNew(STextBlock)
-					.Text(this, &SCartelHudWidget::GetTopStatsText)
-					.Font(FontSmall)
-					.ColorAndOpacity(FLinearColor(0.92f, 0.94f, 0.97f, 1.f))
+					SNew(SBorder)
+					.BorderImage(HudDirtyBrush.Get())
+					.Padding(FMargin(12.f, 5.f))
+					[
+						SNew(SVerticalBox)
+						+ SVerticalBox::Slot().AutoHeight()
+						[
+							SNew(STextBlock)
+							.Text(FText::FromString(TEXT("DIRTY CASH")))
+							.Font(FontMicro)
+							.ColorAndOpacity(FLinearColor(0.45f, 0.94f, 0.62f, 1.f))
+						]
+						+ SVerticalBox::Slot().AutoHeight()
+						[
+							SNew(STextBlock)
+							.Text(this, &SCartelHudWidget::GetDirtyCashText)
+							.Font(FontBold)
+							.ColorAndOpacity(FLinearColor::White)
+						]
+					]
 				]
-				+ SVerticalBox::Slot().AutoHeight()
+				// CLEAN CASH tile (gold)
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(FMargin(0.f, 0.f, 10.f, 0.f))
 				[
-					SNew(STextBlock)
-					.Text(this, &SCartelHudWidget::GetClockAndCurfewText)
-					.Font(FontTiny)
-					.ColorAndOpacity(FLinearColor(0.76f, 0.84f, 0.94f, 1.f))
+					SNew(SBorder)
+					.BorderImage(HudCleanBrush.Get())
+					.Padding(FMargin(12.f, 5.f))
+					[
+						SNew(SVerticalBox)
+						+ SVerticalBox::Slot().AutoHeight()
+						[
+							SNew(STextBlock)
+							.Text(FText::FromString(TEXT("CLEAN CASH")))
+							.Font(FontMicro)
+							.ColorAndOpacity(FLinearColor(0.99f, 0.84f, 0.34f, 1.f))
+						]
+						+ SVerticalBox::Slot().AutoHeight()
+						[
+							SNew(STextBlock)
+							.Text(this, &SCartelHudWidget::GetCleanCashText)
+							.Font(FontBold)
+							.ColorAndOpacity(FLinearColor::White)
+						]
+					]
 				]
-				+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 2.f, 0.f, 0.f))
+				// Segmented Heat Level shield meter
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(FMargin(0.f, 0.f, 10.f, 0.f))
 				[
-					SNew(STextBlock)
-					.Text(this, &SCartelHudWidget::GetWantedStarsText)
-					.Font(FontSmall)
-					.ColorAndOpacity(this, &SCartelHudWidget::GetWantedStarsColor)
+					SNew(SBorder)
+					.BorderImage(HudCardBrush.Get())
+					.Padding(FMargin(10.f, 5.f))
+					[
+						SNew(SVerticalBox)
+						+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 0.f, 0.f, 3.f))
+						[
+							SNew(SHorizontalBox)
+							+ SHorizontalBox::Slot().AutoWidth().Padding(FMargin(0.f, 0.f, 6.f, 0.f))
+							[
+								SNew(STextBlock)
+								.Text(this, &SCartelHudWidget::GetHeatLevelLabelText)
+								.Font(FontMicro)
+								.ColorAndOpacity(this, &SCartelHudWidget::GetWantedStarsColor)
+							]
+							+ SHorizontalBox::Slot().AutoWidth()
+							[
+								SNew(STextBlock)
+								.Text(this, &SCartelHudWidget::GetWantedStarsText)
+								.Font(FontMicro)
+								.ColorAndOpacity(this, &SCartelHudWidget::GetWantedStarsColor)
+							]
+						]
+						+ SVerticalBox::Slot().AutoHeight()
+						[
+							SNew(SHorizontalBox)
+							+ SHorizontalBox::Slot().AutoWidth().Padding(FMargin(1.5f, 0.f)) [ MakeHeatSegment(0) ]
+							+ SHorizontalBox::Slot().AutoWidth().Padding(FMargin(1.5f, 0.f)) [ MakeHeatSegment(1) ]
+							+ SHorizontalBox::Slot().AutoWidth().Padding(FMargin(1.5f, 0.f)) [ MakeHeatSegment(2) ]
+							+ SHorizontalBox::Slot().AutoWidth().Padding(FMargin(1.5f, 0.f)) [ MakeHeatSegment(3) ]
+							+ SHorizontalBox::Slot().AutoWidth().Padding(FMargin(1.5f, 0.f)) [ MakeHeatSegment(4) ]
+							+ SHorizontalBox::Slot().AutoWidth().Padding(FMargin(1.5f, 0.f)) [ MakeHeatSegment(5) ]
+							+ SHorizontalBox::Slot().AutoWidth().Padding(FMargin(1.5f, 0.f)) [ MakeHeatSegment(6) ]
+							+ SHorizontalBox::Slot().AutoWidth().Padding(FMargin(1.5f, 0.f)) [ MakeHeatSegment(7) ]
+						]
+					]
 				]
-				+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 4.f, 0.f, 0.f))
+				// Flexible spacer
+				+ SHorizontalBox::Slot().FillWidth(1.f)
+				[
+					SNew(SBox)
+				]
+				// Primary Navigation Pills (from reference design!)
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(FMargin(0.f, 0.f, 6.f, 0.f))
+				[
+					MakeNavPill(TEXT("PROPERTIES"), FOnClicked::CreateLambda([this]() { if (Sub.IsValid()) Sub->ToggleProperties(); return FReply::Handled(); }),
+						FLinearColor(0.11f, 0.16f, 0.24f, 0.96f), FLinearColor(0.38f, 0.66f, 0.96f, 0.55f), TAttribute<FText>())
+				]
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(FMargin(0.f, 0.f, 6.f, 0.f))
+				[
+					MakeNavPill(TEXT("RECRUITS"), FOnClicked::CreateLambda([this]() { if (Sub.IsValid()) Sub->ToggleRecruits(); return FReply::Handled(); }),
+						FLinearColor(0.10f, 0.22f, 0.18f, 0.96f), FLinearColor(0.30f, 0.88f, 0.58f, 0.60f),
+						TAttribute<FText>::Create(TAttribute<FText>::FGetter::CreateSP(this, &SCartelHudWidget::GetRecruitsBadgeText)))
+				]
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(FMargin(0.f, 0.f, 6.f, 0.f))
+				[
+					MakeNavPill(TEXT("ROUTES"), FOnClicked::CreateLambda([this]() { if (Sub.IsValid()) Sub->ToggleRoutes(); return FReply::Handled(); }),
+						FLinearColor(0.18f, 0.15f, 0.08f, 0.96f), FLinearColor(0.96f, 0.76f, 0.24f, 0.60f), TAttribute<FText>())
+				]
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(FMargin(0.f, 0.f, 8.f, 0.f))
+				[
+					MakeNavPill(TEXT("TURF WARS"), FOnClicked::CreateLambda([this]() { if (Sub.IsValid()) Sub->ToggleTurfWars(); return FReply::Handled(); }),
+						FLinearColor(0.26f, 0.09f, 0.10f, 0.96f), FLinearColor(0.96f, 0.30f, 0.28f, 0.68f),
+						TAttribute<FText>::Create(TAttribute<FText>::FGetter::CreateSP(this, &SCartelHudWidget::GetTurfBadgeText)))
+				]
+				// Compact utility cluster
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(FMargin(0.f, 0.f, 4.f, 0.f))
+				[
+					MakePhoneBtn(TEXT("Phone [Tab]"), FOnClicked::CreateLambda([this]() { if (Sub.IsValid()) Sub->TogglePhone(); return FReply::Handled(); }), FLinearColor(0.14f, 0.42f, 0.28f, 1.f), 8.f)
+				]
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(FMargin(0.f, 0.f, 4.f, 0.f))
+				[
+					MakePhoneBtn(TEXT("[O]"), FOnClicked::CreateLambda([this]() { if (Sub.IsValid()) Sub->ToggleSettings(); return FReply::Handled(); }), FLinearColor(0.20f, 0.22f, 0.28f, 1.f), 8.f)
+				]
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(FMargin(0.f, 0.f, 4.f, 0.f))
+				[
+					MakePhoneBtn(TEXT("[F1]"), FOnClicked::CreateLambda([this]() { if (Sub.IsValid()) Sub->ToggleHelp(); return FReply::Handled(); }), FLinearColor(0.16f, 0.30f, 0.52f, 1.f), 8.f)
+				]
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+				[
+					MakePhoneBtn(TEXT("DEV"), FOnClicked::CreateLambda([this]() { if (Sub.IsValid()) Sub->ToggleDevPanel(); return FReply::Handled(); }), FLinearColor(0.46f, 0.26f, 0.12f, 1.f), 8.f)
+				]
+			]
+			// Row 2: Slim status strip (Objective + Pack/Raw/Bags/Strain + FPS + Suspicion bar)
+			+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 5.f, 0.f, 0.f))
+			[
+				SNew(SHorizontalBox)
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(FMargin(0.f, 0.f, 8.f, 0.f))
+				[
+					SNew(SBorder)
+					.BorderImage(HudSubCardBrush.Get())
+					.Padding(FMargin(10.f, 4.f))
+					.Visibility(EVisibility::HitTestInvisible)
+					[
+						SNew(STextBlock)
+						.Text(this, &SCartelHudWidget::GetObjectiveText)
+						.Font(FontMicro)
+						.ColorAndOpacity(FLinearColor(0.44f, 0.94f, 0.68f, 1.f))
+					]
+				]
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(FMargin(0.f, 0.f, 8.f, 0.f))
+				[
+					SNew(SBorder)
+					.BorderImage(HudSubCardBrush.Get())
+					.Padding(FMargin(10.f, 4.f))
+					.Visibility(EVisibility::HitTestInvisible)
+					[
+						SNew(STextBlock)
+						.Text(this, &SCartelHudWidget::GetTopStatsText)
+						.Font(FontMicro)
+						.ColorAndOpacity(FLinearColor(0.84f, 0.89f, 0.95f, 1.f))
+					]
+				]
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
 				[
 					SNew(SBox)
 					.Visibility(this, &SCartelHudWidget::GetSuspicionVisibility)
 					.HeightOverride(10.f)
-					.WidthOverride(280.f)
+					.WidthOverride(190.f)
 					[
 						SNew(SProgressBar)
 						.Percent(this, &SCartelHudWidget::GetSuspicionFraction)
 						.FillColorAndOpacity(this, &SCartelHudWidget::GetSuspicionBarColor)
 					]
 				]
-			]
-		]
-
-		// Top-center compact Objective distance tracker
-		+ SOverlay::Slot()
-		.HAlign(HAlign_Center)
-		.VAlign(VAlign_Top)
-		.Padding(FMargin(0.f, 14.f, 0.f, 0.f))
-		[
-			SNew(SBorder)
-			.BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush"))
-			.BorderBackgroundColor(FLinearColor(0.05f, 0.08f, 0.12f, 0.84f))
-			.Padding(FMargin(14.f, 6.f))
-			.Visibility(EVisibility::HitTestInvisible)
-			[
-				SNew(STextBlock)
-				.Text(this, &SCartelHudWidget::GetObjectiveText)
-				.Font(FontBold)
-				.ColorAndOpacity(FLinearColor(0.42f, 0.94f, 0.66f, 1.f))
-			]
-		]
-
-		// Top-right FPS pill + compact drawer buttons
-		+ SOverlay::Slot()
-		.HAlign(HAlign_Right)
-		.VAlign(VAlign_Top)
-		.Padding(FMargin(16.f, 14.f))
-		[
-			SNew(SHorizontalBox)
-			+ SHorizontalBox::Slot().AutoWidth().Padding(FMargin(0.f, 0.f, 8.f, 0.f))
-			[
-				SNew(SBorder)
-				.BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush"))
-				.BorderBackgroundColor(FLinearColor(0.05f, 0.07f, 0.10f, 0.82f))
-				.Padding(FMargin(10.f, 6.f))
+				+ SHorizontalBox::Slot().FillWidth(1.f)
 				[
-					SNew(STextBlock)
-					.Text(this, &SCartelHudWidget::GetFpsText)
-					.Font(FontTiny)
-					.ColorAndOpacity(FLinearColor(0.35f, 0.92f, 0.56f, 1.f))
+					SNew(SBox)
+				]
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+				[
+					SNew(SBorder)
+					.BorderImage(HudSubCardBrush.Get())
+					.Padding(FMargin(9.f, 3.f))
+					.Visibility(EVisibility::HitTestInvisible)
+					[
+						SNew(STextBlock)
+						.Text(this, &SCartelHudWidget::GetFpsText)
+						.Font(FontMicro)
+						.ColorAndOpacity(FLinearColor(0.42f, 0.92f, 0.60f, 1.f))
+					]
 				]
 			]
-			+ SHorizontalBox::Slot().AutoWidth().Padding(FMargin(0.f, 0.f, 5.f, 0.f))
-			[
-				MakeBtn(TEXT("Settings [O]"), FOnClicked::CreateLambda([this]() { if (Sub.IsValid()) Sub->ToggleSettings(); return FReply::Handled(); }), FLinearColor(0.28f, 0.28f, 0.34f, 1.f))
-			]
-			+ SHorizontalBox::Slot().AutoWidth().Padding(FMargin(0.f, 0.f, 5.f, 0.f))
-			[
-				MakeBtn(TEXT("Phone [Tab]"), FOnClicked::CreateLambda([this]() { if (Sub.IsValid()) Sub->TogglePhone(); return FReply::Handled(); }), FLinearColor(0.14f, 0.42f, 0.28f, 1.f))
-			]
-			+ SHorizontalBox::Slot().AutoWidth().Padding(FMargin(0.f, 0.f, 5.f, 0.f))
-			[
-				MakeBtn(TEXT("? Help [F1]"), FOnClicked::CreateLambda([this]() { if (Sub.IsValid()) Sub->ToggleHelp(); return FReply::Handled(); }), FLinearColor(0.18f, 0.34f, 0.58f, 1.f))
-			]
-			+ SHorizontalBox::Slot().AutoWidth()
-			[
-				MakeBtn(TEXT("DEV [F2]"), FOnClicked::CreateLambda([this]() { if (Sub.IsValid()) Sub->ToggleDevPanel(); return FReply::Handled(); }), FLinearColor(0.55f, 0.30f, 0.12f, 1.f))
-			]
 		]
 
-		// Toast Alert banner (top-center)
+		// Toast Alert banner (top-center, clears top bar)
 		+ SOverlay::Slot()
 		.HAlign(HAlign_Center)
 		.VAlign(VAlign_Top)
-		.Padding(FMargin(0.f, 76.f, 0.f, 0.f))
+		.Padding(FMargin(0.f, 98.f, 0.f, 0.f))
 		[
 			SNew(SBorder)
 			.Visibility(this, &SCartelHudWidget::GetToastVisibility)
-			.BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush"))
+			.BorderImage(HudPillWhiteBrush.Get())
 			.BorderBackgroundColor(this, &SCartelHudWidget::GetToastBorderColor)
 			.Padding(FMargin(2.f))
 			[
 				SNew(SBorder)
-				.BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush"))
-				.BorderBackgroundColor(FLinearColor(0.06f, 0.08f, 0.12f, 0.94f))
+				.BorderImage(HudCardBrush.Get())
 				.Padding(FMargin(16.f, 8.f))
 				[
 					SNew(SVerticalBox)
@@ -342,32 +545,60 @@ void SCartelHudWidget::Construct(const FArguments& InArgs)
 			]
 		]
 
-		// Bottom-left Next Step + controls strip
+		// Bottom-left Proximity Recruit Cards (max 3 shown to avoid clutter!) + controls strip
 		+ SOverlay::Slot()
 		.HAlign(HAlign_Left)
 		.VAlign(VAlign_Bottom)
-		.Padding(FMargin(16.f, 14.f))
+		.Padding(FMargin(14.f, 12.f))
 		[
-			SNew(SBorder)
-			.BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush"))
-			.BorderBackgroundColor(FLinearColor(0.05f, 0.07f, 0.10f, 0.78f))
-			.Padding(FMargin(12.f, 7.f))
-			.Visibility(EVisibility::SelfHitTestInvisible)
+			SNew(SVerticalBox)
+			// Proximity recruit portraits row (hidden while any drawer is open)
+			+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 0.f, 0.f, 8.f))
 			[
-				SNew(SVerticalBox)
-				+ SVerticalBox::Slot().AutoHeight()
+				SNew(SHorizontalBox)
+				.Visibility(this, &SCartelHudWidget::GetHudOverlayChipsVisibility)
+				+ SHorizontalBox::Slot().AutoWidth()
 				[
-					SNew(STextBlock)
-					.Text(this, &SCartelHudWidget::GetNextStepText)
-					.Font(FontTiny)
-					.ColorAndOpacity(FLinearColor(0.98f, 0.82f, 0.30f, 1.f))
+					SAssignNew(ProximityRecruitsBox, SHorizontalBox)
 				]
-				+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 2.f, 0.f, 0.f))
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(FMargin(4.f, 0.f, 0.f, 0.f))
 				[
-					SNew(STextBlock)
-					.Text(FText::FromString(TEXT("WASD Move  |  Shift Sprint  |  C Crouch  |  E Interact  |  F Car  |  V Cam  |  O Settings  |  F5 Save  |  F9 Load")))
-					.Font(FontTiny)
-					.ColorAndOpacity(FLinearColor(0.70f, 0.76f, 0.84f, 1.f))
+					SNew(SButton)
+					.Visibility(this, &SCartelHudWidget::GetMoreRecruitsVisibility)
+					.ButtonStyle(MakePhoneBtnStyle(FLinearColor(0.08f, 0.14f, 0.22f, 0.92f), 9.f, FLinearColor(0.42f, 0.78f, 0.98f, 0.55f), 1.2f))
+					.OnClicked(FOnClicked::CreateLambda([this]() { if (Sub.IsValid()) Sub->ToggleRecruits(); return FReply::Handled(); }))
+					.ContentPadding(FMargin(10.f, 12.f))
+					[
+						SNew(STextBlock)
+						.Text(this, &SCartelHudWidget::GetMoreRecruitsBadgeText)
+						.Font(FontMicro)
+						.ColorAndOpacity(FLinearColor(0.76f, 0.92f, 1.0f, 1.f))
+					]
+				]
+			]
+			// Compact Next Step + Keybind strip
+			+ SVerticalBox::Slot().AutoHeight()
+			[
+				SNew(SBorder)
+				.BorderImage(HudCardBrush.Get())
+				.Padding(FMargin(12.f, 6.f))
+				.Visibility(EVisibility::SelfHitTestInvisible)
+				[
+					SNew(SVerticalBox)
+					+ SVerticalBox::Slot().AutoHeight()
+					[
+						SNew(STextBlock)
+						.Text(this, &SCartelHudWidget::GetNextStepText)
+						.Font(FontTiny)
+						.ColorAndOpacity(FLinearColor(0.98f, 0.82f, 0.30f, 1.f))
+					]
+					+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 2.f, 0.f, 0.f))
+					[
+						SNew(STextBlock)
+						.Text(FText::FromString(TEXT("WASD Move  |  Shift Sprint  |  C Crouch  |  E Interact  |  F Car  |  V Cam  |  Tab Phone  |  F5 Save  |  F9 Load")))
+						.Font(FontMicro)
+						.ColorAndOpacity(FLinearColor(0.70f, 0.77f, 0.86f, 1.f))
+					]
 				]
 			]
 		]
@@ -1301,6 +1532,327 @@ void SCartelHudWidget::Construct(const FArguments& InArgs)
 		]
 
 		// =====================================================================
+		// RECRUITS / MANAGE CREW Drawer (Full Roster + Rich Citizen Market)
+		// =====================================================================
+		+ SOverlay::Slot()
+		.HAlign(HAlign_Center)
+		.VAlign(VAlign_Center)
+		[
+			SNew(SBox)
+			.WidthOverride(820.f)
+			.MaxDesiredHeight(610.f)
+			.Visibility(this, &SCartelHudWidget::GetRecruitsVisibility)
+			[
+				SNew(SBorder)
+				.BorderImage(HudPanelBrush.Get())
+				.Padding(FMargin(18.f))
+				[
+					SNew(SVerticalBox)
+					+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 0.f, 0.f, 8.f))
+					[
+						SNew(SHorizontalBox)
+						+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)
+						[
+							SNew(SVerticalBox)
+							+ SVerticalBox::Slot().AutoHeight()
+							[
+								SNew(STextBlock)
+								.Text(FText::FromString(TEXT("RECRUITS & CITIZEN ROSTER")))
+								.Font(FontTitle)
+								.ColorAndOpacity(FLinearColor(0.38f, 0.94f, 0.66f, 1.f))
+							]
+							+ SVerticalBox::Slot().AutoHeight()
+							[
+								SNew(STextBlock)
+								.Text(this, &SCartelHudWidget::GetRecruitsHeaderText)
+								.Font(FontTiny)
+								.ColorAndOpacity(FLinearColor(0.80f, 0.88f, 0.95f, 1.f))
+							]
+						]
+						+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(FMargin(0.f, 0.f, 6.f, 0.f))
+						[
+							MakePhoneBtn(TEXT("Refresh Citizens"), FOnClicked::CreateLambda([this]() { if (Sub.IsValid()) Sub->RefreshAvailableCitizens(); return FReply::Handled(); }), FLinearColor(0.16f, 0.34f, 0.56f, 1.f), 8.f)
+						]
+						+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+						[
+							MakePhoneBtn(TEXT("Close"), FOnClicked::CreateLambda([this]() { if (Sub.IsValid()) Sub->CloseAllDrawers(); return FReply::Handled(); }), FLinearColor(0.24f, 0.28f, 0.36f, 1.f), 8.f)
+						]
+					]
+					+ SVerticalBox::Slot().FillHeight(1.f)
+					[
+						SNew(SScrollBox)
+						+ SScrollBox::Slot().Padding(FMargin(0.f, 0.f, 0.f, 6.f))
+						[
+							SNew(STextBlock)
+							.Text(FText::FromString(TEXT("HIRED CREW ROSTER  (Only 3 nearest/bodyguards show on main HUD)")))
+							.Font(FontMicro)
+							.ColorAndOpacity(FLinearColor(0.98f, 0.82f, 0.28f, 1.f))
+						]
+						+ SScrollBox::Slot().Padding(FMargin(0.f, 0.f, 0.f, 12.f))
+						[
+							SAssignNew(RecruitsRosterBox, SVerticalBox)
+						]
+						+ SScrollBox::Slot().Padding(FMargin(0.f, 4.f, 0.f, 6.f))
+						[
+							SNew(STextBlock)
+							.Text(FText::FromString(TEXT("STREET CITIZENS & EXECUTIVE PROSPECTS  (Destitute -> Tycoon)")))
+							.Font(FontMicro)
+							.ColorAndOpacity(FLinearColor(0.45f, 0.84f, 1.0f, 1.f))
+						]
+						+ SScrollBox::Slot()
+						[
+							SAssignNew(CitizensMarketBox, SVerticalBox)
+						]
+					]
+				]
+			]
+		]
+
+		// =====================================================================
+		// TURF WARS / TAKEOVER PLOTS Drawer (Endless Rival Waves + Transfers)
+		// =====================================================================
+		+ SOverlay::Slot()
+		.HAlign(HAlign_Center)
+		.VAlign(VAlign_Center)
+		[
+			SNew(SBox)
+			.WidthOverride(820.f)
+			.MaxDesiredHeight(610.f)
+			.Visibility(this, &SCartelHudWidget::GetTurfWarsVisibility)
+			[
+				SNew(SBorder)
+				.BorderImage(HudPanelBrush.Get())
+				.Padding(FMargin(18.f))
+				[
+					SNew(SVerticalBox)
+					+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 0.f, 0.f, 8.f))
+					[
+						SNew(SHorizontalBox)
+						+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)
+						[
+							SNew(SVerticalBox)
+							+ SVerticalBox::Slot().AutoHeight()
+							[
+								SNew(STextBlock)
+								.Text(FText::FromString(TEXT("TURF WARS & TAKEOVER PLOTS")))
+								.Font(FontTitle)
+								.ColorAndOpacity(FLinearColor(0.98f, 0.42f, 0.34f, 1.f))
+							]
+							+ SVerticalBox::Slot().AutoHeight()
+							[
+								SNew(STextBlock)
+								.Text(this, &SCartelHudWidget::GetTurfWarsHeaderText)
+								.Font(FontTiny)
+								.ColorAndOpacity(FLinearColor(0.84f, 0.88f, 0.94f, 1.f))
+							]
+						]
+						+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(FMargin(0.f, 0.f, 6.f, 0.f))
+						[
+							MakePhoneBtn(TEXT("+ Spawn Rival Wave"), FOnClicked::CreateLambda([this]() { if (Sub.IsValid()) Sub->SpawnRivalWavePlot(false); return FReply::Handled(); }), FLinearColor(0.56f, 0.18f, 0.18f, 1.f), 8.f)
+						]
+						+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+						[
+							MakePhoneBtn(TEXT("Close"), FOnClicked::CreateLambda([this]() { if (Sub.IsValid()) Sub->CloseAllDrawers(); return FReply::Handled(); }), FLinearColor(0.24f, 0.28f, 0.36f, 1.f), 8.f)
+						]
+					]
+					+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 0.f, 0.f, 8.f))
+					[
+						SNew(STextBlock)
+						.Text(FText::FromString(TEXT("Defeating or bribing a rival plot transfers ownership, daily income, recruit cap, AND surviving enemy recruits straight into your roster!")))
+						.Font(FontTiny)
+						.AutoWrapText(true)
+						.ColorAndOpacity(FLinearColor(0.96f, 0.84f, 0.44f, 1.f))
+					]
+					+ SVerticalBox::Slot().FillHeight(1.f)
+					[
+						SNew(SScrollBox)
+						+ SScrollBox::Slot()
+						[
+							SAssignNew(TakeoverPlotsBox, SVerticalBox)
+						]
+					]
+				]
+			]
+		]
+
+		// =====================================================================
+		// PROPERTIES / FRONTS & FAST TRAVEL Drawer
+		// =====================================================================
+		+ SOverlay::Slot()
+		.HAlign(HAlign_Center)
+		.VAlign(VAlign_Center)
+		[
+			SNew(SBox)
+			.WidthOverride(640.f)
+			.Visibility(this, &SCartelHudWidget::GetPropertiesVisibility)
+			[
+				SNew(SBorder)
+				.BorderImage(HudPanelBrush.Get())
+				.Padding(FMargin(18.f))
+				[
+					SNew(SVerticalBox)
+					+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 0.f, 0.f, 8.f))
+					[
+						SNew(SHorizontalBox)
+						+ SHorizontalBox::Slot().FillWidth(1.f)
+						[
+							SNew(STextBlock)
+							.Text(FText::FromString(TEXT("PROPERTIES, FRONTS & FAST TRAVEL")))
+							.Font(FontTitle)
+							.ColorAndOpacity(FLinearColor(0.45f, 0.80f, 1.0f, 1.f))
+						]
+						+ SHorizontalBox::Slot().AutoWidth()
+						[
+							MakePhoneBtn(TEXT("Close"), FOnClicked::CreateLambda([this]() { if (Sub.IsValid()) Sub->CloseAllDrawers(); return FReply::Handled(); }), FLinearColor(0.24f, 0.28f, 0.36f, 1.f), 8.f)
+						]
+					]
+					+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 0.f, 0.f, 12.f))
+					[
+						SNew(SBorder)
+						.BorderImage(HudSubCardBrush.Get())
+						.Padding(FMargin(12.f))
+						[
+							SNew(STextBlock)
+							.Text(this, &SCartelHudWidget::GetPropertiesText)
+							.Font(FontSmall)
+							.AutoWrapText(true)
+							.ColorAndOpacity(FLinearColor(0.92f, 0.95f, 0.98f, 1.f))
+						]
+					]
+					+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 0.f, 0.f, 6.f))
+					[
+						SNew(STextBlock).Text(FText::FromString(TEXT("FAST TRAVEL SIGNPOSTS"))).Font(FontMicro).ColorAndOpacity(FLinearColor(0.98f, 0.82f, 0.28f, 1.f))
+					]
+					+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 0.f, 0.f, 10.f))
+					[
+						SNew(SHorizontalBox)
+						+ SHorizontalBox::Slot().FillWidth(1.f).Padding(FMargin(0.f, 0.f, 6.f, 0.f))
+						[ MakePhoneBtn(TEXT("Main City"), FOnClicked::CreateLambda([this]() { if (Sub.IsValid()) Sub->FastTravelToZone(TEXT("MainCity")); return FReply::Handled(); }), FLinearColor(0.16f, 0.36f, 0.56f, 1.f), 8.f) ]
+						+ SHorizontalBox::Slot().FillWidth(1.f).Padding(FMargin(0.f, 0.f, 6.f, 0.f))
+						[ MakePhoneBtn(TEXT("Warehouses"), FOnClicked::CreateLambda([this]() { if (Sub.IsValid()) Sub->FastTravelToZone(TEXT("Warehouses")); return FReply::Handled(); }), FLinearColor(0.16f, 0.36f, 0.56f, 1.f), 8.f) ]
+						+ SHorizontalBox::Slot().FillWidth(1.f).Padding(FMargin(0.f, 0.f, 6.f, 0.f))
+						[ MakePhoneBtn(TEXT("Mansion"), FOnClicked::CreateLambda([this]() { if (Sub.IsValid()) Sub->FastTravelToZone(TEXT("Mansion")); return FReply::Handled(); }), FLinearColor(0.46f, 0.34f, 0.14f, 1.f), 8.f) ]
+						+ SHorizontalBox::Slot().FillWidth(1.f)
+						[ MakePhoneBtn(TEXT("Airport"), FOnClicked::CreateLambda([this]() { if (Sub.IsValid()) Sub->FastTravelToZone(TEXT("Airport")); return FReply::Handled(); }), FLinearColor(0.18f, 0.44f, 0.34f, 1.f), 8.f) ]
+					]
+					+ SVerticalBox::Slot().AutoHeight()
+					[
+						SNew(SHorizontalBox)
+						+ SHorizontalBox::Slot().FillWidth(1.f).Padding(FMargin(0.f, 0.f, 6.f, 0.f))
+						[ MakePhoneBtn(TEXT("Manage Recruits"), FOnClicked::CreateLambda([this]() { if (Sub.IsValid()) Sub->ToggleRecruits(); return FReply::Handled(); }), FLinearColor(0.14f, 0.42f, 0.30f, 1.f), 8.f) ]
+						+ SHorizontalBox::Slot().FillWidth(1.f)
+						[ MakePhoneBtn(TEXT("Open Turf Wars"), FOnClicked::CreateLambda([this]() { if (Sub.IsValid()) Sub->ToggleTurfWars(); return FReply::Handled(); }), FLinearColor(0.56f, 0.18f, 0.18f, 1.f), 8.f) ]
+					]
+				]
+			]
+		]
+
+		// =====================================================================
+		// ROUTES / DEMAND SPIKES, ERRANDS & SMUGGLING Drawer
+		// =====================================================================
+		+ SOverlay::Slot()
+		.HAlign(HAlign_Center)
+		.VAlign(VAlign_Center)
+		[
+			SNew(SBox)
+			.WidthOverride(640.f)
+			.Visibility(this, &SCartelHudWidget::GetRoutesVisibility)
+			[
+				SNew(SBorder)
+				.BorderImage(HudPanelBrush.Get())
+				.Padding(FMargin(18.f))
+				[
+					SNew(SVerticalBox)
+					+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 0.f, 0.f, 8.f))
+					[
+						SNew(SHorizontalBox)
+						+ SHorizontalBox::Slot().FillWidth(1.f)
+						[
+							SNew(STextBlock)
+							.Text(FText::FromString(TEXT("ROUTES, MARKET DEMAND & OPERATIONS")))
+							.Font(FontTitle)
+							.ColorAndOpacity(FLinearColor(0.98f, 0.80f, 0.26f, 1.f))
+						]
+						+ SHorizontalBox::Slot().AutoWidth()
+						[
+							MakePhoneBtn(TEXT("Close"), FOnClicked::CreateLambda([this]() { if (Sub.IsValid()) Sub->CloseAllDrawers(); return FReply::Handled(); }), FLinearColor(0.24f, 0.28f, 0.36f, 1.f), 8.f)
+						]
+					]
+					+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 0.f, 0.f, 12.f))
+					[
+						SNew(SBorder)
+						.BorderImage(HudSubCardBrush.Get())
+						.Padding(FMargin(12.f))
+						[
+							SNew(STextBlock)
+							.Text(this, &SCartelHudWidget::GetRoutesText)
+							.Font(FontSmall)
+							.AutoWrapText(true)
+							.ColorAndOpacity(FLinearColor(0.92f, 0.95f, 0.98f, 1.f))
+						]
+					]
+					+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 0.f, 0.f, 6.f))
+					[
+						SNew(STextBlock).Text(FText::FromString(TEXT("LOW-HEAT STREET ERRANDS (CLEAN CASH START)"))).Font(FontMicro).ColorAndOpacity(FLinearColor(0.45f, 0.92f, 0.62f, 1.f))
+					]
+					+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 0.f, 0.f, 10.f))
+					[
+						SNew(SHorizontalBox)
+						+ SHorizontalBox::Slot().FillWidth(1.f).Padding(FMargin(0.f, 0.f, 6.f, 0.f))
+						[ MakePhoneBtn(TEXT("Lookout ($85)"), FOnClicked::CreateLambda([this]() { if (Sub.IsValid()) Sub->RunStreetErrand(TEXT("Lookout")); return FReply::Handled(); }), FLinearColor(0.14f, 0.38f, 0.28f, 1.f), 8.f) ]
+						+ SHorizontalBox::Slot().FillWidth(1.f).Padding(FMargin(0.f, 0.f, 6.f, 0.f))
+						[ MakePhoneBtn(TEXT("Courier ($120)"), FOnClicked::CreateLambda([this]() { if (Sub.IsValid()) Sub->RunStreetErrand(TEXT("Courier")); return FReply::Handled(); }), FLinearColor(0.16f, 0.34f, 0.56f, 1.f), 8.f) ]
+						+ SHorizontalBox::Slot().FillWidth(1.f)
+						[ MakePhoneBtn(TEXT("Repair ($160)"), FOnClicked::CreateLambda([this]() { if (Sub.IsValid()) Sub->RunStreetErrand(TEXT("Repair")); return FReply::Handled(); }), FLinearColor(0.44f, 0.32f, 0.14f, 1.f), 8.f) ]
+					]
+					+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 0.f, 0.f, 6.f))
+					[
+						SNew(STextBlock).Text(FText::FromString(TEXT("AIRFIELD SMUGGLING & POLICE CONTACT"))).Font(FontMicro).ColorAndOpacity(FLinearColor(0.98f, 0.82f, 0.28f, 1.f))
+					]
+					+ SVerticalBox::Slot().AutoHeight()
+					[
+						SNew(SHorizontalBox)
+						+ SHorizontalBox::Slot().FillWidth(1.f).Padding(FMargin(0.f, 0.f, 6.f, 0.f))
+						[ MakePhoneBtn(TEXT("Hangar ($45k)"), FOnClicked::CreateLambda([this]() { if (Sub.IsValid()) Sub->BuyAirportAsset(TEXT("Hangar")); return FReply::Handled(); }), FLinearColor(0.20f, 0.34f, 0.54f, 1.f), 8.f) ]
+						+ SHorizontalBox::Slot().FillWidth(1.f).Padding(FMargin(0.f, 0.f, 6.f, 0.f))
+						[ MakePhoneBtn(TEXT("Plane ($25k)"), FOnClicked::CreateLambda([this]() { if (Sub.IsValid()) Sub->BuyAirportAsset(TEXT("Plane")); return FReply::Handled(); }), FLinearColor(0.20f, 0.34f, 0.54f, 1.f), 8.f) ]
+						+ SHorizontalBox::Slot().FillWidth(1.f).Padding(FMargin(0.f, 0.f, 6.f, 0.f))
+						[ MakePhoneBtn(TEXT("Fly Smuggle"), FOnClicked::CreateLambda([this]() { if (Sub.IsValid()) Sub->RunOverseasSmuggling(); return FReply::Handled(); }), FLinearColor(0.16f, 0.46f, 0.32f, 1.f), 8.f) ]
+						+ SHorizontalBox::Slot().FillWidth(1.f)
+						[ MakePhoneBtn(TEXT("Bribe Cop"), FOnClicked::CreateLambda([this]() { if (Sub.IsValid()) Sub->BribeCorruptCop(); return FReply::Handled(); }), FLinearColor(0.56f, 0.20f, 0.20f, 1.f), 8.f) ]
+					]
+				]
+			]
+		]
+
+		// =====================================================================
+		// Bottom-Right Quick Action Tiles (next to Minimap, reference-inspired)
+		// =====================================================================
+		+ SOverlay::Slot()
+		.HAlign(HAlign_Right)
+		.VAlign(VAlign_Bottom)
+		.Padding(FMargin(0.f, 0.f, 160.f, 14.f))
+		[
+			SNew(SHorizontalBox)
+			.Visibility(this, &SCartelHudWidget::GetHudOverlayChipsVisibility)
+			+ SHorizontalBox::Slot().AutoWidth().Padding(FMargin(0.f, 0.f, 8.f, 0.f))
+			[
+				MakeQuickTile(TEXT("MAP"), TEXT("WORLD MAP"), FLinearColor(0.06f, 0.11f, 0.18f, 0.92f), FLinearColor(0.40f, 0.78f, 1.0f, 0.75f),
+					FOnClicked::CreateLambda([this]() { if (Sub.IsValid()) { if (!Sub->IsPhoneOpen()) Sub->TogglePhone(); Sub->SetPhoneTab(3); } return FReply::Handled(); }))
+			]
+			+ SHorizontalBox::Slot().AutoWidth().Padding(FMargin(0.f, 0.f, 8.f, 0.f))
+			[
+				MakeQuickTile(TEXT("OPS"), TEXT("FRONTS"), FLinearColor(0.12f, 0.11f, 0.06f, 0.92f), FLinearColor(0.98f, 0.78f, 0.24f, 0.75f),
+					FOnClicked::CreateLambda([this]() { if (Sub.IsValid()) Sub->ToggleProperties(); return FReply::Handled(); }))
+			]
+			+ SHorizontalBox::Slot().AutoWidth()
+			[
+				MakeQuickTile(TEXT("CREW"), TEXT("MANAGE CREW"), FLinearColor(0.06f, 0.14f, 0.11f, 0.92f), FLinearColor(0.36f, 0.92f, 0.62f, 0.75f),
+					FOnClicked::CreateLambda([this]() { if (Sub.IsValid()) Sub->ToggleRecruits(); return FReply::Handled(); }))
+			]
+		]
+
+		// =====================================================================
 		// Corner Minimap / Radar (bottom-right)
 		// =====================================================================
 		+ SOverlay::Slot()
@@ -1344,6 +1896,8 @@ void SCartelHudWidget::Construct(const FArguments& InArgs)
 			]
 		]
 	];
+
+	RebuildDynamicPanels();
 }
 
 void SCartelHudWidget::Tick(const FGeometry& AllottedGeometry, const double InCurrentTime, const float InDeltaTime)
@@ -1354,6 +1908,10 @@ void SCartelHudWidget::Tick(const FGeometry& AllottedGeometry, const double InCu
 		const double InstantFps = 1.0 / static_cast<double>(InDeltaTime);
 		SmoothedFps = FMath::Lerp(SmoothedFps, InstantFps, 0.08);
 		SmoothedMs = FMath::Lerp(SmoothedMs, static_cast<double>(InDeltaTime) * 1000.0, 0.08);
+	}
+	if (Sub.IsValid() && Sub->GetUiRevision() != LastBuiltRevision)
+	{
+		RebuildDynamicPanels();
 	}
 	UpdateMinimapDots();
 }
@@ -1817,6 +2375,509 @@ FText SCartelHudWidget::GetActivityLogText() const
 		Out += FString::Printf(TEXT("[D%d %s] %s\n"), E.Day, *E.TimeLabel, *E.Message);
 	}
 	return FText::FromString(Out.TrimEnd());
+}
+
+FText SCartelHudWidget::GetDirtyCashText() const
+{
+	return Sub.IsValid() ? FText::FromString(UCartelGameSubsystem::FormatMoney(Sub->GetState().CashDirty)) : FText::FromString(TEXT("$0"));
+}
+
+FText SCartelHudWidget::GetCleanCashText() const
+{
+	return Sub.IsValid() ? FText::FromString(UCartelGameSubsystem::FormatMoney(Sub->GetState().CashClean)) : FText::FromString(TEXT("$0"));
+}
+
+FText SCartelHudWidget::GetHudTopMetaText() const
+{
+	if (!Sub.IsValid()) return FText::GetEmpty();
+	const FCartelGameState& St = Sub->GetState();
+	return FText::FromString(FString::Printf(TEXT("DAY %d  %s%s  •  %s"),
+		St.Day,
+		*Sub->FormatClock(),
+		Sub->IsCurfewActive() ? TEXT(" [CURFEW]") : TEXT(""),
+		*St.CurrentZoneName.ToUpper()));
+}
+
+FText SCartelHudWidget::GetHeatLevelLabelText() const
+{
+	if (!Sub.IsValid()) return FText::FromString(TEXT("HEAT 0%"));
+	return FText::FromString(FString::Printf(TEXT("HEAT %d%%"), static_cast<int32>(FMath::RoundToInt(Sub->GetState().Heat))));
+}
+
+FSlateColor SCartelHudWidget::GetHeatSegmentColor(int32 SegmentIdx) const
+{
+	if (!Sub.IsValid()) return FSlateColor(FLinearColor(0.16f, 0.19f, 0.24f, 0.65f));
+	const double Heat = FMath::Clamp(Sub->GetState().Heat, 0.0, 100.0);
+	const int32 LitSegments = FMath::Clamp(FMath::CeilToInt(Heat / 12.5), 0, 8);
+	if (SegmentIdx >= LitSegments) return FSlateColor(FLinearColor(0.14f, 0.17f, 0.22f, 0.72f));
+	if (SegmentIdx >= 6) return FSlateColor(FLinearColor(0.98f, 0.20f, 0.18f, 1.0f));
+	if (SegmentIdx >= 4) return FSlateColor(FLinearColor(0.98f, 0.48f, 0.12f, 1.0f));
+	if (SegmentIdx >= 2) return FSlateColor(FLinearColor(0.98f, 0.76f, 0.18f, 1.0f));
+	return FSlateColor(FLinearColor(0.32f, 0.90f, 0.48f, 1.0f));
+}
+
+EVisibility SCartelHudWidget::GetRecruitsVisibility() const
+{
+	return (Sub.IsValid() && Sub->IsRecruitsOpen()) ? EVisibility::Visible : EVisibility::Collapsed;
+}
+
+EVisibility SCartelHudWidget::GetTurfWarsVisibility() const
+{
+	return (Sub.IsValid() && Sub->IsTurfWarsOpen()) ? EVisibility::Visible : EVisibility::Collapsed;
+}
+
+EVisibility SCartelHudWidget::GetPropertiesVisibility() const
+{
+	return (Sub.IsValid() && Sub->IsPropertiesOpen()) ? EVisibility::Visible : EVisibility::Collapsed;
+}
+
+EVisibility SCartelHudWidget::GetRoutesVisibility() const
+{
+	return (Sub.IsValid() && Sub->IsRoutesOpen()) ? EVisibility::Visible : EVisibility::Collapsed;
+}
+
+EVisibility SCartelHudWidget::GetHudOverlayChipsVisibility() const
+{
+	return (Sub.IsValid() && !Sub->IsAnyDrawerOpen()) ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed;
+}
+
+EVisibility SCartelHudWidget::GetMoreRecruitsVisibility() const
+{
+	if (!Sub.IsValid() || Sub->IsAnyDrawerOpen()) return EVisibility::Collapsed;
+	return (Sub->GetState().RecruitedCrew.Num() > 3) ? EVisibility::Visible : EVisibility::Collapsed;
+}
+
+FText SCartelHudWidget::GetMoreRecruitsBadgeText() const
+{
+	if (!Sub.IsValid()) return FText::GetEmpty();
+	const int32 Extra = FMath::Max(0, Sub->GetState().RecruitedCrew.Num() - 3);
+	return FText::FromString(FString::Printf(TEXT("+%d MORE\nCREW"), Extra));
+}
+
+FText SCartelHudWidget::GetRecruitsHeaderText() const
+{
+	if (!Sub.IsValid()) return FText::GetEmpty();
+	const FCartelGameState& St = Sub->GetState();
+	return FText::FromString(FString::Printf(
+		TEXT("Crew: %d / %d  •  Bodyguard Power: +%d  •  Exec Wash Bonus: +%s/night  •  Broker Mult: %.2fx  •  Rep: %d  •  Charisma: %d"),
+		St.RecruitedCrew.Num(),
+		Sub->GetMaxRecruitCapacity(),
+		Sub->GetTotalBodyguardPower(),
+		*UCartelGameSubsystem::FormatMoney(Sub->GetTotalExecWashBonus()),
+		Sub->GetTotalBrokerDealMultiplier(),
+		St.Reputation,
+		St.CharismaStat));
+}
+
+FText SCartelHudWidget::GetTurfWarsHeaderText() const
+{
+	if (!Sub.IsValid()) return FText::GetEmpty();
+	const FCartelGameState& St = Sub->GetState();
+	return FText::FromString(FString::Printf(
+		TEXT("Owned: %d  •  Rival Plots: %d  •  Wave #%d  •  Captured: %d plots / %d recruits  •  Plot Income: +%s/day"),
+		Sub->GetOwnedPlotCount(),
+		Sub->GetRivalPlotCount(),
+		St.RivalWaveNumber,
+		St.PlotsTakenOverCount,
+		St.RecruitsCapturedCount,
+		*UCartelGameSubsystem::FormatMoney(Sub->GetTotalPlotIncomePerDay())));
+}
+
+FText SCartelHudWidget::GetPropertiesText() const
+{
+	return Sub.IsValid() ? FText::FromString(Sub->GetPropertiesSummaryText()) : FText::GetEmpty();
+}
+
+FText SCartelHudWidget::GetRoutesText() const
+{
+	return Sub.IsValid() ? FText::FromString(Sub->GetRoutesSummaryText()) : FText::GetEmpty();
+}
+
+FText SCartelHudWidget::GetRecruitsBadgeText() const
+{
+	return Sub.IsValid() ? FText::AsNumber(Sub->GetState().RecruitedCrew.Num()) : FText::FromString(TEXT("0"));
+}
+
+FText SCartelHudWidget::GetTurfBadgeText() const
+{
+	return Sub.IsValid() ? FText::AsNumber(Sub->GetRivalPlotCount()) : FText::FromString(TEXT("0"));
+}
+
+void SCartelHudWidget::RebuildDynamicPanels()
+{
+	if (!Sub.IsValid()) return;
+	LastBuiltRevision = Sub->GetUiRevision();
+
+	const FSlateFontInfo FontBold = FCoreStyle::GetDefaultFontStyle("Bold", 10);
+	const FSlateFontInfo FontTiny = FCoreStyle::GetDefaultFontStyle("Regular", 9);
+	const FSlateFontInfo FontMicro = FCoreStyle::GetDefaultFontStyle("Bold", 8);
+
+	auto WealthColor = [](ECartelWealthTier Tier) -> FLinearColor {
+		switch (Tier)
+		{
+		case ECartelWealthTier::Destitute: return FLinearColor(0.42f, 0.44f, 0.48f, 1.f);
+		case ECartelWealthTier::Poor: return FLinearColor(0.55f, 0.42f, 0.30f, 1.f);
+		case ECartelWealthTier::WorkingClass: return FLinearColor(0.24f, 0.56f, 0.72f, 1.f);
+		case ECartelWealthTier::MiddleClass: return FLinearColor(0.24f, 0.68f, 0.44f, 1.f);
+		case ECartelWealthTier::Wealthy: return FLinearColor(0.88f, 0.66f, 0.16f, 1.f);
+		case ECartelWealthTier::Elite: return FLinearColor(0.76f, 0.34f, 0.92f, 1.f);
+		case ECartelWealthTier::Tycoon: return FLinearColor(0.98f, 0.80f, 0.22f, 1.f);
+		default: return FLinearColor(0.4f, 0.4f, 0.4f, 1.f);
+		}
+	};
+
+	auto RoleShort = [](ECartelRecruitRole Role) -> FString {
+		switch (Role)
+		{
+		case ECartelRecruitRole::Lookout: return TEXT("LK");
+		case ECartelRecruitRole::StreetRunner: return TEXT("RN");
+		case ECartelRecruitRole::WarehousePacker: return TEXT("PK");
+		case ECartelRecruitRole::Bodyguard: return TEXT("BG");
+		case ECartelRecruitRole::PlotGuard: return TEXT("PG");
+		case ECartelRecruitRole::BusinessExec: return TEXT("EX");
+		case ECartelRecruitRole::SyndicateBroker: return TEXT("BR");
+		default: return TEXT("--");
+		}
+	};
+
+	auto Initials = [](const FString& Name) -> FString {
+		if (Name.Len() >= 2) return Name.Left(2).ToUpper();
+		return Name.ToUpper();
+	};
+
+	auto MakeMiniBar = [&](const FString& Label, int32 Val, const FLinearColor& Fill) {
+		const float Pct = FMath::Clamp(static_cast<float>(Val) / 100.f, 0.04f, 1.f);
+		return SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(FMargin(0.f, 0.f, 3.f, 0.f))
+			[
+				SNew(SBox).WidthOverride(22.f)
+				[
+					SNew(STextBlock).Text(FText::FromString(Label)).Font(FontMicro).ColorAndOpacity(FLinearColor(0.72f, 0.78f, 0.86f, 1.f))
+				]
+			]
+			+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)
+			[
+				SNew(SBox).HeightOverride(5.f)
+				[
+					SNew(SBorder)
+					.BorderImage(HudBarWhiteBrush.Get())
+					.BorderBackgroundColor(FLinearColor(0.14f, 0.17f, 0.22f, 0.9f))
+					.Padding(0.f)
+					[
+						SNew(SHorizontalBox)
+						+ SHorizontalBox::Slot().FillWidth(Pct)
+						[
+							SNew(SBorder).BorderImage(HudBarWhiteBrush.Get()).BorderBackgroundColor(Fill)
+						]
+						+ SHorizontalBox::Slot().FillWidth(1.f - Pct)
+						[
+							SNew(SBox)
+						]
+					]
+				]
+			];
+	};
+
+	auto MakeActionBtn = [&](const FString& Label, FOnClicked OnClick, const FLinearColor& Tint) {
+		return SNew(SButton)
+			.ButtonColorAndOpacity(Tint)
+			.OnClicked(OnClick)
+			.ContentPadding(FMargin(8.f, 4.f))
+			[
+				SNew(STextBlock)
+				.Text(FText::FromString(Label))
+				.Font(FontMicro)
+				.ColorAndOpacity(FLinearColor::White)
+			];
+	};
+
+	// 1) Bottom-Left Proximity Recruit Cards (strictly capped at 3 cards!)
+	if (ProximityRecruitsBox.IsValid())
+	{
+		ProximityRecruitsBox->ClearChildren();
+		UWorld* World = Sub->GetGameInstance() ? Sub->GetGameInstance()->GetWorld() : nullptr;
+		const TArray<FCartelCitizenProfile> Prox = Sub->GetProximityRecruits(World, 3);
+		for (const FCartelCitizenProfile& C : Prox)
+		{
+			const FLinearColor WCol = WealthColor(C.WealthTier);
+			const FLinearColor LoyCol = (C.Loyalty < 50) ? FLinearColor(0.96f, 0.26f, 0.22f, 1.f) : (C.Loyalty < 75 ? FLinearColor(0.98f, 0.72f, 0.18f, 1.f) : FLinearColor(0.32f, 0.90f, 0.54f, 1.f));
+			ProximityRecruitsBox->AddSlot().AutoWidth().Padding(FMargin(0.f, 0.f, 8.f, 0.f))
+			[
+				SNew(SBox).WidthOverride(172.f)
+				[
+					SNew(SBorder)
+					.BorderImage(HudCardBrush.Get())
+					.Padding(FMargin(8.f, 7.f))
+					[
+						SNew(SHorizontalBox)
+						// Portrait initial tile + level
+						+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(FMargin(0.f, 0.f, 8.f, 0.f))
+						[
+							SNew(SBox).WidthOverride(42.f).HeightOverride(48.f)
+							[
+								SNew(SBorder)
+								.BorderImage(HudAvatarWhiteBrush.Get())
+								.BorderBackgroundColor(WCol)
+								.Padding(FMargin(2.f))
+								[
+									SNew(SVerticalBox)
+									+ SVerticalBox::Slot().FillHeight(1.f).HAlign(HAlign_Center).VAlign(VAlign_Center)
+									[
+										SNew(STextBlock).Text(FText::FromString(Initials(C.Name))).Font(FontBold).ColorAndOpacity(FLinearColor::White)
+									]
+									+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)
+									[
+										SNew(STextBlock).Text(FText::FromString(FString::Printf(TEXT("Lv%d %s"), C.Level, *RoleShort(C.AssignedRole)))).Font(FontMicro).ColorAndOpacity(FLinearColor(0.98f, 0.96f, 0.88f, 1.f))
+									]
+								]
+							]
+						]
+						// Name + 4 mini bars
+						+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)
+						[
+							SNew(SVerticalBox)
+							+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 0.f, 0.f, 2.f))
+							[
+								SNew(STextBlock)
+								.Text(FText::FromString(C.bBusted ? (C.Name + TEXT(" [BUST]")) : C.Name))
+								.Font(FontMicro)
+								.ColorAndOpacity(C.bBusted ? FLinearColor(1.f, 0.35f, 0.35f, 1.f) : FLinearColor::White)
+							]
+							+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 1.f)) [ MakeMiniBar(TEXT("MSC"), C.Muscle, FLinearColor(0.94f, 0.30f, 0.28f, 1.f)) ]
+							+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 1.f)) [ MakeMiniBar(TEXT("STL"), C.Stealth, FLinearColor(0.32f, 0.68f, 0.98f, 1.f)) ]
+							+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 1.f)) [ MakeMiniBar(TEXT("CHR"), C.Charisma, FLinearColor(0.98f, 0.78f, 0.22f, 1.f)) ]
+							+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 1.f)) [ MakeMiniBar(TEXT("LOY"), C.Loyalty, LoyCol) ]
+						]
+					]
+				]
+			];
+		}
+	}
+
+	// 2) Recruits Roster Box (ALL hired recruits inside Recruits Drawer)
+	if (RecruitsRosterBox.IsValid())
+	{
+		RecruitsRosterBox->ClearChildren();
+		const TArray<FCartelCitizenProfile>& Crew = Sub->GetState().RecruitedCrew;
+		if (Crew.Num() == 0)
+		{
+			RecruitsRosterBox->AddSlot().AutoHeight().Padding(FMargin(0.f, 4.f))
+			[
+				SNew(SBorder).BorderImage(HudSubCardBrush.Get()).Padding(FMargin(10.f))
+				[
+					SNew(STextBlock)
+					.Text(FText::FromString(TEXT("No recruits hired yet. Hire locals below or take over rival plots to capture surviving enemy recruits!")))
+					.Font(FontTiny)
+					.ColorAndOpacity(FLinearColor(0.75f, 0.82f, 0.90f, 1.f))
+				]
+			];
+		}
+		else
+		{
+			for (const FCartelCitizenProfile& C : Crew)
+			{
+				const FString Cid = C.CitizenId;
+				const FLinearColor WCol = WealthColor(C.WealthTier);
+				RecruitsRosterBox->AddSlot().AutoHeight().Padding(FMargin(0.f, 0.f, 0.f, 6.f))
+				[
+					SNew(SBorder).BorderImage(HudSubCardBrush.Get()).Padding(FMargin(10.f, 8.f))
+					[
+						SNew(SHorizontalBox)
+						+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(FMargin(0.f, 0.f, 10.f, 0.f))
+						[
+							SNew(SBox).WidthOverride(38.f).HeightOverride(38.f)
+							[
+								SNew(SBorder).BorderImage(HudAvatarWhiteBrush.Get()).BorderBackgroundColor(WCol).HAlign(HAlign_Center).VAlign(VAlign_Center)
+								[
+									SNew(STextBlock).Text(FText::FromString(Initials(C.Name))).Font(FontBold).ColorAndOpacity(FLinearColor::White)
+								]
+							]
+						]
+						+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)
+						[
+							SNew(SVerticalBox)
+							+ SVerticalBox::Slot().AutoHeight()
+							[
+								SNew(STextBlock)
+								.Text(FText::FromString(FString::Printf(
+									TEXT("%s  •  Lv%d %s (%s)%s  •  Role: %s  •  HP %d/%d  •  LOY %d%%"),
+									*C.Name, C.Level, *C.JobTitle, *UCartelGameSubsystem::GetWealthTierLabel(C.WealthTier),
+									C.bCapturedFromRival ? TEXT(" [CAPTURED]") : TEXT(""),
+									*UCartelGameSubsystem::GetRecruitRoleLabel(C.AssignedRole),
+									C.Hp, C.MaxHp, C.Loyalty)))
+								.Font(FontBold)
+								.ColorAndOpacity(C.Loyalty < 50 ? FLinearColor(1.f, 0.52f, 0.36f, 1.f) : FLinearColor::White)
+							]
+							+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 2.f, 0.f, 0.f))
+							[
+								SNew(STextBlock)
+								.Text(FText::FromString(FString::Printf(
+									TEXT("MSC %d  |  STL %d  |  CHR %d  |  PROT %d  |  WPN %d (T%d)  |  LOG %d  |  FIN %d  |  STR %d  |  From: %s"),
+									C.Muscle, C.Stealth, C.Charisma, C.Protection, C.Weapons, C.WeaponTier,
+									C.LogisticsSkill, C.FinanceSkill, C.StreetSkill, *C.SourceFaction)))
+								.Font(FontTiny)
+								.ColorAndOpacity(FLinearColor(0.76f, 0.85f, 0.94f, 1.f))
+							]
+						]
+						+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(FMargin(6.f, 0.f, 3.f, 0.f))
+						[ MakeActionBtn(TEXT("Role"), FOnClicked::CreateLambda([this, Cid]() { if (Sub.IsValid()) Sub->CycleRecruitRole(Cid); return FReply::Handled(); }), FLinearColor(0.18f, 0.38f, 0.62f, 1.f)) ]
+						+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(FMargin(0.f, 0.f, 3.f, 0.f))
+						[ MakeActionBtn(TEXT("+$150 Loy"), FOnClicked::CreateLambda([this, Cid]() { if (Sub.IsValid()) Sub->BoostRecruitLoyalty(Cid); return FReply::Handled(); }), FLinearColor(0.56f, 0.42f, 0.14f, 1.f)) ]
+						+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(FMargin(0.f, 0.f, 3.f, 0.f))
+						[ MakeActionBtn(TEXT("Heal"), FOnClicked::CreateLambda([this, Cid]() { if (Sub.IsValid()) Sub->HealRecruitById(Cid); return FReply::Handled(); }), FLinearColor(0.14f, 0.44f, 0.30f, 1.f)) ]
+						+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+						[ MakeActionBtn(TEXT("Fire"), FOnClicked::CreateLambda([this, Cid]() { if (Sub.IsValid()) Sub->FireRecruitById(Cid); return FReply::Handled(); }), FLinearColor(0.54f, 0.18f, 0.18f, 1.f)) ]
+					]
+				];
+			}
+		}
+	}
+
+	// 3) Available Citizens Market Box (Wealth Tiers, Rob Ranges, Hiring Requirements, Job Gating)
+	if (CitizensMarketBox.IsValid())
+	{
+		CitizensMarketBox->ClearChildren();
+		for (const FCartelCitizenProfile& C : Sub->GetState().AvailableCitizens)
+		{
+			const FString Cid = C.CitizenId;
+			FString Reason;
+			const bool bCanHire = Sub->CanHireCitizen(C, Reason);
+			const bool bExecOnly = (C.WealthTier >= ECartelWealthTier::Wealthy);
+			const FLinearColor WCol = WealthColor(C.WealthTier);
+			CitizensMarketBox->AddSlot().AutoHeight().Padding(FMargin(0.f, 0.f, 0.f, 6.f))
+			[
+				SNew(SBorder).BorderImage(HudSubCardBrush.Get()).Padding(FMargin(10.f, 8.f))
+				[
+					SNew(SHorizontalBox)
+					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(FMargin(0.f, 0.f, 10.f, 0.f))
+					[
+						SNew(SBox).WidthOverride(38.f).HeightOverride(38.f)
+						[
+							SNew(SBorder).BorderImage(HudAvatarWhiteBrush.Get()).BorderBackgroundColor(WCol).HAlign(HAlign_Center).VAlign(VAlign_Center)
+							[
+								SNew(STextBlock).Text(FText::FromString(Initials(C.Name))).Font(FontBold).ColorAndOpacity(FLinearColor::White)
+							]
+						]
+					]
+					+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)
+					[
+						SNew(SVerticalBox)
+						+ SVerticalBox::Slot().AutoHeight()
+						[
+							SNew(STextBlock)
+							.Text(FText::FromString(FString::Printf(
+								TEXT("%s  •  Lv%d %s  [%s]  •  Rob: $%d-$%d Clean%s"),
+								*C.Name, C.Level, *C.JobTitle, *UCartelGameSubsystem::GetWealthTierLabel(C.WealthTier),
+								C.MinRobCash, C.MaxRobCash,
+								bExecOnly ? TEXT("  •  EXEC/BROKER/GUARD ONLY") : TEXT(""))))
+							.Font(FontBold)
+							.ColorAndOpacity(bExecOnly ? FLinearColor(0.99f, 0.84f, 0.34f, 1.f) : FLinearColor::White)
+						]
+						+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 2.f, 0.f, 0.f))
+						[
+							SNew(STextBlock)
+							.Text(FText::FromString(FString::Printf(
+								TEXT("MSC %d | STL %d | CHR %d | PROT %d | WPN %d (T%d) | LOG %d | FIN %d | STR %d  •  %s"),
+								C.Muscle, C.Stealth, C.Charisma, C.Protection, C.Weapons, C.WeaponTier,
+								C.LogisticsSkill, C.FinanceSkill, C.StreetSkill,
+								bCanHire ? TEXT("READY TO HIRE") : *Reason)))
+							.Font(FontTiny)
+							.ColorAndOpacity(bCanHire ? FLinearColor(0.45f, 0.94f, 0.64f, 1.f) : FLinearColor(0.96f, 0.72f, 0.32f, 1.f))
+						]
+					]
+					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(FMargin(8.f, 0.f, 0.f, 0.f))
+					[
+						MakeActionBtn(
+							FString::Printf(TEXT("Hire (%s)"), *UCartelGameSubsystem::FormatMoney(C.HireFeeClean)),
+							FOnClicked::CreateLambda([this, Cid]() { if (Sub.IsValid()) Sub->HireCitizenById(Cid); return FReply::Handled(); }),
+							bCanHire ? FLinearColor(0.16f, 0.48f, 0.30f, 1.f) : FLinearColor(0.28f, 0.28f, 0.32f, 1.f))
+					]
+				]
+			];
+		}
+	}
+
+	// 4) Takeover Plots Box (Endless Rival Waves + Surviving Defender Transfer)
+	if (TakeoverPlotsBox.IsValid())
+	{
+		TakeoverPlotsBox->ClearChildren();
+		for (const FCartelTakeoverPlot& P : Sub->GetState().TakeoverPlots)
+		{
+			const FString Pid = P.PlotId;
+			const bool bOwned = (P.OwnerFaction == TEXT("Player"));
+			FString DefSummary;
+			for (int32 i = 0; i < P.Defenders.Num(); ++i)
+			{
+				const FCartelCitizenProfile& D = P.Defenders[i];
+				if (i > 0) DefSummary += TEXT(", ");
+				DefSummary += FString::Printf(TEXT("%s (Lv%d %s)"), *D.Name, D.Level, *UCartelGameSubsystem::GetWealthTierLabel(D.WealthTier));
+			}
+			if (DefSummary.IsEmpty()) DefSummary = TEXT("None stationed");
+
+			TakeoverPlotsBox->AddSlot().AutoHeight().Padding(FMargin(0.f, 0.f, 0.f, 8.f))
+			[
+				SNew(SBorder).BorderImage(HudSubCardBrush.Get()).Padding(FMargin(12.f, 9.f))
+				[
+					SNew(SHorizontalBox)
+					+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)
+					[
+						SNew(SVerticalBox)
+						+ SVerticalBox::Slot().AutoHeight()
+						[
+							SNew(STextBlock)
+							.Text(FText::FromString(FString::Printf(
+								TEXT("%s  [%s • %s • T%d]%s   —   Owner: %s"),
+								*P.Name, *UCartelGameSubsystem::GetPlotKindLabel(P.Kind), *P.District, P.Tier,
+								P.bProceduralWave ? TEXT(" [WAVE]") : TEXT(""),
+								*P.OwnerFaction.ToUpper())))
+							.Font(FontBold)
+							.ColorAndOpacity(bOwned ? FLinearColor(0.42f, 0.94f, 0.62f, 1.f) : FLinearColor(0.99f, 0.50f, 0.42f, 1.f))
+						]
+						+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 2.f, 0.f, 0.f))
+						[
+							SNew(STextBlock)
+							.Text(FText::FromString(FString::Printf(
+								TEXT("Income: +%s/day Dirty  •  Wash Bonus: +%s  •  Recruit Cap: +%d  •  Garrison: %d  •  Def Lv%d"),
+								*UCartelGameSubsystem::FormatMoney(P.DailyDirtyIncome),
+								*UCartelGameSubsystem::FormatMoney(P.DailyWashCapBonus),
+								P.RecruitCapBonus,
+								P.GarrisonPower,
+								P.DefenseLevel)))
+							.Font(FontTiny)
+							.ColorAndOpacity(FLinearColor(0.84f, 0.90f, 0.96f, 1.f))
+						]
+						+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 2.f, 0.f, 0.f))
+						[
+							SNew(STextBlock)
+							.Text(FText::FromString(FString::Printf(TEXT("Defenders (%d transfer on win): %s"), P.Defenders.Num(), *DefSummary)))
+							.Font(FontMicro)
+							.AutoWrapText(true)
+							.ColorAndOpacity(FLinearColor(0.96f, 0.82f, 0.40f, 1.f))
+						]
+					]
+					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(FMargin(8.f, 0.f, 4.f, 0.f))
+					[
+						SNew(SBox)
+						.Visibility(bOwned ? EVisibility::Collapsed : EVisibility::Visible)
+						[
+							MakeActionBtn(TEXT("Attack (War)"), FOnClicked::CreateLambda([this, Pid]() { if (Sub.IsValid()) Sub->AttackTakeoverPlot(Pid, false); return FReply::Handled(); }), FLinearColor(0.64f, 0.18f, 0.18f, 1.f))
+						]
+					]
+					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+					[
+						SNew(SBox)
+						.Visibility(bOwned ? EVisibility::Collapsed : EVisibility::Visible)
+						[
+							MakeActionBtn(
+								FString::Printf(TEXT("Bribe (%s)"), *UCartelGameSubsystem::FormatMoney(P.BribeCostDirty)),
+								FOnClicked::CreateLambda([this, Pid]() { if (Sub.IsValid()) Sub->AttackTakeoverPlot(Pid, true); return FReply::Handled(); }),
+								FLinearColor(0.58f, 0.42f, 0.12f, 1.f))
+						]
+					]
+				]
+			];
+		}
+	}
 }
 
 FReply SCartelHudWidget::OnQuitClicked()

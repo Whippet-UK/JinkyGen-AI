@@ -58,4 +58,34 @@ Because cramming 15+ full buildings into `Downtown_West`'s tiny demo plaza cause
 ## 7. Delivery Sequence
 - **`v1.6.440`**: Graphics & Display Settings Menu (`[O]` / `Settings` button via `UGameUserSettings`), rooftop-safe ground placement, **1 patrol cop**, **start-from-nothing loop** (`Rob Pedestrian`, `Sell to Pedestrian`, `Local Dealer`, stat-based Rival clashes, random events, empire state fields).
 - **`v1.6.441` (Current)**: Blender 5.3.1 1-shot **Plot Buildings & Interiors Pack** (`scripts/blender_cartel_plots/`: 10 furnished plots + bundle + manifest + README), **confirmed `CitySampleVehicles` fleet & live ambient traffic** (`vehicle06_Car`, `vehicle10_Bus`, `vehicle01_Van`, `vehicle04_Truck`, `vehicle08_Truck`, `vehicle11_Truck`, `vehicle05_Car`, `vehicle02_Car` police cruiser w/ flashing lightbar), and auto-import hook for `Content/Models/SM_CL_*.glb`.
-- **`v1.6.442` (Next)**: Dedicated spacious **`L_CartelCity_Main`** + travelable **`L_Cartel_Warehouses` / `L_Cartel_Mansion` / `L_Cartel_Airport`** maps built around the plots using `Downtown_West` modular assets.
+- **`v1.6.442`**: Wanted Stars (1–5), Corrupt Cop (`Sgt. Morales`), Dynamic Market Demand Spikes (+35%), Cartel Diplomacy truces, Street Errands, Auto-Save & Fast Travel Signposts, and realistic bottom-right mobile smartphone UI (`[Tab]` / `[P]`).
+- **`v1.6.443` (Current)**: Reference-inspired HUD overhaul (gold emblem, green/gold cash tiles, 8-segment Heat meter, rounded nav pills `PROPERTIES`/`RECRUITS`/`ROUTES`/`TURF WARS`, bottom-right quick tiles, **max-3 proximity recruit cards**), **7 citizen wealth tiers (`Destitute → Tycoon`, `$0` possible on broke targets)** with full stats/skills, **hiring requirements & executive job gating**, **takeover plots with surviving enemy recruit transfers**, and **endless rival wave spawning + counter-raids**.
+- **`v1.6.444` (Next)**: Dedicated spacious **`L_CartelCity_Main`** + travelable **`L_Cartel_Warehouses` / `L_Cartel_Mansion` / `L_Cartel_Airport`** maps built around the plots using `Downtown_West` modular assets.
+
+## 8. Citizen Tiers, Endless Turf Wars & Gameplay/Map Suggestions (`v1.6.443`)
+
+### 8.1 Citizen Wealth Tiers, Stats & Tiered Job Gating
+- **7 wealth tiers**: `Destitute` (`$0` rob possible), `Poor` (`$0–$35`), `WorkingClass` (`$15–$120`), `MiddleClass` (`$60–$380`), `Wealthy` (`$250–$1,200`), `Elite` (`$800–$3,800`), `Tycoon` (`$2,500–$9,500`).
+- **Full stat sheet** on every citizen/recruit: `Level (1–15)`, `HP/MaxHP`, `Muscle`, `Stealth`, `Charisma`, `Protection`, `Weapons`/`WeaponTier (0–5)`, `Loyalty (0–100)`, `LogisticsSkill`, `FinanceSkill`, `StreetSkill`.
+- **Anti-overstat gating**: hiring high-wealth citizens requires meeting `Reputation`, `Charisma`, `HomeTier`, and `Clean Cash` thresholds.
+- **Wealth-gated roles**: `Wealthy`, `Elite`, and `Tycoon` recruits refuse low-tier `StreetRunner` / `WarehousePacker` work and only accept `BusinessExec`, `SyndicateBroker`, `Bodyguard`, or `PlotGuard`.
+
+### 8.2 Gang Wars, Surviving Recruit Transfers & Endless Plot Loop
+- **Takeover plots** (`Shopfront`, `Warehouse`, `Nightclub`, `Hideout`, `TechFront`) each hold garrison power, defense level, daily dirty income, wash bonus, recruit cap bonus, and stationed rival `Defenders`.
+- Winning via **Attack (War)** or **Bribe Takeover** transfers plot ownership **and** surviving enemy defenders into your crew (marked `[CAPTURED]` at `45–62%` loyalty — boost loyalty or risk overnight defection).
+- **Never run out of enemies or plots**:
+  1. **Procedural Rival Wave Plots (`SpawnRivalWavePlot`)** automatically spawn escalated `Tier 1–5` rival fronts whenever fewer than 2 rival plots remain or every 3 days (up to 14 active plots).
+  2. **Rival Counter-Raids** test under-defended owned plots overnight; losing a raid flips the plot back to rivals so territory stays dynamic.
+  3. **Daily Citizen Refresh** continuously rotates fresh prospects (`Destitute → Tycoon`) into the street pool.
+
+### 8.3 Proximity Recruit Cards (Zero Screen Clutter)
+- Only **up to 3** nearest/bodyguard recruits appear as compact bottom-left portrait cards (`Name`, `Lv`, `Role`, `MSC`/`STL`/`CHR`/`LOY` mini bars).
+- Additional crew roll into a clickable **`+X MORE CREW`** badge opening the scrollable **`RECRUITS`** drawer where you can inspect, assign roles, heal, boost loyalty, or fire an unlimited roster.
+
+### 8.4 Extra Recommended Gameplay & Map Design Upgrades
+- **Dynamic Heat Districts**: color-code each district (Downtown, Industrial Docks, Hillside, Airfield) on the World Map with independent police heat & rival presence so cooling down in one neighborhood drives exploration to another.
+- **Physical Takeover Props & Banner Swap**: swap plot neon signage and roof flags in-world when ownership flips between `Redline`, `Jackals`, and `Player`, plus spawn plot-assigned guards physically outside the doorway.
+- **Loyalty Missions & Informant Betrayals**: captured low-loyalty recruits (`<50%`) trigger short trust quests or risk leaking safe-house locations to police if ignored.
+- **Defensible Upgrades & Turrets/Alarms**: invest clean cash into CCTV, armored shutters, and guard shifts per plot to push overnight counter-raid win rates up.
+- **Sightlines & Street Loops**: lay out `L_CartelCity_Main` as a 2-ring boulevard with alley shortcuts (high-risk foot escapes) and wide outer truck avenues (smooth `vehicle04_Truck` / `vehicle10_Bus` cruising) framed by clear district landmarks (clock tower, dock cranes, hilltop villa lights, runway beacon).
+- **Named Rival Lieutenants & Multi-Stage Heists**: escalate every 3rd wave into a mini-boss plot with unique gear drops and an elite `Tycoon` financier defender.

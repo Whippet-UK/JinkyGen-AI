@@ -107,8 +107,9 @@ void UCartelGameSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 	{
 		RollDailyMarketAndEvent();
 		SpawnDailyOrders();
-		LogActivity(TEXT("CartelLife3D started. Rob pedestrians OR run clean errands (Board / Phone Tab)."), ECartelToastTone::Info);
+		LogActivity(TEXT("CartelLife3D started. Rob citizens ($0-$9.5k by wealth), run errands, recruit crew, and seize rival plots."), ECartelToastTone::Info);
 	}
+	EnsureCitizensAndPlotsInitialized();
 
 	PostLoadMapHandle = FCoreUObjectDelegates::PostLoadMapWithWorld.AddUObject(this, &UCartelGameSubsystem::OnPostLoadMap);
 	TickerHandle = FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateUObject(this, &UCartelGameSubsystem::HandleTick), 0.1f);
@@ -1146,14 +1147,39 @@ void UCartelGameSubsystem::InteractWithNpc(ACartelNPC* Npc)
 	}
 	else if (Npc->GetRole() == ECartelNpcRole::Pedestrian)
 	{
+		FCartelCitizenProfile* ProfilePtr = nullptr;
+		for (FCartelCitizenProfile& C : State.AvailableCitizens)
+		{
+			if (C.Name.Equals(Npc->GetDisplayName(), ESearchCase::IgnoreCase))
+			{
+				ProfilePtr = &C;
+				break;
+			}
+		}
+
 		if (State.BaggedUnits >= 1)
 		{
-			// Street sale to any pedestrian (benefits from Market Demand Spikes & Night Market event!)
+			// Street sale to any pedestrian (benefits from WealthTier, Market Demand Spikes, Broker multiplier & Night Market event!)
 			const double PurityMult = (State.MixPurity >= 85.0) ? 1.15 : (State.MixPurity >= 72.0 ? 1.0 : 0.85);
 			const double CharismaMult = 1.0 + FMath::Min(State.CharismaStat - 10, 40) * 0.015;
 			const double MarketMult = GetMarketMultiplierForSale(TEXT("Street Corner"), State.ActiveStrain);
 			const double EventMult = State.ActiveEventTitle.Contains(TEXT("Market Rush")) ? 1.20 : 1.0;
-			const int32 FinalPayout = static_cast<int32>(FMath::RoundToInt(FMath::FRandRange(125.0, 175.0) * PurityMult * CharismaMult * MarketMult * EventMult));
+			const double BrokerMult = GetTotalBrokerDealMultiplier();
+			double WealthMult = 1.0;
+			if (ProfilePtr)
+			{
+				switch (ProfilePtr->WealthTier)
+				{
+				case ECartelWealthTier::Destitute: WealthMult = 0.70; break;
+				case ECartelWealthTier::Poor: WealthMult = 0.85; break;
+				case ECartelWealthTier::WorkingClass: WealthMult = 1.00; break;
+				case ECartelWealthTier::MiddleClass: WealthMult = 1.18; break;
+				case ECartelWealthTier::Wealthy: WealthMult = 1.40; break;
+				case ECartelWealthTier::Elite: WealthMult = 1.65; break;
+				case ECartelWealthTier::Tycoon: WealthMult = 2.00; break;
+				}
+			}
+			const int32 FinalPayout = static_cast<int32>(FMath::RoundToInt(FMath::FRandRange(120.0, 165.0) * PurityMult * CharismaMult * MarketMult * EventMult * BrokerMult * WealthMult));
 			State.BaggedUnits -= 1;
 			State.CashDirty += FinalPayout;
 			State.TotalDirtyEarned += FinalPayout;
@@ -1164,37 +1190,60 @@ void UCartelGameSubsystem::InteractWithNpc(ACartelNPC* Npc)
 			Npc->TriggerDealAnimation();
 			PlayCartelSfx(TEXT("deal"));
 			ApplyCashPalletVisibility();
+			const FString TierTag = ProfilePtr ? FString::Printf(TEXT(" [%s]"), *GetWealthTierLabel(ProfilePtr->WealthTier)) : TEXT("");
 			const FString BonusTag = MarketMult > 1.01 ? TEXT(" [+35% SPIKE!]") : (EventMult > 1.01 ? TEXT(" [Rush +20%]") : TEXT(""));
-			LogActivity(FString::Printf(TEXT("Sold 1 bag to %s for %s Dirty%s."), *Npc->GetDisplayName(), *FormatMoney(FinalPayout), *BonusTag), ECartelToastTone::Success);
-			PushToast(TEXT("Street Sale!"), FString::Printf(TEXT("Sold 1 bag to %s for +%s Dirty%s (Charisma %d)."), *Npc->GetDisplayName(), *FormatMoney(FinalPayout), *BonusTag, State.CharismaStat), ECartelToastTone::Success, 4.0);
+			LogActivity(FString::Printf(TEXT("Sold 1 bag to %s%s for %s Dirty%s."), *Npc->GetDisplayName(), *TierTag, *FormatMoney(FinalPayout), *BonusTag), ECartelToastTone::Success);
+			PushToast(TEXT("Street Sale!"), FString::Printf(TEXT("Sold 1 bag to %s%s for +%s Dirty%s (Charisma %d)."), *Npc->GetDisplayName(), *TierTag, *FormatMoney(FinalPayout), *BonusTag, State.CharismaStat), ECartelToastTone::Success, 4.0);
 		}
 		else
 		{
-			// Rob pedestrian for random clean starter cash based on stats
-			const int32 SuccessChance = FMath::Clamp(58 + (State.StealthStat - 10) * 2 + (State.CombatStat - 10) + State.WeaponTier * 6 + (State.bHasBodyguard ? 10 : 0), 40, 96);
+			if (ProfilePtr && ProfilePtr->bRobbedToday)
+			{
+				PushToast(TEXT("Already Robbed Today"), FString::Printf(TEXT("%s has nothing left today. Fresh citizens arrive overnight."), *Npc->GetDisplayName()), ECartelToastTone::Info, 3.5);
+				return;
+			}
+			const int32 TargetDefense = ProfilePtr ? (ProfilePtr->Protection + ProfilePtr->Weapons / 2 + ProfilePtr->Level * 2) : 14;
+			const int32 BodyguardBonus = GetTotalBodyguardPower();
+			const int32 PlayerAttack = 58 + (State.StealthStat - 10) * 2 + (State.CombatStat - 10) + State.WeaponTier * 6 + BodyguardBonus;
+			const int32 SuccessChance = FMath::Clamp(PlayerAttack - TargetDefense / 2, 22, 95);
 			const int32 Roll = FMath::RandRange(1, 100);
+			const ECartelWealthTier Tier = ProfilePtr ? ProfilePtr->WealthTier : ECartelWealthTier::WorkingClass;
+			const double HeatScale = (Tier >= ECartelWealthTier::Elite) ? 2.1 : (Tier == ECartelWealthTier::Wealthy ? 1.55 : 1.0);
 			if (Roll <= SuccessChance)
 			{
-				const int32 Loot = FMath::RandRange(20, 165);
+				const int32 MinLoot = ProfilePtr ? ProfilePtr->MinRobCash : 0;
+				const int32 MaxLoot = ProfilePtr ? ProfilePtr->MaxRobCash : 140;
+				const int32 Loot = FMath::RandRange(MinLoot, MaxLoot);
+				if (ProfilePtr) ProfilePtr->bRobbedToday = true;
 				State.CashClean += Loot;
 				State.PedestriansRobbed += 1;
 				State.StealthStat = FMath::Min(100, State.StealthStat + 1);
-				State.Heat = FMath::Min(100.0, State.Heat + 6.5 * GetHeatMultiplier());
-				State.Suspicion = FMath::Min(100.0, State.Suspicion + 18.0);
+				State.Heat = FMath::Min(100.0, State.Heat + 6.0 * HeatScale * GetHeatMultiplier());
+				State.Suspicion = FMath::Min(100.0, State.Suspicion + 16.0 * HeatScale);
 				PlayCartelSfx(TEXT("deal"));
-				LogActivity(FString::Printf(TEXT("Robbed %s for %s Clean cash (Stealth %d)."), *Npc->GetDisplayName(), *FormatMoney(Loot), State.StealthStat), ECartelToastTone::Warning);
-				PushToast(TEXT("Clean Cash Snatched!"), FString::Printf(TEXT("+%s Clean from %s! (%d%% odds) Visit Trey (Dealer) at $60+ to buy Raw."), *FormatMoney(Loot), *Npc->GetDisplayName(), SuccessChance), ECartelToastTone::Success, 4.5);
+				const FString TierStr = GetWealthTierLabel(Tier);
+				if (Loot == 0)
+				{
+					LogActivity(FString::Printf(TEXT("Robbed %s [%s] — empty pockets ($0)!"), *Npc->GetDisplayName(), *TierStr), ECartelToastTone::Warning);
+					PushToast(TEXT("Empty Pockets ($0)!"), FString::Printf(TEXT("%s [%s] was broke! Aim for richer targets or boost Stealth."), *Npc->GetDisplayName(), *TierStr), ECartelToastTone::Warning, 4.5);
+				}
+				else
+				{
+					LogActivity(FString::Printf(TEXT("Robbed %s [%s] for %s Clean (%d%% odds)."), *Npc->GetDisplayName(), *TierStr, *FormatMoney(Loot), SuccessChance), ECartelToastTone::Success);
+					PushToast(TEXT("Clean Cash Snatched!"), FString::Printf(TEXT("+%s Clean from %s [%s]! (%d%% odds | Target Prot %d)"), *FormatMoney(Loot), *Npc->GetDisplayName(), *TierStr, SuccessChance, ProfilePtr ? ProfilePtr->Protection : 10), ECartelToastTone::Success, 4.5);
+				}
 			}
 			else
 			{
-				const int32 Loss = FMath::Min(State.CashClean, FMath::RandRange(10, 35));
+				const int32 LossBase = (Tier >= ECartelWealthTier::Wealthy) ? 85 : 30;
+				const int32 Loss = FMath::Min(State.CashClean, FMath::RandRange(10, LossBase));
 				State.CashClean -= Loss;
 				State.CombatStat = FMath::Min(100, State.CombatStat + 1);
-				State.Heat = FMath::Min(100.0, State.Heat + 10.0 * GetHeatMultiplier());
-				State.Suspicion = FMath::Min(100.0, State.Suspicion + 32.0);
+				State.Heat = FMath::Min(100.0, State.Heat + 9.5 * HeatScale * GetHeatMultiplier());
+				State.Suspicion = FMath::Min(100.0, State.Suspicion + 30.0 * HeatScale);
 				PlayCartelSfx(TEXT("fail"));
-				LogActivity(FString::Printf(TEXT("Robbery on %s failed! Lost $%d and drew attention."), *Npc->GetDisplayName(), Loss), ECartelToastTone::Error);
-				PushToast(TEXT("Target Fought Back!"), FString::Printf(TEXT("Missed! Lost $%d & raised Suspicion (Combat +1)."), Loss), ECartelToastTone::Error, 4.5);
+				LogActivity(FString::Printf(TEXT("Robbery on %s [%s] failed! Security fought back (-$%d)."), *Npc->GetDisplayName(), *GetWealthTierLabel(Tier), Loss), ECartelToastTone::Error);
+				PushToast(TEXT("Target Fought Back!"), FString::Printf(TEXT("Overpowered (%d%% odds)! Lost $%d & raised Heat (Combat +1)."), SuccessChance, Loss), ECartelToastTone::Error, 4.5);
 			}
 		}
 		BumpRevision();
@@ -1802,11 +1851,12 @@ void UCartelGameSubsystem::SleepNextDay()
 		}
 	}
 
-	// Automatic overnight wash at owned Laundromat / Mansion (5% elite fee!)
+	// Automatic overnight wash at owned Laundromat / Mansion + Business Exec skill bonus!
+	const int32 ExecWashBonus = GetTotalExecWashBonus();
 	int32 AutoWashed = 0;
 	if (State.bOwnsMansion && State.CashDirty >= 500)
 	{
-		AutoWashed = FMath::Min(State.CashDirty, 5000);
+		AutoWashed = FMath::Min(State.CashDirty, 5000 + ExecWashBonus);
 		const int32 CleanOut = static_cast<int32>(FMath::RoundToInt(static_cast<double>(AutoWashed) * 0.95));
 		State.CashDirty -= AutoWashed;
 		State.CashClean += CleanOut;
@@ -1814,7 +1864,7 @@ void UCartelGameSubsystem::SleepNextDay()
 	}
 	else if (State.bOwnsLaundromat && State.CashDirty >= 500)
 	{
-		AutoWashed = FMath::Min(State.CashDirty, 1500);
+		AutoWashed = FMath::Min(State.CashDirty, 1500 + ExecWashBonus);
 		const int32 CleanOut = static_cast<int32>(FMath::RoundToInt(static_cast<double>(AutoWashed) * 0.88));
 		State.CashDirty -= AutoWashed;
 		State.CashClean += CleanOut;
@@ -1855,12 +1905,82 @@ void UCartelGameSubsystem::SleepNextDay()
 		State.CompletedDeals += Sold;
 	}
 
-	// Turf daily tribute + goodwill bonus when faction standing >= 70
-	int32 TurfIncome = 0;
+	// Recruited Roster overnight jobs (Packer, Runner, Broker, PlotGuard) + Loyalty checks
+	int32 RosterPacked = 0;
+	int32 RosterSoldDirty = 0;
+	const double BrokerMult = GetTotalBrokerDealMultiplier();
+	for (int32 i = State.RecruitedCrew.Num() - 1; i >= 0; --i)
+	{
+		FCartelCitizenProfile& R = State.RecruitedCrew[i];
+		if (R.bBusted) continue;
+		R.Hp = FMath::Min(R.MaxHp, R.Hp + 20);
+		if (R.bCapturedFromRival && R.Loyalty < 35 && FMath::RandRange(1, 100) <= 25)
+		{
+			LogActivity(FString::Printf(TEXT("%s defected due to low loyalty!"), *R.Name), ECartelToastTone::Warning);
+			State.RecruitedCrew.RemoveAt(i);
+			continue;
+		}
+		if (R.AssignedRole == ECartelRecruitRole::WarehousePacker && State.RawUnits > 0)
+		{
+			const int32 Cap = FMath::Clamp(1 + R.LogisticsSkill / 25, 1, 5);
+			const int32 P = FMath::Min(Cap, State.RawUnits);
+			State.RawUnits -= P;
+			State.BaggedUnits += P;
+			RosterPacked += P;
+			R.LogisticsSkill = FMath::Min(100, R.LogisticsSkill + 1);
+		}
+		else if (R.AssignedRole == ECartelRecruitRole::StreetRunner && State.BaggedUnits > 0)
+		{
+			const int32 Cap = FMath::Clamp(1 + R.StreetSkill / 35, 1, 4);
+			const int32 S = FMath::Min(Cap, State.BaggedUnits);
+			State.BaggedUnits -= S;
+			const int32 Pay = static_cast<int32>(FMath::RoundToInt(static_cast<double>(S * (135 + R.StreetSkill)) * BrokerMult));
+			State.CashDirty += Pay;
+			State.TotalDirtyEarned += Pay;
+			RosterSoldDirty += Pay;
+			R.StreetSkill = FMath::Min(100, R.StreetSkill + 1);
+		}
+	}
+
+	// Turf daily tribute + Owned Takeover Plots income + Endless Rival Wave Incursions!
+	int32 TurfIncome = GetTotalPlotIncomePerDay();
 	if (State.bTurfAlleyOwned) TurfIncome += 350 + (State.RedlineStanding >= 70 ? 100 : 0);
 	if (State.bTurfNorthOwned) TurfIncome += 350 + (State.JackalsStanding >= 70 ? 100 : 0);
 	State.CashDirty += TurfIncome;
 	State.TotalDirtyEarned += TurfIncome;
+
+	// Refresh daily street citizens (keeping wealth tiers fresh) & spawn endless rival wave if needed
+	RefreshAvailableCitizens();
+	int32 TotalGuardProt = 0;
+	for (const FCartelCitizenProfile& R : State.RecruitedCrew)
+	{
+		if (!R.bBusted && (R.AssignedRole == ECartelRecruitRole::PlotGuard || R.AssignedRole == ECartelRecruitRole::Bodyguard))
+		{
+			TotalGuardProt += R.Protection;
+		}
+	}
+	FString RaidNote;
+	for (FCartelTakeoverPlot& P : State.TakeoverPlots)
+	{
+		if (P.RaidCooldownDays > 0) { P.RaidCooldownDays -= 1; continue; }
+		if (P.OwnerFaction.Equals(TEXT("Player"), ESearchCase::IgnoreCase) && TotalGuardProt < P.Tier * 18 && FMath::RandRange(1, 100) <= 14)
+		{
+			P.OwnerFaction = TEXT("Iron Syndicate");
+			P.GarrisonPower = 24 + State.RivalWaveNumber * 10 + P.Tier * 8;
+			P.Defenders.Empty();
+			for (int32 d = 0; d < FMath::Clamp(1 + P.Tier / 2, 1, 3); ++d)
+			{
+				const ECartelWealthTier DTier = (P.Tier >= 3) ? ECartelWealthTier::Wealthy : ECartelWealthTier::WorkingClass;
+				P.Defenders.Add(GenerateCitizenProfile(DTier, P.OwnerFaction, FMath::Clamp(P.Tier + State.RivalWaveNumber / 2, 1, 15)));
+			}
+			RaidNote = FString::Printf(TEXT(" %s raided by %s! Retake it in Turf Wars!"), *P.Name, *P.OwnerFaction);
+			break;
+		}
+	}
+	if (GetRivalPlotCount() < 2 || (State.Day % 3 == 0 && State.TakeoverPlots.Num() < 14))
+	{
+		SpawnRivalWavePlot(true);
+	}
 
 	SpawnDailyOrders();
 	ApplyCashPalletVisibility();
@@ -1870,11 +1990,11 @@ void UCartelGameSubsystem::SleepNextDay()
 	FString Msg = FString::Printf(TEXT("Day %d! %s | +%d Drop raw."), State.Day, *State.MarketEventTitle, 2 + BonusDrop);
 	if (AutoWashed > 0) Msg += FString::Printf(TEXT(" Washed %s."), *FormatMoney(AutoWashed));
 	if (GrowHarvest > 0) Msg += FString::Printf(TEXT(" Harvest +%d."), GrowHarvest);
-	if (CrewPacked > 0) Msg += FString::Printf(TEXT(" Dante packed %d."), CrewPacked);
-	if (CrewSoldDirty > 0) Msg += FString::Printf(TEXT(" Sasha earned %s."), *FormatMoney(CrewSoldDirty));
-	if (TurfIncome > 0) Msg += FString::Printf(TEXT(" Turf +%s."), *FormatMoney(TurfIncome));
-	Msg += BustNotice + RivalNote;
-	LogActivity(Msg, BustNotice.IsEmpty() && RivalNote.IsEmpty() ? ECartelToastTone::Success : ECartelToastTone::Warning);
+	if (CrewPacked + RosterPacked > 0) Msg += FString::Printf(TEXT(" Packed %d."), CrewPacked + RosterPacked);
+	if (CrewSoldDirty + RosterSoldDirty > 0) Msg += FString::Printf(TEXT(" Crew sold %s."), *FormatMoney(CrewSoldDirty + RosterSoldDirty));
+	if (TurfIncome > 0) Msg += FString::Printf(TEXT(" Plots/Turf +%s."), *FormatMoney(TurfIncome));
+	Msg += BustNotice + RivalNote + RaidNote;
+	LogActivity(Msg, BustNotice.IsEmpty() && RivalNote.IsEmpty() && RaidNote.IsEmpty() ? ECartelToastTone::Success : ECartelToastTone::Warning);
 	PushToast(FString::Printf(TEXT("Day %d — 08:00 (%s)"), State.Day, *State.ActiveEventTitle), Msg, BustNotice.IsEmpty() ? ECartelToastTone::Success : ECartelToastTone::Warning, 7.0);
 	BumpRevision();
 }
@@ -1930,7 +2050,7 @@ void UCartelGameSubsystem::ToggleHelp()
 {
 	const bool bNext = !bHelpOpen;
 	bHelpOpen = bNext;
-	if (bNext) { bDevOpen = false; bPhoneOpen = false; bSettingsOpen = false; bDealOpen = false; bVictoryOpen = false; }
+	if (bNext) { bDevOpen = false; bPhoneOpen = false; bSettingsOpen = false; bDealOpen = false; bVictoryOpen = false; bRecruitsOpen = false; bTurfWarsOpen = false; bPropertiesOpen = false; bRoutesOpen = false; }
 	SyncPlayerInputMode();
 	BumpRevision();
 }
@@ -1939,7 +2059,7 @@ void UCartelGameSubsystem::ToggleDevPanel()
 {
 	const bool bNext = !bDevOpen;
 	bDevOpen = bNext;
-	if (bNext) { bHelpOpen = false; bPhoneOpen = false; bSettingsOpen = false; bDealOpen = false; bVictoryOpen = false; }
+	if (bNext) { bHelpOpen = false; bPhoneOpen = false; bSettingsOpen = false; bDealOpen = false; bVictoryOpen = false; bRecruitsOpen = false; bTurfWarsOpen = false; bPropertiesOpen = false; bRoutesOpen = false; }
 	SyncPlayerInputMode();
 	BumpRevision();
 }
@@ -1951,11 +2071,8 @@ void UCartelGameSubsystem::TogglePhone()
 	if (bNext)
 	{
 		PhoneTabIndex = -1;
-		bHelpOpen = false;
-		bDevOpen = false;
-		bSettingsOpen = false;
-		bDealOpen = false;
-		bVictoryOpen = false;
+		bHelpOpen = false; bDevOpen = false; bSettingsOpen = false; bDealOpen = false; bVictoryOpen = false;
+		bRecruitsOpen = false; bTurfWarsOpen = false; bPropertiesOpen = false; bRoutesOpen = false;
 	}
 	SyncPlayerInputMode();
 	BumpRevision();
@@ -1965,7 +2082,43 @@ void UCartelGameSubsystem::ToggleSettings()
 {
 	const bool bNext = !bSettingsOpen;
 	bSettingsOpen = bNext;
-	if (bNext) { bHelpOpen = false; bDevOpen = false; bPhoneOpen = false; bDealOpen = false; bVictoryOpen = false; }
+	if (bNext) { bHelpOpen = false; bDevOpen = false; bPhoneOpen = false; bDealOpen = false; bVictoryOpen = false; bRecruitsOpen = false; bTurfWarsOpen = false; bPropertiesOpen = false; bRoutesOpen = false; }
+	SyncPlayerInputMode();
+	BumpRevision();
+}
+
+void UCartelGameSubsystem::ToggleRecruits()
+{
+	const bool bNext = !bRecruitsOpen;
+	bRecruitsOpen = bNext;
+	if (bNext) { bHelpOpen = false; bDevOpen = false; bPhoneOpen = false; bSettingsOpen = false; bDealOpen = false; bVictoryOpen = false; bTurfWarsOpen = false; bPropertiesOpen = false; bRoutesOpen = false; }
+	SyncPlayerInputMode();
+	BumpRevision();
+}
+
+void UCartelGameSubsystem::ToggleTurfWars()
+{
+	const bool bNext = !bTurfWarsOpen;
+	bTurfWarsOpen = bNext;
+	if (bNext) { bHelpOpen = false; bDevOpen = false; bPhoneOpen = false; bSettingsOpen = false; bDealOpen = false; bVictoryOpen = false; bRecruitsOpen = false; bPropertiesOpen = false; bRoutesOpen = false; }
+	SyncPlayerInputMode();
+	BumpRevision();
+}
+
+void UCartelGameSubsystem::ToggleProperties()
+{
+	const bool bNext = !bPropertiesOpen;
+	bPropertiesOpen = bNext;
+	if (bNext) { bHelpOpen = false; bDevOpen = false; bPhoneOpen = false; bSettingsOpen = false; bDealOpen = false; bVictoryOpen = false; bRecruitsOpen = false; bTurfWarsOpen = false; bRoutesOpen = false; }
+	SyncPlayerInputMode();
+	BumpRevision();
+}
+
+void UCartelGameSubsystem::ToggleRoutes()
+{
+	const bool bNext = !bRoutesOpen;
+	bRoutesOpen = bNext;
+	if (bNext) { bHelpOpen = false; bDevOpen = false; bPhoneOpen = false; bSettingsOpen = false; bDealOpen = false; bVictoryOpen = false; bRecruitsOpen = false; bTurfWarsOpen = false; bPropertiesOpen = false; }
 	SyncPlayerInputMode();
 	BumpRevision();
 }
@@ -1973,11 +2126,8 @@ void UCartelGameSubsystem::ToggleSettings()
 void UCartelGameSubsystem::OpenVictoryScreen()
 {
 	bVictoryOpen = true;
-	bHelpOpen = false;
-	bDevOpen = false;
-	bPhoneOpen = false;
-	bSettingsOpen = false;
-	bDealOpen = false;
+	bHelpOpen = false; bDevOpen = false; bPhoneOpen = false; bSettingsOpen = false; bDealOpen = false;
+	bRecruitsOpen = false; bTurfWarsOpen = false; bPropertiesOpen = false; bRoutesOpen = false;
 	SyncPlayerInputMode();
 	BumpRevision();
 }
@@ -2004,6 +2154,10 @@ void UCartelGameSubsystem::CloseAllDrawers()
 	bSettingsOpen = false;
 	bDealOpen = false;
 	bVictoryOpen = false;
+	bRecruitsOpen = false;
+	bTurfWarsOpen = false;
+	bPropertiesOpen = false;
+	bRoutesOpen = false;
 	PendingDealOrderIndex = -1;
 	PendingDealNpc.Reset();
 	SyncPlayerInputMode();
@@ -2239,6 +2393,73 @@ bool UCartelGameSubsystem::SaveSlot(int32 SlotIndex, bool bSilent)
 	Obj->SetNumberField(TEXT("totalErrandsCompleted"), State.TotalErrandsCompleted);
 	Obj->SetNumberField(TEXT("bribesPaidCount"), State.BribesPaidCount);
 	Obj->SetStringField(TEXT("currentZoneName"), State.CurrentZoneName);
+	Obj->SetNumberField(TEXT("rivalWaveNumber"), State.RivalWaveNumber);
+	Obj->SetNumberField(TEXT("plotsTakenOverCount"), State.PlotsTakenOverCount);
+	Obj->SetNumberField(TEXT("recruitsCapturedCount"), State.RecruitsCapturedCount);
+	Obj->SetNumberField(TEXT("nextCitizenSerial"), State.NextCitizenSerial);
+	Obj->SetNumberField(TEXT("nextPlotSerial"), State.NextPlotSerial);
+
+	auto SerializeCitizen = [](const FCartelCitizenProfile& C) -> TSharedRef<FJsonObject> {
+		TSharedRef<FJsonObject> CJ = MakeShared<FJsonObject>();
+		CJ->SetStringField(TEXT("id"), C.CitizenId);
+		CJ->SetStringField(TEXT("name"), C.Name);
+		CJ->SetStringField(TEXT("job"), C.JobTitle);
+		CJ->SetNumberField(TEXT("wealth"), static_cast<int32>(C.WealthTier));
+		CJ->SetNumberField(TEXT("level"), C.Level);
+		CJ->SetNumberField(TEXT("maxHp"), C.MaxHp);
+		CJ->SetNumberField(TEXT("hp"), C.Hp);
+		CJ->SetNumberField(TEXT("muscle"), C.Muscle);
+		CJ->SetNumberField(TEXT("stealth"), C.Stealth);
+		CJ->SetNumberField(TEXT("charisma"), C.Charisma);
+		CJ->SetNumberField(TEXT("protection"), C.Protection);
+		CJ->SetNumberField(TEXT("weapons"), C.Weapons);
+		CJ->SetNumberField(TEXT("weaponTier"), C.WeaponTier);
+		CJ->SetNumberField(TEXT("loyalty"), C.Loyalty);
+		CJ->SetNumberField(TEXT("logistics"), C.LogisticsSkill);
+		CJ->SetNumberField(TEXT("finance"), C.FinanceSkill);
+		CJ->SetNumberField(TEXT("street"), C.StreetSkill);
+		CJ->SetNumberField(TEXT("minRob"), C.MinRobCash);
+		CJ->SetNumberField(TEXT("maxRob"), C.MaxRobCash);
+		CJ->SetNumberField(TEXT("hireFee"), C.HireFeeClean);
+		CJ->SetNumberField(TEXT("minRep"), C.MinReputationReq);
+		CJ->SetNumberField(TEXT("minCha"), C.MinCharismaReq);
+		CJ->SetNumberField(TEXT("minHome"), C.MinHomeTierReq);
+		CJ->SetBoolField(TEXT("hired"), C.bHired);
+		CJ->SetBoolField(TEXT("busted"), C.bBusted);
+		CJ->SetBoolField(TEXT("captured"), C.bCapturedFromRival);
+		CJ->SetStringField(TEXT("faction"), C.SourceFaction);
+		CJ->SetStringField(TEXT("plotId"), C.AssignedPlotId);
+		CJ->SetNumberField(TEXT("role"), static_cast<int32>(C.AssignedRole));
+		return CJ;
+	};
+	TArray<TSharedPtr<FJsonValue>> RecArr;
+	for (const FCartelCitizenProfile& R : State.RecruitedCrew) RecArr.Add(MakeShared<FJsonValueObject>(SerializeCitizen(R)));
+	Obj->SetArrayField(TEXT("recruitedCrew"), RecArr);
+
+	TArray<TSharedPtr<FJsonValue>> PlotArr;
+	for (const FCartelTakeoverPlot& P : State.TakeoverPlots)
+	{
+		TSharedRef<FJsonObject> PJ = MakeShared<FJsonObject>();
+		PJ->SetStringField(TEXT("id"), P.PlotId);
+		PJ->SetStringField(TEXT("name"), P.Name);
+		PJ->SetStringField(TEXT("district"), P.District);
+		PJ->SetNumberField(TEXT("kind"), static_cast<int32>(P.Kind));
+		PJ->SetStringField(TEXT("owner"), P.OwnerFaction);
+		PJ->SetNumberField(TEXT("tier"), P.Tier);
+		PJ->SetNumberField(TEXT("income"), P.DailyDirtyIncome);
+		PJ->SetNumberField(TEXT("washBonus"), P.DailyWashCapBonus);
+		PJ->SetNumberField(TEXT("capBonus"), P.RecruitCapBonus);
+		PJ->SetNumberField(TEXT("bribe"), P.BribeCostDirty);
+		PJ->SetNumberField(TEXT("power"), P.GarrisonPower);
+		PJ->SetNumberField(TEXT("defLv"), P.DefenseLevel);
+		PJ->SetNumberField(TEXT("cooldown"), P.RaidCooldownDays);
+		PJ->SetBoolField(TEXT("wave"), P.bProceduralWave);
+		TArray<TSharedPtr<FJsonValue>> DefArr;
+		for (const FCartelCitizenProfile& D : P.Defenders) DefArr.Add(MakeShared<FJsonValueObject>(SerializeCitizen(D)));
+		PJ->SetArrayField(TEXT("defenders"), DefArr);
+		PlotArr.Add(MakeShared<FJsonValueObject>(PJ));
+	}
+	Obj->SetArrayField(TEXT("takeoverPlots"), PlotArr);
 
 	FString Output;
 	TSharedRef<TJsonWriter<>> Writer = TJsonWriterFactory<>::Create(&Output);
@@ -2339,6 +2560,100 @@ bool UCartelGameSubsystem::LoadSlot(int32 SlotIndex, bool bRestorePosition)
 	if (Obj->TryGetNumberField(TEXT("totalErrandsCompleted"), Num)) State.TotalErrandsCompleted = FMath::Max(0, static_cast<int32>(FMath::RoundToInt(Num)));
 	if (Obj->TryGetNumberField(TEXT("bribesPaidCount"), Num)) State.BribesPaidCount = FMath::Max(0, static_cast<int32>(FMath::RoundToInt(Num)));
 	if (Obj->TryGetStringField(TEXT("currentZoneName"), EvStr)) State.CurrentZoneName = EvStr;
+	if (Obj->TryGetNumberField(TEXT("rivalWaveNumber"), Num)) State.RivalWaveNumber = FMath::Max(1, static_cast<int32>(FMath::RoundToInt(Num)));
+	if (Obj->TryGetNumberField(TEXT("plotsTakenOverCount"), Num)) State.PlotsTakenOverCount = FMath::Max(0, static_cast<int32>(FMath::RoundToInt(Num)));
+	if (Obj->TryGetNumberField(TEXT("recruitsCapturedCount"), Num)) State.RecruitsCapturedCount = FMath::Max(0, static_cast<int32>(FMath::RoundToInt(Num)));
+	if (Obj->TryGetNumberField(TEXT("nextCitizenSerial"), Num)) State.NextCitizenSerial = FMath::Max(1, static_cast<int32>(FMath::RoundToInt(Num)));
+	if (Obj->TryGetNumberField(TEXT("nextPlotSerial"), Num)) State.NextPlotSerial = FMath::Max(1, static_cast<int32>(FMath::RoundToInt(Num)));
+
+	auto ParseCitizen = [](const TSharedPtr<FJsonObject>& CJ) -> FCartelCitizenProfile {
+		FCartelCitizenProfile C;
+		double V = 0.0;
+		bool B = false;
+		FString S;
+		if (CJ->TryGetStringField(TEXT("id"), S)) C.CitizenId = S;
+		if (CJ->TryGetStringField(TEXT("name"), S)) C.Name = S;
+		if (CJ->TryGetStringField(TEXT("job"), S)) C.JobTitle = S;
+		if (CJ->TryGetNumberField(TEXT("wealth"), V)) C.WealthTier = static_cast<ECartelWealthTier>(FMath::Clamp(static_cast<int32>(FMath::RoundToInt(V)), 0, 6));
+		if (CJ->TryGetNumberField(TEXT("level"), V)) C.Level = FMath::Clamp(static_cast<int32>(FMath::RoundToInt(V)), 1, 15);
+		if (CJ->TryGetNumberField(TEXT("maxHp"), V)) C.MaxHp = FMath::Max(40, static_cast<int32>(FMath::RoundToInt(V)));
+		if (CJ->TryGetNumberField(TEXT("hp"), V)) C.Hp = FMath::Clamp(static_cast<int32>(FMath::RoundToInt(V)), 0, C.MaxHp);
+		if (CJ->TryGetNumberField(TEXT("muscle"), V)) C.Muscle = FMath::Clamp(static_cast<int32>(FMath::RoundToInt(V)), 1, 100);
+		if (CJ->TryGetNumberField(TEXT("stealth"), V)) C.Stealth = FMath::Clamp(static_cast<int32>(FMath::RoundToInt(V)), 1, 100);
+		if (CJ->TryGetNumberField(TEXT("charisma"), V)) C.Charisma = FMath::Clamp(static_cast<int32>(FMath::RoundToInt(V)), 1, 100);
+		if (CJ->TryGetNumberField(TEXT("protection"), V)) C.Protection = FMath::Clamp(static_cast<int32>(FMath::RoundToInt(V)), 1, 100);
+		if (CJ->TryGetNumberField(TEXT("weapons"), V)) C.Weapons = FMath::Clamp(static_cast<int32>(FMath::RoundToInt(V)), 1, 100);
+		if (CJ->TryGetNumberField(TEXT("weaponTier"), V)) C.WeaponTier = FMath::Clamp(static_cast<int32>(FMath::RoundToInt(V)), 0, 5);
+		if (CJ->TryGetNumberField(TEXT("loyalty"), V)) C.Loyalty = FMath::Clamp(static_cast<int32>(FMath::RoundToInt(V)), 0, 100);
+		if (CJ->TryGetNumberField(TEXT("logistics"), V)) C.LogisticsSkill = FMath::Clamp(static_cast<int32>(FMath::RoundToInt(V)), 1, 100);
+		if (CJ->TryGetNumberField(TEXT("finance"), V)) C.FinanceSkill = FMath::Clamp(static_cast<int32>(FMath::RoundToInt(V)), 1, 100);
+		if (CJ->TryGetNumberField(TEXT("street"), V)) C.StreetSkill = FMath::Clamp(static_cast<int32>(FMath::RoundToInt(V)), 1, 100);
+		if (CJ->TryGetNumberField(TEXT("minRob"), V)) C.MinRobCash = FMath::Max(0, static_cast<int32>(FMath::RoundToInt(V)));
+		if (CJ->TryGetNumberField(TEXT("maxRob"), V)) C.MaxRobCash = FMath::Max(C.MinRobCash, static_cast<int32>(FMath::RoundToInt(V)));
+		if (CJ->TryGetNumberField(TEXT("hireFee"), V)) C.HireFeeClean = FMath::Max(0, static_cast<int32>(FMath::RoundToInt(V)));
+		if (CJ->TryGetNumberField(TEXT("minRep"), V)) C.MinReputationReq = FMath::Max(0, static_cast<int32>(FMath::RoundToInt(V)));
+		if (CJ->TryGetNumberField(TEXT("minCha"), V)) C.MinCharismaReq = FMath::Max(0, static_cast<int32>(FMath::RoundToInt(V)));
+		if (CJ->TryGetNumberField(TEXT("minHome"), V)) C.MinHomeTierReq = FMath::Clamp(static_cast<int32>(FMath::RoundToInt(V)), 0, 4);
+		if (CJ->TryGetBoolField(TEXT("hired"), B)) C.bHired = B;
+		if (CJ->TryGetBoolField(TEXT("busted"), B)) C.bBusted = B;
+		if (CJ->TryGetBoolField(TEXT("captured"), B)) C.bCapturedFromRival = B;
+		if (CJ->TryGetStringField(TEXT("faction"), S)) C.SourceFaction = S;
+		if (CJ->TryGetStringField(TEXT("plotId"), S)) C.AssignedPlotId = S;
+		if (CJ->TryGetNumberField(TEXT("role"), V)) C.AssignedRole = static_cast<ECartelRecruitRole>(FMath::Clamp(static_cast<int32>(FMath::RoundToInt(V)), 0, 7));
+		return C;
+	};
+	const TArray<TSharedPtr<FJsonValue>>* RecArrPtr = nullptr;
+	if (Obj->TryGetArrayField(TEXT("recruitedCrew"), RecArrPtr) && RecArrPtr)
+	{
+		State.RecruitedCrew.Empty();
+		for (const TSharedPtr<FJsonValue>& Val : *RecArrPtr)
+		{
+			if (const TSharedPtr<FJsonObject>* CJ = nullptr; Val->TryGetObject(CJ) && CJ && CJ->IsValid())
+			{
+				State.RecruitedCrew.Add(ParseCitizen(*CJ));
+			}
+		}
+	}
+	const TArray<TSharedPtr<FJsonValue>>* PlotArrPtr = nullptr;
+	if (Obj->TryGetArrayField(TEXT("takeoverPlots"), PlotArrPtr) && PlotArrPtr)
+	{
+		State.TakeoverPlots.Empty();
+		for (const TSharedPtr<FJsonValue>& Val : *PlotArrPtr)
+		{
+			if (const TSharedPtr<FJsonObject>* PJ = nullptr; Val->TryGetObject(PJ) && PJ && PJ->IsValid())
+			{
+				FCartelTakeoverPlot P;
+				double V = 0.0; bool B = false; FString S;
+				if ((*PJ)->TryGetStringField(TEXT("id"), S)) P.PlotId = S;
+				if ((*PJ)->TryGetStringField(TEXT("name"), S)) P.Name = S;
+				if ((*PJ)->TryGetStringField(TEXT("district"), S)) P.District = S;
+				if ((*PJ)->TryGetNumberField(TEXT("kind"), V)) P.Kind = static_cast<ECartelPlotKind>(FMath::Clamp(static_cast<int32>(FMath::RoundToInt(V)), 0, 4));
+				if ((*PJ)->TryGetStringField(TEXT("owner"), S)) P.OwnerFaction = S;
+				if ((*PJ)->TryGetNumberField(TEXT("tier"), V)) P.Tier = FMath::Clamp(static_cast<int32>(FMath::RoundToInt(V)), 1, 5);
+				if ((*PJ)->TryGetNumberField(TEXT("income"), V)) P.DailyDirtyIncome = FMath::Max(0, static_cast<int32>(FMath::RoundToInt(V)));
+				if ((*PJ)->TryGetNumberField(TEXT("washBonus"), V)) P.DailyWashCapBonus = FMath::Max(0, static_cast<int32>(FMath::RoundToInt(V)));
+				if ((*PJ)->TryGetNumberField(TEXT("capBonus"), V)) P.RecruitCapBonus = FMath::Max(0, static_cast<int32>(FMath::RoundToInt(V)));
+				if ((*PJ)->TryGetNumberField(TEXT("bribe"), V)) P.BribeCostDirty = FMath::Max(0, static_cast<int32>(FMath::RoundToInt(V)));
+				if ((*PJ)->TryGetNumberField(TEXT("power"), V)) P.GarrisonPower = FMath::Max(5, static_cast<int32>(FMath::RoundToInt(V)));
+				if ((*PJ)->TryGetNumberField(TEXT("defLv"), V)) P.DefenseLevel = FMath::Max(1, static_cast<int32>(FMath::RoundToInt(V)));
+				if ((*PJ)->TryGetNumberField(TEXT("cooldown"), V)) P.RaidCooldownDays = FMath::Max(0, static_cast<int32>(FMath::RoundToInt(V)));
+				if ((*PJ)->TryGetBoolField(TEXT("wave"), B)) P.bProceduralWave = B;
+				const TArray<TSharedPtr<FJsonValue>>* DefArrPtr = nullptr;
+				if ((*PJ)->TryGetArrayField(TEXT("defenders"), DefArrPtr) && DefArrPtr)
+				{
+					for (const TSharedPtr<FJsonValue>& DV : *DefArrPtr)
+					{
+						if (const TSharedPtr<FJsonObject>* DJ = nullptr; DV->TryGetObject(DJ) && DJ && DJ->IsValid())
+						{
+							P.Defenders.Add(ParseCitizen(*DJ));
+						}
+					}
+				}
+				State.TakeoverPlots.Add(P);
+			}
+		}
+	}
+	EnsureCitizensAndPlotsInitialized();
 
 	State.ActiveSaveSlot = SafeSlot;
 	State.Suspicion = 0.0;
@@ -2377,6 +2692,7 @@ void UCartelGameSubsystem::ResetNewGame()
 	State.ActiveSaveSlot = KeptSlot;
 	RollDailyMarketAndEvent();
 	SpawnDailyOrders();
+	EnsureCitizensAndPlotsInitialized();
 	ApplyCashPalletVisibility();
 	ApplyCrewVisibility();
 	ApplyTurfVisuals();
@@ -2933,4 +3249,617 @@ FString UCartelGameSubsystem::GetDebugSummary() const
 		State.bCrewLookoutHired ? 1 : 0,
 		State.bCrewPackerHired ? 1 : 0,
 		State.bCrewRunnerHired ? 1 : 0);
+}
+
+// ============================================================================
+// Rich Citizens, Wealth Tiers, Recruits & Endless Gang Takeover Plots (v1.6.443)
+// ============================================================================
+
+FString UCartelGameSubsystem::GetWealthTierLabel(ECartelWealthTier Tier)
+{
+	switch (Tier)
+	{
+	case ECartelWealthTier::Destitute: return TEXT("Destitute");
+	case ECartelWealthTier::Poor: return TEXT("Poor");
+	case ECartelWealthTier::WorkingClass: return TEXT("Working");
+	case ECartelWealthTier::MiddleClass: return TEXT("Middle");
+	case ECartelWealthTier::Wealthy: return TEXT("Wealthy");
+	case ECartelWealthTier::Elite: return TEXT("Elite");
+	case ECartelWealthTier::Tycoon: return TEXT("Tycoon");
+	default: return TEXT("Local");
+	}
+}
+
+FString UCartelGameSubsystem::GetRecruitRoleLabel(ECartelRecruitRole Role)
+{
+	switch (Role)
+	{
+	case ECartelRecruitRole::Lookout: return TEXT("Lookout");
+	case ECartelRecruitRole::StreetRunner: return TEXT("Runner");
+	case ECartelRecruitRole::WarehousePacker: return TEXT("Packer");
+	case ECartelRecruitRole::Bodyguard: return TEXT("Bodyguard");
+	case ECartelRecruitRole::PlotGuard: return TEXT("Plot Guard");
+	case ECartelRecruitRole::BusinessExec: return TEXT("Biz Exec");
+	case ECartelRecruitRole::SyndicateBroker: return TEXT("Broker");
+	default: return TEXT("Idle");
+	}
+}
+
+FString UCartelGameSubsystem::GetPlotKindLabel(ECartelPlotKind Kind)
+{
+	switch (Kind)
+	{
+	case ECartelPlotKind::Shopfront: return TEXT("Shopfront");
+	case ECartelPlotKind::Warehouse: return TEXT("Warehouse");
+	case ECartelPlotKind::Nightclub: return TEXT("Nightclub");
+	case ECartelPlotKind::Hideout: return TEXT("Hideout");
+	case ECartelPlotKind::TechFront: return TEXT("Tech Front");
+	default: return TEXT("Plot");
+	}
+}
+
+FCartelCitizenProfile UCartelGameSubsystem::GenerateCitizenProfile(ECartelWealthTier Tier, const FString& SourceFaction, int32 MinLevel)
+{
+	static const TArray<FString> FirstNames = {
+		TEXT("Mendoza"), TEXT("Lil Ray"), TEXT("Slick"), TEXT("Carmen"), TEXT("Darius"), TEXT("Nina"),
+		TEXT("Viktor"), TEXT("Jada"), TEXT("Mateo"), TEXT("Kira"), TEXT("Tariq"), TEXT("Rosa"),
+		TEXT("Dexter"), TEXT("Sofia"), TEXT("Hector"), TEXT("Aaliyah"), TEXT("Gideon"), TEXT("Zara")
+	};
+
+	FCartelCitizenProfile C;
+	C.CitizenId = FString::Printf(TEXT("CIT_%d"), State.NextCitizenSerial++);
+	C.Name = FirstNames[FMath::RandRange(0, FirstNames.Num() - 1)];
+	C.WealthTier = Tier;
+	C.SourceFaction = SourceFaction;
+
+	int32 BaseLvl = 1;
+	int32 StatBase = 10;
+	switch (Tier)
+	{
+	case ECartelWealthTier::Destitute:
+		C.JobTitle = TEXT("Drifter"); BaseLvl = 1; StatBase = 8;
+		C.MinRobCash = 0; C.MaxRobCash = 15;
+		C.HireFeeClean = 120; C.MinReputationReq = 0; C.MinCharismaReq = 10; C.MinHomeTierReq = 0;
+		break;
+	case ECartelWealthTier::Poor:
+		C.JobTitle = TEXT("Street Hustler"); BaseLvl = 1; StatBase = 14;
+		C.MinRobCash = 0; C.MaxRobCash = 40;
+		C.HireFeeClean = 240; C.MinReputationReq = 0; C.MinCharismaReq = 10; C.MinHomeTierReq = 0;
+		break;
+	case ECartelWealthTier::WorkingClass:
+		C.JobTitle = TEXT("Dock Worker"); BaseLvl = 2; StatBase = 22;
+		C.MinRobCash = 15; C.MaxRobCash = 135;
+		C.HireFeeClean = 520; C.MinReputationReq = 2; C.MinCharismaReq = 12; C.MinHomeTierReq = 0;
+		break;
+	case ECartelWealthTier::MiddleClass:
+		C.JobTitle = TEXT("Accountant"); BaseLvl = 4; StatBase = 34;
+		C.MinRobCash = 60; C.MaxRobCash = 380;
+		C.HireFeeClean = 1400; C.MinReputationReq = 6; C.MinCharismaReq = 16; C.MinHomeTierReq = 1;
+		break;
+	case ECartelWealthTier::Wealthy:
+		C.JobTitle = TEXT("Club Owner"); BaseLvl = 7; StatBase = 48;
+		C.MinRobCash = 260; C.MaxRobCash = 1250;
+		C.HireFeeClean = 4200; C.MinReputationReq = 14; C.MinCharismaReq = 22; C.MinHomeTierReq = 2;
+		break;
+	case ECartelWealthTier::Elite:
+		C.JobTitle = TEXT("Cartel Broker"); BaseLvl = 10; StatBase = 64;
+		C.MinRobCash = 850; C.MaxRobCash = 3800;
+		C.HireFeeClean = 11500; C.MinReputationReq = 24; C.MinCharismaReq = 32; C.MinHomeTierReq = 3;
+		break;
+	case ECartelWealthTier::Tycoon:
+		C.JobTitle = TEXT("Financier Boss"); BaseLvl = 13; StatBase = 78;
+		C.MinRobCash = 2500; C.MaxRobCash = 9500;
+		C.HireFeeClean = 26000; C.MinReputationReq = 36; C.MinCharismaReq = 42; C.MinHomeTierReq = 4;
+		break;
+	}
+
+	C.Level = FMath::Clamp(FMath::Max(MinLevel, BaseLvl + FMath::RandRange(0, 2)), 1, 15);
+	C.MaxHp = 80 + C.Level * 12 + FMath::RandRange(0, 25);
+	C.Hp = C.MaxHp;
+	C.Muscle = FMath::Clamp(StatBase + FMath::RandRange(-4, 14), 5, 100);
+	C.Stealth = FMath::Clamp(StatBase + FMath::RandRange(-4, 14), 5, 100);
+	C.Charisma = FMath::Clamp(StatBase + FMath::RandRange(-2, 16), 5, 100);
+	C.Protection = FMath::Clamp(StatBase + FMath::RandRange(-3, 18), 5, 100);
+	C.Weapons = FMath::Clamp(StatBase + FMath::RandRange(-5, 16), 5, 100);
+	C.WeaponTier = FMath::Clamp((C.Level - 1) / 3, 0, 5);
+	C.Loyalty = SourceFaction.Equals(TEXT("Civilian")) ? FMath::RandRange(65, 88) : FMath::RandRange(45, 62);
+	C.LogisticsSkill = FMath::Clamp(StatBase + FMath::RandRange(-6, 18), 5, 100);
+	C.FinanceSkill = FMath::Clamp((Tier >= ECartelWealthTier::MiddleClass ? StatBase + 12 : StatBase - 4) + FMath::RandRange(-4, 16), 5, 100);
+	C.StreetSkill = FMath::Clamp(StatBase + FMath::RandRange(-4, 16), 5, 100);
+	return C;
+}
+
+void UCartelGameSubsystem::EnsureCitizensAndPlotsInitialized()
+{
+	if (State.AvailableCitizens.Num() == 0)
+	{
+		RefreshAvailableCitizens();
+	}
+	if (State.TakeoverPlots.Num() == 0)
+	{
+		auto MakePlot = [&](const FString& Name, const FString& Dist, ECartelPlotKind Kind, const FString& Owner, int32 Tier, int32 Income, int32 WashBonus, int32 CapBonus, int32 Bribe, int32 Garrison) {
+			FCartelTakeoverPlot P;
+			P.PlotId = FString::Printf(TEXT("PLOT_%d"), State.NextPlotSerial++);
+			P.Name = Name;
+			P.District = Dist;
+			P.Kind = Kind;
+			P.OwnerFaction = Owner;
+			P.Tier = Tier;
+			P.DailyDirtyIncome = Income;
+			P.DailyWashCapBonus = WashBonus;
+			P.RecruitCapBonus = CapBonus;
+			P.BribeCostDirty = Bribe;
+			P.GarrisonPower = Garrison;
+			P.DefenseLevel = Tier;
+			const int32 DefCount = FMath::Clamp(1 + Tier / 2, 1, 3);
+			for (int32 i = 0; i < DefCount; ++i)
+			{
+				const ECartelWealthTier DT = (Tier >= 4) ? ECartelWealthTier::Elite : (Tier >= 3 ? ECartelWealthTier::Wealthy : (Tier == 2 ? ECartelWealthTier::MiddleClass : ECartelWealthTier::WorkingClass));
+				P.Defenders.Add(GenerateCitizenProfile(DT, Owner, FMath::Clamp(Tier * 2, 1, 15)));
+			}
+			State.TakeoverPlots.Add(P);
+		};
+		MakePlot(TEXT("Alley Kiosk"), TEXT("MainCity"), ECartelPlotKind::Shopfront, TEXT("Redline"), 1, 280, 400, 2, 1600, 22);
+		MakePlot(TEXT("Southside Garage"), TEXT("MainCity"), ECartelPlotKind::Hideout, TEXT("Jackals"), 1, 320, 0, 3, 2100, 28);
+		MakePlot(TEXT("Dock Depot"), TEXT("Warehouses"), ECartelPlotKind::Warehouse, TEXT("Redline"), 2, 480, 600, 6, 4200, 46);
+		MakePlot(TEXT("Harbor Car Wash"), TEXT("MainCity"), ECartelPlotKind::Shopfront, TEXT("Jackals"), 2, 560, 1400, 3, 5200, 52);
+		MakePlot(TEXT("Velvet Nightclub"), TEXT("Mansion"), ECartelPlotKind::Nightclub, TEXT("Iron Syndicate"), 3, 980, 3200, 5, 11500, 78);
+		MakePlot(TEXT("Neon Tech Front"), TEXT("Airport"), ECartelPlotKind::TechFront, TEXT("Crown Cartel"), 4, 1650, 6500, 8, 22000, 115);
+	}
+}
+
+void UCartelGameSubsystem::RefreshAvailableCitizens()
+{
+	State.AvailableCitizens.Empty();
+	const TArray<TPair<FString, ECartelWealthTier>> StreetCast = {
+		{ TEXT("Marcus"), ECartelWealthTier::Destitute },
+		{ TEXT("Elena"), ECartelWealthTier::Poor },
+		{ TEXT("Samir"), ECartelWealthTier::WorkingClass },
+		{ TEXT("Tina"), ECartelWealthTier::MiddleClass },
+		{ TEXT("Owen"), ECartelWealthTier::Wealthy },
+		{ TEXT("Priya"), ECartelWealthTier::Elite }
+	};
+	for (const auto& Entry : StreetCast)
+	{
+		FCartelCitizenProfile C = GenerateCitizenProfile(Entry.Value, TEXT("Civilian"), 1);
+		C.Name = Entry.Key;
+		State.AvailableCitizens.Add(C);
+	}
+	// Extra high-value prospects rotate through the Recruit Market every day!
+	State.AvailableCitizens.Add(GenerateCitizenProfile(ECartelWealthTier::WorkingClass, TEXT("Civilian"), 2));
+	State.AvailableCitizens.Add(GenerateCitizenProfile(ECartelWealthTier::MiddleClass, TEXT("Civilian"), 4));
+	State.AvailableCitizens.Add(GenerateCitizenProfile(ECartelWealthTier::Wealthy, TEXT("Civilian"), 6));
+	State.AvailableCitizens.Add(GenerateCitizenProfile(ECartelWealthTier::Tycoon, TEXT("Civilian"), 11));
+}
+
+void UCartelGameSubsystem::SpawnRivalWavePlot(bool bSilent)
+{
+	static const TArray<FString> Factions = { TEXT("Redline"), TEXT("Jackals"), TEXT("Iron Syndicate"), TEXT("Ghost Crew"), TEXT("Crown Cartel") };
+	static const TArray<FString> Districts = { TEXT("MainCity"), TEXT("Warehouses"), TEXT("Mansion"), TEXT("Airport") };
+	static const TArray<FString> Names = { TEXT("Brick Exchange"), TEXT("Pier Storage"), TEXT("Gold Lounge"), TEXT("Freight Annex"), TEXT("Skyline Office"), TEXT("West Pawn") };
+
+	State.RivalWaveNumber += 1;
+	const int32 WaveTier = FMath::Clamp(1 + State.RivalWaveNumber / 2, 1, 5);
+	const FString Faction = Factions[FMath::RandRange(0, Factions.Num() - 1)];
+	FCartelTakeoverPlot P;
+	P.PlotId = FString::Printf(TEXT("PLOT_%d"), State.NextPlotSerial++);
+	P.Name = FString::Printf(TEXT("%s (W%d)"), *Names[FMath::RandRange(0, Names.Num() - 1)], State.RivalWaveNumber);
+	P.District = Districts[FMath::RandRange(0, Districts.Num() - 1)];
+	P.Kind = static_cast<ECartelPlotKind>(FMath::RandRange(0, 4));
+	P.OwnerFaction = Faction;
+	P.Tier = WaveTier;
+	P.DailyDirtyIncome = 300 + WaveTier * 340 + State.RivalWaveNumber * 60;
+	P.DailyWashCapBonus = (P.Kind == ECartelPlotKind::Shopfront || P.Kind == ECartelPlotKind::Nightclub || P.Kind == ECartelPlotKind::TechFront) ? WaveTier * 950 : 0;
+	P.RecruitCapBonus = (P.Kind == ECartelPlotKind::Warehouse) ? (3 + WaveTier * 2) : (1 + WaveTier);
+	P.BribeCostDirty = 1800 + WaveTier * 2400 + State.RivalWaveNumber * 450;
+	P.GarrisonPower = 24 + WaveTier * 20 + State.RivalWaveNumber * 6;
+	P.DefenseLevel = WaveTier;
+	P.bProceduralWave = true;
+	const int32 DefCount = FMath::Clamp(1 + WaveTier / 2, 1, 4);
+	for (int32 i = 0; i < DefCount; ++i)
+	{
+		const ECartelWealthTier DT = (WaveTier >= 5) ? ECartelWealthTier::Tycoon : (WaveTier >= 4 ? ECartelWealthTier::Elite : (WaveTier >= 3 ? ECartelWealthTier::Wealthy : ECartelWealthTier::WorkingClass));
+		P.Defenders.Add(GenerateCitizenProfile(DT, Faction, FMath::Clamp(WaveTier * 2 + State.RivalWaveNumber / 3, 1, 15)));
+	}
+	State.TakeoverPlots.Add(P);
+
+	const FString Msg = FString::Printf(TEXT("New Rival Stronghold: %s (%s Tier %d | %d defenders)"), *P.Name, *P.OwnerFaction, P.Tier, P.Defenders.Num());
+	LogActivity(Msg, ECartelToastTone::Warning);
+	if (!bSilent)
+	{
+		PushToast(TEXT("Rival Crew Arrived!"), Msg, ECartelToastTone::Warning, 5.0);
+	}
+	BumpRevision();
+}
+
+int32 UCartelGameSubsystem::GetMaxRecruitCapacity() const
+{
+	int32 Cap = 4; // Starter street squad cap
+	if (State.bOwnsLaundromat) Cap += 2;
+	if (State.bOwnsGrowHouse) Cap += 2;
+	if (State.bOwnsWarehouse) Cap += 8;
+	if (State.bOwnsMansion) Cap += 6;
+	if (State.WarehouseTier == 1) Cap += 5;
+	else if (State.WarehouseTier == 2) Cap += 15;
+	else if (State.WarehouseTier >= 3) Cap += 50;
+	for (const FCartelTakeoverPlot& P : State.TakeoverPlots)
+	{
+		if (P.OwnerFaction.Equals(TEXT("Player"), ESearchCase::IgnoreCase)) Cap += P.RecruitCapBonus;
+	}
+	return Cap;
+}
+
+bool UCartelGameSubsystem::CanHireCitizen(const FCartelCitizenProfile& C, FString& OutReason) const
+{
+	if (State.RecruitedCrew.Num() >= GetMaxRecruitCapacity())
+	{
+		OutReason = FString::Printf(TEXT("Roster full (%d/%d) — buy Warehouse or seize plots"), State.RecruitedCrew.Num(), GetMaxRecruitCapacity());
+		return false;
+	}
+	if (State.Reputation < C.MinReputationReq)
+	{
+		OutReason = FString::Printf(TEXT("Needs Rep %d (you %d)"), C.MinReputationReq, State.Reputation);
+		return false;
+	}
+	if (State.CharismaStat < C.MinCharismaReq)
+	{
+		OutReason = FString::Printf(TEXT("Needs Charisma %d (you %d)"), C.MinCharismaReq, State.CharismaStat);
+		return false;
+	}
+	const int32 EffectiveHome = State.bOwnsMansion ? 4 : FMath::Max(State.HomeTier, State.bOwnsLaundromat ? 1 : 0);
+	if (EffectiveHome < C.MinHomeTierReq)
+	{
+		static const TCHAR* HomeNames[] = { TEXT("Street"), TEXT("Room"), TEXT("Apartment"), TEXT("House"), TEXT("Mansion") };
+		OutReason = FString::Printf(TEXT("Needs %s tier home"), HomeNames[FMath::Clamp(C.MinHomeTierReq, 0, 4)]);
+		return false;
+	}
+	if (State.CashClean < C.HireFeeClean)
+	{
+		OutReason = FString::Printf(TEXT("Needs %s Clean"), *FormatMoney(C.HireFeeClean));
+		return false;
+	}
+	OutReason = TEXT("Ready to hire");
+	return true;
+}
+
+bool UCartelGameSubsystem::CanAssignRecruitToRole(const FCartelCitizenProfile& C, ECartelRecruitRole Role, FString& OutReason) const
+{
+	const bool bHighStatus = (C.WealthTier >= ECartelWealthTier::Wealthy);
+	if (bHighStatus && (Role == ECartelRecruitRole::StreetRunner || Role == ECartelRecruitRole::WarehousePacker))
+	{
+		OutReason = FString::Printf(TEXT("%s recruits refuse low-tier %s work!"), *GetWealthTierLabel(C.WealthTier), *GetRecruitRoleLabel(Role));
+		return false;
+	}
+	if (Role == ECartelRecruitRole::BusinessExec && C.WealthTier < ECartelWealthTier::MiddleClass && C.FinanceSkill < 45)
+	{
+		OutReason = TEXT("Biz Exec needs Middle+ status or Finance 45+");
+		return false;
+	}
+	if (Role == ECartelRecruitRole::SyndicateBroker && C.WealthTier < ECartelWealthTier::Wealthy && C.Charisma < 45)
+	{
+		OutReason = TEXT("Broker needs Wealthy+ status or Charisma 45+");
+		return false;
+	}
+	OutReason = TEXT("OK");
+	return true;
+}
+
+bool UCartelGameSubsystem::HireCitizenById(const FString& CitizenId)
+{
+	for (int32 i = 0; i < State.AvailableCitizens.Num(); ++i)
+	{
+		if (State.AvailableCitizens[i].CitizenId != CitizenId) continue;
+		FString Reason;
+		if (!CanHireCitizen(State.AvailableCitizens[i], Reason))
+		{
+			PushToast(TEXT("Cannot Recruit Yet"), FString::Printf(TEXT("%s: %s"), *State.AvailableCitizens[i].Name, *Reason), ECartelToastTone::Warning, 4.5);
+			return false;
+		}
+		FCartelCitizenProfile Rec = State.AvailableCitizens[i];
+		State.CashClean -= Rec.HireFeeClean;
+		Rec.bHired = true;
+		if (Rec.WealthTier >= ECartelWealthTier::Wealthy) Rec.AssignedRole = ECartelRecruitRole::BusinessExec;
+		else if (Rec.Protection >= 25 || Rec.Muscle >= 25) Rec.AssignedRole = ECartelRecruitRole::Bodyguard;
+		else Rec.AssignedRole = ECartelRecruitRole::StreetRunner;
+		State.RecruitedCrew.Add(Rec);
+		State.AvailableCitizens.RemoveAt(i);
+		PlayCartelSfx(TEXT("upgrade"));
+		SaveSlot(State.ActiveSaveSlot, true);
+		const FString Msg = FString::Printf(TEXT("Hired %s [%s Lv%d] as %s (-%s Clean)."), *Rec.Name, *GetWealthTierLabel(Rec.WealthTier), Rec.Level, *GetRecruitRoleLabel(Rec.AssignedRole), *FormatMoney(Rec.HireFeeClean));
+		LogActivity(Msg, ECartelToastTone::Success);
+		PushToast(TEXT("Recruit Hired!"), Msg, ECartelToastTone::Success, 4.5);
+		BumpRevision();
+		return true;
+	}
+	return false;
+}
+
+bool UCartelGameSubsystem::FireRecruitById(const FString& CitizenId)
+{
+	for (int32 i = 0; i < State.RecruitedCrew.Num(); ++i)
+	{
+		if (State.RecruitedCrew[i].CitizenId != CitizenId) continue;
+		const FString Name = State.RecruitedCrew[i].Name;
+		State.RecruitedCrew.RemoveAt(i);
+		SaveSlot(State.ActiveSaveSlot, true);
+		LogActivity(FString::Printf(TEXT("Fired %s from crew roster."), *Name), ECartelToastTone::Info);
+		PushToast(TEXT("Recruit Dismissed"), FString::Printf(TEXT("%s removed from roster (%d/%d slots)."), *Name, State.RecruitedCrew.Num(), GetMaxRecruitCapacity()), ECartelToastTone::Info, 3.5);
+		BumpRevision();
+		return true;
+	}
+	return false;
+}
+
+bool UCartelGameSubsystem::CycleRecruitRole(const FString& CitizenId)
+{
+	for (FCartelCitizenProfile& R : State.RecruitedCrew)
+	{
+		if (R.CitizenId != CitizenId) continue;
+		const int32 StartIdx = static_cast<int32>(R.AssignedRole);
+		for (int32 Step = 1; Step <= 7; ++Step)
+		{
+			const ECartelRecruitRole Cand = static_cast<ECartelRecruitRole>((StartIdx + Step) % 8);
+			FString Reason;
+			if (CanAssignRecruitToRole(R, Cand, Reason))
+			{
+				R.AssignedRole = Cand;
+				SaveSlot(State.ActiveSaveSlot, true);
+				PushToast(TEXT("Role Assigned"), FString::Printf(TEXT("%s [%s] -> %s"), *R.Name, *GetWealthTierLabel(R.WealthTier), *GetRecruitRoleLabel(Cand)), ECartelToastTone::Success, 3.0);
+				BumpRevision();
+				return true;
+			}
+		}
+	}
+	return false;
+}
+
+bool UCartelGameSubsystem::BoostRecruitLoyalty(const FString& CitizenId)
+{
+	const int32 Cost = 150;
+	if (State.CashClean < Cost)
+	{
+		PushToast(TEXT("Need $150 Clean"), TEXT("Loyalty bonuses require clean cash."), ECartelToastTone::Warning, 3.5);
+		return false;
+	}
+	for (FCartelCitizenProfile& R : State.RecruitedCrew)
+	{
+		if (R.CitizenId != CitizenId) continue;
+		State.CashClean -= Cost;
+		R.Loyalty = FMath::Min(100, R.Loyalty + 22);
+		PlayCartelSfx(TEXT("deal"));
+		SaveSlot(State.ActiveSaveSlot, true);
+		PushToast(TEXT("Loyalty Boosted!"), FString::Printf(TEXT("%s Loyalty is now %d%%."), *R.Name, R.Loyalty), ECartelToastTone::Success, 3.0);
+		BumpRevision();
+		return true;
+	}
+	return false;
+}
+
+bool UCartelGameSubsystem::HealRecruitById(const FString& CitizenId)
+{
+	const int32 Cost = 100;
+	if (State.CashClean < Cost)
+	{
+		PushToast(TEXT("Need $100 Clean"), TEXT("Medical patch costs $100 Clean."), ECartelToastTone::Warning, 3.5);
+		return false;
+	}
+	for (FCartelCitizenProfile& R : State.RecruitedCrew)
+	{
+		if (R.CitizenId != CitizenId) continue;
+		State.CashClean -= Cost;
+		R.Hp = R.MaxHp;
+		R.bBusted = false;
+		SaveSlot(State.ActiveSaveSlot, true);
+		PushToast(TEXT("Recruit Ready!"), FString::Printf(TEXT("%s healed to %d/%d HP."), *R.Name, R.Hp, R.MaxHp), ECartelToastTone::Success, 3.0);
+		BumpRevision();
+		return true;
+	}
+	return false;
+}
+
+bool UCartelGameSubsystem::AttackTakeoverPlot(const FString& PlotId, bool bBribe)
+{
+	for (FCartelTakeoverPlot& P : State.TakeoverPlots)
+	{
+		if (P.PlotId != PlotId) continue;
+		if (P.OwnerFaction.Equals(TEXT("Player"), ESearchCase::IgnoreCase))
+		{
+			PushToast(TEXT("Already Owned"), FString::Printf(TEXT("%s is already under your control!"), *P.Name), ECartelToastTone::Info, 3.0);
+			return false;
+		}
+		if (bBribe)
+		{
+			if (State.CashDirty < P.BribeCostDirty)
+			{
+				PushToast(TEXT("Need More Dirty Cash"), FString::Printf(TEXT("Buying out %s costs %s Dirty."), *P.Name, *FormatMoney(P.BribeCostDirty)), ECartelToastTone::Warning, 4.0);
+				return false;
+			}
+			State.CashDirty -= P.BribeCostDirty;
+		}
+		else
+		{
+			const int32 SquadPower = State.CombatStat + State.WeaponTier * 9 + State.SecurityLevel * 6 + GetTotalBodyguardPower() + State.RecruitedCrew.Num() * 4;
+			const int32 RollBonus = FMath::RandRange(-8, 16);
+			if (SquadPower + RollBonus < P.GarrisonPower)
+			{
+				const int32 Fine = FMath::Min(State.CashDirty, 150 * P.Tier);
+				State.CashDirty -= Fine;
+				State.Heat = FMath::Min(100.0, State.Heat + 10.0 * GetHeatMultiplier());
+				PlayCartelSfx(TEXT("fail"));
+				LogActivity(FString::Printf(TEXT("Assault on %s failed! (%d vs %d garrison, -$%d)"), *P.Name, SquadPower + RollBonus, P.GarrisonPower, Fine), ECartelToastTone::Error);
+				PushToast(TEXT("Takeover Repelled!"), FString::Printf(TEXT("Power %d vs Garrison %d! Hire Bodyguards or Bribe (%s)."), SquadPower, P.GarrisonPower, *FormatMoney(P.BribeCostDirty)), ECartelToastTone::Error, 5.0);
+				BumpRevision();
+				return false;
+			}
+			State.CombatStat = FMath::Min(100, State.CombatStat + 2);
+			State.Heat = FMath::Min(100.0, State.Heat + 12.0 * GetHeatMultiplier());
+		}
+
+		// VICTORY: transfer plot ownership + loot + SURVIVING ENEMY RECRUITS!
+		const FString OldFaction = P.OwnerFaction;
+		P.OwnerFaction = TEXT("Player");
+		P.RaidCooldownDays = 2;
+		const int32 LootDirty = 350 * P.Tier + FMath::RandRange(100, 450);
+		State.CashDirty += LootDirty;
+		State.TotalDirtyEarned += LootDirty;
+		State.RawUnits += 2 * P.Tier;
+		State.Reputation += 4 * P.Tier;
+		State.PlotsTakenOverCount += 1;
+
+		int32 Captured = 0;
+		for (FCartelCitizenProfile D : P.Defenders)
+		{
+			if (!bBribe && FMath::RandRange(1, 100) <= 30 && Captured > 0) continue; // Some fall in combat, survivors join you!
+			D.bHired = true;
+			D.bCapturedFromRival = true;
+			D.Loyalty = FMath::RandRange(45, 62);
+			D.Hp = FMath::Max(35, D.MaxHp / 2);
+			D.AssignedPlotId = P.PlotId;
+			D.AssignedRole = (D.WealthTier >= ECartelWealthTier::Wealthy) ? ECartelRecruitRole::BusinessExec : ECartelRecruitRole::PlotGuard;
+			State.RecruitedCrew.Add(D);
+			++Captured;
+			State.RecruitsCapturedCount += 1;
+		}
+		P.Defenders.Empty();
+
+		if (GetRivalPlotCount() == 0)
+		{
+			SpawnRivalWavePlot(true);
+		}
+		PlayCartelSfx(TEXT("upgrade"));
+		SaveSlot(State.ActiveSaveSlot, true);
+		const FString Msg = FString::Printf(TEXT("Seized %s from %s! +%s Dirty, +%d Raw, %d surviving recruit(s) transferred!"), *P.Name, *OldFaction, *FormatMoney(LootDirty), 2 * P.Tier, Captured);
+		LogActivity(Msg, ECartelToastTone::Success);
+		PushToast(TEXT("PLOT CAPTURED!"), Msg, ECartelToastTone::Success, 6.0);
+		BumpRevision();
+		return true;
+	}
+	return false;
+}
+
+TArray<FCartelCitizenProfile> UCartelGameSubsystem::GetProximityRecruits(UWorld* /*World*/, int32 MaxCount) const
+{
+	// Compact proximity-safe display: always prioritize Bodyguards & active plot leads, capped at MaxCount (3)
+	// so hiring 50+ recruits never clutters the screen! Full roster lives inside Manage Crew / Recruits.
+	TArray<FCartelCitizenProfile> Out;
+	for (const FCartelCitizenProfile& R : State.RecruitedCrew)
+	{
+		if (R.AssignedRole == ECartelRecruitRole::Bodyguard && Out.Num() < MaxCount) Out.Add(R);
+	}
+	for (const FCartelCitizenProfile& R : State.RecruitedCrew)
+	{
+		if (R.AssignedRole != ECartelRecruitRole::Bodyguard && Out.Num() < MaxCount) Out.Add(R);
+	}
+	return Out;
+}
+
+int32 UCartelGameSubsystem::GetTotalBodyguardPower() const
+{
+	int32 Power = State.bHasBodyguard ? 12 : 0;
+	for (const FCartelCitizenProfile& R : State.RecruitedCrew)
+	{
+		if (!R.bBusted && R.AssignedRole == ECartelRecruitRole::Bodyguard)
+		{
+			Power += FMath::Max(4, R.Protection / 3 + R.Weapons / 4 + R.WeaponTier * 3);
+		}
+	}
+	return Power;
+}
+
+int32 UCartelGameSubsystem::GetTotalExecWashBonus() const
+{
+	int32 Bonus = 0;
+	for (const FCartelCitizenProfile& R : State.RecruitedCrew)
+	{
+		if (!R.bBusted && R.AssignedRole == ECartelRecruitRole::BusinessExec)
+		{
+			Bonus += 350 + R.FinanceSkill * 18;
+		}
+	}
+	return Bonus;
+}
+
+double UCartelGameSubsystem::GetTotalBrokerDealMultiplier() const
+{
+	double Mult = 1.0;
+	for (const FCartelCitizenProfile& R : State.RecruitedCrew)
+	{
+		if (!R.bBusted && R.AssignedRole == ECartelRecruitRole::SyndicateBroker)
+		{
+			Mult += 0.06 + static_cast<double>(R.Charisma) * 0.0025;
+		}
+	}
+	return FMath::Min(Mult, 2.5);
+}
+
+int32 UCartelGameSubsystem::GetTotalPlotIncomePerDay() const
+{
+	int32 Income = 0;
+	for (const FCartelTakeoverPlot& P : State.TakeoverPlots)
+	{
+		if (P.OwnerFaction.Equals(TEXT("Player"), ESearchCase::IgnoreCase)) Income += P.DailyDirtyIncome;
+	}
+	return Income;
+}
+
+int32 UCartelGameSubsystem::GetOwnedPlotCount() const
+{
+	int32 N = 0;
+	for (const FCartelTakeoverPlot& P : State.TakeoverPlots)
+	{
+		if (P.OwnerFaction.Equals(TEXT("Player"), ESearchCase::IgnoreCase)) ++N;
+	}
+	return N;
+}
+
+int32 UCartelGameSubsystem::GetRivalPlotCount() const
+{
+	int32 N = 0;
+	for (const FCartelTakeoverPlot& P : State.TakeoverPlots)
+	{
+		if (!P.OwnerFaction.Equals(TEXT("Player"), ESearchCase::IgnoreCase)) ++N;
+	}
+	return N;
+}
+
+bool UCartelGameSubsystem::GetCitizenProfileByName(const FString& NpcName, FCartelCitizenProfile& OutProfile) const
+{
+	for (const FCartelCitizenProfile& C : State.AvailableCitizens)
+	{
+		if (C.Name.Equals(NpcName, ESearchCase::IgnoreCase))
+		{
+			OutProfile = C;
+			return true;
+		}
+	}
+	return false;
+}
+
+FString UCartelGameSubsystem::GetPropertiesSummaryText() const
+{
+	return FString::Printf(
+		TEXT("Laundromat: %s  |  Grow House: %s  |  Warehouse: %s  |  Mansion: %s  |  Airport: %s  |  Plane: %s\nRecruit Capacity: %d / %d  |  Owned Takeover Plots: %d  |  Daily Plot Income: %s Dirty  |  Exec Wash Bonus: +%s/day"),
+		State.bOwnsLaundromat ? TEXT("OWNED") : TEXT("$5,000 Clean"),
+		State.bOwnsGrowHouse ? TEXT("OWNED") : TEXT("$12,000 Clean"),
+		State.bOwnsWarehouse ? TEXT("OWNED") : TEXT("$28,000 Clean"),
+		State.bOwnsMansion ? TEXT("OWNED") : TEXT("$65,000 Clean"),
+		State.bOwnsAirport ? TEXT("OWNED") : TEXT("$45,000 Clean"),
+		State.bOwnsPlane ? TEXT("OWNED") : TEXT("$25,000 Clean"),
+		State.RecruitedCrew.Num(),
+		GetMaxRecruitCapacity(),
+		GetOwnedPlotCount(),
+		*FormatMoney(GetTotalPlotIncomePerDay()),
+		*FormatMoney(GetTotalExecWashBonus()));
+}
+
+FString UCartelGameSubsystem::GetRoutesSummaryText() const
+{
+	return FString::Printf(
+		TEXT("Demand Spike: %s  |  Event: %s\nBroker Deal Multiplier: %.2fx  |  Bodyguard Power: +%d  |  Errands Today: %d/3  |  Overseas Flight: %s"),
+		*State.MarketEventTitle,
+		*State.ActiveEventTitle,
+		GetTotalBrokerDealMultiplier(),
+		GetTotalBodyguardPower(),
+		State.ErrandsCompletedToday,
+		State.bSmugglingRunDoneToday ? TEXT("FLOWN") : (State.bOwnsPlane ? TEXT("READY") : TEXT("NEED PLANE")));
 }
