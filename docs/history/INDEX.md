@@ -1,3 +1,7 @@
+## 2026-12-30 — v1.6.460 Jinky Cua Driver Install & Lifecycle
+
+Added local-only, consent-gated Windows Cua Driver installation/status/start endpoints and a Jinky panel section for driver version, daemon state and logon auto-start. Uses the official standalone `/driver/install.ps1` installer; scheduled-task registration may require one-time UAC approval. This manages the driver but does not yet route PanelForge's existing CUA action loop through its MCP tools.
+
 ## 2026-12-30 — v1.6.459 Jinky Knowledge Folder Indexing & Portable Backups
 
 Added explicit user-selected folder indexing for supported text/code/structured files, retained safe relative folder paths in source citations, and added versioned JSON knowledge-index import/export with validation and existing storage bounds. No background scanning, cloud upload or source-file modification. No live local test.
