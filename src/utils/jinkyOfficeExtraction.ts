@@ -4,6 +4,8 @@
  */
 export const MAX_OFFICE_ARCHIVE_BYTES = 20 * 1024 * 1024;
 const MAX_ENTRY_BYTES = 8 * 1024 * 1024;
+const MAX_TOTAL_XML_BYTES = 16 * 1024 * 1024;
+const MAX_XML_ENTRIES = 128;
 
 export function isSupportedOfficeFileName(name: string): boolean {
   return /\.(docx|pptx|xlsx)$/i.test(name.trim());
@@ -24,6 +26,8 @@ async function readZipEntries(buffer: ArrayBuffer, wanted: (name: string) => boo
   const count = view.getUint16(eocd + 10, true);
   let cursor = view.getUint32(eocd + 16, true);
   const output = new Map<string, string>();
+  let totalExpandedBytes = 0;
+  let selectedEntries = 0;
   for (let index = 0; index < count; index += 1) {
     if (cursor + 46 > view.byteLength || view.getUint32(cursor, true) !== 0x02014b50) {
       throw new Error('Invalid Office archive directory entry.');
@@ -38,7 +42,9 @@ async function readZipEntries(buffer: ArrayBuffer, wanted: (name: string) => boo
     const name = decoder.decode(new Uint8Array(buffer, cursor + 46, nameLength));
     cursor += 46 + nameLength + extraLength + commentLength;
     if (!wanted(name)) continue;
-    if (uncompressedSize > MAX_ENTRY_BYTES || compressedSize > MAX_ENTRY_BYTES) {
+    selectedEntries += 1;
+    if (selectedEntries > MAX_XML_ENTRIES) throw new Error('Office document contains too many XML parts.');
+    if (uncompressedSize > MAX_ENTRY_BYTES || compressedSize > MAX_ENTRY_BYTES || totalExpandedBytes + uncompressedSize > MAX_TOTAL_XML_BYTES) {
       throw new Error('An Office document part exceeds the extraction safety limit.');
     }
     if (localOffset + 30 > view.byteLength || view.getUint32(localOffset, true) !== 0x04034b50) {
@@ -60,6 +66,8 @@ async function readZipEntries(buffer: ArrayBuffer, wanted: (name: string) => boo
     if (bytes.byteLength > MAX_ENTRY_BYTES || (uncompressedSize && bytes.byteLength !== uncompressedSize)) {
       throw new Error('Office archive entry size is invalid.');
     }
+    totalExpandedBytes += bytes.byteLength;
+    if (totalExpandedBytes > MAX_TOTAL_XML_BYTES) throw new Error('Office document expands beyond the extraction safety limit.');
     output.set(name, decoder.decode(bytes));
   }
   return output;
