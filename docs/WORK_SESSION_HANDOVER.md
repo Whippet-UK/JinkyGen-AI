@@ -1,3 +1,8 @@
+## 186. Jinky Retrieval and Office Extraction Refinements (v1.6.477, 2026-12-30)
+
+- Fixed a vector-only retrieval scoring defect: `matchedTerms` was previously incremented only inside the non-vector BM25 branch, leaving the concept-coverage bonus at zero in vector mode. Query coverage is now computed for all modes while BM25 contributions remain disabled for vector-only retrieval. Regression coverage checks both lexical-score coverage metadata and final ranking.
+- XLSX worksheet extraction now sorts worksheet numbers numerically, preventing `sheet10.xml` from appearing before `sheet2.xml`. `sortOfficeSheetNames` is a deterministic helper with direct regression coverage. No change to document limits, local-only processing, or archive validation.
+
 ## 185. Jinky Voice Synthesis Cancellation (v1.6.476, 2026-12-30)
 
 - `JinkySpeechQueue.cancelAll()` now aborts active as well as pending local TTS fetches. Previously the currently dequeued sentence was no longer present in the pending array and its HTTP synthesis request continued until completion, even though its audio was discarded.
