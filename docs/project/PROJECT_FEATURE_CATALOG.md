@@ -1,3 +1,8 @@
+## Jinky CUA live runtime reporting — v1.6.508 (2026-12-30)
+
+- The CUA status endpoint and live-session start responses share one runtime snapshot path. When the managed Cua Driver is active, readiness and adapter details describe that actual Driver-backed runtime instead of a native-only fallback snapshot.
+- Both the Creative Route Planner and Computer Use panel receive consistent runtime readiness and session state.
+
 ## Jinky unified live desktop control — v1.6.507 (2026-12-30)
 
 - Both the Computer Use panel and Creative Route Planner use one local-only live-session endpoint. It chooses the managed Cua Driver when installed and otherwise uses the guarded native adapters.
