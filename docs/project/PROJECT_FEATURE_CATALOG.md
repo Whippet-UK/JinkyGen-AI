@@ -7,6 +7,14 @@ Complete offline reference of every workspace, widget, bezel/frame element, hard
 
 ---
 
+## Jinky local knowledge upgrade — v1.6.459 (2026-12-30)
+
+- **Explicit folder indexing:** In Jinky's Local Knowledge panel, choose **Index folder** to select a folder. Supported text/Markdown/code/structured-text files are imported within the existing 30-document, 200 KB-per-file and 2 MB-total bounds. Only the user-selected folder's returned files are read; there is no background scan or watcher.
+- **Source identity:** safe relative folder paths are retained in indexed names so retrieval citations can distinguish nested files. Unsafe path segments and filename characters are normalized.
+- **Portable backups:** **Export backup** downloads a versioned JSON copy of the curated index; **Import backup** validates and merges documents, skipping duplicate IDs and entries that exceed the existing bounds. The user controls the backup file.
+- **Storage and limitations:** documents remain in browser localStorage. Original disk files are not changed. This does not provide continuous folder sync, PDF/Office binary extraction or image indexing. Broader second-brain graph and persistent cross-project memory remain separate capability work.
+
+
 ## 1. Workspaces & Core Views
 
 | Feature / Control | What it is | What it does | How to use it | Examples |
