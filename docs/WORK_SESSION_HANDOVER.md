@@ -1,3 +1,10 @@
+## 211. Jinky non-disruptive voice queue management (v1.6.503, 2026-12-30)
+
+- Added `JinkySpeechQueue.clearPending()`, which aborts and removes only queued items and returns the number removed. It does not advance the queue epoch or abort the active synthesis/playback item.
+- Added a **Clear waiting** control beside queue telemetry in the Jinky voice panel. The current sentence continues; a status message reports the number of waiting segments removed.
+- Full `cancelAll()` remains the Stop/Escape path and still aborts active synthesis, clears pending speech and stops current audio.
+- Added a regression test for clear-pending versus full-stop semantics.
+
 ## 210. Blender surface shading diagnostics (v1.6.501, 2026-12-30)
 
 - Blender static-mesh and skeletal-submesh export now records smooth-shaded polygon count, flat-shaded polygon count and smooth-shading coverage from evaluated export geometry. This makes smoothing/normal presentation visible in the handoff without changing shading or geometry.
