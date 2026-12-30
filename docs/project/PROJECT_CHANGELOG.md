@@ -1,3 +1,9 @@
+## v1.6.491 — 2026-12-30 — Observable Jinky voice queue acceptance
+
+- JinkySpeechQueue.enqueue now returns whether a cleaned speech segment was actually accepted, rather than silently returning no outcome when input is empty or the bounded backlog is full. Overflow messaging now accurately says that the segment was not queued.
+- Added getQueueStatus() with pending sentence/character counts plus active synthesis and queue-processing indicators, allowing workspace controls to show real backlog state without inspecting internal queue data.
+- Added regression coverage for accepted/rejected segments, pending accounting, active synthesis, cancellation and queue status. Existing sequential synthesis, cancellation and backlog limits remain unchanged.
+
 ## v1.6.490 — 2026-12-30 — Spreadsheet formula retention and stricter game metadata
 
 - XLSX local knowledge extraction now preserves formulas alongside cached cell values, and retains formulas when workbooks do not contain cached results. Shared strings, inline strings and ordinary values keep their existing handling.
