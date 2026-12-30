@@ -1,3 +1,9 @@
+## 196. CUA screenshot binding invalidation (v1.6.487, 2026-12-30)
+
+- Cua Driver screenshot capture IDs are now invalidated after keyboard or text input, because those actions can change the UI and make coordinates from the previous screenshot stale. Pixel actions must obtain a fresh screenshot binding. Click/scroll continue to consume their binding as before.
+- Added focused coverage for action classification. Existing local-only session consent, redaction, audit, high-impact approvals and emergency stop remain.
+- This is a safety refinement to the existing CUA engine; live Windows acceptance is still required for end-to-end validation.
+
 ## 195. Bounded Jinky speech backlog (v1.6.486, 2026-12-30)
 
 - Pending voice synthesis is bounded to 32 sentences and 12,000 characters. When either limit is reached, new speech segments are not enqueued and Jinky emits one coalesced warning until the queue drains enough to accept speech again.
