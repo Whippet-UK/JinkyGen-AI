@@ -1,3 +1,8 @@
+## v1.6.477 — 2026-12-30 — Jinky Retrieval and Office Extraction Refinements
+
+- Fixed vector-mode local retrieval so query-concept coverage is calculated independently of BM25 scoring. Vector results now receive the same multi-concept coverage signal as lexical and hybrid retrieval, without enabling BM25 scoring in vector-only mode.
+- Corrected XLSX worksheet ordering to sort sheet numbers numerically (sheet1, sheet2, sheet10) rather than lexicographically. Exposed the small deterministic ordering helper and added regression coverage.
+
 ## v1.6.476 — 2026-12-30 — Jinky Voice Synthesis Cancellation
 
 - Fixed voice queue cancellation so `cancelAll()` aborts every in-flight TTS request, including the sentence currently being synthesized after it has already been dequeued from the pending queue. Previously only still-queued items were aborted; the active request was merely ignored after it returned.
