@@ -1,3 +1,7 @@
+## 2026-12-30 — v1.6.470 Jinky Knowledge Graph Inspection
+
+- Added keyboard- and pointer-selectable graph concepts with a source evidence inspector showing linked concepts, edge weights and bounded source locations.
+
 ## 2026-12-30 — v1.6.469 Jinky Visual Local Knowledge Graph
 
 - Added a bounded SVG graph view for up to 24 concepts and 48 evidence-backed co-occurrence links, while retaining the textual source-line evidence list. Deterministic, local-only and dependency-free; not a semantic ontology.
