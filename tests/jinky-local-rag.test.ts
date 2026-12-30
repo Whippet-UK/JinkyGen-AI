@@ -144,3 +144,23 @@ test('knowledge graph relationships retain line-level evidence citations', () =>
   assert.ok(edge);
   assert.ok(edge.sources.some(source => /^game-pipeline\.md:\d+-\d+$/.test(source)));
 });
+
+test('knowledge graph bounds retained evidence while preserving full citation counts', () => {
+  const docs = Array.from({ length: 45 }, (_, index) => makeDoc({
+    id: 'graph-evidence-' + index,
+    name: 'source-' + index + '.md',
+    content: 'Blender works with UnrealEngine.',
+  }));
+  const graph = buildLocalKnowledgeGraph(docs, null);
+  const blender = graph.nodes.find(node => node.id === 'blender');
+  const edge = graph.edges.find(item =>
+    (item.source === 'blender' && item.target === 'unrealengine') ||
+    (item.source === 'unrealengine' && item.target === 'blender'),
+  );
+  assert.ok(blender);
+  assert.ok(edge);
+  assert.equal(blender.sourceCount, 45);
+  assert.equal(edge.sourceCount, 45);
+  assert.equal(blender.sources.length, 40);
+  assert.equal(edge.sources.length, 40);
+});
