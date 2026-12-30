@@ -62,3 +62,10 @@ test('Blender game exporter records enabled modifier provenance for evaluated FB
   assert.match(source, /"type": modifier\.type/);
   assert.match(source, /\]\[:64\]/);
 });
+
+
+test('Blender game exporter supports opt-in Unreal collision generation', async () => {
+  const source = await fs.readFile(exporterPath, 'utf8');
+  assert.match(source, /--generate-collision/);
+  assert.match(source, /"generateCollision": bool\(args\.generate_collision\)/);
+});
