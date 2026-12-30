@@ -738,6 +738,7 @@ export const JinkyServiceWorkspace: React.FC = () => {
   const sentenceBufferRef = useRef('');
   const micControllerRef = useRef<MicCaptureController | null>(null);
   const runInferenceTurnRef = useRef<((options: { promptText: string; clearInput: boolean }) => Promise<void>) | null>(null);
+  const pendingVoiceInterruptRef = useRef<string | null>(null);
   const clearConversationRef = useRef<(() => void) | null>(null);
   const activityIdRef = useRef(0);
   const lastObservedServiceState = useRef<string | null>(null);
@@ -1785,11 +1786,13 @@ export const JinkyServiceWorkspace: React.FC = () => {
   };
 
   const stopGeneration = () => {
+    pendingVoiceInterruptRef.current = null;
     cancelVoiceOutput();
     abortRef.current?.abort();
   };
 
   const clearConversation = () => {
+    pendingVoiceInterruptRef.current = null;
     cancelVoiceOutput();
     if (generating) abortRef.current?.abort();
     lastAssistantTurnIdRef.current = null;
@@ -1819,7 +1822,8 @@ export const JinkyServiceWorkspace: React.FC = () => {
     }
     let cancelled = false;
     void startMicSilenceMonitor({
-      shouldPauseCapture: () => generatingRef.current || voiceSpeakingRef.current,
+      // Listen during local inference for spoken interruptions; pause during TTS to avoid capturing Jinky's own playback.
+      shouldPauseCapture: () => voiceSpeakingRef.current,
       onSpeechStateChange: (state) => {
         if (!cancelled) setMicState(state);
       },
@@ -1840,7 +1844,15 @@ export const JinkyServiceWorkspace: React.FC = () => {
           recordActivity('Voice command: clear memory', text);
           return;
         }
-        if (!generatingRef.current && statusReadyRef.current && !pendingPatchRef.current) {
+        if (generatingRef.current) {
+          pendingVoiceInterruptRef.current = text;
+          cancelVoiceOutput();
+          recordActivity('Voice interruption detected', text, 'success');
+          setNotice('Heard you. Stopping the current response and switching to your new request…');
+          abortRef.current?.abort();
+          return;
+        }
+        if (statusReadyRef.current && !pendingPatchRef.current) {
           recordActivity('Mic transcript captured', text, 'success');
           void runInferenceTurnRef.current?.({ promptText: text, clearInput: false });
         } else {
@@ -2905,8 +2917,17 @@ export const JinkyServiceWorkspace: React.FC = () => {
       window.clearInterval(speedWatchdogTimer);
       if (abortRef.current === controller) abortRef.current = null;
       setGenerating(false);
+      generatingRef.current = false;
       setActiveTurnLive(null);
       void refreshStatus();
+      const interruptedPrompt = pendingVoiceInterruptRef.current;
+      pendingVoiceInterruptRef.current = null;
+      if (interruptedPrompt) {
+        // Let React settle the stopped turn before starting the replacement request.
+        window.setTimeout(() => {
+          void runInferenceTurnRef.current?.({ promptText: interruptedPrompt, clearInput: false });
+        }, 0);
+      }
     }
   };
 
