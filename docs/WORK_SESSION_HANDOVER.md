@@ -1,3 +1,12 @@
+## 165. Jinky Cross-Model Local Assistant Operating Contract (`v1.6.456`, 2026-12-30)
+
+- **Implemented on `main`:** `b812b1f8d473ff3932118ff139f0fea57e47b12c`.
+- **Changed:** `server.ts` adds one shared system-prompt operating contract for Jinky across all selected local models and assistant modes: identity/continuity, local-first tool use, capability-led orchestration, project and knowledge context, voice parity, consent-based CUA, connected creative workflows and truthful completion reports.
+- **3D scope:** Prompt now targets Blender-to-Unreal Engine 5.9 game assets and integration. CAD and 3D printing are explicitly excluded.
+- **No dependencies or model downloads.** No live local Windows tests were performed.
+- **Remaining Jinky capability work:** unified voice; stronger local second-brain/memory retrieval; integrated CUA; vision; model selection and continuity; supported personal-service integrations; and the full Blender-to-Unreal game-asset pipeline.
+- **Next action:** Inspect and upgrade the existing voice stack as one integrated workflow, then continue through the remaining capability groups in substantial compatible batches. Preserve the completed-build status; all work remains general updates only.
+
 ## 164. CartelLife3D v2 — Fix `companionMaps: []`, Broaden `SM_C2C_*` Scan & Cohesive Style Families (`v1.6.455`, 2026-12-30)
 
 - **Windows confirmation from `v1.6.454` JSON:** Real `Downtown_West` scan succeeded cleanly (`wall: 15`, `window: 12`, `door: 10`, `roof: 10`, `awning: 6`, `column: 8`, `sign: 10`, `tree: 6`, `bench: 4`, `planter: 4`, `prop: 8`, `lamp: 4`, **`dwModularPlotParts: 175`**). Revealed `companionMaps: []`, `c2cInteriorProps: 0`, and `hvac: 0`.
