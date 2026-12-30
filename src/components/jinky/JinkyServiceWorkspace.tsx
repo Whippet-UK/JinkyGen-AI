@@ -713,6 +713,7 @@ export const JinkyServiceWorkspace: React.FC = () => {
   const [useMic, setUseMic] = useState(false);
   const [voiceStatus, setVoiceStatus] = useState<JinkyVoiceStatus | null>(null);
   const [voiceSpeaking, setVoiceSpeaking] = useState(false);
+  const [voiceQueueStatus, setVoiceQueueStatus] = useState({ pendingSentences: 0, pendingCharacters: 0, synthesizing: false, processing: false });
   const [voiceBusy, setVoiceBusy] = useState(false);
   const [voiceInstalling, setVoiceInstalling] = useState(false);
   const [voiceCardFeedback, setVoiceCardFeedback] = useState<{ tone: 'info' | 'success' | 'error'; text: string } | null>(null);
@@ -1210,6 +1211,7 @@ export const JinkyServiceWorkspace: React.FC = () => {
   useEffect(() => {
     const queue = new JinkySpeechQueue({
       volume: voiceSettingsRef.current.volume,
+      onQueueStatus: (queueStatus) => setVoiceQueueStatus(queueStatus),
       onSpeakingChange: (speaking) => {
         setVoiceSpeaking(speaking);
         if (!speaking) {
@@ -3376,6 +3378,11 @@ export const JinkyServiceWorkspace: React.FC = () => {
                       {voiceCardFeedback.text}
                     </div>
                   )}
+                  <div className="mt-1 text-[10px] text-slate-500" role="status" aria-live="polite">
+                    Voice queue: {voiceQueueStatus.pendingSentences} pending · {voiceQueueStatus.pendingCharacters.toLocaleString()} characters
+                    {voiceQueueStatus.synthesizing ? ' · synthesizing' : ''}
+                    {voiceQueueStatus.processing && !voiceSpeaking ? ' · preparing playback' : ''}
+                  </div>
                 </div>
               </div>
               <div className="flex flex-wrap items-center gap-2 shrink-0">
