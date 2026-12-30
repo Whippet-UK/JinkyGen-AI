@@ -1,3 +1,11 @@
+## 169. Jinky Cua Driver Dependency Management (`v1.6.460`, 2026-12-30)
+
+- **Implemented on `main`:** managed local-only Cua Driver status, install and start endpoints in `server/services/jinky-cua-services.ts`; install/start controls and daemon/logon-task status in `src/components/jinky/JinkyCuaPanel.tsx`.
+- **Install path:** uses the official standalone Windows driver installer `irm https://cua.ai/driver/install.ps1 | iex`. Installation is initiated by an explicit user click and server-side local confirmation; the installer validates release checksums and Authenticode signature. Logon auto-start is registered where Windows permissions allow; a one-time UAC prompt may appear. The panel can start the daemon on demand.
+- **Clarification:** the user's `irm https://cua.ai/install.ps1 | iex -Select cua-driver` mixes the Cua CLI bootstrap with a PowerShell parameter form that is not the documented standalone driver installer. Cua's Windows standalone driver installer is the `/driver/install.ps1` URL. The CLI installer is a separate path.
+- **Boundary:** PanelForge's existing CUA execution loop still uses its existing Node native drivers. This update manages the separate Cua Driver install/runtime but does not yet route screen capture and actions through its MCP tools. Do not describe Cua Driver action integration as complete.
+- **Remaining:** wire Cua Driver MCP tools into the CUA action provider and Jinky's natural-language planner; native accessibility support and live Windows acceptance; persistent second-brain/memory graph and PDF/Office extraction; full-duplex/wake-word voice; vision improvements; model/context continuity; personal integrations; simulation lab; Blender-to-Unreal 5.9 pipeline. CAD/3D printing excluded. All build phases remain complete.
+
 ## 168. Jinky Local Knowledge Folder Indexing & Backup (`v1.6.459`, 2026-12-30)
 
 - **Implemented on `main`:** `cd9b19221fe057cd9e740cef321b7df6b6b4ed73` (safe relative source paths), `1ac64e80c36399f52cfa052f72175dbe6791a4f9` (explicit folder selection), `1f800fd37e5b3f359bb833a7533a351c720865a7` (JSON backup import/export).
