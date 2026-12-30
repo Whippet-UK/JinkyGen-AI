@@ -1,3 +1,7 @@
+## Local knowledge source refresh refinements — v1.6.488 (2026-12-30)
+
+- Curated RAG upsert treats source paths case-insensitively within the same scope/project, preserving identity on re-index. Pasted notes share the same bounded upsert logic as file/folder indexing, including replacement-aware document and total-byte limits.
+
 ## CUA screenshot binding invalidation — v1.6.487 (2026-12-30)
 
 - The Cua Driver adapter invalidates the current screenshot capture ID after text or keyboard input, requiring a fresh desktop capture before later pixel-coordinate actions. This prevents coordinates derived from a stale frame being reused after UI state changes.
