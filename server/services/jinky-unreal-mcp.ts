@@ -343,6 +343,7 @@ def load_manifest():
                 "dimensions": [round(float(value), 6) for value in item.get("dimensions", [])[:3] if type(value) in (int, float) and math.isfinite(value) and abs(value) <= 1000000] if isinstance(item.get("dimensions"), list) and len(item.get("dimensions")) == 3 else None,
                 "materials": [name[:128] for name in materials[:64] if isinstance(name, str)],
                 "modifiers": safe_modifiers,
+                "generateCollision": item.get("generateCollision") is True,
             }
         return result
     except Exception as exc:
@@ -350,7 +351,7 @@ def load_manifest():
         return {}
 
 
-def import_fbx(source_path, destination_path, destination_name):
+def import_fbx(source_path, destination_path, destination_name, generate_collision=False):
     options = unreal.FbxImportUI()
     options.automated_import_should_detect_type = False
     options.mesh_type_to_import = unreal.FBXImportType.FBXIT_STATIC_MESH
@@ -361,7 +362,7 @@ def import_fbx(source_path, destination_path, destination_name):
     options.import_animations = False
     options.static_mesh_import_data.combine_meshes = False
     options.static_mesh_import_data.generate_lightmap_u_vs = True
-    options.static_mesh_import_data.auto_generate_collision = False
+    options.static_mesh_import_data.auto_generate_collision = bool(generate_collision)
 
     task = unreal.AssetImportTask()
     task.filename = source_path
@@ -409,10 +410,10 @@ def main():
         try:
             if os.path.getsize(source) <= 0:
                 raise RuntimeError("FBX file is empty.")
-            results = import_fbx(source, folder, destination_name)
+            metadata = manifest.get(filename, {})
+            results = import_fbx(source, folder, destination_name, metadata.get("generateCollision", False))
             if results:
                 imported += len(results)
-                metadata = manifest.get(filename, {})
                 report["imported"].append({
                     "file": filename,
                     "sourceRelativePath": relative_source,
@@ -426,6 +427,7 @@ def main():
                     "dimensions": metadata.get("dimensions"),
                     "materials": metadata.get("materials", []),
                     "modifiers": metadata.get("modifiers", []),
+                    "collisionGenerationRequested": metadata.get("generateCollision", False),
                 })
                 log("Imported %s -> %s (%d assets)" % (filename, folder, len(results)))
             else:
