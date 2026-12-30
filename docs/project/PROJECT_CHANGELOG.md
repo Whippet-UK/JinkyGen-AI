@@ -4,6 +4,7 @@
 - Kept the dedicated local-only CUA service as the single owner of status, audit and emergency-stop endpoints, preserving its live driver selection, confirmation state and session reporting.
 - Routed the Creative Route Planner's live desktop task action through the same consent-gated asynchronous CUA session endpoint used by Jinky's Computer Use panel. This means both Jinky entry points now use the managed Cua Driver when available instead of the planner silently taking the older native-only path.
 - Added planner polling and completion reporting for active sessions, startup state and the final session result. Existing dry-run, audit clearing and explicit high-impact confirmation controls remain available.
+- Removed a stale RTX 3070 Ti-specific claim from model-selection diagnostics; launch profiles are identified as model-based presets rather than falsely implying live hardware validation.
 
 ## v1.6.505 — 2026-12-30 — Measured local GPU and VRAM reporting
 
