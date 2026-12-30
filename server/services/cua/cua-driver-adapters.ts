@@ -145,6 +145,11 @@ async function callTool(executable: string, name: string, args: Record<string, u
   return parseCliJson(await runCli(executable, argv, { signal: options.signal, timeoutMs: options.timeoutMs ?? 25_000 }));
 }
 
+/** Pixel coordinates are tied to one screenshot; keyboard/text input makes that binding stale. */
+export function requiresFreshCaptureAfterAction(type: CuaValidatedAction['type']): boolean {
+  return type === 'type' || type === 'press_key';
+}
+
 export interface CuaDriverAdapters {
   capture: CuaScreenCaptureAdapter;
   input: CuaInputExecutor;
@@ -254,10 +259,12 @@ export function createCuaDriverAdapters(executable: string): CuaDriverAdapters {
           break;
         }
         case 'type':
+          latestCaptureId = null;
           tool = 'type_text';
           args = { text: action.text, scope: 'desktop' };
           break;
         case 'press_key': {
+          latestCaptureId = null;
           tool = 'press_key';
           const keys = [...action.keys];
           const modifiers = keys.filter(key => /^(?:Ctrl|Control|Alt|Shift|Meta|Win|Cmd|Super)$/i.test(key))
