@@ -365,14 +365,17 @@ export class JinkySpeechQueue {
   private activePlaybackFinish: (() => void) | null = null;
   private onSpeakingChange?: (speaking: boolean) => void;
   private onError?: (message: string) => void;
+  private onQueueStatus?: (status: { pendingSentences: number; pendingCharacters: number; synthesizing: boolean; processing: boolean }) => void;
 
   constructor(callbacks?: {
     onSpeakingChange?: (speaking: boolean) => void;
     onError?: (message: string) => void;
+    onQueueStatus?: (status: { pendingSentences: number; pendingCharacters: number; synthesizing: boolean; processing: boolean }) => void;
     volume?: number;
   }) {
     this.onSpeakingChange = callbacks?.onSpeakingChange;
     this.onError = callbacks?.onError;
+    this.onQueueStatus = callbacks?.onQueueStatus;
     if (typeof callbacks?.volume === 'number' && Number.isFinite(callbacks.volume)) {
       this.volume = Math.max(0, Math.min(1, callbacks.volume));
     }
@@ -408,6 +411,7 @@ export class JinkySpeechQueue {
       overrides,
     });
     this.pendingCharacters += cleaned.length;
+    this.publishQueueStatus();
 
     if (!this.draining) {
       void this.drain();
@@ -424,6 +428,10 @@ export class JinkySpeechQueue {
     };
   }
 
+  private publishQueueStatus(): void {
+    this.onQueueStatus?.(this.getQueueStatus());
+  }
+
   cancelAll(): void {
     this.epoch += 1;
     for (const controller of this.activeSynthesisControllers) controller.abort();
@@ -433,6 +441,7 @@ export class JinkySpeechQueue {
     this.overflowNotified = false;
     this.stopCurrentAudio();
     this.onSpeakingChange?.(false);
+    this.publishQueueStatus();
   }
 
   private stopCurrentAudio(): void {
@@ -495,13 +504,16 @@ export class JinkySpeechQueue {
     if (this.draining) return;
     this.draining = true;
     this.onSpeakingChange?.(true);
+    this.publishQueueStatus();
     try {
       while (this.queue.length > 0) {
         const item = this.queue.shift()!;
         this.pendingCharacters = Math.max(0, this.pendingCharacters - item.text.length);
         this.overflowNotified = false;
+        this.publishQueueStatus();
         if (item.epoch !== this.epoch) continue;
         this.activeSynthesisControllers.add(item.controller);
+        this.publishQueueStatus();
         let blob: Blob | null = null;
         try {
           blob = await this.fetchSentenceAudio(
@@ -512,12 +524,14 @@ export class JinkySpeechQueue {
           );
         } finally {
           this.activeSynthesisControllers.delete(item.controller);
+          this.publishQueueStatus();
         }
         if (!blob || item.epoch !== this.epoch) continue;
         await this.playBlob(blob, item.epoch);
       }
     } finally {
       this.draining = false;
+      this.publishQueueStatus();
       if (this.queue.length === 0) {
         this.onSpeakingChange?.(false);
       } else {
