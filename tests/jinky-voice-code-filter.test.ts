@@ -77,7 +77,22 @@ test('JinkySpeechQueue aborts synthesis already dequeued when cancelAll is calle
 
 test('JinkySpeechQueue synthesizes queued sentences one at a time', async () => {
   const originalFetch = globalThis.fetch;
+  const originalAudio = globalThis.Audio;
   const calls: Array<{ signal?: AbortSignal; resolve: (response: Response) => void }> = [];
+  class FakeAudio {
+    volume = 1;
+    onended: (() => void) | null = null;
+    onerror: (() => void) | null = null;
+    constructor(_url: string) {}
+    play(): Promise<void> {
+      queueMicrotask(() => this.onended?.());
+      return Promise.resolve();
+    }
+    pause(): void {}
+    removeAttribute(_name: string): void {}
+    load(): void {}
+  }
+  globalThis.Audio = FakeAudio as unknown as typeof Audio;
   globalThis.fetch = ((_input: RequestInfo | URL, init?: RequestInit) => new Promise<Response>((resolve) => {
     calls.push({ signal: init?.signal ?? undefined, resolve });
   })) as typeof fetch;
@@ -86,13 +101,16 @@ test('JinkySpeechQueue synthesizes queued sentences one at a time', async () => 
     queue.enqueue('First sentence.');
     queue.enqueue('Second sentence.');
     assert.equal(calls.length, 1, 'only the active sentence should begin synthesis');
-    const first = calls[0];
-    first.resolve(new Response(new Blob(['first-audio']), { status: 200 }));
-    await new Promise((resolve) => setTimeout(resolve, 0));
-    assert.equal(calls.length, 1, 'the next synthesis waits until current audio playback finishes');
+    calls[0].resolve(new Response(new Blob(['first-audio']), { status: 200 }));
+    for (let i = 0; i < 10 && calls.length < 2; i += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    }
+    assert.equal(calls.length, 2, 'second synthesis starts after first playback finishes');
+    assert.equal(calls[0].signal?.aborted, false);
     queue.cancelAll();
-    assert.equal(first.signal?.aborted, false, 'completed synthesis is not aborted retroactively');
+    assert.equal(calls[1].signal?.aborted, true, 'active synthesis is cancelled');
   } finally {
     globalThis.fetch = originalFetch;
+    globalThis.Audio = originalAudio;
   }
 });
