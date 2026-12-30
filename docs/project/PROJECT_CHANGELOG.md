@@ -160,3 +160,9 @@
 - Kept internal repair/retry turns out of user-curated retrieval and shortcode expansion, preserving their bounded diagnostic context. Removed the former typed-submit-only enrichment path to prevent duplicate injection.
 - Corrected the Auto Orchestrate status text: multi-stage DAG proposals are already implemented and are presented for inspection and explicit approval before execution.
 - No new dependencies, hosted model calls, model downloads or changes to external model/runtime folders.
+
+
+## v1.6.512 — 2026-12-30 — Explicit local model selection integrity
+
+- Jinky now preserves the exact explicitly selected GGUF path in runtime configuration if that file is removed or becomes unavailable after selection. Status reports the selected model as missing and startup fails closed instead of silently falling back to the default model.
+- This prevents a surprising model substitution and keeps the user's local model choice explicit. No model files, llama.cpp installation, or external model directories are modified.
