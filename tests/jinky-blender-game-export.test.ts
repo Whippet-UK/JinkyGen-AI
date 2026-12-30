@@ -69,7 +69,7 @@ test('Blender game exporter supports opt-in Unreal collision generation', async 
   assert.match(source, /--generate-collision/);
   assert.match(source, /--triangle-budget/);
   assert.match(source, /"triangleBudgetExceeded": bool\(args\.triangle_budget > 0 and len\(evaluated_mesh\.loop_triangles\) > args\.triangle_budget\)/);
-  assert.match(source, /manifest\["triangleBudgetExceededCount"\] = sum\(1 for asset in manifest\["assets"\] if asset\.get\("triangleBudgetExceeded"\)\) \+ sum\(1 for asset in manifest\["assets"\] for mesh in asset\.get\("meshGeometry", \[\]\) if mesh\.get\("triangleBudgetExceeded"\)\)/);
+  assert.match(source, /manifest\["triangleBudgetExceededCount"\] = sum\(1 for asset in manifest\["assets"\] if asset\.get\("kind"\) != "skeletal-mesh" and asset\.get\("triangleBudgetExceeded"\)\)/);
   assert.match(source, /"generateCollision": bool\(args\.generate_collision\)/);
 });
 
@@ -102,4 +102,17 @@ test('Blender exporter declares one non-negative triangle budget option and coun
   assert.match(source, /if args\.triangle_budget < 0:/);
   assert.match(source, /asset\.get\("kind"\) != "skeletal-mesh" and asset\.get\("triangleBudgetExceeded"\)/);
   assert.match(source, /"triangleBudgetExceededCount": sum\(1 for mesh in mesh_geometry if mesh\.get\("triangleBudgetExceeded"\)\)/);
+});
+
+
+test('Blender exporter records UV and material-assignment quality warnings for static and skeletal meshes', async () => {
+  const source = await fs.readFile(exporterPath, 'utf8');
+  assert.match(source, /def collect_mesh_quality_metadata\(mesh, obj\):/);
+  assert.match(source, /"uvLayerCount": uv_layer_count/);
+  assert.match(source, /"missingUvMap": uv_layer_count == 0/);
+  assert.match(source, /"materialSlotCount": len\(material_slots\)/);
+  assert.match(source, /"unassignedMaterialPolygonCount": unassigned_material_polygons/);
+  assert.match(source, /"missingMaterialAssignments": unassigned_material_polygons > 0/);
+  assert.equal((source.match(/collect_mesh_quality_metadata\(evaluated_mesh, obj\)/g) || []).length, 2);
+  assert.match(source, /"qualityWarningCount": sum\(/);
 });
