@@ -403,12 +403,13 @@ def _find_downtown_west_materials(project_dir: Path) -> Dict[str, object]:
     return out
 
 
-def _trace_ground_z(world, x: float, y: float, ref_z: float) -> float:
+def _trace_ground_z(world, x: float, y: float, ref_z: float, reject_above_delta: float = 180.0) -> Optional[float]:
+    """Trace downward from just above street level so Downtown_West rooftops are NEVER selected as ground."""
     if world is None:
         return ref_z
     try:
-        start = unreal.Vector(float(x), float(y), float(ref_z + 1800.0))
-        end = unreal.Vector(float(x), float(y), float(ref_z - 1200.0))
+        start = unreal.Vector(float(x), float(y), float(ref_z + 240.0))
+        end = unreal.Vector(float(x), float(y), float(ref_z - 360.0))
         hit = unreal.SystemLibrary.line_trace_single(
             world,
             start,
@@ -420,7 +421,6 @@ def _trace_ground_z(world, x: float, y: float, ref_z: float) -> float:
             True,
         )
         if hit is not None:
-            # UE Python returns HitResult (blocking_hit, impact_point)
             b_hit = False
             pt = None
             try:
@@ -430,10 +430,32 @@ def _trace_ground_z(world, x: float, y: float, ref_z: float) -> float:
                 b_hit = bool(getattr(hit, "blocking_hit", False))
                 pt = getattr(hit, "impact_point", None)
             if b_hit and pt is not None:
-                return float(pt.z)
+                hz = float(pt.z)
+                if hz <= float(ref_z) + reject_above_delta:
+                    return hz
+                return None
     except Exception as exc:  # noqa: BLE001
         _log(f"Ground trace fallback at ({x:.0f},{y:.0f}): {exc}")
     return ref_z
+
+
+def _find_street_level_spot(world, base_x: float, base_y: float, ref_z: float, label: str) -> tuple:
+    """Nudge radially outward if a candidate coordinate lands on a building roof or elevated ledge."""
+    z0 = _trace_ground_z(world, base_x, base_y, ref_z, 180.0)
+    if z0 is not None:
+        return base_x, base_y, z0
+    for radius in (360.0, 720.0, 1100.0, 1500.0):
+        for ang_deg in range(0, 360, 45):
+            import math
+            rad = math.radians(ang_deg)
+            tx = base_x + math.cos(rad) * radius
+            ty = base_y + math.sin(rad) * radius
+            tz = _trace_ground_z(world, tx, ty, ref_z, 140.0)
+            if tz is not None:
+                _log(f"Nudged {label} off roof to street level ({tx:.0f}, {ty:.0f}, z={tz:.0f})")
+                return tx, ty, tz
+    _log(f"Warning: {label} kept fallback z={ref_z:.0f} (could not clear rooftop)")
+    return base_x, base_y, ref_z
 
 
 def _build_from_downtown_west(project_dir: Path, level_sub, actor_sub) -> bool:
@@ -516,30 +538,30 @@ def _build_from_downtown_west(project_dir: Path, level_sub, actor_sub) -> bool:
             _safe_set_prop(settings, "bloom_intensity", 0.14)
             _safe_set_prop(ppv, "settings", settings)
 
-    # Spawn PlayerStart cleanly on the plaza just outside the Safehouse front door
+    # Spawn PlayerStart cleanly on the street/plaza just outside the Safehouse front door
     ax, ay, az = float(anchor.x), float(anchor.y), float(anchor.z)
-    gz0 = _trace_ground_z(world, ax, ay, az)
+    _, _, gz0 = _find_street_level_spot(world, ax, ay, az, "PlayerStart")
     ps = actor_sub.spawn_actor_from_class(unreal.PlayerStart, unreal.Vector(ax, ay, gz0 + 108.0), unreal.Rotator(0, 0, 0))
     if ps:
         ps.set_actor_label("CL_PlayerStart")
 
-    # Build 5 grounded hollow walkable plot buildings using Downtown_West's own real materials!
+    # Build 5 grounded hollow walkable plot buildings using Downtown_West's own real materials,
+    # keeping plots strictly at street level (never on top of Downtown_West building roofs!).
     cube_mesh = unreal.EditorAssetLibrary.load_asset("/Engine/BasicShapes/Cube.Cube")
     dw_mats = _find_downtown_west_materials(project_dir)
     plots = [
         # (prefix, center_dx, center_dy, sx, sy, height, wall_slot, trim_slot, door_side, door_w, light_rgb, light_int)
         ("CL_Plot_Safehouse",  -620,    60,  780,  820, 380, "brick",    "trim", "east",  280, (1.00, 0.84, 0.58), 900.0),
-        ("CL_Plot_Laundromat", 2520,  -520,  920,  860, 400, "tile",     "trim", "west",  300, (0.46, 0.84, 1.00), 950.0),
-        ("CL_Plot_GrowHouse",  3120,  2650,  900,  820, 380, "brick",    "trim", "west",  280, (0.76, 0.34, 1.00), 950.0),
-        ("CL_Plot_Warehouse", -3120,  2750, 1180,  980, 520, "concrete", "trim", "south", 420, (1.00, 0.78, 0.44), 1250.0),
-        ("CL_Plot_Mansion",   -3320, -2950, 1240, 1060, 460, "concrete", "wood", "east",  380, (1.00, 0.86, 0.42), 1150.0),
+        ("CL_Plot_Laundromat", 1720,  -460,  920,  860, 400, "tile",     "trim", "west",  300, (0.46, 0.84, 1.00), 950.0),
+        ("CL_Plot_GrowHouse",  2020,  1680,  900,  820, 380, "brick",    "trim", "west",  280, (0.76, 0.34, 1.00), 950.0),
+        ("CL_Plot_Warehouse", -1920,  1750, 1180,  980, 520, "concrete", "trim", "south", 420, (1.00, 0.78, 0.44), 1250.0),
+        ("CL_Plot_Mansion",   -2020, -1850, 1240, 1060, 460, "concrete", "wood", "east",  380, (1.00, 0.86, 0.42), 1150.0),
     ]
-    plot_ground_z: Dict[str, float] = {}
+    plot_centers: Dict[str, tuple] = {}
     if cube_mesh:
         for prefix, dx, dy, sx, sy, h, w_slot, t_slot, d_side, d_w, l_rgb, l_int in plots:
-            cx, cy = ax + dx, ay + dy
-            bz = _trace_ground_z(world, cx, cy, az)
-            plot_ground_z[prefix] = bz
+            cx, cy, bz = _find_street_level_spot(world, ax + dx, ay + dy, gz0, prefix)
+            plot_centers[prefix] = (cx, cy, bz)
             _spawn_building_shell(
                 actor_sub,
                 cube_mesh,
@@ -556,54 +578,56 @@ def _build_from_downtown_west(project_dir: Path, level_sub, actor_sub) -> bool:
                 base_z=bz,
             )
             _spawn_point_light(actor_sub, f"{prefix}_Light", (cx, cy, bz + h - 42.0), l_rgb, l_int, 980.0)
-        _log(f"Spawned {len(plots)} hollow Downtown_West plot buildings")
+        _log(f"Spawned {len(plots)} street-level hollow Downtown_West plot buildings")
 
-    # 23 gameplay markers seated cleanly INSIDE their matching plot buildings (or roadside/alley spots)!
-    sh_z = plot_ground_z.get("CL_Plot_Safehouse", gz0)
-    lm_z = plot_ground_z.get("CL_Plot_Laundromat", gz0)
-    gh_z = plot_ground_z.get("CL_Plot_GrowHouse", gz0)
-    wh_z = plot_ground_z.get("CL_Plot_Warehouse", gz0)
-    mn_z = plot_ground_z.get("CL_Plot_Mansion", gz0)
+    # 23 gameplay markers seated cleanly relative to each resolved plot center (zero rooftop orphans!)
+    sh_x, sh_y, sh_z = plot_centers.get("CL_Plot_Safehouse", (ax - 620, ay + 60, gz0))
+    lm_x, lm_y, lm_z = plot_centers.get("CL_Plot_Laundromat", (ax + 1720, ay - 460, gz0))
+    gh_x, gh_y, gh_z = plot_centers.get("CL_Plot_GrowHouse", (ax + 2020, ay + 1680, gz0))
+    wh_x, wh_y, wh_z = plot_centers.get("CL_Plot_Warehouse", (ax - 1920, ay + 1750, gz0))
+    mn_x, mn_y, mn_z = plot_centers.get("CL_Plot_Mansion", (ax - 2020, ay - 1850, gz0))
 
-    offsets = {
-        # Inside T1 Safehouse room (west edge of plaza, door faces east toward player!)
-        "CL_Spawn_PackingTable":       (-780, -160, sh_z),
-        "CL_Spawn_MixingTable":        (-780,  180, sh_z),
-        "CL_Spawn_ApartmentBed":       (-780,  360, sh_z),
-        "CL_Spawn_CashPallet_House":   (-480, -180, sh_z),
-        # Parked right outside Safehouse so player walks out and sees vehicle06 immediately!
-        "CL_Spawn_PlayerCar":          ( 280, -420, None),
+    abs_markers = {
+        # Inside T1 Safehouse room
+        "CL_Spawn_PackingTable":       (sh_x - 160, sh_y - 220, sh_z),
+        "CL_Spawn_MixingTable":        (sh_x - 160, sh_y + 120, sh_z),
+        "CL_Spawn_ApartmentBed":       (sh_x - 160, sh_y + 300, sh_z),
+        "CL_Spawn_CashPallet_House":   (sh_x + 140, sh_y - 240, sh_z),
+        # Parked outside Safehouse so player walks out and sees vehicle06 immediately!
+        "CL_Spawn_PlayerCar":          (ax + 260, ay - 380, None),
         # T2 Laundromat
-        "CL_Spawn_LaundromatSign":     (1940, -520, None),
-        "CL_Spawn_LaundromatCounter":  (2560, -600, lm_z),
-        "CL_Spawn_CashPallet_Laundromat": (2740, -340, lm_z),
-        # Alley & Turf
-        "CL_Spawn_DeadDrop":           (1850, -2650, None),
-        "CL_Spawn_Dumpster_Alley":     (1500, -2300, None),
-        "CL_Spawn_TurfAlley":          (2350, -3050, None),
+        "CL_Spawn_LaundromatSign":     (lm_x - 580, lm_y, None),
+        "CL_Spawn_LaundromatCounter":  (lm_x + 40, lm_y - 80, lm_z),
+        "CL_Spawn_CashPallet_Laundromat": (lm_x + 220, lm_y + 180, lm_z),
+        # Alley & Turf (nudged to street level if blocked by roof)
+        "CL_Spawn_DeadDrop":           (ax + 1150, ay - 1650, None),
+        "CL_Spawn_Dumpster_Alley":     (ax + 850, ay - 1350, None),
+        "CL_Spawn_TurfAlley":          (ax + 1450, ay - 1950, None),
         # North sidewalk & Exchange
-        "CL_Spawn_StreetExchange":     (-1200, 1950, None),
-        "CL_Spawn_Dumpster_North":     ( -950, 2350, None),
-        "CL_Spawn_TurfNorth":          ( 1450, 2900, None),
+        "CL_Spawn_StreetExchange":     (ax - 750, ay + 1150, None),
+        "CL_Spawn_Dumpster_North":     (ax - 520, ay + 1420, None),
+        "CL_Spawn_TurfNorth":          (ax + 980, ay + 1820, None),
         # T3 Grow House
-        "CL_Spawn_GrowHouseSign":      (2560, 2650, None),
-        "CL_Spawn_GrowHouseRack":      (3260, 2650, gh_z),
-        "CL_Spawn_CashPallet_GrowHouse": (2980, 2860, gh_z),
+        "CL_Spawn_GrowHouseSign":      (gh_x - 560, gh_y, None),
+        "CL_Spawn_GrowHouseRack":      (gh_x + 140, gh_y, gh_z),
+        "CL_Spawn_CashPallet_GrowHouse": (gh_x - 140, gh_y + 210, gh_z),
         # T4 Warehouse
-        "CL_Spawn_WarehouseSign":      (-2480, 2180, None),
-        "CL_Spawn_WarehouseRack":      (-3240, 2900, wh_z),
-        "CL_Spawn_CashPallet_Warehouse": (-2860, 2900, wh_z),
+        "CL_Spawn_WarehouseSign":      (wh_x + 560, wh_y - 420, None),
+        "CL_Spawn_WarehouseRack":      (wh_x - 120, wh_y + 150, wh_z),
+        "CL_Spawn_CashPallet_Warehouse": (wh_x + 260, wh_y + 150, wh_z),
         # T5 Mansion
-        "CL_Spawn_MansionSign":        (-2580, -2950, None),
-        "CL_Spawn_VaultDesk":          (-3480, -2950, mn_z),
-        "CL_Spawn_CashPallet_Mansion": (-3120, -3180, mn_z),
+        "CL_Spawn_MansionSign":        (mn_x + 740, mn_y, None),
+        "CL_Spawn_VaultDesk":          (mn_x - 160, mn_y, mn_z),
+        "CL_Spawn_CashPallet_Mansion": (mn_x + 200, mn_y - 230, mn_z),
     }
     placed = {}
-    for tag_name, (dx, dy, forced_z) in offsets.items():
-        px, py = ax + dx, ay + dy
-        pz = float(forced_z) + 8.0 if forced_z is not None else _trace_ground_z(world, px, py, az)
-        _spawn_marker(actor_sub, tag_name, (px, py, pz))
-        placed[tag_name] = [round(px, 1), round(py, 1), round(pz, 1)]
+    for tag_name, (px, py, forced_z) in abs_markers.items():
+        if forced_z is not None:
+            fx, fy, fz = px, py, float(forced_z) + 8.0
+        else:
+            fx, fy, fz = _find_street_level_spot(world, px, py, gz0, tag_name)
+        _spawn_marker(actor_sub, tag_name, (fx, fy, fz))
+        placed[tag_name] = [round(fx, 1), round(fy, 1), round(fz, 1)]
 
     nav = actor_sub.spawn_actor_from_class(unreal.NavMeshBoundsVolume, unreal.Vector(ax, ay, az + 200.0), unreal.Rotator(0, 0, 0))
     if nav:

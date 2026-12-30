@@ -4,6 +4,16 @@
 
 ---
 
+## CL3D-007 — Live playtest feedback: lag with no graphics options, plots spawning on `Downtown_West` roofs, 2 patrol cops & starter loop redesign (2026-12-29)
+
+- **Symptom (user live Windows feedback):** Game felt laggy with no graphics/resolution menu, some plots spawned on top of `Downtown_West` roofs (only reachable via TP), user wanted **only 1 patrol cop**, and requested starting broke (`$0`/nothing) by robbing pedestrians → buying from a local dealer → selling → washing.
+- **Evidence / Root cause:** `_trace_ground_z()` started at `ref_z + 1800cm` and accepted the first downward hit, landing plots on `Downtown_West` rooftops; no `UGameUserSettings` drawer or `r.VolumetricFog`/`r.Shadow.Virtual.Enable` defaults existed; `PopulateWorldEntities()` spawned both `Officer Bell` and `Officer Diaz`.
+- **Attempted fix (`v1.6.440`):**
+  - `scripts/cartel_life_3d/build_cartel_life_world.py`: tightened `_trace_ground_z()` (`ref_z + 240` down to `ref_z - 360`, rejecting hits `> ref_z + 180`) + added `_find_street_level_spot()` radial nudge; placed markers relative to resolved plot centers.
+  - `scripts/cartel_life_3d/template/CartelGameMode.{h,cpp}`, `CartelGameSubsystem.{h,cpp}`, `SCartelHudWidget.{h,cpp}`: added **`Settings [O]`** drawer backed by `UGameUserSettings` (Quality, Resolution, Window Mode, Res Scale, VSync, FPS Cap) + `r.VolumetricFog 0` / `r.Shadow.Virtual.Enable 0`; removed `Officer Diaz` (keeping **1 patrol cop `Officer Bell`**) and hid unused 2nd minimap cop dot.
+  - `scripts/cartel_life_3d/template/CartelTypes.h`, `CartelEntities.cpp`, `CartelGameSubsystem.cpp`: reset start to `$0`/`0` items (`Street` tier), added 6 roaming `Pedestrian` NPCs (rob `$20–$165 Clean` or sell bags) + `Trey (Dealer)` (`2 Raw` for `$60`), stat-based Rival clash, v2 JSON fields, and `CITY_AND_EMPIRE_DESIGN.md` blueprint.
+- **Validation status:** Attempted fix verified in Linux (`py_compile`, static C++ audit, `16/16` Node tests, `compile_applet`, `lint_applet`); Windows rebuild/playtest pending.
+
 ## CL3D-006 — Live `Downtown_West` screenshot (`image_0716a0bf.png`): bare stations on open plaza without plot buildings + user requested `vehicle06` & `m_004` (2026-12-29)
 
 - **Symptom (user live Windows screenshot `image_0716a0bf.png`, 46 FPS):** Real `Downtown_West` city, puddles, rain, streetlights, dressed `CitySampleCrowd` player/NPCs, and minimap all look awesome — only the previous placeholder stations (`PackingTable`, `MixingTable`, `ApartmentBed`, `CashPallet`) sat out in the open brick plaza as bare colored/spinning cubes without plot buildings. User also requested **`vehicle06`** and character **`m_004`**.

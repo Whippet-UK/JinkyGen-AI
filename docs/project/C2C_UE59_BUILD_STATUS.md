@@ -9,10 +9,10 @@
 
 ## 0. Active / Interrupted Task (UPDATE THIS FIRST)
 
-- **Last updated:** 2026-12-29 (`v1.6.439` — **5 Real Plot Buildings + `m_004` Player + `vehicle06` Car + Grounded Station Polish**: after live screenshot `image_0716a0bf.png` confirmed `Cartellife3d.exe` running smoothly at 46 FPS inside `Downtown_West` with real `CitySampleCrowd` humans, added 5 hollow walkable plot buildings reusing `Downtown_West` materials, muted/grounded stations (no spinning boxes), switched player to **`m_004`**, and auto-wired **`vehicle06`** + `DefaultGame.ini` AlwaysCook)
-- **Current build point:** **CONFIRMED (Windows):** `Cartellife3d.exe` packages and runs live at 46 FPS in `Downtown_West` (`image_0716a0bf.png`). **VERIFIED (Linux only):** `v1.6.439` passed `py_compile`, static C++ audit (`13` files, `23/23` markers, `m_004` + `vehicle06`), `16/16` Node tests, `compile_applet`, and `lint_applet`.
-- **In-progress / interrupted work:** None.
-- **Exact next action:** Push/sync `v1.6.439` into `C:\PanelForge`, close Unreal Editor/game, click **Update CartelLife3D** → **Build PBR Map** → **Package .exe** → **Play .exe** (only `vehicle06` is newly cooked — everything else is already cached in DDC!).
+- **Last updated:** 2026-12-29 (`v1.6.440` — **CartelLife3D v2 Foundation (Option 2)**: added **`Settings [O]`** Graphics & Display menu (`UGameUserSettings`) + perf defaults, fixed **rooftop-spawning plots** (`_find_street_level_spot`), kept **1 patrol cop (`Officer Bell`)**, added **start-from-nothing loop** (rob 6 roaming pedestrians → buy from `Trey (Dealer)` → sell → wash), and saved `scripts/cartel_life_3d/CITY_AND_EMPIRE_DESIGN.md`)
+- **Current build point:** **CONFIRMED (Windows):** `Cartellife3d.exe` packages and runs live at 46 FPS in `Downtown_West` (`image_0716a0bf.png`). **VERIFIED (Linux only):** `v1.6.440` passed `py_compile`, static C++ audit (`16` template files, `23/23` markers, `CPP_ISSUES: NONE`, `Officer Diaz` removed), `16/16` Node tests, `compile_applet`, and `lint_applet`.
+- **In-progress / interrupted work:** None (`v1.6.440` complete; **`v1.6.441`** Blender 5.3.1 1-shot plot buildings & furnished interiors pack queued next).
+- **Exact next action:** Sync `v1.6.440` into `C:\PanelForge`, close Unreal Editor/game, click **Update CartelLife3D → Build PBR Map → Package .exe → Play .exe**, and share the folder list inside `Content\CitySampleVehicles` so `v1.6.442` can wire coaches, lorries, trash collectors, and police cruisers.
 
 ---
 

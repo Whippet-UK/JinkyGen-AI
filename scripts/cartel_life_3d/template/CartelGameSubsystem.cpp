@@ -17,6 +17,7 @@
 #include "Engine/StaticMesh.h"
 #include "Engine/StaticMeshActor.h"
 #include "Engine/World.h"
+#include "GameFramework/GameUserSettings.h"
 #include "GameFramework/PlayerStart.h"
 #include "HAL/FileManager.h"
 #include "HAL/PlatformTime.h"
@@ -159,9 +160,9 @@ void UCartelGameSubsystem::EnsureWorldAndHudReady(UWorld* World)
 
 		PushToast(
 			TEXT("Welcome to CartelLife3D"),
-			TEXT("Walk [WASD], Interact [E], Toggle 1st/3rd Cam [V], Burner Phone [Tab], Help [F1], Dev [F2]."),
+			TEXT("Start broke! Rob pedestrians [E] -> buy Raw from Trey (Dealer) -> sell -> wash. Settings [O] | Phone [Tab] | Help [F1]."),
 			ECartelToastTone::Info,
-			7.5);
+			8.0);
 	}
 	BumpRevision();
 }
@@ -303,10 +304,33 @@ void UCartelGameSubsystem::PopulateWorldEntities(UWorld* World)
 	SpawnNpcAt(ECartelNpcRole::Buyer, TEXT("Nadia"), { ExchangePos + FVector(380.f, -220.f, 0.f), ExchangePos + FVector(850.f, 620.f, 0.f) }, 1);
 	SpawnNpcAt(ECartelNpcRole::Buyer, TEXT("Trev"), { LaundroPos + FVector(-480.f, -1400.f, 0.f), DeadDropPos + FVector(-680.f, 420.f, 0.f) }, 2);
 
-	// Patrolling Police along the avenues
+	// Patrolling Police — single patrol officer covering the entire district
 	const FVector CenterPt = (WorldMinBounds + WorldMaxBounds) * 0.5f;
-	SpawnNpcAt(ECartelNpcRole::Police, TEXT("Officer Bell"), { FVector(CenterPt.X - 380.f, 4200.f, 0.f), FVector(CenterPt.X - 380.f, -4200.f, 0.f), FVector(CenterPt.X + 380.f, -4200.f, 0.f), FVector(CenterPt.X + 380.f, 4200.f, 0.f) }, -1);
-	SpawnNpcAt(ECartelNpcRole::Police, TEXT("Officer Diaz"), { FVector(CenterPt.X + 420.f, -4800.f, 0.f), FVector(-1400.f, -4800.f, 0.f), FVector(1600.f, -4800.f, 0.f) }, -1);
+	SpawnNpcAt(
+		ECartelNpcRole::Police,
+		TEXT("Officer Bell"),
+		{
+			FVector(CenterPt.X - 420.f, CenterPt.Y + 2600.f, 0.f),
+			FVector(CenterPt.X - 420.f, CenterPt.Y - 2600.f, 0.f),
+			FVector(CenterPt.X + 420.f, CenterPt.Y - 2600.f, 0.f),
+			FVector(CenterPt.X + 420.f, CenterPt.Y + 2600.f, 0.f),
+			FVector(CenterPt.X + 1800.f, CenterPt.Y + 900.f, 0.f),
+			FVector(CenterPt.X - 1800.f, CenterPt.Y - 900.f, 0.f)
+		},
+		-1);
+
+	// Local Street Dealer (buy starter Raw with clean or dirty cash)
+	SpawnNpcAt(ECartelNpcRole::Dealer, TEXT("Trey (Dealer)"), { FMath::Lerp(AptPos, LaundroPos, 0.22) + FVector(160.f, -240.f, 0.f) }, -1);
+
+	// Roaming Pedestrians (rob for starter clean cash or sell bags to)
+	const TArray<FString> PedNames = { TEXT("Marcus"), TEXT("Elena"), TEXT("Samir"), TEXT("Tina"), TEXT("Owen"), TEXT("Priya") };
+	for (int32 i = 0; i < PedNames.Num(); ++i)
+	{
+		const float Angle = static_cast<float>(i) * (2.f * PI / static_cast<float>(PedNames.Num()));
+		const FVector P0 = CenterPt + FVector(FMath::Cos(Angle) * 760.f, FMath::Sin(Angle) * 760.f, 0.f);
+		const FVector P1 = CenterPt + FVector(FMath::Cos(Angle + 1.1f) * 1450.f, FMath::Sin(Angle + 1.1f) * 1450.f, 0.f);
+		SpawnNpcAt(ECartelNpcRole::Pedestrian, PedNames[i], { P0, P1 }, -1);
+	}
 
 	// Active Crew Members (visible when hired / unlocked)
 	SpawnNpcAt(ECartelNpcRole::Crew, TEXT("Kieran (Lookout)"), { LaundroPos + FVector(180.f, -220.f, 0.f) }, -1);
@@ -386,9 +410,12 @@ void UCartelGameSubsystem::ApplyMoodyExposureSettings(UWorld* World)
 {
 	if (!World) return;
 	// Hide UE5's top-left red engine warnings ("LIGHTING NEEDS TO BE REBUILT", etc.) behind HUD
+	// and apply gentle runtime FPS improvements for Downtown_West.
 	if (GEngine)
 	{
 		GEngine->Exec(World, TEXT("DisableAllScreenMessages"));
+		GEngine->Exec(World, TEXT("r.VolumetricFog 0"));
+		GEngine->Exec(World, TEXT("r.Shadow.Virtual.Enable 0"));
 	}
 
 	APostProcessVolume* PPV = nullptr;
@@ -975,6 +1002,7 @@ void UCartelGameSubsystem::InteractWithNpc(ACartelNPC* Npc)
 			bHelpOpen = false;
 			bDevOpen = false;
 			bPhoneOpen = false;
+			bSettingsOpen = false;
 			bVictoryOpen = false;
 			SyncPlayerInputMode();
 		}
@@ -994,6 +1022,84 @@ void UCartelGameSubsystem::InteractWithNpc(ACartelNPC* Npc)
 		}
 		BumpRevision();
 	}
+	else if (Npc->GetRole() == ECartelNpcRole::Dealer)
+	{
+		const int32 RawCost = 60;
+		const int32 Space = FMath::Max(0, GetCarryCapacity() - GetCarriedCount());
+		if (Space <= 0)
+		{
+			PushToast(TEXT("Pack Full!"), FString::Printf(TEXT("Carrying %d/%d units. Sell bags before buying more Raw."), GetCarriedCount(), GetCarryCapacity()), ECartelToastTone::Warning, 4.0);
+			return;
+		}
+		if (State.CashClean < RawCost && State.CashDirty < RawCost)
+		{
+			PushToast(TEXT("Need $60 Cash"), TEXT("Rob pedestrians [E] on the street to earn starter cash first!"), ECartelToastTone::Warning, 4.0);
+			return;
+		}
+		if (State.CashClean >= RawCost) State.CashClean -= RawCost;
+		else State.CashDirty -= RawCost;
+
+		const int32 Got = FMath::Min(2, Space);
+		State.RawUnits += Got;
+		State.Heat = FMath::Min(100.0, State.Heat + 2.0 * GetHeatMultiplier());
+		Npc->TriggerDealAnimation();
+		PlayCartelSfx(TEXT("deal"));
+		LogActivity(FString::Printf(TEXT("Bought +%d Raw from %s for $%d."), Got, *Npc->GetDisplayName(), RawCost), ECartelToastTone::Success);
+		PushToast(TEXT("Stash Bought!"), FString::Printf(TEXT("+%d Raw from %s! Pack it at your table [E] or sell to pedestrians."), Got, *Npc->GetDisplayName()), ECartelToastTone::Success, 4.5);
+		BumpRevision();
+	}
+	else if (Npc->GetRole() == ECartelNpcRole::Pedestrian)
+	{
+		if (State.BaggedUnits >= 1)
+		{
+			// Street sale to any pedestrian
+			const double PurityMult = (State.MixPurity >= 85.0) ? 1.15 : (State.MixPurity >= 72.0 ? 1.0 : 0.85);
+			const double CharismaMult = 1.0 + FMath::Min(State.CharismaStat - 10, 40) * 0.015;
+			const int32 FinalPayout = static_cast<int32>(FMath::RoundToInt(FMath::FRandRange(125.0, 175.0) * PurityMult * CharismaMult));
+			State.BaggedUnits -= 1;
+			State.CashDirty += FinalPayout;
+			State.TotalDirtyEarned += FinalPayout;
+			State.CompletedDeals += 1;
+			State.CharismaStat = FMath::Min(100, State.CharismaStat + 1);
+			State.Reputation += 1;
+			State.Heat = FMath::Min(100.0, State.Heat + 4.5 * GetHeatMultiplier());
+			Npc->TriggerDealAnimation();
+			PlayCartelSfx(TEXT("deal"));
+			ApplyCashPalletVisibility();
+			LogActivity(FString::Printf(TEXT("Sold 1 bag to %s for %s Dirty."), *Npc->GetDisplayName(), *FormatMoney(FinalPayout)), ECartelToastTone::Success);
+			PushToast(TEXT("Street Sale!"), FString::Printf(TEXT("Sold 1 bag to %s for +%s Dirty (Charisma %d)."), *Npc->GetDisplayName(), *FormatMoney(FinalPayout), State.CharismaStat), ECartelToastTone::Success, 4.0);
+		}
+		else
+		{
+			// Rob pedestrian for random clean starter cash based on stats
+			const int32 SuccessChance = FMath::Clamp(58 + (State.StealthStat - 10) * 2 + (State.CombatStat - 10) + State.WeaponTier * 6 + (State.bHasBodyguard ? 10 : 0), 40, 96);
+			const int32 Roll = FMath::RandRange(1, 100);
+			if (Roll <= SuccessChance)
+			{
+				const int32 Loot = FMath::RandRange(20, 165);
+				State.CashClean += Loot;
+				State.PedestriansRobbed += 1;
+				State.StealthStat = FMath::Min(100, State.StealthStat + 1);
+				State.Heat = FMath::Min(100.0, State.Heat + 6.5 * GetHeatMultiplier());
+				State.Suspicion = FMath::Min(100.0, State.Suspicion + 18.0);
+				PlayCartelSfx(TEXT("deal"));
+				LogActivity(FString::Printf(TEXT("Robbed %s for %s Clean cash (Stealth %d)."), *Npc->GetDisplayName(), *FormatMoney(Loot), State.StealthStat), ECartelToastTone::Warning);
+				PushToast(TEXT("Clean Cash Snatched!"), FString::Printf(TEXT("+%s Clean from %s! (%d%% odds) Visit Trey (Dealer) at $60+ to buy Raw."), *FormatMoney(Loot), *Npc->GetDisplayName(), SuccessChance), ECartelToastTone::Success, 4.5);
+			}
+			else
+			{
+				const int32 Loss = FMath::Min(State.CashClean, FMath::RandRange(10, 35));
+				State.CashClean -= Loss;
+				State.CombatStat = FMath::Min(100, State.CombatStat + 1);
+				State.Heat = FMath::Min(100.0, State.Heat + 10.0 * GetHeatMultiplier());
+				State.Suspicion = FMath::Min(100.0, State.Suspicion + 32.0);
+				PlayCartelSfx(TEXT("fail"));
+				LogActivity(FString::Printf(TEXT("Robbery on %s failed! Lost $%d and drew attention."), *Npc->GetDisplayName(), Loss), ECartelToastTone::Error);
+				PushToast(TEXT("Target Fought Back!"), FString::Printf(TEXT("Missed! Lost $%d & raised Suspicion (Combat +1)."), Loss), ECartelToastTone::Error, 4.5);
+			}
+		}
+		BumpRevision();
+	}
 	else if (Npc->GetRole() == ECartelNpcRole::Crew)
 	{
 		PushToast(FString::Printf(TEXT("%s"), *Npc->GetDisplayName()), TEXT("On duty! Working your empire operations overnight."), ECartelToastTone::Info, 3.5);
@@ -1001,7 +1107,22 @@ void UCartelGameSubsystem::InteractWithNpc(ACartelNPC* Npc)
 	else if (Npc->GetRole() == ECartelNpcRole::Rival)
 	{
 		const bool bAlley = Npc->GetDisplayName().Contains(TEXT("Vex"));
-		ClaimTurf(bAlley ? TEXT("Alley") : TEXT("North"), false);
+		const int32 PlayerPower = State.CombatStat + State.WeaponTier * 8 + State.SecurityLevel * 5 + (State.bHasBodyguard ? 12 : 0) + (State.bCrewRunnerHired ? 4 : 0);
+		const int32 RivalPower = bAlley ? 22 : 34;
+		if (PlayerPower >= RivalPower)
+		{
+			State.CombatStat = FMath::Min(100, State.CombatStat + 2);
+			ClaimTurf(bAlley ? TEXT("Alley") : TEXT("North"), false);
+		}
+		else
+		{
+			State.CombatStat = FMath::Min(100, State.CombatStat + 1);
+			State.Heat = FMath::Min(100.0, State.Heat + 10.0 * GetHeatMultiplier());
+			State.CashDirty = FMath::Max(0, State.CashDirty - 150);
+			PlayCartelSfx(TEXT("fail"));
+			PushToast(TEXT("Rival Clash Lost!"), FString::Printf(TEXT("Power %d vs %s (%d). Train Combat/Weapons or bribe Turf!"), PlayerPower, *Npc->GetDisplayName(), RivalPower), ECartelToastTone::Error, 5.0);
+			BumpRevision();
+		}
 	}
 }
 
@@ -1404,7 +1525,7 @@ void UCartelGameSubsystem::ToggleHelp()
 {
 	const bool bNext = !bHelpOpen;
 	bHelpOpen = bNext;
-	if (bNext) { bDevOpen = false; bPhoneOpen = false; bDealOpen = false; bVictoryOpen = false; }
+	if (bNext) { bDevOpen = false; bPhoneOpen = false; bSettingsOpen = false; bDealOpen = false; bVictoryOpen = false; }
 	SyncPlayerInputMode();
 	BumpRevision();
 }
@@ -1413,7 +1534,7 @@ void UCartelGameSubsystem::ToggleDevPanel()
 {
 	const bool bNext = !bDevOpen;
 	bDevOpen = bNext;
-	if (bNext) { bHelpOpen = false; bPhoneOpen = false; bDealOpen = false; bVictoryOpen = false; }
+	if (bNext) { bHelpOpen = false; bPhoneOpen = false; bSettingsOpen = false; bDealOpen = false; bVictoryOpen = false; }
 	SyncPlayerInputMode();
 	BumpRevision();
 }
@@ -1422,7 +1543,16 @@ void UCartelGameSubsystem::TogglePhone()
 {
 	const bool bNext = !bPhoneOpen;
 	bPhoneOpen = bNext;
-	if (bNext) { bHelpOpen = false; bDevOpen = false; bDealOpen = false; bVictoryOpen = false; }
+	if (bNext) { bHelpOpen = false; bDevOpen = false; bSettingsOpen = false; bDealOpen = false; bVictoryOpen = false; }
+	SyncPlayerInputMode();
+	BumpRevision();
+}
+
+void UCartelGameSubsystem::ToggleSettings()
+{
+	const bool bNext = !bSettingsOpen;
+	bSettingsOpen = bNext;
+	if (bNext) { bHelpOpen = false; bDevOpen = false; bPhoneOpen = false; bDealOpen = false; bVictoryOpen = false; }
 	SyncPlayerInputMode();
 	BumpRevision();
 }
@@ -1433,6 +1563,7 @@ void UCartelGameSubsystem::OpenVictoryScreen()
 	bHelpOpen = false;
 	bDevOpen = false;
 	bPhoneOpen = false;
+	bSettingsOpen = false;
 	bDealOpen = false;
 	SyncPlayerInputMode();
 	BumpRevision();
@@ -1457,12 +1588,127 @@ void UCartelGameSubsystem::CloseAllDrawers()
 	bHelpOpen = false;
 	bDevOpen = false;
 	bPhoneOpen = false;
+	bSettingsOpen = false;
 	bDealOpen = false;
 	bVictoryOpen = false;
 	PendingDealOrderIndex = -1;
 	PendingDealNpc.Reset();
 	SyncPlayerInputMode();
 	BumpRevision();
+}
+
+// ============================================================================
+// Graphics & Display Settings (UGameUserSettings — saved across launches)
+// ============================================================================
+
+void UCartelGameSubsystem::ApplyGraphicsQualityPreset(int32 Level)
+{
+	if (!GEngine) return;
+	if (UGameUserSettings* GUS = GEngine->GetGameUserSettings())
+	{
+		const int32 Clamped = FMath::Clamp(Level, 0, 3);
+		GUS->SetOverallScalabilityLevel(Clamped);
+		GUS->ApplySettings(false);
+		GUS->SaveSettings();
+		const TCHAR* Labels[] = { TEXT("Low"), TEXT("Medium"), TEXT("High"), TEXT("Epic") };
+		PushToast(TEXT("Graphics Quality"), FString::Printf(TEXT("Preset set to %s and saved."), Labels[Clamped]), ECartelToastTone::Success, 2.5);
+		BumpRevision();
+	}
+}
+
+void UCartelGameSubsystem::ApplyResolutionPreset(int32 Width, int32 Height)
+{
+	if (!GEngine) return;
+	if (UGameUserSettings* GUS = GEngine->GetGameUserSettings())
+	{
+		GUS->SetScreenResolution(FIntPoint(FMath::Max(640, Width), FMath::Max(360, Height)));
+		GUS->ApplySettings(false);
+		GUS->SaveSettings();
+		PushToast(TEXT("Resolution Updated"), FString::Printf(TEXT("Set to %dx%d and saved."), Width, Height), ECartelToastTone::Success, 2.5);
+		BumpRevision();
+	}
+}
+
+void UCartelGameSubsystem::ApplyWindowModePreset(int32 ModeIndex)
+{
+	if (!GEngine) return;
+	if (UGameUserSettings* GUS = GEngine->GetGameUserSettings())
+	{
+		EWindowMode::Type Mode = EWindowMode::WindowedFullscreen;
+		FString Label = TEXT("Borderless");
+		if (ModeIndex == 0) { Mode = EWindowMode::Fullscreen; Label = TEXT("Fullscreen"); }
+		else if (ModeIndex == 2) { Mode = EWindowMode::Windowed; Label = TEXT("Windowed"); }
+		GUS->SetFullscreenMode(Mode);
+		GUS->ApplySettings(false);
+		GUS->SaveSettings();
+		PushToast(TEXT("Window Mode"), FString::Printf(TEXT("Switched to %s."), *Label), ECartelToastTone::Success, 2.5);
+		BumpRevision();
+	}
+}
+
+void UCartelGameSubsystem::ApplyResolutionScalePreset(float ScalePercent)
+{
+	if (!GEngine) return;
+	if (UGameUserSettings* GUS = GEngine->GetGameUserSettings())
+	{
+		const float Clamped = FMath::Clamp(ScalePercent, 50.f, 100.f);
+		GUS->SetResolutionScaleValueEx(Clamped);
+		GUS->ApplySettings(false);
+		GUS->SaveSettings();
+		PushToast(TEXT("Resolution Scale"), FString::Printf(TEXT("Set to %.0f%% (lower = higher FPS)."), Clamped), ECartelToastTone::Success, 2.5);
+		BumpRevision();
+	}
+}
+
+void UCartelGameSubsystem::ToggleVSyncSetting()
+{
+	if (!GEngine) return;
+	if (UGameUserSettings* GUS = GEngine->GetGameUserSettings())
+	{
+		const bool bNext = !GUS->IsVSyncEnabled();
+		GUS->SetVSyncEnabled(bNext);
+		GUS->ApplySettings(false);
+		GUS->SaveSettings();
+		PushToast(TEXT("VSync"), bNext ? TEXT("VSync enabled.") : TEXT("VSync disabled."), ECartelToastTone::Success, 2.5);
+		BumpRevision();
+	}
+}
+
+void UCartelGameSubsystem::ApplyFpsCapPreset(float Limit)
+{
+	if (!GEngine) return;
+	if (UGameUserSettings* GUS = GEngine->GetGameUserSettings())
+	{
+		const float SafeLimit = Limit <= 0.f ? 0.f : FMath::Clamp(Limit, 20.f, 360.f);
+		GUS->SetFrameRateLimit(SafeLimit);
+		GUS->ApplySettings(false);
+		GUS->SaveSettings();
+		PushToast(TEXT("FPS Cap"), SafeLimit <= 0.f ? TEXT("Frame rate cap set to Unlimited.") : FString::Printf(TEXT("Frame rate capped at %.0f FPS."), SafeLimit), ECartelToastTone::Success, 2.5);
+		BumpRevision();
+	}
+}
+
+FString UCartelGameSubsystem::GetSettingsSummaryText() const
+{
+	if (!GEngine) return TEXT("Engine settings unavailable.");
+	const UGameUserSettings* GUS = GEngine->GetGameUserSettings();
+	if (!GUS) return TEXT("GameUserSettings unavailable.");
+	const FIntPoint Res = GUS->GetScreenResolution();
+	const int32 Quality = GUS->GetOverallScalabilityLevel();
+	const TCHAR* QLabel = (Quality == 0) ? TEXT("Low") : (Quality == 1 ? TEXT("Medium") : (Quality == 2 ? TEXT("High") : (Quality == 3 ? TEXT("Epic") : TEXT("Custom"))));
+	const EWindowMode::Type WM = GUS->GetFullscreenMode();
+	const TCHAR* WLabel = (WM == EWindowMode::Fullscreen) ? TEXT("Fullscreen") : (WM == EWindowMode::Windowed ? TEXT("Windowed") : TEXT("Borderless"));
+	const float Scale = GUS->GetResolutionScaleNormalized() * 100.f;
+	const float Cap = GUS->GetFrameRateLimit();
+	return FString::Printf(
+		TEXT("Current: %dx%d  |  %s  |  Quality: %s  |  Scale: %.0f%%  |  VSync: %s  |  FPS Cap: %s"),
+		Res.X,
+		Res.Y,
+		WLabel,
+		QLabel,
+		Scale,
+		GUS->IsVSyncEnabled() ? TEXT("ON") : TEXT("OFF"),
+		Cap <= 0.f ? TEXT("Unlimited") : *FString::Printf(TEXT("%.0f"), Cap));
 }
 
 void UCartelGameSubsystem::SyncPlayerInputMode()
@@ -1552,6 +1798,18 @@ bool UCartelGameSubsystem::SaveSlot(int32 SlotIndex)
 	Obj->SetNumberField(TEXT("totalDirtyEarned"), State.TotalDirtyEarned);
 	Obj->SetNumberField(TEXT("totalCashWashed"), State.TotalCashWashed);
 	Obj->SetNumberField(TEXT("bestPuritySold"), State.BestPuritySold);
+	Obj->SetNumberField(TEXT("homeTier"), State.HomeTier);
+	Obj->SetNumberField(TEXT("warehouseTier"), State.WarehouseTier);
+	Obj->SetNumberField(TEXT("vehicleTier"), State.VehicleTier);
+	Obj->SetNumberField(TEXT("weaponTier"), State.WeaponTier);
+	Obj->SetNumberField(TEXT("combatStat"), State.CombatStat);
+	Obj->SetNumberField(TEXT("stealthStat"), State.StealthStat);
+	Obj->SetNumberField(TEXT("charismaStat"), State.CharismaStat);
+	Obj->SetBoolField(TEXT("bHasBodyguard"), State.bHasBodyguard);
+	Obj->SetBoolField(TEXT("bOwnsAirport"), State.bOwnsAirport);
+	Obj->SetBoolField(TEXT("bOwnsPlane"), State.bOwnsPlane);
+	Obj->SetNumberField(TEXT("pedestriansRobbed"), State.PedestriansRobbed);
+	Obj->SetStringField(TEXT("activeEventTitle"), State.ActiveEventTitle);
 
 	FString Output;
 	TSharedRef<TJsonWriter<>> Writer = TJsonWriterFactory<>::Create(&Output);
@@ -1596,7 +1854,7 @@ bool UCartelGameSubsystem::LoadSlot(int32 SlotIndex)
 	if (Obj->TryGetNumberField(TEXT("cuttingAgent"), Num)) State.CuttingAgent = FMath::Max(0, static_cast<int32>(FMath::RoundToInt(Num)));
 	if (Obj->TryGetNumberField(TEXT("mixPurity"), Num)) State.MixPurity = FMath::Clamp(Num, 50.0, 100.0);
 	if (Obj->TryGetNumberField(TEXT("deadDropReadyUnits"), Num)) State.DeadDropReadyUnits = FMath::Max(0, static_cast<int32>(FMath::RoundToInt(Num)));
-	if (Obj->TryGetNumberField(TEXT("reputation"), Num)) State.Reputation = FMath::Max(1, static_cast<int32>(FMath::RoundToInt(Num)));
+	if (Obj->TryGetNumberField(TEXT("reputation"), Num)) State.Reputation = FMath::Max(0, static_cast<int32>(FMath::RoundToInt(Num)));
 	if (Obj->TryGetNumberField(TEXT("heat"), Num)) State.Heat = FMath::Clamp(Num, 0.0, 100.0);
 	bool bBool = false;
 	if (Obj->TryGetBoolField(TEXT("bOwnsLaundromat"), bBool)) State.bOwnsLaundromat = bBool;
@@ -1622,6 +1880,19 @@ bool UCartelGameSubsystem::LoadSlot(int32 SlotIndex)
 	if (Obj->TryGetNumberField(TEXT("totalDirtyEarned"), Num)) State.TotalDirtyEarned = FMath::Max(0, static_cast<int32>(FMath::RoundToInt(Num)));
 	if (Obj->TryGetNumberField(TEXT("totalCashWashed"), Num)) State.TotalCashWashed = FMath::Max(0, static_cast<int32>(FMath::RoundToInt(Num)));
 	if (Obj->TryGetNumberField(TEXT("bestPuritySold"), Num)) State.BestPuritySold = FMath::Clamp(static_cast<int32>(FMath::RoundToInt(Num)), 50, 100);
+	if (Obj->TryGetNumberField(TEXT("homeTier"), Num)) State.HomeTier = FMath::Clamp(static_cast<int32>(FMath::RoundToInt(Num)), 0, 4);
+	if (Obj->TryGetNumberField(TEXT("warehouseTier"), Num)) State.WarehouseTier = FMath::Clamp(static_cast<int32>(FMath::RoundToInt(Num)), 0, 3);
+	if (Obj->TryGetNumberField(TEXT("vehicleTier"), Num)) State.VehicleTier = FMath::Clamp(static_cast<int32>(FMath::RoundToInt(Num)), 0, 5);
+	if (Obj->TryGetNumberField(TEXT("weaponTier"), Num)) State.WeaponTier = FMath::Clamp(static_cast<int32>(FMath::RoundToInt(Num)), 0, 5);
+	if (Obj->TryGetNumberField(TEXT("combatStat"), Num)) State.CombatStat = FMath::Clamp(static_cast<int32>(FMath::RoundToInt(Num)), 1, 100);
+	if (Obj->TryGetNumberField(TEXT("stealthStat"), Num)) State.StealthStat = FMath::Clamp(static_cast<int32>(FMath::RoundToInt(Num)), 1, 100);
+	if (Obj->TryGetNumberField(TEXT("charismaStat"), Num)) State.CharismaStat = FMath::Clamp(static_cast<int32>(FMath::RoundToInt(Num)), 1, 100);
+	if (Obj->TryGetBoolField(TEXT("bHasBodyguard"), bBool)) State.bHasBodyguard = bBool;
+	if (Obj->TryGetBoolField(TEXT("bOwnsAirport"), bBool)) State.bOwnsAirport = bBool;
+	if (Obj->TryGetBoolField(TEXT("bOwnsPlane"), bBool)) State.bOwnsPlane = bBool;
+	if (Obj->TryGetNumberField(TEXT("pedestriansRobbed"), Num)) State.PedestriansRobbed = FMath::Max(0, static_cast<int32>(FMath::RoundToInt(Num)));
+	FString EvStr;
+	if (Obj->TryGetStringField(TEXT("activeEventTitle"), EvStr)) State.ActiveEventTitle = EvStr;
 
 	State.ActiveSaveSlot = SafeSlot;
 	State.Suspicion = 0.0;
@@ -1939,6 +2210,14 @@ FString UCartelGameSubsystem::GetActiveObjectiveText() const
 	ECartelStationKind WantStation = ECartelStationKind::ApartmentBed;
 	int32 WantBuyerIdx = -1;
 
+	if (State.RawUnits == 0 && State.BaggedUnits == 0 && State.DeadDropReadyUnits == 0 && State.CashClean < 60 && State.CashDirty < 60)
+	{
+		return TEXT("OBJ: Rob a Pedestrian [E] for $60+ Clean");
+	}
+	if (State.RawUnits == 0 && State.BaggedUnits == 0 && State.DeadDropReadyUnits == 0 && (State.CashClean >= 60 || State.CashDirty >= 60))
+	{
+		return TEXT("OBJ: Buy Raw from Trey (Dealer) [E]");
+	}
 	if (State.DeadDropReadyUnits > 0 && State.RawUnits == 0)
 	{
 		TargetName = TEXT("Alley Dead Drop");
@@ -2035,9 +2314,17 @@ FString UCartelGameSubsystem::GetActiveObjectiveText() const
 
 FString UCartelGameSubsystem::GetNextStepHint() const
 {
+	if (State.RawUnits == 0 && State.BaggedUnits == 0 && State.DeadDropReadyUnits == 0 && State.CashClean < 60 && State.CashDirty < 60)
+	{
+		return TEXT("NEXT: You start broke! Walk up to a pedestrian and press [E] to rob clean starter cash ($20-$165)");
+	}
+	if (State.RawUnits == 0 && State.BaggedUnits == 0 && State.DeadDropReadyUnits == 0 && (State.CashClean >= 60 || State.CashDirty >= 60))
+	{
+		return TEXT("NEXT: Find Trey (Dealer) nearby and press [E] to buy 2 Raw stash ($60)");
+	}
 	if (State.BaggedUnits < 2 && State.RawUnits > 0)
 	{
-		return TEXT("NEXT: Use the Packing Table [E] inside your Apartment (or Mixing Table to stretch with Cut!)");
+		return TEXT("NEXT: Use the Packing Table [E] inside your Safehouse (or Mixing Table to stretch with Cut!)");
 	}
 	if (State.DeadDropReadyUnits > 0 && State.RawUnits == 0)
 	{
@@ -2049,9 +2336,10 @@ FString UCartelGameSubsystem::GetNextStepHint() const
 		{
 			if (!O.bCompleted)
 			{
-				return FString::Printf(TEXT("NEXT: Deliver %d bag(s) to %s (%s)"), O.BagsWanted, *O.BuyerName, *O.SpotHint);
+				return FString::Printf(TEXT("NEXT: Sell to %s (%s) or any street pedestrian [E]"), *O.BuyerName, *O.SpotHint);
 			}
 		}
+		return TEXT("NEXT: Sell remaining bags to roaming pedestrians [E] for Dirty cash!");
 	}
 	if (!State.bOwnsLaundromat && State.CashClean < 5000)
 	{
@@ -2071,11 +2359,11 @@ FString UCartelGameSubsystem::GetNextStepHint() const
 	}
 	if (!State.bOwnsWarehouse && State.CashClean >= 28000)
 	{
-		return TEXT("NEXT: Buy the Distribution Warehouse ($28k Clean) north of your Apartment [E]!");
+		return TEXT("NEXT: Buy the Distribution Warehouse ($28k Clean) north of your Safehouse [E]!");
 	}
 	if (!State.bOwnsMansion && State.CashClean >= 65000)
 	{
-		return TEXT("NEXT: Buy the Fortified Hillside Mansion ($65k Clean) south of your Apartment [E]!");
+		return TEXT("NEXT: Buy the Fortified Hillside Mansion ($65k Clean) south of your Safehouse [E]!");
 	}
 	if (!State.bOwnsMansion)
 	{

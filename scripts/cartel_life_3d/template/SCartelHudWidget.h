@@ -39,6 +39,7 @@ private:
 	FSlateColor GetPhoneTabTint(int32 TabIdx) const;
 	EVisibility GetHelpVisibility() const;
 	EVisibility GetDevVisibility() const;
+	EVisibility GetSettingsVisibility() const;
 	EVisibility GetDealVisibility() const;
 	EVisibility GetVictoryVisibility() const;
 	EVisibility GetMinimapVisibility() const;
@@ -49,6 +50,7 @@ private:
 	FText GetVictoryStatsText() const;
 	FText GetOrdersSummaryText() const;
 	FText GetSaveSummaryText() const;
+	FText GetSettingsSummaryText() const;
 	FText GetDebugSummaryText() const;
 	FText GetActivityLogText() const;
 

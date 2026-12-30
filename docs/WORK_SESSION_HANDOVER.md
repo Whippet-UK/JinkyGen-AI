@@ -1,3 +1,14 @@
+## 149. CartelLife3D v2 Foundation — Graphics Settings `[O]`, Rooftop-Safe Plots, Single Cop & Broke-Start Loop (`v1.6.440`, 2026-12-29)
+
+- **User direction (Option 2)**: Chose Blender 5.3.1 plot buildings with furnished interiors reusing `Downtown_West` assets; requested graphics/resolution settings for lag, fix for rooftop-spawning plots, **only 1 patrol cop**, and a broke-start gameplay loop + master multi-map empire plan.
+- **Implemented (`v1.6.440`, VERIFIED Linux only)**:
+  - Saved full master blueprint in `scripts/cartel_life_3d/CITY_AND_EMPIRE_DESIGN.md` (homes, businesses, warehouses S/M/L, car/truck lots, weapons shop, airport, lorries/traffic, recruits, stats, random events, multi-map layout).
+  - `scripts/cartel_life_3d/template/CartelGameMode.{h,cpp}`, `CartelGameSubsystem.{h,cpp}`, `SCartelHudWidget.{h,cpp}`: added **`Settings [O]`** drawer using `UGameUserSettings` (Quality, Resolution, Window Mode, Res Scale, VSync, FPS Cap) + `r.VolumetricFog 0` / `r.Shadow.Virtual.Enable 0`; removed **`Officer Diaz`** so **only `Officer Bell`** patrols; hid unused 2nd cop dot on minimap.
+  - `scripts/cartel_life_3d/template/CartelTypes.h`, `CartelEntities.cpp`, `CartelGameSubsystem.cpp`: reset start to `$0` / `0` items, added 6 roaming `Pedestrian` NPCs (rob `$20–$165 Clean` w/ stat check or sell bags) + `Trey (Dealer)` (`2 Raw` for `$60`), stat-based Rival clash, v2 JSON fields (`HomeTier`, `WarehouseTier`, `VehicleTier`, `WeaponTier`, `CombatStat`, `StealthStat`, `CharismaStat`, `bHasBodyguard`, `bOwnsAirport`, `bOwnsPlane`, `PedestriansRobbed`, `ActiveEventTitle`), and updated broke-start objectives.
+  - `scripts/cartel_life_3d/build_cartel_life_world.py`: tightened `_trace_ground_z()` (`ref_z + 240` to `ref_z - 360`, rejecting hits `> ref_z + 180`) + added `_find_street_level_spot()` radial nudge; anchored markers relative to resolved plot centers.
+- **Validation (Linux container)**: `py_compile`, static C++ audit (`16` template files, `23/23` markers, `CPP_ISSUES: NONE`, `Officer Diaz` removed), `16/16` Node tests, `compile_applet`, and `lint_applet` passed. No dependency changes, no `.git` remote.
+- **Exact next action**: Sync `v1.6.440` into `C:\PanelForge`, close Unreal Editor/game, run **Update CartelLife3D → Build PBR Map → Package .exe → Play .exe**, and paste the folder list inside `Content\CitySampleVehicles` so `v1.6.441` (Blender 5.3.1 plot buildings & interiors pack) and `v1.6.442` (multi-map city + full vehicle traffic) match your exact assets.
+
 ## 148. CartelLife3D Live Milestone + 5 Plot Buildings, `m_004` Player & `vehicle06` Car (`v1.6.439`, 2026-12-29)
 
 - **Windows milestone**: **CONFIRMED (`CL3D-005` resolved)** — screenshot `image_0716a0bf.png` shows `Cartellife3d.exe` running smoothly at **46 FPS** inside real `Downtown_West` (rain, puddles, brick storefronts, streetlights, dressed `CitySampleCrowd` player & NPCs, clean HUD/minimap, zero checkerboard/exposure/debug warnings).

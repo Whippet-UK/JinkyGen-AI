@@ -7,6 +7,20 @@
 
 ---
 
+## v1.6.440 — 2026-12-29 — CartelLife3D v2 Foundation: Graphics Settings (`[O]`), Rooftop-Safe Plot Spawning, Single Patrol Cop & Start-From-Nothing Loop
+
+- **Why**: User selected **Option 2** (Blender 5.3.1 plot buildings with furnished interiors reusing `Downtown_West` assets) and reported live issues: lag with no graphics options menu, some plots spawning on top of `Downtown_West` roofs, wanting only **1 patrol cop**, and wanting to start broke (`$0`/nothing) by robbing pedestrians → buying from a local dealer → selling → laundering, plus a master multi-map empire design.
+- **What changed**:
+  - `scripts/cartel_life_3d/CITY_AND_EMPIRE_DESIGN.md`: new master blueprint for Option 2 (all plots, homes, businesses, warehouses S/M/L, car/truck lots, weapons shop, airport, vehicles/lorries, recruit roles, stats, random events, multi-map architecture, and delivery sequence).
+  - `scripts/cartel_life_3d/template/CartelTypes.h`: added `Pedestrian` and `Dealer` to `ECartelNpcRole`; reset starter values to broke/street (`CashDirty=0`, `CashClean=0`, `RawUnits=0`, `BaggedUnits=0`, `CuttingAgent=0`, `DeadDropReadyUnits=0`, `Reputation=0`, `Heat=0.0`); added v2 progression/stat fields (`HomeTier`, `WarehouseTier`, `VehicleTier`, `WeaponTier`, `CombatStat`, `StealthStat`, `CharismaStat`, `bHasBodyguard`, `bOwnsAirport`, `bOwnsPlane`, `PedestriansRobbed`, `ActiveEventTitle`).
+  - `scripts/cartel_life_3d/template/CartelGameMode.{h,cpp}`: bound `EKeys::O` (`bExecuteWhenPaused = true`) to `OnToggleSettings()`.
+  - `scripts/cartel_life_3d/template/CartelGameSubsystem.{h,cpp}`: added `bSettingsOpen` / `ToggleSettings()` and persistent `UGameUserSettings` controls (`Low`/`Med`/`High`/`Epic`, `1280x720`–`2560x1440`, `Fullscreen`/`Borderless`/`Windowed`, Res Scale `50%`–`100%`, `VSync`, FPS Cap `30`/`60`/`120`/`Unlimited`); added gentle FPS cvars (`r.VolumetricFog 0`, `r.Shadow.Virtual.Enable 0`); removed **`Officer Diaz`** so **only 1 patrol cop (`Officer Bell`)** patrols the district; spawned 6 roaming `Pedestrian` NPCs and 1 local `Dealer` (`Trey (Dealer)`); implemented pedestrian robbery (`$20–$165 Clean` with stat check & fightback risk), bag sales to pedestrians, `$60` Raw buys from `Trey (Dealer)`, stat-based Rival clashes, non-destructive JSON persistence for v2 fields, and updated broke-start objectives.
+  - `scripts/cartel_life_3d/template/CartelEntities.cpp`: added `Pedestrian` (varied outfits/heads keeping `m_004` exclusive to player) and `Dealer` visuals, patrol movement, and prompts.
+  - `scripts/cartel_life_3d/template/SCartelHudWidget.{h,cpp}`: added **`Settings [O]`** button and full **Graphics & Display Settings** overlay drawer, hid unused 2nd cop dot on minimap, and updated `F1` Help & controls strip.
+  - `scripts/cartel_life_3d/build_cartel_life_world.py`: fixed rooftop-spawning plots by tightening `_trace_ground_z()` (`ref_z + 240` down to `ref_z - 360`, rejecting hits `> ref_z + 180`) and adding `_find_street_level_spot()` radial nudge; anchored markers relative to resolved street-level plot centers.
+- **Validation (Linux container)**: `py_compile`, static C++ audit (`16` template files, `23/23` markers, `CPP_ISSUES: NONE`, `Officer Diaz` removed), `16/16` Node tests, `compile_applet`, and `lint_applet` passed. Windows rebuild/playtest pending.
+- **Dependencies**: none added, removed, or upgraded.
+
 ## v1.6.439 — 2026-12-29 — CartelLife3D: 5 Real Plot Buildings (`Downtown_West` Materials), `m_004` Player, `vehicle06` Car & Grounded Station Polish
 
 - **Why**: Live Windows screenshot (`image_0716a0bf.png`, 46 FPS) confirmed real `Downtown_West` city + `CitySampleCrowd` player/NPCs working cleanly; user reported missing buildings for the 5 plots (naked colored station cubes on the open plaza) and requested **`vehicle06`** and character **`m_004`**.

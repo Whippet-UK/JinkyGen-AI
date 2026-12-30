@@ -23,6 +23,7 @@ private:
 	void OnToggleHelp();
 	void OnToggleDev();
 	void OnTogglePhone();
+	void OnToggleSettings();
 	void OnQuickSave();
 	void OnQuickLoad();
 	void OnEscapePressed();

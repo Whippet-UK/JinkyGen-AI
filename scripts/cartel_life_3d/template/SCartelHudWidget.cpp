@@ -165,6 +165,10 @@ void SCartelHudWidget::Construct(const FArguments& InArgs)
 			]
 			+ SHorizontalBox::Slot().AutoWidth().Padding(FMargin(0.f, 0.f, 5.f, 0.f))
 			[
+				MakeBtn(TEXT("Settings [O]"), FOnClicked::CreateLambda([this]() { if (Sub.IsValid()) Sub->ToggleSettings(); return FReply::Handled(); }), FLinearColor(0.28f, 0.28f, 0.34f, 1.f))
+			]
+			+ SHorizontalBox::Slot().AutoWidth().Padding(FMargin(0.f, 0.f, 5.f, 0.f))
+			[
 				MakeBtn(TEXT("Phone [Tab]"), FOnClicked::CreateLambda([this]() { if (Sub.IsValid()) Sub->TogglePhone(); return FReply::Handled(); }), FLinearColor(0.14f, 0.42f, 0.28f, 1.f))
 			]
 			+ SHorizontalBox::Slot().AutoWidth().Padding(FMargin(0.f, 0.f, 5.f, 0.f))
@@ -236,7 +240,7 @@ void SCartelHudWidget::Construct(const FArguments& InArgs)
 				+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 2.f, 0.f, 0.f))
 				[
 					SNew(STextBlock)
-					.Text(FText::FromString(TEXT("WASD Move  |  Shift Sprint  |  C Crouch  |  Space Jump  |  E Interact  |  V 1st/3rd Cam  |  F5 Save  |  F9 Load")))
+					.Text(FText::FromString(TEXT("WASD Move  |  Shift Sprint  |  C Crouch  |  E Interact  |  F Car  |  V Cam  |  O Settings  |  F5 Save  |  F9 Load")))
 					.Font(FontTiny)
 					.ColorAndOpacity(FLinearColor(0.70f, 0.76f, 0.84f, 1.f))
 				]
@@ -524,13 +528,12 @@ void SCartelHudWidget::Construct(const FArguments& InArgs)
 						.Font(FontSmall)
 						.ColorAndOpacity(FLinearColor(0.90f, 0.93f, 0.97f, 1.f))
 						.Text(FText::FromString(TEXT(
-							"1. PACK & MIX: Apartment Packing Table [E] bags Raw. Mixing Table [E] stretches 1 Raw + 1 Cut into 2 Raw. Infuse Silver Haze or Midnight Gold in Phone [Tab]!\n"
-							"2. SUPPLY & CREW: Burner Phone [Tab] has 3 tabs (Supply & Orders, Crew, Gear & Turf) to order Raw/Cut, switch Strains, hire Crew, buy Gear, or claim Rival Turf.\n"
-							"3. NEGOTIATE: Walk to Buyers (Marco, Nadia, Trev) [E] to negotiate Fair (100%), +15%, or +30% offers. Matching preferred strain + Loyalty boosts pay!\n"
-							"4. DRIVE & HIDE: Press [F] near your Street Sedan to drive between hubs! Hide inside Dumpsters [E] to lose Police sight & cool Suspicion 3x faster.\n"
-							"5. EMPIRE (T1-T5): Apartment -> Laundromat ($5k) -> Grow House ($12k) -> Warehouse ($28k) -> Hillside Mansion ($65k Victory & Stats screen!).\n"
-							"6. SLEEP: Apartment Bed [E] advances the day, collects overnight hub/crew/turf payouts, cools Heat, and refreshes buyers.\n\n"
-							"Controls: WASD Move/Drive | Mouse Look | Shift Sprint | C Crouch | Space Jump | E Interact | F Car | V 1st/3rd | Tab Phone | F1 Help | F2 Dev | F5 Save | F9 Load")))
+							"1. START FROM NOTHING: Rob roaming pedestrians [E] for $20-$165 Clean cash, then buy 2 Raw from Trey (Dealer) [E] for $60!\n"
+							"2. PACK & SELL: Pack Raw at your Safehouse table [E]. Sell bags to roaming pedestrians [E] or daily buyers (Marco, Nadia, Trev)!\n"
+							"3. WASH & EXPAND: Wash dirty cash at Street Exchange [E], then buy Laundromat ($5k) -> Grow House ($12k) -> Warehouse ($28k) -> Mansion ($65k).\n"
+							"4. STEALTH & COP: One patrol officer (Officer Bell) sweeps the district. Use Dumpsters [E] or safe hubs to lose sight & cool Suspicion.\n"
+							"5. SETTINGS & FPS: Press [O] or click Settings [O] anytime to lower Quality, Resolution, or Resolution Scale for smoother FPS.\n\n"
+							"Controls: WASD Move/Drive | Mouse Look | Shift Sprint | C Crouch | E Interact | F Car | V 1st/3rd | O Settings | Tab Phone | F1 Help | F2 Dev | F5 Save | F9 Load")))
 					]
 					+ SVerticalBox::Slot().AutoHeight()
 					[
@@ -675,6 +678,126 @@ void SCartelHudWidget::Construct(const FArguments& InArgs)
 						.Font(FontTiny)
 						.AutoWrapText(true)
 						.ColorAndOpacity(FLinearColor(0.75f, 0.80f, 0.86f, 1.f))
+					]
+				]
+			]
+		]
+
+		// =====================================================================
+		// Graphics & Display Settings Drawer [O]
+		// =====================================================================
+		+ SOverlay::Slot()
+		.HAlign(HAlign_Center)
+		.VAlign(VAlign_Center)
+		[
+			SNew(SBox)
+			.WidthOverride(560.f)
+			.Visibility(this, &SCartelHudWidget::GetSettingsVisibility)
+			[
+				SNew(SBorder)
+				.BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush"))
+				.BorderBackgroundColor(FLinearColor(0.05f, 0.07f, 0.11f, 0.97f))
+				.Padding(FMargin(18.f))
+				[
+					SNew(SVerticalBox)
+					+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 0.f, 0.f, 6.f))
+					[
+						SNew(SHorizontalBox)
+						+ SHorizontalBox::Slot().FillWidth(1.f)
+						[
+							SNew(STextBlock)
+							.Text(FText::FromString(TEXT("GRAPHICS & DISPLAY SETTINGS  [O]")))
+							.Font(FontTitle)
+							.ColorAndOpacity(FLinearColor(0.42f, 0.88f, 1.0f, 1.f))
+						]
+						+ SHorizontalBox::Slot().AutoWidth()
+						[
+							MakeBtn(TEXT("Close"), FOnClicked::CreateLambda([this]() { if (Sub.IsValid()) Sub->CloseAllDrawers(); return FReply::Handled(); }))
+						]
+					]
+					+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 0.f, 0.f, 10.f))
+					[
+						SNew(STextBlock)
+						.Text(this, &SCartelHudWidget::GetSettingsSummaryText)
+						.Font(FontTiny)
+						.AutoWrapText(true)
+						.ColorAndOpacity(FLinearColor(0.84f, 0.92f, 0.98f, 1.f))
+					]
+					+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 0.f, 0.f, 4.f))
+					[
+						SNew(STextBlock).Text(FText::FromString(TEXT("OVERALL QUALITY PRESET"))).Font(FontBold).ColorAndOpacity(FLinearColor(0.98f, 0.82f, 0.28f, 1.f))
+					]
+					+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 0.f, 0.f, 8.f))
+					[
+						SNew(SHorizontalBox)
+						+ SHorizontalBox::Slot().FillWidth(1.f).Padding(FMargin(0.f, 0.f, 6.f, 0.f))
+						[ MakeBtn(TEXT("Low (Fastest)"), FOnClicked::CreateLambda([this]() { if (Sub.IsValid()) Sub->ApplyGraphicsQualityPreset(0); return FReply::Handled(); }), FLinearColor(0.16f, 0.44f, 0.28f, 1.f)) ]
+						+ SHorizontalBox::Slot().FillWidth(1.f).Padding(FMargin(0.f, 0.f, 6.f, 0.f))
+						[ MakeBtn(TEXT("Medium"), FOnClicked::CreateLambda([this]() { if (Sub.IsValid()) Sub->ApplyGraphicsQualityPreset(1); return FReply::Handled(); }), FLinearColor(0.20f, 0.36f, 0.56f, 1.f)) ]
+						+ SHorizontalBox::Slot().FillWidth(1.f).Padding(FMargin(0.f, 0.f, 6.f, 0.f))
+						[ MakeBtn(TEXT("High"), FOnClicked::CreateLambda([this]() { if (Sub.IsValid()) Sub->ApplyGraphicsQualityPreset(2); return FReply::Handled(); }), FLinearColor(0.46f, 0.30f, 0.14f, 1.f)) ]
+						+ SHorizontalBox::Slot().FillWidth(1.f)
+						[ MakeBtn(TEXT("Epic"), FOnClicked::CreateLambda([this]() { if (Sub.IsValid()) Sub->ApplyGraphicsQualityPreset(3); return FReply::Handled(); }), FLinearColor(0.52f, 0.18f, 0.22f, 1.f)) ]
+					]
+					+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 0.f, 0.f, 4.f))
+					[
+						SNew(STextBlock).Text(FText::FromString(TEXT("SCREEN RESOLUTION"))).Font(FontBold).ColorAndOpacity(FLinearColor(0.98f, 0.82f, 0.28f, 1.f))
+					]
+					+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 0.f, 0.f, 8.f))
+					[
+						SNew(SHorizontalBox)
+						+ SHorizontalBox::Slot().FillWidth(1.f).Padding(FMargin(0.f, 0.f, 6.f, 0.f))
+						[ MakeBtn(TEXT("1280x720"), FOnClicked::CreateLambda([this]() { if (Sub.IsValid()) Sub->ApplyResolutionPreset(1280, 720); return FReply::Handled(); })) ]
+						+ SHorizontalBox::Slot().FillWidth(1.f).Padding(FMargin(0.f, 0.f, 6.f, 0.f))
+						[ MakeBtn(TEXT("1600x900"), FOnClicked::CreateLambda([this]() { if (Sub.IsValid()) Sub->ApplyResolutionPreset(1600, 900); return FReply::Handled(); })) ]
+						+ SHorizontalBox::Slot().FillWidth(1.f).Padding(FMargin(0.f, 0.f, 6.f, 0.f))
+						[ MakeBtn(TEXT("1920x1080"), FOnClicked::CreateLambda([this]() { if (Sub.IsValid()) Sub->ApplyResolutionPreset(1920, 1080); return FReply::Handled(); })) ]
+						+ SHorizontalBox::Slot().FillWidth(1.f)
+						[ MakeBtn(TEXT("2560x1440"), FOnClicked::CreateLambda([this]() { if (Sub.IsValid()) Sub->ApplyResolutionPreset(2560, 1440); return FReply::Handled(); })) ]
+					]
+					+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 0.f, 0.f, 4.f))
+					[
+						SNew(STextBlock).Text(FText::FromString(TEXT("WINDOW MODE & RESOLUTION SCALE"))).Font(FontBold).ColorAndOpacity(FLinearColor(0.98f, 0.82f, 0.28f, 1.f))
+					]
+					+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 0.f, 0.f, 6.f))
+					[
+						SNew(SHorizontalBox)
+						+ SHorizontalBox::Slot().FillWidth(1.f).Padding(FMargin(0.f, 0.f, 6.f, 0.f))
+						[ MakeBtn(TEXT("Fullscreen"), FOnClicked::CreateLambda([this]() { if (Sub.IsValid()) Sub->ApplyWindowModePreset(0); return FReply::Handled(); })) ]
+						+ SHorizontalBox::Slot().FillWidth(1.f).Padding(FMargin(0.f, 0.f, 6.f, 0.f))
+						[ MakeBtn(TEXT("Borderless"), FOnClicked::CreateLambda([this]() { if (Sub.IsValid()) Sub->ApplyWindowModePreset(1); return FReply::Handled(); })) ]
+						+ SHorizontalBox::Slot().FillWidth(1.f)
+						[ MakeBtn(TEXT("Windowed"), FOnClicked::CreateLambda([this]() { if (Sub.IsValid()) Sub->ApplyWindowModePreset(2); return FReply::Handled(); })) ]
+					]
+					+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 0.f, 0.f, 8.f))
+					[
+						SNew(SHorizontalBox)
+						+ SHorizontalBox::Slot().FillWidth(1.f).Padding(FMargin(0.f, 0.f, 6.f, 0.f))
+						[ MakeBtn(TEXT("Scale 50%"), FOnClicked::CreateLambda([this]() { if (Sub.IsValid()) Sub->ApplyResolutionScalePreset(50.f); return FReply::Handled(); })) ]
+						+ SHorizontalBox::Slot().FillWidth(1.f).Padding(FMargin(0.f, 0.f, 6.f, 0.f))
+						[ MakeBtn(TEXT("Scale 75%"), FOnClicked::CreateLambda([this]() { if (Sub.IsValid()) Sub->ApplyResolutionScalePreset(75.f); return FReply::Handled(); })) ]
+						+ SHorizontalBox::Slot().FillWidth(1.f).Padding(FMargin(0.f, 0.f, 6.f, 0.f))
+						[ MakeBtn(TEXT("Scale 85%"), FOnClicked::CreateLambda([this]() { if (Sub.IsValid()) Sub->ApplyResolutionScalePreset(85.f); return FReply::Handled(); })) ]
+						+ SHorizontalBox::Slot().FillWidth(1.f)
+						[ MakeBtn(TEXT("Scale 100%"), FOnClicked::CreateLambda([this]() { if (Sub.IsValid()) Sub->ApplyResolutionScalePreset(100.f); return FReply::Handled(); })) ]
+					]
+					+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 0.f, 0.f, 4.f))
+					[
+						SNew(STextBlock).Text(FText::FromString(TEXT("VSYNC & FPS CAP"))).Font(FontBold).ColorAndOpacity(FLinearColor(0.98f, 0.82f, 0.28f, 1.f))
+					]
+					+ SVerticalBox::Slot().AutoHeight()
+					[
+						SNew(SHorizontalBox)
+						+ SHorizontalBox::Slot().FillWidth(1.f).Padding(FMargin(0.f, 0.f, 6.f, 0.f))
+						[ MakeBtn(TEXT("Toggle VSync"), FOnClicked::CreateLambda([this]() { if (Sub.IsValid()) Sub->ToggleVSyncSetting(); return FReply::Handled(); }), FLinearColor(0.24f, 0.34f, 0.50f, 1.f)) ]
+						+ SHorizontalBox::Slot().FillWidth(1.f).Padding(FMargin(0.f, 0.f, 6.f, 0.f))
+						[ MakeBtn(TEXT("Cap 30"), FOnClicked::CreateLambda([this]() { if (Sub.IsValid()) Sub->ApplyFpsCapPreset(30.f); return FReply::Handled(); })) ]
+						+ SHorizontalBox::Slot().FillWidth(1.f).Padding(FMargin(0.f, 0.f, 6.f, 0.f))
+						[ MakeBtn(TEXT("Cap 60"), FOnClicked::CreateLambda([this]() { if (Sub.IsValid()) Sub->ApplyFpsCapPreset(60.f); return FReply::Handled(); })) ]
+						+ SHorizontalBox::Slot().FillWidth(1.f).Padding(FMargin(0.f, 0.f, 6.f, 0.f))
+						[ MakeBtn(TEXT("Cap 120"), FOnClicked::CreateLambda([this]() { if (Sub.IsValid()) Sub->ApplyFpsCapPreset(120.f); return FReply::Handled(); })) ]
+						+ SHorizontalBox::Slot().FillWidth(1.f)
+						[ MakeBtn(TEXT("Unlimited"), FOnClicked::CreateLambda([this]() { if (Sub.IsValid()) Sub->ApplyFpsCapPreset(0.f); return FReply::Handled(); })) ]
 					]
 				]
 			]
@@ -875,10 +998,18 @@ void SCartelHudWidget::UpdateMinimapDots()
 			if (N->GetRole() == ECartelNpcRole::Police)
 			{
 				TSharedPtr<SBorder> Dot = (CopIdx == 0) ? MapCopDot0 : (CopIdx == 1 ? MapCopDot1 : nullptr);
-				if (Dot.IsValid()) Dot->SetRenderTransform(FSlateRenderTransform(WorldToMap(N->GetActorLocation())));
+				if (Dot.IsValid())
+				{
+					Dot->SetVisibility(EVisibility::HitTestInvisible);
+					Dot->SetRenderTransform(FSlateRenderTransform(WorldToMap(N->GetActorLocation())));
+				}
 				++CopIdx;
 			}
 		}
+	}
+	if (CopIdx < 2 && MapCopDot1.IsValid())
+	{
+		MapCopDot1->SetVisibility(EVisibility::Collapsed);
 	}
 }
 
@@ -1074,6 +1205,16 @@ EVisibility SCartelHudWidget::GetHelpVisibility() const
 EVisibility SCartelHudWidget::GetDevVisibility() const
 {
 	return (Sub.IsValid() && Sub->IsDevOpen()) ? EVisibility::Visible : EVisibility::Collapsed;
+}
+
+EVisibility SCartelHudWidget::GetSettingsVisibility() const
+{
+	return (Sub.IsValid() && Sub->IsSettingsOpen()) ? EVisibility::Visible : EVisibility::Collapsed;
+}
+
+FText SCartelHudWidget::GetSettingsSummaryText() const
+{
+	return Sub.IsValid() ? FText::FromString(Sub->GetSettingsSummaryText()) : FText::GetEmpty();
 }
 
 EVisibility SCartelHudWidget::GetDealVisibility() const

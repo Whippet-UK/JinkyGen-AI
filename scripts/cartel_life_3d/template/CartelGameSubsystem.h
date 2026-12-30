@@ -25,18 +25,29 @@ public:
 	bool IsHelpOpen() const { return bHelpOpen; }
 	bool IsDevOpen() const { return bDevOpen; }
 	bool IsPhoneOpen() const { return bPhoneOpen; }
+	bool IsSettingsOpen() const { return bSettingsOpen; }
 	bool IsDealOpen() const { return bDealOpen; }
 	bool IsVictoryOpen() const { return bVictoryOpen; }
-	bool IsAnyDrawerOpen() const { return bHelpOpen || bDevOpen || bPhoneOpen || bDealOpen || bVictoryOpen; }
+	bool IsAnyDrawerOpen() const { return bHelpOpen || bDevOpen || bPhoneOpen || bSettingsOpen || bDealOpen || bVictoryOpen; }
 	int32 GetPhoneTab() const { return PhoneTabIndex; }
 	void SetPhoneTab(int32 TabIndex);
 
 	void ToggleHelp();
 	void ToggleDevPanel();
 	void TogglePhone();
+	void ToggleSettings();
 	void OpenVictoryScreen();
 	void ContinueSandbox();
 	void CloseAllDrawers();
+
+	// Graphics & Display settings (persisted via UGameUserSettings)
+	void ApplyGraphicsQualityPreset(int32 Level);
+	void ApplyResolutionPreset(int32 Width, int32 Height);
+	void ApplyWindowModePreset(int32 ModeIndex);
+	void ApplyResolutionScalePreset(float ScalePercent);
+	void ToggleVSyncSetting();
+	void ApplyFpsCapPreset(float Limit);
+	FString GetSettingsSummaryText() const;
 
 	void EnsureWorldAndHudReady(UWorld* World);
 	void PushToast(const FString& Title, const FString& Message, ECartelToastTone Tone = ECartelToastTone::Info, double DurationSec = 6.0);
@@ -134,6 +145,7 @@ private:
 	bool bHelpOpen = false;
 	bool bDevOpen = false;
 	bool bPhoneOpen = false;
+	bool bSettingsOpen = false;
 	bool bDealOpen = false;
 	bool bVictoryOpen = false;
 	int32 PhoneTabIndex = 0;

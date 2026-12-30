@@ -1,3 +1,7 @@
+## 2026-12-29 — v1.6.440 CartelLife3D v2 Foundation (Settings `[O]`, Rooftop Fix, 1 Cop & Broke-Start Loop)
+
+- Added persistent `UGameUserSettings` **`Settings [O]`** drawer + perf cvars, fixed rooftop-spawning plots via `_find_street_level_spot()`, removed `Officer Diaz` (1 patrol cop `Officer Bell`), implemented broke start (rob 6 pedestrians → buy from `Trey (Dealer)` → sell → wash), and saved `CITY_AND_EMPIRE_DESIGN.md`.
+
 ## 2026-12-29 — v1.6.439 CartelLife3D (5 Plot Buildings, `m_004` Player, `vehicle06` Car & Grounded Stations)
 
 - Live screenshot `image_0716a0bf.png` confirmed `Cartellife3d.exe` running at 46 FPS in `Downtown_West`; added 5 hollow walkable plot buildings reusing `Downtown_West` materials, muted/grounded stations (no spinning boxes), switched player to `m_004`, and auto-discovered/cooked `vehicle06`.

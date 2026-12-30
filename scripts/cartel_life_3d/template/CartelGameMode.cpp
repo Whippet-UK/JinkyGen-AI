@@ -37,6 +37,7 @@ void ACartelPlayerController::SetupInputComponent()
 	InputComponent->BindKey(EKeys::F2, IE_Pressed, this, &ACartelPlayerController::OnToggleDev).bExecuteWhenPaused = true;
 	InputComponent->BindKey(EKeys::Tab, IE_Pressed, this, &ACartelPlayerController::OnTogglePhone).bExecuteWhenPaused = true;
 	InputComponent->BindKey(EKeys::P, IE_Pressed, this, &ACartelPlayerController::OnTogglePhone).bExecuteWhenPaused = true;
+	InputComponent->BindKey(EKeys::O, IE_Pressed, this, &ACartelPlayerController::OnToggleSettings).bExecuteWhenPaused = true;
 	InputComponent->BindKey(EKeys::F5, IE_Pressed, this, &ACartelPlayerController::OnQuickSave).bExecuteWhenPaused = true;
 	InputComponent->BindKey(EKeys::F9, IE_Pressed, this, &ACartelPlayerController::OnQuickLoad).bExecuteWhenPaused = true;
 	InputComponent->BindKey(EKeys::Escape, IE_Pressed, this, &ACartelPlayerController::OnEscapePressed).bExecuteWhenPaused = true;
@@ -98,6 +99,17 @@ void ACartelPlayerController::OnTogglePhone()
 		if (UCartelGameSubsystem* Sub = GI->GetSubsystem<UCartelGameSubsystem>())
 		{
 			Sub->TogglePhone();
+		}
+	}
+}
+
+void ACartelPlayerController::OnToggleSettings()
+{
+	if (UGameInstance* GI = GetGameInstance())
+	{
+		if (UCartelGameSubsystem* Sub = GI->GetSubsystem<UCartelGameSubsystem>())
+		{
+			Sub->ToggleSettings();
 		}
 	}
 }

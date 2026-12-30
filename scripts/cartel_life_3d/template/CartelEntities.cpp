@@ -688,9 +688,13 @@ void ACartelNPC::ConfigureNpc(ECartelNpcRole InRole, const FString& InName, cons
 	{
 		GetCharacterMovement()->MaxWalkSpeed = 135.f;
 	}
+	else if (Role == ECartelNpcRole::Pedestrian)
+	{
+		GetCharacterMovement()->MaxWalkSpeed = 128.f;
+	}
 	else
 	{
-		GetCharacterMovement()->MaxWalkSpeed = 150.f;
+		GetCharacterMovement()->MaxWalkSpeed = 145.f;
 	}
 
 	BuildProceduralBody();
@@ -703,6 +707,8 @@ void ACartelNPC::BuildProceduralBody()
 	if (Role == ECartelNpcRole::Police) RoleMeshPath = TEXT("/Game/CartelLife/Characters/SK_Police.SK_Police");
 	else if (Role == ECartelNpcRole::Crew) RoleMeshPath = TEXT("/Game/CartelLife/Characters/SK_Crew.SK_Crew");
 	else if (Role == ECartelNpcRole::Rival) RoleMeshPath = TEXT("/Game/CartelLife/Characters/SK_Rival.SK_Rival");
+	else if (Role == ECartelNpcRole::Dealer) RoleMeshPath = TEXT("/Game/CartelLife/Characters/SK_Dealer.SK_Dealer");
+	else if (Role == ECartelNpcRole::Pedestrian) RoleMeshPath = TEXT("/Game/CartelLife/Characters/SK_Pedestrian.SK_Pedestrian");
 
 	const TCHAR* CandidatePaths[] = {
 		RoleMeshPath,
@@ -766,6 +772,37 @@ void ACartelNPC::BuildProceduralBody()
 			TEXT("/Game/CitySampleCrowd/Character/Male/NormalWeight/Meshes/m_tal_nrw_jeans_belt.m_tal_nrw_jeans_belt"),
 			TEXT("/Game/CitySampleCrowd/Character/Male/NormalWeight/Meshes/m_tal_nrw_loafers.m_tal_nrw_loafers"),
 		};
+	}
+	else if (Role == ECartelNpcRole::Dealer)
+	{
+		HeadFolder = TEXT("m_003");
+		OutfitPaths = {
+			TEXT("/Game/CitySampleCrowd/Character/Male/NormalWeight/Meshes/m_tal_nrw_turtleneck_blazer.m_tal_nrw_turtleneck_blazer"),
+			TEXT("/Game/CitySampleCrowd/Character/Male/NormalWeight/Meshes/m_tal_nrw_jeans_belt.m_tal_nrw_jeans_belt"),
+			TEXT("/Game/CitySampleCrowd/Character/Male/NormalWeight/Meshes/m_tal_nrw_oxfords.m_tal_nrw_oxfords"),
+		};
+	}
+	else if (Role == ECartelNpcRole::Pedestrian)
+	{
+		const int32 Hash = FMath::Abs(static_cast<int32>(GetTypeHash(NpcName)));
+		const TCHAR* PedHeads[] = { TEXT("m_001"), TEXT("m_002"), TEXT("m_003"), TEXT("m_005"), TEXT("m_006") };
+		HeadFolder = PedHeads[Hash % 5]; // Keep m_004 exclusive to the player
+		if ((Hash % 2) == 0)
+		{
+			OutfitPaths = {
+				TEXT("/Game/CitySampleCrowd/Character/Male/NormalWeight/Meshes/m_tal_nrw_buttonOpen.m_tal_nrw_buttonOpen"),
+				TEXT("/Game/CitySampleCrowd/Character/Male/NormalWeight/Meshes/m_tal_nrw_slacks_belt.m_tal_nrw_slacks_belt"),
+				TEXT("/Game/CitySampleCrowd/Character/Male/NormalWeight/Meshes/m_tal_nrw_loafers.m_tal_nrw_loafers"),
+			};
+		}
+		else
+		{
+			OutfitPaths = {
+				TEXT("/Game/CitySampleCrowd/Character/Male/NormalWeight/Meshes/m_tal_nrw_crewneck_blazer.m_tal_nrw_crewneck_blazer"),
+				TEXT("/Game/CitySampleCrowd/Character/Male/NormalWeight/Meshes/m_tal_nrw_jeans_belt.m_tal_nrw_jeans_belt"),
+				TEXT("/Game/CitySampleCrowd/Character/Male/NormalWeight/Meshes/m_tal_nrw_oxfords.m_tal_nrw_oxfords"),
+			};
+		}
 	}
 	else
 	{
@@ -912,7 +949,7 @@ void ACartelNPC::Tick(float DeltaTime)
 	if (BustCooldown > 0.0) BustCooldown -= DeltaTime;
 	if (WaveTimer > 0.0) WaveTimer -= DeltaTime;
 
-	if (Role == ECartelNpcRole::Buyer)
+	if (Role == ECartelNpcRole::Buyer || Role == ECartelNpcRole::Pedestrian)
 	{
 		UpdateBuyerBehavior(DeltaTime);
 	}
@@ -1106,9 +1143,22 @@ FString ACartelNPC::GetPromptText(UCartelGameSubsystem* Sub) const
 	{
 		return bChasingPlayer ? TEXT("POLICE — RUN TO YOUR APARTMENT / HUB!") : TEXT("Patrol Officer — Keep product hidden & watch Curfew!");
 	}
+	if (Role == ECartelNpcRole::Dealer)
+	{
+		return FString::Printf(TEXT("[E] %s — Buy 2 Raw Stash ($60 Clean/Dirty)"), *NpcName);
+	}
+	if (Role == ECartelNpcRole::Pedestrian)
+	{
+		const FCartelGameState& St = Sub->GetState();
+		if (St.BaggedUnits >= 1)
+		{
+			return FString::Printf(TEXT("[E] Sell 1 Bag to %s (+Dirty Cash | You have %d)"), *NpcName, St.BaggedUnits);
+		}
+		return FString::Printf(TEXT("[E] Rob %s (Random $20-$165 Clean | Risk Heat)"), *NpcName);
+	}
 	if (Role == ECartelNpcRole::Rival)
 	{
-		return FString::Printf(TEXT("[E] Confront %s (Claim Rival Turf — see Phone [Tab])"), *NpcName);
+		return FString::Printf(TEXT("[E] Fight %s (Stat Clash — Combat %d + Gear)"), *NpcName, Sub->GetState().CombatStat);
 	}
 	return FString::Printf(TEXT("%s (Crew Member — Working your empire)"), *NpcName);
 }

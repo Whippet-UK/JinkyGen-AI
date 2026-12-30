@@ -1,3 +1,29 @@
+## v1.6.440 — 2026-12-29 — CartelLife3D v2 Foundation: Graphics Settings (`[O]`), Rooftop-Safe Plots, 1 Patrol Cop & Start-From-Nothing Loop (PENDING LOCAL / NOT CONFIRMED UPLOADED)
+
+### Intent
+Add persistent Graphics & Display Settings (`[O]`) + lightweight perf defaults for smoother FPS, fix plots/markers spawning on `Downtown_West` roofs, reduce police patrols to **1 officer (`Officer Bell`)**, implement the start-from-nothing loop (rob pedestrians → buy Raw from `Trey (Dealer)` → sell → wash), and save the master Option 2 city/empire blueprint.
+
+### Files changed
+- `scripts/cartel_life_3d/CITY_AND_EMPIRE_DESIGN.md`
+- `scripts/cartel_life_3d/build_cartel_life_world.py`
+- `scripts/cartel_life_3d/template/CartelTypes.h`
+- `scripts/cartel_life_3d/template/CartelGameMode.h`
+- `scripts/cartel_life_3d/template/CartelGameMode.cpp`
+- `scripts/cartel_life_3d/template/CartelGameSubsystem.h`
+- `scripts/cartel_life_3d/template/CartelGameSubsystem.cpp`
+- `scripts/cartel_life_3d/template/CartelEntities.cpp`
+- `scripts/cartel_life_3d/template/SCartelHudWidget.h`
+- `scripts/cartel_life_3d/template/SCartelHudWidget.cpp`
+- `docs/project/PROJECT_ISSUES_AND_FIXES.md`
+- `docs/project/C2C_UE59_BUILD_STATUS.md`
+- `docs/project/PROJECT_CHANGELOG.md`
+- `docs/project/PHASE_DELIVERY_LOG.md`
+- `docs/history/INDEX.md`
+- `docs/WORK_SESSION_HANDOVER.md`
+
+### Status
+VERIFIED (Linux only) — Windows rebuild/package/playtest pending sync to `C:\PanelForge`. Next turn: `v1.6.441` Blender 5.3.1 1-shot plot buildings & furnished interiors pack.
+
 ## v1.6.439 — 2026-12-29 — CartelLife3D: 5 Plot Buildings + `m_004` Player + `vehicle06` Car + Grounded Station Polish (PENDING LOCAL / NOT CONFIRMED UPLOADED)
 
 ### Intent
