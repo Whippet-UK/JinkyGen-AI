@@ -52,6 +52,7 @@ export const JinkyLocalRagPanel: React.FC<JinkyLocalRagPanelProps> = ({
 }) => {
   const { requestConfirm, confirmDialog } = useInlineConfirm();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const folderInputRef = useRef<HTMLInputElement | null>(null);
 
   const [scope, setScope] = useState<RagDocumentScope>('global');
   const [retrievalMode, setRetrievalMode] = useState<RagRetrievalMode>('hybrid');
@@ -140,7 +141,7 @@ export const JinkyLocalRagPanel: React.FC<JinkyLocalRagPanelProps> = ({
       try {
         const content = await file.text();
         const doc = sanitizeRagDocument({
-          name: file.name,
+          name: file.webkitRelativePath || file.name,
           content,
           scope: targetScope,
           projectId: targetProjectId,
@@ -334,11 +335,29 @@ export const JinkyLocalRagPanel: React.FC<JinkyLocalRagPanelProps> = ({
         </button>
         <button
           type="button"
+          onClick={() => folderInputRef.current?.click()}
+          className="inline-flex items-center gap-1 rounded border border-cyan-500/40 bg-cyan-500/10 px-2.5 py-1 text-[10px] font-semibold text-cyan-100 hover:bg-cyan-500/20"
+        >
+          <BookOpen className="h-3 w-3" /> Index folder
+        </button>
+        <button
+          type="button"
           onClick={() => fileInputRef.current?.click()}
           className="inline-flex items-center gap-1 rounded border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-1 text-[10px] font-semibold text-emerald-100 hover:bg-emerald-500/25"
         >
-          <Upload className="h-3 w-3" /> Add local files
+          <Upload className="h-3 w-3" /> Add files
         </button>
+        <input
+          ref={(node) => {
+            folderInputRef.current = node;
+            if (node) node.setAttribute('webkitdirectory', '');
+          }}
+          type="file"
+          multiple
+          accept=".txt,.md,.markdown,.json,.csv,.ts,.tsx,.js,.jsx,.mjs,.cjs,.py,.css,.html,.yml,.yaml,.toml,.ini,.log,.sql"
+          className="hidden"
+          onChange={(e) => void handleUploadFiles(e)}
+        />
         <input
           ref={fileInputRef}
           type="file"
@@ -406,7 +425,7 @@ export const JinkyLocalRagPanel: React.FC<JinkyLocalRagPanelProps> = ({
           ))}
         </div>
       ) : (
-        <p className="text-[10px] text-slate-500">No local knowledge documents indexed yet. Add text/Markdown/code files or paste notes above.</p>
+        <p className="text-[10px] text-slate-500">No local knowledge documents indexed yet. Add text/Markdown/code files, select a folder to index its supported files, or paste notes above. Folder access is user-selected and only the selected files are copied into Jinky's bounded local index; no background disk scanning occurs.</p>
       )}
 
       <div className="rounded border border-slate-800 bg-[#0D1016] p-2 space-y-1.5">
