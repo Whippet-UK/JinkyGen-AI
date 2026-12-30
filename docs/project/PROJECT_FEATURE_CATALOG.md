@@ -1,3 +1,8 @@
+## System Hub measured NVIDIA GPU reporting — v1.6.505 (2026-12-30)
+
+- System Hub probes `nvidia-smi` locally for GPU name and total/free VRAM, with a short timeout and strict output validation. Missing or malformed results remain explicitly unavailable. No driver installation, model loading or cloud service is involved.
+- VRAM Guard no longer advertises a fixed example PC specification; hardware details are reported only from live measurements.
+
 ## Jinky Local Knowledge heading-aware chunking — v1.6.504 (2026-12-30)
 
 - Markdown headings near passage boundaries are kept with the section they introduce. The next retrieval chunk begins at the heading, preserving useful section context and exact line citations. Ordinary chunk boundaries retain the existing overlap.
