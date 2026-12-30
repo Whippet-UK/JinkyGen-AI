@@ -238,3 +238,9 @@ test('UE 5.9 importer routes skeletal FBX manifests through skeletal mesh and an
   assert.ok(UNREAL_BLENDER_IMPORT_SCRIPT.includes('"animationActionDatablockCount": metadata.get("animationActionDatablockCount")'));
   assert.ok(UNREAL_BLENDER_IMPORT_SCRIPT.includes('item.get("generateCollision") is True and item.get("kind") != "skeletal-mesh"'));
 });
+
+
+test('UE 5.9 import report carries bounded per-character triangle budget warning totals', () => {
+  assert.ok(UNREAL_BLENDER_IMPORT_SCRIPT.includes('triangle_budget_exceeded_count = sum(1 for mesh in mesh_geometry if mesh.get("triangleBudgetExceeded"))'));
+  assert.ok(UNREAL_BLENDER_IMPORT_SCRIPT.includes('"triangleBudgetExceededCount": metadata.get("triangleBudgetExceededCount", 0)'));
+});
