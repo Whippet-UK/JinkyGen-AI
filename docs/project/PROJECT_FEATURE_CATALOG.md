@@ -1,3 +1,7 @@
+## Jinky bounded embedding cache — v1.6.473 (2026-12-30)
+
+- Reuses deterministic local query/chunk feature vectors across retrieval calls with a 256-entry LRU cache keyed by complete text. Edited content cannot reuse a stale vector; cache growth remains bounded and entirely local.
+
 ## Jinky retrieval passage diversity — v1.6.472 (2026-12-30)
 
 - Local Knowledge retrieval avoids selecting substantially overlapping line ranges from the same source document, reducing repeated context from adjacent overlapping chunks while retaining exact citations and independent passages. Applies consistently to lexical, vector and hybrid retrieval modes; no external service or new dependency.
