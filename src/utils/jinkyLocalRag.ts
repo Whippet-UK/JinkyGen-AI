@@ -131,6 +131,28 @@ export function computeLocalEmbeddingVector(text: string, dims: number = RAG_VEC
   return vec;
 }
 
+// Reuse deterministic chunk vectors across successive local queries. The cache is
+// deliberately small and keyed by the complete source text (not a hash alone), so
+// edits cannot accidentally reuse a colliding vector and memory remains bounded.
+const LOCAL_EMBEDDING_CACHE_MAX_ENTRIES = 256;
+const localEmbeddingCache = new Map<string, number[]>();
+
+function getCachedLocalEmbeddingVector(text: string): number[] {
+  const cached = localEmbeddingCache.get(text);
+  if (cached) {
+    localEmbeddingCache.delete(text);
+    localEmbeddingCache.set(text, cached);
+    return cached;
+  }
+  const vector = computeLocalEmbeddingVector(text);
+  localEmbeddingCache.set(text, vector);
+  if (localEmbeddingCache.size > LOCAL_EMBEDDING_CACHE_MAX_ENTRIES) {
+    const oldestKey = localEmbeddingCache.keys().next().value;
+    if (oldestKey !== undefined) localEmbeddingCache.delete(oldestKey);
+  }
+  return vector;
+}
+
 export function cosineSimilarity(a: ReadonlyArray<number>, b: ReadonlyArray<number>): number {
   const len = Math.min(a.length, b.length);
   if (len === 0) return 0;
@@ -279,7 +301,7 @@ export function retrieveLocalRagContext(
   const avgLen = totalTokens / chunks.length || 1;
   const k1 = 1.5;
   const b = 0.75;
-  const queryVec = mode === 'lexical' ? null : computeLocalEmbeddingVector(query);
+  const queryVec = mode === 'lexical' ? null : getCachedLocalEmbeddingVector(query);
 
   const scored: RagSearchHit[] = [];
   for (const chunk of chunks) {
@@ -298,7 +320,7 @@ export function retrieveLocalRagContext(
         lexicalScore += idf * ((tf * (k1 + 1)) / denom);
       }
     }
-    const rawVectorScore = queryVec ? Math.max(0, cosineSimilarity(queryVec, computeLocalEmbeddingVector(`${chunk.docName} ${chunk.text}`))) : 0;
+    const rawVectorScore = queryVec ? Math.max(0, cosineSimilarity(queryVec, getCachedLocalEmbeddingVector(`${chunk.docName} ${chunk.text}`))) : 0;
     const vectorScore = rawVectorScore >= RAG_VECTOR_MIN_COSINE ? rawVectorScore : 0;
     const combined =
       mode === 'lexical'
