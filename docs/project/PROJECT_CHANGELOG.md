@@ -1,3 +1,10 @@
+## v1.6.470 — 2026-12-30 — Jinky Knowledge Graph Inspection
+
+- Made graph concepts selectable by mouse or keyboard and added a selected-concept evidence view showing mention/source counts, connected concepts and bounded source locations. The concept list mirrors selection and exposes pressed state for assistive technology.
+- Selection is derived from the current graph; clearing or changing the knowledge scope naturally resets the visible evidence when the selected concept is no longer present. No new dependency or remote processing.
+- All build phases remain complete; this is a general update. CAD and 3D printing remain excluded.
+- **Remaining Jinky capabilities:** PDF extraction; richer automatic memory curation and semantic knowledge modelling; live Windows CUA acceptance and planner/pointer-interruption refinement; full-duplex voice/wake word; improved vision; model/context continuity; supported personal integrations; conversational simulation lab; and Blender-to-Unreal 5.9 game-asset pipeline.
+
 ## v1.6.469 — 2026-12-30 — Jinky Visual Local Knowledge Graph
 
 - Added a bounded SVG relationship view to the existing Local Knowledge panel, plotting up to 24 highest-ranked concepts and up to 48 co-occurrence links with weight-scaled strokes and mention-scaled nodes.
