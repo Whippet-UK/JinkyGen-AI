@@ -471,3 +471,58 @@ test('exportCartelLifePlotModels auto-runs Blender with CL_MODELS_OUT_DIR, skips
     await fs.rm(baseDir, { recursive: true, force: true });
   }
 });
+
+test('installCartelLifeModule and installC2cCppModule handle UTF-16LE and UTF-16BE BOM .uproject files and normalize to UTF-8', async () => {
+  const baseDir = await fs.mkdtemp(path.join(os.tmpdir(), 'pf-utf16-uproj-'));
+  try {
+    // 1. UTF-16LE BOM for CartelLife3D (including already-registered module normalization)
+    const clDir = path.join(baseDir, 'cartellife3d');
+    await fs.mkdir(clDir, { recursive: true });
+    const clUproject = path.join(clDir, 'Cartellife3d.uproject');
+    const clJson = '{\r\n\t"FileVersion": 3,\r\n\t"EngineAssociation": "5.9",\r\n\t"Modules": []\r\n}\r\n';
+    await fs.writeFile(clUproject, Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from(clJson, 'utf16le')]));
+
+    const clRes = await installCartelLifeModule(clUproject, process.cwd(), { skipPbrDownload: true });
+    assert.equal(clRes.ok, true);
+    assert.equal(clRes.uprojectUpdated, true);
+
+    const clOutBuf = await fs.readFile(clUproject);
+    assert.ok(!(clOutBuf[0] === 0xff && clOutBuf[1] === 0xfe), 'expected .uproject to be rewritten as UTF-8');
+    const clParsed = JSON.parse(clOutBuf.toString('utf8')) as { Modules: Array<{ Name: string }> };
+    assert.ok(clParsed.Modules.some((m) => m.Name === 'Cartellife3d'));
+
+    // Re-save UTF-16LE BOM with module already registered -> should still succeed & normalize to UTF-8
+    const clExistingJson = JSON.stringify(clParsed, null, 2);
+    await fs.writeFile(clUproject, Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from(clExistingJson, 'utf16le')]));
+    const clRes2 = await installCartelLifeModule(clUproject, process.cwd(), { skipPbrDownload: true });
+    assert.equal(clRes2.ok, true);
+    assert.equal(clRes2.uprojectUpdated, false);
+    const clOutBuf2 = await fs.readFile(clUproject);
+    assert.ok(!(clOutBuf2[0] === 0xff && clOutBuf2[1] === 0xfe), 'expected re-run to normalize UTF-16LE .uproject to UTF-8');
+    assert.equal(JSON.parse(clOutBuf2.toString('utf8')).Modules.length, 1);
+
+    // 2. UTF-16BE BOM for CouchToCartel C++ module
+    const c2cDir = path.join(baseDir, 'couchtocartel');
+    await fs.mkdir(c2cDir, { recursive: true });
+    const c2cUproject = path.join(c2cDir, 'CouchToCartel.uproject');
+    const c2cJson = '{\n  "FileVersion": 3,\n  "EngineAssociation": "5.9"\n}\n';
+    const c2cLe = Buffer.from(c2cJson, 'utf16le');
+    const c2cBe = Buffer.allocUnsafe(c2cLe.length);
+    for (let i = 0; i + 1 < c2cLe.length; i += 2) {
+      c2cBe[i] = c2cLe[i + 1];
+      c2cBe[i + 1] = c2cLe[i];
+    }
+    await fs.writeFile(c2cUproject, Buffer.concat([Buffer.from([0xfe, 0xff]), c2cBe]));
+
+    const c2cRes = await installC2cCppModule(c2cUproject, process.cwd());
+    assert.equal(c2cRes.ok, true);
+    assert.equal(c2cRes.uprojectUpdated, true);
+    const c2cOutBuf = await fs.readFile(c2cUproject);
+    assert.ok(!(c2cOutBuf[0] === 0xfe && c2cOutBuf[1] === 0xff), 'expected UTF-16BE .uproject to be rewritten as UTF-8');
+    const c2cParsed = JSON.parse(c2cOutBuf.toString('utf8')) as { Modules: Array<{ Name: string }> };
+    assert.ok(c2cParsed.Modules.some((m) => m.Name === 'CouchToCartel'));
+  } finally {
+    await fs.rm(baseDir, { recursive: true, force: true });
+  }
+});
+

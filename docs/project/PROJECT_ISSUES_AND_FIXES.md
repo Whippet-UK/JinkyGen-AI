@@ -4,6 +4,15 @@
 
 ---
 
+## CL3D-008 — `Install CartelLife3D` HTTP 400 on UTF-16LE BOM `.uproject` (`Unexpected token '', "{\u0000\r\u0000\n\u0000\t\u0000"...`) (2026-12-30)
+
+- **Symptom (user Windows log):** `POST /api/jinky/game-builder/projects/install-cartel-life` failed with HTTP 400 (`0.02s`) on `C:\PanelForge\storage\jinky-projects\cartellife3d\Cartellife3d.uproject`: `Unexpected token '', "{\u0000\r\u0000\n\u0000\t\u0000"... is not valid JSON`.
+- **Evidence / Root cause:** `Cartellife3d.uproject` on Windows was encoded as **UTF-16LE with BOM (`0xFF 0xFE`)**. Both `installC2cCppModule` and `installCartelLifeModule` read it with `fs.readFile(safeUproject, 'utf8').replace(/^\uFEFF/, '')`, which only strips a UTF-8 BOM and corrupts UTF-16LE/BE files.
+- **Attempted fix (`v1.6.449`):**
+  - `server/services/jinky-game-projects.ts`: added `readTextAutoBomWithInfo()` / `readTextAutoBom()` to decode UTF-8, UTF-8 BOM, UTF-16LE BOM, and UTF-16BE BOM, applied across `.uproject` and JSON metadata reads (`project_meta.json`, `Textures/manifest.json`, map-build `result.json`), and rewrites UTF-16 `.uproject` files cleanly to UTF-8 even if the module is already registered.
+  - `tests/jinky-game-projects.test.ts`: added regression test for UTF-16LE (fresh & already-registered) and UTF-16BE `.uproject` files.
+- **Validation status:** Attempted fix **VERIFIED (Linux only)**; Windows re-run confirmation pending.
+
 ## CL3D-007 — Live playtest feedback: lag with no graphics options, plots spawning on `Downtown_West` roofs, 2 patrol cops & starter loop redesign (2026-12-29)
 
 - **Symptom (user live Windows feedback):** Game felt laggy with no graphics/resolution menu, some plots spawned on top of `Downtown_West` roofs (only reachable via TP), user wanted **only 1 patrol cop**, and requested starting broke (`$0`/nothing) by robbing pedestrians → buying from a local dealer → selling → washing.

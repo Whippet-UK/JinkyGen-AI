@@ -1,3 +1,7 @@
+## 2026-12-30 — v1.6.449 Fix UTF-16LE/BE BOM `.uproject` HTTP 400 (`CL3D-008`)
+
+- Added `readTextAutoBomWithInfo()` / `readTextAutoBom()` in `server/services/jinky-game-projects.ts` to decode UTF-8, UTF-8 BOM, UTF-16LE BOM, and UTF-16BE BOM across `.uproject` and JSON metadata reads, automatically normalizing UTF-16 `.uproject` files back to UTF-8 (plus regression test in `tests/jinky-game-projects.test.ts`).
+
 ## 2026-12-30 — v1.6.448 CartelLife3D v2 (Automatic Unique Crowd Variety & Mixamo/Fab Pool Scanner)
 
 - Activated per-person outfit fabric tinting in `CartelEntities.cpp`, added wealth-matched dressing across 800+ unique `CitySampleCrowd` combinations (5 heads, 4 tops, 2 pants, 2 shoes, 10 tints, crimson Rivals, emerald Crew/PlotGuards), and added automatic `AssetRegistry` pool scanning of `/Game/CartelLife/Characters/` so dropped-in Mixamo/Fab characters distribute uniquely without renaming.

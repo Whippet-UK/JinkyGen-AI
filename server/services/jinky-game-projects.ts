@@ -243,6 +243,30 @@ export function buildPackageExeArgs(opts: {
   return args;
 }
 
+async function readTextAutoBomWithInfo(filePath: string): Promise<{ text: string; hadUtf16Bom: boolean }> {
+  const buf = await fs.readFile(filePath);
+  if (buf.length >= 2 && buf[0] === 0xff && buf[1] === 0xfe) {
+    return { text: buf.subarray(2).toString('utf16le').replace(/^\uFEFF/, ''), hadUtf16Bom: true };
+  }
+  if (buf.length >= 2 && buf[0] === 0xfe && buf[1] === 0xff) {
+    const bodyLen = buf.length - 2 - ((buf.length - 2) % 2);
+    const swapped = Buffer.allocUnsafe(bodyLen);
+    for (let i = 0; i < bodyLen; i += 2) {
+      swapped[i] = buf[i + 3];
+      swapped[i + 1] = buf[i + 2];
+    }
+    return { text: swapped.toString('utf16le').replace(/^\uFEFF/, ''), hadUtf16Bom: true };
+  }
+  if (buf.length >= 3 && buf[0] === 0xef && buf[1] === 0xbb && buf[2] === 0xbf) {
+    return { text: buf.subarray(3).toString('utf8').replace(/^\uFEFF/, ''), hadUtf16Bom: false };
+  }
+  return { text: buf.toString('utf8').replace(/^\uFEFF/, ''), hadUtf16Bom: false };
+}
+
+async function readTextAutoBom(filePath: string): Promise<string> {
+  return (await readTextAutoBomWithInfo(filePath)).text;
+}
+
 async function statIfExists(targetPath: string): Promise<{ isFile: boolean; isDir: boolean; sizeBytes: number; mtimeIso: string | null }> {
   try {
     const st = await fs.stat(targetPath);
@@ -349,7 +373,7 @@ export async function listGameProjects(
 
     try {
       const metaPath = path.join(projectDir, 'Config', 'PanelForge', 'project_meta.json');
-      const meta = JSON.parse(await fs.readFile(metaPath, 'utf8')) as {
+      const meta = JSON.parse(await readTextAutoBom(metaPath)) as {
         name?: unknown;
         recipeId?: unknown;
         updatedAt?: unknown;
@@ -999,22 +1023,31 @@ export async function installC2cCppModule(
       (files) => `${files.length} files written into ${path.join(projectDir, 'Source')}`,
     );
 
-    // Merge Modules[] additively into .uproject (strip UTF-8 BOM if present)
+    // Merge Modules[] additively into .uproject (handle UTF-8 BOM and UTF-16LE/BE BOM)
+    let c2cNormalizedEncoding = false;
     const uprojectUpdated = await runStep(
       'Register C++ module in .uproject',
       async () => {
-        const raw = (await fs.readFile(safeUproject, 'utf8')).replace(/^\uFEFF/, '');
+        const { text: raw, hadUtf16Bom } = await readTextAutoBomWithInfo(safeUproject);
         const uproj = JSON.parse(raw) as Record<string, unknown>;
         const existingModules = Array.isArray(uproj.Modules) ? (uproj.Modules as Array<Record<string, unknown>>) : [];
-        if (!existingModules.some((m) => m && m.Name === moduleName)) {
+        const needsModule = !existingModules.some((m) => m && m.Name === moduleName);
+        if (needsModule) {
           existingModules.push({ Name: moduleName, Type: 'Runtime', LoadingPhase: 'Default' });
           uproj.Modules = existingModules;
-          await fs.writeFile(safeUproject, JSON.stringify(uproj, null, 2), 'utf8');
-          return true;
         }
-        return false;
+        if (needsModule || hadUtf16Bom) {
+          await fs.writeFile(safeUproject, JSON.stringify(uproj, null, 2), 'utf8');
+          c2cNormalizedEncoding = hadUtf16Bom && !needsModule;
+        }
+        return needsModule;
       },
-      (changed) => (changed ? `Added Modules entry "${moduleName}"` : `Modules entry "${moduleName}" already registered`),
+      (changed) =>
+        changed
+          ? `Added Modules entry "${moduleName}"`
+          : c2cNormalizedEncoding
+            ? `Modules entry "${moduleName}" already registered (normalized UTF-16 .uproject to UTF-8)`
+            : `Modules entry "${moduleName}" already registered`,
     );
 
     // Update DefaultEngine.ini GlobalDefaultGameMode & desktop startup map
@@ -1523,7 +1556,7 @@ async function readRelevantLogTail(logPath: string): Promise<string> {
 async function readPbrManifestCounts(projectDir: string): Promise<{ okCount: number; fallbackCount: number; manifestPath: string | null }> {
   const manifestPath = path.join(projectDir, 'Content', 'CartelLife', 'Textures', 'manifest.json');
   try {
-    const raw = JSON.parse(await fs.readFile(manifestPath, 'utf8')) as { okCount?: unknown; fallbackCount?: unknown };
+    const raw = JSON.parse(await readTextAutoBom(manifestPath)) as { okCount?: unknown; fallbackCount?: unknown };
     return {
       okCount: typeof raw.okCount === 'number' ? raw.okCount : 0,
       fallbackCount: typeof raw.fallbackCount === 'number' ? raw.fallbackCount : 0,
@@ -1663,21 +1696,30 @@ export async function installCartelLifeModule(
       (files) => `${files.length} files written into ${path.join(projectDir, 'Source')}`,
     );
 
+    let clNormalizedEncoding = false;
     const uprojectUpdated = await runStep(
       'Register CartelLife3D C++ module in .uproject',
       async () => {
-        const raw = (await fs.readFile(safeUproject, 'utf8')).replace(/^\uFEFF/, '');
+        const { text: raw, hadUtf16Bom } = await readTextAutoBomWithInfo(safeUproject);
         const uproj = JSON.parse(raw) as Record<string, unknown>;
         const existingModules = Array.isArray(uproj.Modules) ? (uproj.Modules as Array<Record<string, unknown>>) : [];
-        if (!existingModules.some((m) => m && m.Name === moduleName)) {
+        const needsModule = !existingModules.some((m) => m && m.Name === moduleName);
+        if (needsModule) {
           existingModules.push({ Name: moduleName, Type: 'Runtime', LoadingPhase: 'Default' });
           uproj.Modules = existingModules;
-          await fs.writeFile(safeUproject, JSON.stringify(uproj, null, 2), 'utf8');
-          return true;
         }
-        return false;
+        if (needsModule || hadUtf16Bom) {
+          await fs.writeFile(safeUproject, JSON.stringify(uproj, null, 2), 'utf8');
+          clNormalizedEncoding = hadUtf16Bom && !needsModule;
+        }
+        return needsModule;
       },
-      (changed) => (changed ? `Added Modules entry "${moduleName}"` : `Modules entry "${moduleName}" already registered`),
+      (changed) =>
+        changed
+          ? `Added Modules entry "${moduleName}"`
+          : clNormalizedEncoding
+            ? `Modules entry "${moduleName}" already registered (normalized UTF-16 .uproject to UTF-8)`
+            : `Modules entry "${moduleName}" already registered`,
     );
 
     // Automatically download free CC0 1K PBR textures (zero manual downloads!)
@@ -1915,7 +1957,7 @@ export async function buildCartelLifePbrMap(opts: {
     const mapExists = (await statIfExists(mapUmapPath)).isFile;
     let scriptResult: { ok?: boolean; error?: string; traceback?: string } | null = null;
     try {
-      scriptResult = JSON.parse(await fs.readFile(resultJsonPath, 'utf8')) as {
+      scriptResult = JSON.parse(await readTextAutoBom(resultJsonPath)) as {
         ok?: boolean;
         error?: string;
         traceback?: string;

@@ -9,10 +9,10 @@
 
 ## 0. Active / Interrupted Task (UPDATE THIS FIRST)
 
-- **Last updated:** 2026-12-30 (`v1.6.448` — **Automatic Unique Crowd Variety & Mixamo/Fab Pool Scanner**: 800+ unique `CitySampleCrowd` combinations with wealth-matched dressing, crimson/emerald faction tints, and automatic `AssetRegistry` pool scanning of `/Game/CartelLife/Characters/`)
-- **Current build point:** **CONFIRMED (Windows):** `Cartellife3d.exe` packages and runs live at 46 FPS in `Downtown_West` (`image_0716a0bf.png`); exact `Content\CitySampleVehicles` folders confirmed (`vehicle01_Van`–`vehicle13_Car`). **VERIFIED (Linux only):** `v1.6.448` passed static C++ audit, `12/12` `jinky-game-projects` tests, `compile_applet`, and `lint_applet`.
-- **In-progress / interrupted work:** None (all planned `CartelLife3D v2` code & polish items complete; only Windows UE 5.9 build/playtest, optional external Fab/Mixamo/audio drops, and GitHub sync from `C:\PanelForge` remain).
-- **Exact next action:** Sync repo to `C:\PanelForge` (commit/push there), run `build_cartel_life_world.py` in UE 5.9 to generate all 4 companion `.umap` files + `+MapsToCook`, compile module, package `.exe`, and playtest.
+- **Last updated:** 2026-12-30 (`v1.6.449` — **Fix UTF-16LE/BE BOM `.uproject` HTTP 400 (`CL3D-008`)**: auto-detect UTF-8/UTF-8 BOM/UTF-16LE/UTF-16BE when reading `.uproject` and JSON metadata files, and normalize UTF-16 `.uproject` files back to UTF-8 on write)
+- **Current build point:** **CONFIRMED (Windows):** `Cartellife3d.exe` packages and runs live at 46 FPS in `Downtown_West` (`image_0716a0bf.png`); exact `Content\CitySampleVehicles` folders confirmed (`vehicle01_Van`–`vehicle13_Car`). **VERIFIED (Linux only):** `v1.6.449` UTF-16 BOM fix + regression test (`tests/jinky-game-projects.test.ts`), `compile_applet`, and `lint_applet`.
+- **In-progress / interrupted work:** None (`CL3D-008` attempted fix ready to push & confirm on Windows).
+- **Exact next action:** Push **`v1.6.449`** to GitHub, pull into `C:\PanelForge`, click **Install / Update CartelLife3D** (no manual `.uproject` edit needed), rebuild maps/compile/package `.exe`, and playtest.
 
 ---
 

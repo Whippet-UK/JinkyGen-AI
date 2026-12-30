@@ -1,3 +1,12 @@
+## 158. Fix HTTP 400 on UTF-16LE/BE BOM `.uproject` Files (`v1.6.449`, 2026-12-30)
+
+- **Reported error (Windows):** `POST /api/jinky/game-builder/projects/install-cartel-life` returned HTTP 400 (`Unexpected token '', "{\u0000\r\u0000\n\u0000\t\u0000"... is not valid JSON`) because `C:\PanelForge\storage\jinky-projects\cartellife3d\Cartellife3d.uproject` was saved as UTF-16LE with BOM (`0xFF 0xFE`).
+- **Implemented (`v1.6.449`, VERIFIED Linux only — Windows confirmation pending)**:
+  - `server/services/jinky-game-projects.ts`: added `readTextAutoBomWithInfo()` / `readTextAutoBom()` supporting UTF-8, UTF-8 BOM, UTF-16LE BOM, and UTF-16BE BOM; applied to `installCartelLifeModule()`, `installC2cCppModule()`, `listGameProjects()` (`project_meta.json`), `readPbrManifestCounts()` (`manifest.json`), and `buildCartelLifePbrMap()` (`result.json`). Automatically rewrites UTF-16 `.uproject` files as UTF-8 even if the module is already registered.
+  - `tests/jinky-game-projects.test.ts`: added regression test for UTF-16LE (fresh + re-run normalization) and UTF-16BE `.uproject` files.
+- **Validation (Linux container)**: `tests/jinky-game-projects.test.ts`, `compile_applet`, `lint_applet`. No `.git` remote in this container.
+- **Exact next action**: Push **`v1.6.449`** to GitHub, pull into `C:\PanelForge`, click **Install / Update CartelLife3D**, then continue Windows map rebuild/compile/package/playtest.
+
 ## 157. CartelLife3D v2 — Automatic Unique Crowd Variety & Mixamo/Fab Pool Scanner (`v1.6.448`, 2026-12-30)
 
 - **Why**: User asked to avoid identical-looking pedestrians automatically; Mixamo has no public download API and forbids automated scraping, so we shipped automatic variety locally inside `CartelEntities.cpp`.
