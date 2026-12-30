@@ -414,8 +414,9 @@ export function saveLocalRagDocuments(documents: ReadonlyArray<RagDocument>): bo
 }
 
 
-export interface LocalKnowledgeGraphNode { id: string; label: string; mentions: number; sources: string[]; }
-export interface LocalKnowledgeGraphEdge { source: string; target: string; weight: number; sources: string[]; }
+export interface LocalKnowledgeGraphNode { id: string; label: string; mentions: number; sourceCount: number; sources: string[]; }
+export interface LocalKnowledgeGraphEdge { source: string; target: string; weight: number; sourceCount: number; sources: string[]; }
+export const MAX_KNOWLEDGE_EVIDENCE_PER_ITEM = 40;
 export interface LocalKnowledgeGraph { nodes: LocalKnowledgeGraphNode[]; edges: LocalKnowledgeGraphEdge[]; }
 
 /** Local deterministic co-occurrence graph; edges indicate shared chunks, not semantic validation. */
@@ -434,20 +435,26 @@ export function buildLocalKnowledgeGraph(documents: ReadonlyArray<RagDocument>, 
         const id = label.toLowerCase();
         if (label.length < 4 || ignored.has(label) || STOP_WORDS.has(id)) continue;
         terms.add(id);
-        const node = nodes.get(id) ?? { id, label, mentions: 0, sources: [] };
+        const node = nodes.get(id) ?? { id, label, mentions: 0, sourceCount: 0, sources: [] };
         node.mentions++;
         const citation = doc.name + ':' + chunk.lineStart + '-' + chunk.lineEnd;
-        if (!node.sources.includes(citation)) node.sources.push(citation);
+        if (!node.sources.includes(citation)) {
+          node.sourceCount++;
+          if (node.sources.length < MAX_KNOWLEDGE_EVIDENCE_PER_ITEM) node.sources.push(citation);
+        }
         nodes.set(id,node);
       }
     }
     const limited = [...terms].slice(0,12).sort();
     for (let i=0;i<limited.length;i++) for (let j=i+1;j<limited.length;j++) {
       const source=limited[i], target=limited[j], key=source+'::'+target;
-      const edge=edgeMap.get(key) ?? {source,target,weight:0,sources:[]};
+      const edge=edgeMap.get(key) ?? {source,target,weight:0,sourceCount:0,sources:[]};
       edge.weight++;
       const evidence = doc.name + ':' + chunk.lineStart + '-' + chunk.lineEnd;
-      if (!edge.sources.includes(evidence)) edge.sources.push(evidence);
+      if (!edge.sources.includes(evidence)) {
+        edge.sourceCount++;
+        if (edge.sources.length < MAX_KNOWLEDGE_EVIDENCE_PER_ITEM) edge.sources.push(evidence);
+      }
       edgeMap.set(key,edge);
     }
   }
