@@ -218,15 +218,21 @@ export const JinkyLocalRagPanel: React.FC<JinkyLocalRagPanelProps> = ({
           enabled: true,
         });
         if (!doc) {
-          warnings.push(`${file.name}: empty or invalid text.`);
+          warnings.push(`${file.name}: empty or invalid extracted text, or extracted text exceeds ${formatBytes(MAX_RAG_DOC_BYTES)}.`);
+          skipped += 1;
+          continue;
+        }
+        if (currentBytes + doc.sizeBytes > MAX_RAG_TOTAL_BYTES) {
+          warnings.push(`${file.name}: exceeds ${formatBytes(MAX_RAG_TOTAL_BYTES)} total index limit.`);
           skipped += 1;
           continue;
         }
         next.push(doc);
         currentBytes += doc.sizeBytes;
         added += 1;
-      } catch {
-        warnings.push(`${file.name}: could not read file.`);
+      } catch (cause) {
+        const reason = cause instanceof Error ? cause.message : 'could not read file';
+        warnings.push(`${file.name}: ${reason}.`);
         skipped += 1;
       }
     }
