@@ -1,5 +1,5 @@
 import React, { useMemo, useRef, useState } from 'react';
-import { BookOpen, FilePlus2, Search, Trash2, Upload } from 'lucide-react';
+import { BookOpen, Download, FilePlus2, Search, Trash2, Upload } from 'lucide-react';
 import {
   isAllowedRagFileName,
   MAX_RAG_CHAR_BUDGET,
@@ -53,6 +53,7 @@ export const JinkyLocalRagPanel: React.FC<JinkyLocalRagPanelProps> = ({
   const { requestConfirm, confirmDialog } = useInlineConfirm();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const folderInputRef = useRef<HTMLInputElement | null>(null);
+  const backupInputRef = useRef<HTMLInputElement | null>(null);
 
   const [scope, setScope] = useState<RagDocumentScope>('global');
   const [retrievalMode, setRetrievalMode] = useState<RagRetrievalMode>('hybrid');
@@ -78,6 +79,65 @@ export const JinkyLocalRagPanel: React.FC<JinkyLocalRagPanelProps> = ({
     if (!testQuery.trim()) return null;
     return retrieveLocalRagContext(testQuery, documents, activeProjectId, { topK, charBudget, mode: retrievalMode });
   }, [testQuery, documents, activeProjectId, topK, charBudget, retrievalMode]);
+
+  const exportKnowledgeBackup = () => {
+    const payload = {
+      schemaVersion: 1,
+      exportedAt: new Date().toISOString(),
+      documents,
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = `jinky-knowledge-${new Date().toISOString().slice(0, 10)}.json`;
+    anchor.click();
+    URL.revokeObjectURL(url);
+    setFeedback(`Exported ${documents.length} indexed knowledge documents.`);
+    onActivity?.('Exported local knowledge backup', `${documents.length} documents`);
+  };
+
+  const importKnowledgeBackup = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    setError('');
+    setFeedback('');
+    if (file.size > MAX_RAG_TOTAL_BYTES * 2) {
+      setError('Knowledge backup is larger than the permitted import size.');
+      return;
+    }
+    try {
+      const parsed = JSON.parse(await file.text()) as { schemaVersion?: number; documents?: unknown[] };
+      if (parsed?.schemaVersion !== 1 || !Array.isArray(parsed.documents)) {
+        setError('This is not a supported Jinky knowledge backup.');
+        return;
+      }
+      const next = [...documents];
+      const known = new Set(next.map((doc) => doc.id));
+      let added = 0;
+      let skipped = 0;
+      let currentBytes = usedBytes;
+      for (const raw of parsed.documents) {
+        const doc = sanitizeRagDocument(raw);
+        if (!doc || known.has(doc.id) || next.length >= MAX_RAG_DOCUMENTS || currentBytes + doc.sizeBytes > MAX_RAG_TOTAL_BYTES) {
+          skipped += 1;
+          continue;
+        }
+        next.push(doc);
+        known.add(doc.id);
+        currentBytes += doc.sizeBytes;
+        added += 1;
+      }
+      if (added) {
+        onChange(next);
+        onActivity?.('Imported local knowledge backup', `${added} added, ${skipped} skipped`);
+      }
+      setFeedback(`Imported ${added} document${added === 1 ? '' : 's'}${skipped ? `; ${skipped} skipped by limits or duplicate ID` : ''}.`);
+    } catch {
+      setError('Could not read this knowledge backup as valid JSON.');
+    }
+  };
 
   const checkLocalEmbeddings = async () => {
     setCheckingEmbed(true);
@@ -325,6 +385,22 @@ export const JinkyLocalRagPanel: React.FC<JinkyLocalRagPanelProps> = ({
           />
           <span>chars</span>
         </label>
+        <button
+          type="button"
+          onClick={exportKnowledgeBackup}
+          disabled={documents.length === 0}
+          className="inline-flex items-center gap-1 rounded border border-slate-700 px-2.5 py-1 text-[10px] text-slate-300 hover:bg-slate-800 disabled:opacity-40"
+        >
+          <Download className="h-3 w-3" /> Export backup
+        </button>
+        <button
+          type="button"
+          onClick={() => backupInputRef.current?.click()}
+          className="inline-flex items-center gap-1 rounded border border-slate-700 px-2.5 py-1 text-[10px] text-slate-300 hover:bg-slate-800"
+        >
+          <Upload className="h-3 w-3" /> Import backup
+        </button>
+        <input ref={backupInputRef} type="file" accept="application/json,.json" className="hidden" onChange={(e) => void importKnowledgeBackup(e)} />
         <button
           type="button"
           disabled={checkingEmbed}
