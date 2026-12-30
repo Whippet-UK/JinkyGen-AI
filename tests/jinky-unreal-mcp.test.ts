@@ -254,3 +254,12 @@ test('UE 5.9 import report validates and exposes mesh UV and material quality wa
   assert.ok(UNREAL_BLENDER_IMPORT_SCRIPT.includes('"qualityWarningCount": quality_warning_count'));
   assert.ok(UNREAL_BLENDER_IMPORT_SCRIPT.includes('report["qualityWarningCount"] = sum('));
 });
+
+
+test('UE 5.9 importer validates and reports degenerate polygon diagnostics', () => {
+  assert.ok(UNREAL_BLENDER_IMPORT_SCRIPT.includes('"zeroAreaPolygonCount": mesh.get("zeroAreaPolygonCount")'));
+  assert.ok(UNREAL_BLENDER_IMPORT_SCRIPT.includes('"hasDegeneratePolygons": mesh.get("hasDegeneratePolygons") is True'));
+  assert.ok(UNREAL_BLENDER_IMPORT_SCRIPT.includes('"zeroAreaPolygonCount": item.get("zeroAreaPolygonCount")'));
+  assert.ok(UNREAL_BLENDER_IMPORT_SCRIPT.includes('"hasDegeneratePolygons": metadata.get("hasDegeneratePolygons", False)'));
+  assert.ok(UNREAL_BLENDER_IMPORT_SCRIPT.includes('mesh.get("hasDegeneratePolygons")'));
+});
