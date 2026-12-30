@@ -1,3 +1,9 @@
+## 199. Spreadsheet formula retention and stricter game metadata (v1.6.490, 2026-12-30)
+
+- XLSX indexing now preserves formulas as well as cached values, formatting cells with cached results as formula plus cached value. Formula-only cells remain useful to retrieval even when the workbook has no cached calculation result.
+- Unreal's Blender-manifest parser now requires a true integer triangle count and true finite numeric dimensions, preventing booleans from being accepted as numeric metadata.
+- Added regression coverage for formula/cached-value handling, shared and inline strings, and stricter Unreal metadata validation. The Office extractor remains browser-local and within its established archive/output limits.
+
 ## 198. Richer local Office and game-asset handoff metadata (v1.6.489, 2026-12-30)
 
 - DOCX indexing now includes the body, headers, footers, footnotes, endnotes and comments; PPTX indexing includes speaker notes in addition to slide text. Extraction stays browser-local and retains the existing strict ZIP structure, decompression, XML-part and output-size limits.
