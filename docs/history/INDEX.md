@@ -1,3 +1,8 @@
+## 2026-12-30 — v1.6.468 Jinky Office ZIP Structure Validation
+
+- Validated ZIP EOCD and central-directory bounds, single-disk metadata and unsupported ZIP64 markers; rejects malformed, encrypted, duplicate and mismatched selected entries before XML parsing.
+- Preserved bounded streaming decompression and local-only DOCX/PPTX/XLSX extraction. Added malformed/multi-disk regression coverage. PDF extraction remains outstanding.
+
 - **v1.6.467 (2026-12-30):** added line-level source evidence to knowledge-graph relationships and displayed citations in the Local Knowledge panel. All build phases remain complete; CAD/3D printing excluded.
 - **v1.6.466 (2026-12-30):** hardened local Office extraction by streaming and bounding ZIP decompression; added early-rejection coverage for unsupported and oversized files. All build phases remain complete; CAD/3D printing excluded.
 - **v1.6.465 (2026-12-30):** added browser-local DOCX/PPTX/XLSX text extraction into Jinky Local Knowledge, with archive-expansion and extracted-text limits; PDF and legacy binary Office remain unsupported. All build phases remain complete; CAD/3D printing excluded.
