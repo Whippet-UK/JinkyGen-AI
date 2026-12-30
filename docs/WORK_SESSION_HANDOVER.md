@@ -1,3 +1,12 @@
+## 168. Jinky Local Knowledge Folder Indexing & Backup (`v1.6.459`, 2026-12-30)
+
+- **Implemented on `main`:** `cd9b19221fe057cd9e740cef321b7df6b6b4ed73` (safe relative source paths), `1ac64e80c36399f52cfa052f72175dbe6791a4f9` (explicit folder selection), `1f800fd37e5b3f359bb833a7533a351c720865a7` (JSON backup import/export).
+- **Delivered:** explicitly selected folder indexing for supported local text/Markdown/code/structured files; relative paths are preserved in retrieval source labels; curated knowledge index can be exported and reimported as versioned JSON with per-document validation, duplicate-ID rejection and existing storage limits.
+- **Privacy:** no background scanning, watcher or cloud upload; source files untouched; user initiates folder selection and backup operations.
+- **Existing limits:** 30 docs, 200 KB/document, 2 MB total; PDFs, Office binaries and image indexing are not included in this update.
+- **Remaining:** cross-session/project memory beyond browser localStorage; richer semantic entity/relationship graph and visual knowledge galaxy; broader document extraction; CUA planner/accessibility integration; full voice, vision, model continuity, supported service integrations, simulation and Blender-to-Unreal 5.9 game-asset pipeline.
+- **Live local acceptance:** select folder, inspect nested path citations, export/import backup, confirm limits and duplicate handling. No local test performed here. General updates only; build phases remain complete.
+
 ## 167. Jinky CUA Workspace Integration (`v1.6.458`, 2026-12-30)
 
 - **Implemented on `main`:** `d1154d35b484b2117e8e4595a2a9926739751cce` (CUA API service), `31a38a43384529eb0644556227025fa30649d222` (server registration), `85df0cca9dcdcde7d4a167f78dfe8de871be36dc` (UI panel), `45eac70b34ef8a5ae69829318f24ddd084dd857c` (workspace mount), `ecd8e1ebd0e6a5f8518bde62b1e43e2dc17320ff` (polling correction).
