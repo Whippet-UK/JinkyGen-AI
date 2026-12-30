@@ -1,3 +1,9 @@
+## v1.6.507 — 2026-12-30 — Single live desktop-control execution path
+
+- Removed the remaining legacy `/api/jinky/cua/run` route from the task-service router. It invoked the native CUA orchestrator directly and could bypass the managed Cua Driver path selected by the dedicated CUA service.
+- Jinky's Computer Use panel and Creative Route Planner now both start live sessions through the same local-only, explicit-consent `/api/jinky/cua/session` endpoint. That endpoint selects the managed Cua Driver when installed and otherwise uses the guarded native adapters.
+- Kept dry-run, pending high-impact confirmations, audit controls and emergency stop in place. No live desktop session is started without explicit confirmation.
+
 ## v1.6.506 — 2026-12-30 — Jinky desktop-control route unification
 
 - Removed duplicate CUA status, audit and emergency-stop handlers from the task-service router. Those duplicate Express routes were registered first and shadowed the dedicated CUA service, preventing its Cua Driver-aware runtime status from reaching Jinky's workspace.
