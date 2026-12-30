@@ -1,3 +1,10 @@
+## 198. Richer local Office and game-asset handoff metadata (v1.6.489, 2026-12-30)
+
+- DOCX indexing now includes the body, headers, footers, footnotes, endnotes and comments; PPTX indexing includes speaker notes in addition to slide text. Extraction stays browser-local and retains the existing strict ZIP structure, decompression, XML-part and output-size limits.
+- Blender's static-mesh exporter records evaluated geometry after modifiers: vertex/polygon/triangle counts and dimensions. Temporary evaluated meshes are released, and the original Blender scene/selection is preserved.
+- Unreal 5.9's importer validates and carries triangle-count and dimension metadata into its structured report. This is useful for game-asset inspection but does not yet create collision meshes, LODs, skeletal assets, animations or Blueprints.
+- Added focused coverage for Office part selection and game-asset metadata propagation. PDF extraction remains unsupported; no new dependencies, cloud processing or CAD/3D-printing functionality.
+
 ## 197. Local knowledge source refresh refinements (v1.6.488, 2026-12-30)
 
 - RAG upsert matches source paths case-insensitively within identical global/project scope, avoiding case-only duplicates during folder re-indexing. Existing IDs and added timestamps are preserved.
