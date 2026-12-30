@@ -1,3 +1,7 @@
+## Jinky Local Knowledge heading-aware chunking — v1.6.504 (2026-12-30)
+
+- Markdown headings near passage boundaries are kept with the section they introduce. The next retrieval chunk begins at the heading, preserving useful section context and exact line citations. Ordinary chunk boundaries retain the existing overlap.
+
 ## Jinky voice queue controls — v1.6.503 (2026-12-30)
 
 - The voice panel now distinguishes clearing waiting speech from stopping all speech. **Clear waiting** removes only not-yet-started sentences and preserves current synthesis/playback; **Stop** continues to cancel active and queued output.
