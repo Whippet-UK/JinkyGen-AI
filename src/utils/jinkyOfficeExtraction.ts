@@ -228,12 +228,9 @@ function xlsxText(entries: Map<string, string>): string {
   return sheets.map(([name, source]) => {
     const xml = xmlDocument(source);
     const rows = Array.from(xml.getElementsByTagNameNS('*', 'row')).map(row =>
-      Array.from(row.getElementsByTagNameNS('*', 'c')).map(cell => {
-        const value = cell.getElementsByTagNameNS('*', 'v')[0]?.textContent ?? '';
-        if (cell.getAttribute('t') === 's') return shared[Number(value)] ?? '';
-        if (cell.getAttribute('t') === 'inlineStr') return Array.from(cell.getElementsByTagNameNS('*', 't')).map(t => t.textContent ?? '').join('');
-        return value;
-      }).join(' | '),
+      Array.from(row.getElementsByTagNameNS('*', 'c')).map(cell =>
+        formatSpreadsheetCellValue(cell, shared),
+      ).join(' | '),
     ).filter(Boolean);
     return `${name}\n${rows.join('\n')}`;
   }).join('\n\n');
