@@ -224,6 +224,9 @@ test('UE 5.9 importer routes skeletal FBX manifests through skeletal mesh and an
   assert.ok(UNREAL_BLENDER_IMPORT_SCRIPT.includes('metadata.get("kind", "static-mesh")'));
   assert.ok(UNREAL_BLENDER_IMPORT_SCRIPT.includes('"boneCount": metadata.get("boneCount")'));
   assert.ok(UNREAL_BLENDER_IMPORT_SCRIPT.includes('"boneHierarchy": metadata.get("boneHierarchy", [])'));
+  assert.ok(UNREAL_BLENDER_IMPORT_SCRIPT.includes('"meshGeometry": metadata.get("meshGeometry", [])'));
+  assert.ok(UNREAL_BLENDER_IMPORT_SCRIPT.includes('raw_mesh_geometry[:100]'));
+  assert.ok(UNREAL_BLENDER_IMPORT_SCRIPT.includes('math.isfinite(value)'));
   assert.ok(UNREAL_BLENDER_IMPORT_SCRIPT.includes('item.get("boneHierarchy", [])[:512]'));
   assert.ok(UNREAL_BLENDER_IMPORT_SCRIPT.includes('"animationActions": metadata.get("animationActions", [])'));
   assert.ok(UNREAL_BLENDER_IMPORT_SCRIPT.includes('"animationExportMode": metadata.get("animationExportMode", "unknown")'));
