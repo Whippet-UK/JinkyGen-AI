@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { extractOfficeText, isOfficeTextPart, isSupportedOfficeFileName, MAX_OFFICE_ARCHIVE_BYTES, sortOfficeSheetNames } from '../src/utils/jinkyOfficeExtraction.ts';
+import { extractOfficeText, formatSpreadsheetCellValue, isOfficeTextPart, isSupportedOfficeFileName, MAX_OFFICE_ARCHIVE_BYTES, sortOfficeSheetNames } from '../src/utils/jinkyOfficeExtraction.ts';
 
 test('Office extraction recognises only supported Open XML formats', () => {
   assert.equal(isSupportedOfficeFileName('brief.docx'), true);
@@ -79,4 +79,23 @@ test('PowerPoint extraction selects slide text and speaker notes without slide m
   assert.equal(isOfficeTextPart('ppt/notesSlides/notesSlide12.xml', 'pptx'), true);
   assert.equal(isOfficeTextPart('ppt/slideMasters/slideMaster1.xml', 'pptx'), false);
   assert.equal(isOfficeTextPart('ppt/notesMasters/notesMaster1.xml', 'pptx'), false);
+});
+
+test('spreadsheet extraction preserves formulas and cached results', () => {
+  const xml = new DOMParser().parseFromString('<c><f>SUM(A1:A3)</f><v>42</v></c>', 'application/xml');
+  assert.equal(formatSpreadsheetCellValue(xml.documentElement), '=SUM(A1:A3) [cached: 42]');
+});
+
+test('spreadsheet extraction retains formulas when no cached result exists', () => {
+  const xml = new DOMParser().parseFromString('<c><f>Sheet2!B4*2</f></c>', 'application/xml');
+  assert.equal(formatSpreadsheetCellValue(xml.documentElement), '=Sheet2!B4*2');
+});
+
+test('spreadsheet extraction resolves shared and inline strings without altering plain values', () => {
+  const shared = new DOMParser().parseFromString('<c t="s"><v>1</v></c>', 'application/xml');
+  const inline = new DOMParser().parseFromString('<c t="inlineStr"><is><t>hello</t></is></c>', 'application/xml');
+  const numeric = new DOMParser().parseFromString('<c><v>12.5</v></c>', 'application/xml');
+  assert.equal(formatSpreadsheetCellValue(shared.documentElement, ['zero', 'one']), 'one');
+  assert.equal(formatSpreadsheetCellValue(inline.documentElement), 'hello');
+  assert.equal(formatSpreadsheetCellValue(numeric.documentElement), '12.5');
 });
