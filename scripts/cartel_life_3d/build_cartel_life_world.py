@@ -1186,131 +1186,392 @@ def _build_companion_district_maps(
                 hollow=False,
             )
 
-    # 1) L_CartelCity_Main — 2-ring boulevard + curbs + crosswalks + dashed lanes + skyline + Downtown_West props + Clock Tower
+    def _spawn_plaza_pad(prefix: str, cx: float, cy: float, sx: float, sy: float, mat_slot: str = "tile") -> None:
+        _spawn_box(actor_sub, cube_mesh, f"{prefix}_Pad", (cx, cy, -6.0), (sx / 100.0, sy / 100.0, 0.14), mats.get(mat_slot) or mats.get("concrete"))
+        _spawn_box(actor_sub, cube_mesh, f"{prefix}_CurbN", (cx, cy + sy * 0.5, 4.0), ((sx + 40.0) / 100.0, 0.34, 0.18), mats.get("concrete"))
+        _spawn_box(actor_sub, cube_mesh, f"{prefix}_CurbS", (cx, cy - sy * 0.5, 4.0), ((sx + 40.0) / 100.0, 0.34, 0.18), mats.get("concrete"))
+        _spawn_box(actor_sub, cube_mesh, f"{prefix}_CurbE", (cx + sx * 0.5, cy, 4.0), (0.34, (sy + 40.0) / 100.0, 0.18), mats.get("concrete"))
+        _spawn_box(actor_sub, cube_mesh, f"{prefix}_CurbW", (cx - sx * 0.5, cy, 4.0), (0.34, (sy + 40.0) / 100.0, 0.18), mats.get("concrete"))
+
+    def _build_custom_park(
+        prefix: str,
+        cx: float,
+        cy: float,
+        sx: float,
+        sy: float,
+        has_fountain: bool = True,
+        has_gazebo: bool = False,
+        has_kiosk: bool = False,
+    ) -> None:
+        """Build a rich custom urban park with grass lawn, brick cross-paths, fountain/gazebo/kiosk, lamps & Downtown_West trees/benches/planters."""
+        grass_mat = mats.get("grass") or mats.get("concrete")
+        water_mat = mats.get("water") or mats.get("glass") or mats.get("tile")
+        path_mat = mats.get("brick") or mats.get("concrete")
+        trim_mat = mats.get("trim") or mats.get("concrete")
+        curb_mat = mats.get("concrete") or trim_mat
+        cols = arch.get("column", [])
+        hx, hy = sx * 0.5, sy * 0.5
+
+        # Lawn slab + low concrete perimeter curb framing the park cleanly
+        _spawn_box(actor_sub, cube_mesh, f"{prefix}_Lawn", (cx, cy, -3.0), (sx / 100.0, sy / 100.0, 0.14), grass_mat)
+        for s_lbl, loc, sc in (
+            (f"{prefix}_CurbN", (cx, cy + hy, 6.0), ((sx + 48.0) / 100.0, 0.36, 0.22)),
+            (f"{prefix}_CurbS", (cx, cy - hy, 6.0), ((sx + 48.0) / 100.0, 0.36, 0.22)),
+            (f"{prefix}_CurbE", (cx + hx, cy, 6.0), (0.36, (sy + 48.0) / 100.0, 0.22)),
+            (f"{prefix}_CurbW", (cx - hx, cy, 6.0), (0.36, (sy + 48.0) / 100.0, 0.22)),
+        ):
+            _spawn_box(actor_sub, cube_mesh, s_lbl, loc, sc, curb_mat)
+
+        # Crossed brick footpaths + central circular/square stone plaza
+        path_w = min(280.0, min(sx, sy) * 0.14)
+        _spawn_box(actor_sub, cube_mesh, f"{prefix}_PathNS", (cx, cy, 2.5), (path_w / 100.0, (sy - 20.0) / 100.0, 0.08), path_mat)
+        _spawn_box(actor_sub, cube_mesh, f"{prefix}_PathEW", (cx, cy, 2.5), ((sx - 20.0) / 100.0, path_w / 100.0, 0.08), path_mat)
+        hub_sz = min(880.0, min(sx, sy) * 0.32)
+        _spawn_box(actor_sub, cube_mesh, f"{prefix}_PlazaHub", (cx, cy, 4.0), (hub_sz / 100.0, hub_sz / 100.0, 0.10), mats.get("tile") or curb_mat)
+
+        if has_fountain:
+            f_sz = min(460.0, hub_sz * 0.56)
+            fh = f_sz * 0.5
+            _spawn_box(actor_sub, cube_mesh, f"{prefix}_FountainWater", (cx, cy, 26.0), ((f_sz - 40.0) / 100.0, (f_sz - 40.0) / 100.0, 0.18), water_mat)
+            for rim_id, rx, ry, rsx, rsy in (
+                ("N", cx, cy + fh, f_sz / 100.0, 0.32),
+                ("S", cx, cy - fh, f_sz / 100.0, 0.32),
+                ("E", cx + fh, cy, 0.32, f_sz / 100.0),
+                ("W", cx - fh, cy, 0.32, f_sz / 100.0),
+            ):
+                _spawn_box(actor_sub, cube_mesh, f"{prefix}_FountainRim_{rim_id}", (rx, ry, 28.0), (rsx, rsy, 0.52), curb_mat)
+            _spawn_box(actor_sub, cube_mesh, f"{prefix}_FountainPedestal", (cx, cy, 74.0), (0.68, 0.68, 1.32), curb_mat)
+            _spawn_box(actor_sub, cube_mesh, f"{prefix}_FountainBowl", (cx, cy, 134.0), (1.35, 1.35, 0.22), trim_mat)
+            _spawn_box(actor_sub, cube_mesh, f"{prefix}_FountainJet", (cx, cy, 186.0), (0.24, 0.24, 1.10), water_mat)
+            _spawn_point_light(actor_sub, f"{prefix}_FountainGlow", (cx, cy, 165.0), (0.58, 0.88, 1.0), 820.0, 1250.0)
+
+        if has_gazebo and sx >= 2200.0 and sy >= 1800.0:
+            gx, gy = cx + sx * 0.27, cy + sy * 0.26
+            _spawn_box(actor_sub, cube_mesh, f"{prefix}_GazeboDeck", (gx, gy, 18.0), (5.0, 5.0, 0.34), curb_mat)
+            for ci, (ox, oy) in enumerate(((-200.0, -200.0), (200.0, -200.0), (-200.0, 200.0), (200.0, 200.0))):
+                if cols:
+                    if _spawn_fitted_dw_mesh(actor_sub, cols[ci % len(cols)], f"{prefix}_GazeboDWCol_{ci}", gx + ox, gy + oy, 30.0, 38.0, 38.0, 290.0, 0.0, None):
+                        continue
+                _spawn_box(actor_sub, cube_mesh, f"{prefix}_GazeboCol_{ci}", (gx + ox, gy + oy, 175.0), (0.28, 0.28, 2.9), trim_mat)
+            _spawn_box(actor_sub, cube_mesh, f"{prefix}_GazeboRoofBase", (gx, gy, 336.0), (5.6, 5.6, 0.34), trim_mat)
+            _spawn_box(actor_sub, cube_mesh, f"{prefix}_GazeboRoofCap", (gx, gy, 386.0), (3.4, 3.4, 0.72), mats.get("brick") or trim_mat)
+            _spawn_point_light(actor_sub, f"{prefix}_GazeboLamp", (gx, gy, 292.0), (1.0, 0.82, 0.48), 900.0, 1200.0)
+
+        if has_kiosk and sx >= 2000.0 and sy >= 1800.0:
+            kx, ky = cx - sx * 0.27, cy - sy * 0.26
+            _build_custom_dw_building(
+                actor_sub,
+                cube_mesh,
+                arch,
+                f"{prefix}_Kiosk",
+                kx,
+                ky,
+                460.0,
+                380.0,
+                310.0,
+                mats.get("wood") or mats.get("brick"),
+                trim_mat,
+                door_side="east",
+                door_width=180.0,
+                base_z=2.0,
+                floor_mat=mats.get("tile"),
+                glass_mat=mats.get("glass"),
+                sign_mat=mats.get("stripe"),
+                stories=1,
+                hollow=False,
+            )
+
+        # Corner trees, flanking benches/planters, misc props & warm park lanterns
+        inset_x, inset_y = max(240.0, hx - 320.0), max(240.0, hy - 320.0)
+        tree_spots = [
+            (cx - inset_x, cy + inset_y, 15.0),
+            (cx + inset_x, cy + inset_y, 105.0),
+            (cx - inset_x, cy - inset_y, 195.0),
+            (cx + inset_x, cy - inset_y, 285.0),
+        ]
+        if sx >= 3200.0:
+            tree_spots.extend([(cx - sx * 0.22, cy + inset_y, 45.0), (cx + sx * 0.22, cy - inset_y, 225.0)])
+        for ti, (tx, ty, tyaw) in enumerate(tree_spots):
+            if trees:
+                _spawn_dw_mesh(actor_sub, trees[ti % len(trees)], f"{prefix}_Tree_{ti}", (tx, ty, 2.0), yaw=tyaw, scale=1.0)
+            else:
+                _spawn_box(actor_sub, cube_mesh, f"{prefix}_Planter_{ti}", (tx, ty, 38.0), (1.1, 1.1, 0.72), curb_mat)
+                _spawn_box(actor_sub, cube_mesh, f"{prefix}_Shrub_{ti}", (tx, ty, 98.0), (0.85, 0.85, 0.85), grass_mat)
+
+        b_off = min(hub_sz * 0.5 + 150.0, min(hx, hy) - 180.0)
+        bench_spots = [
+            (cx - b_off, cy + 160.0, 90.0),
+            (cx + b_off, cy - 160.0, -90.0),
+            (cx + 160.0, cy + b_off, 180.0),
+            (cx - 160.0, cy - b_off, 0.0),
+        ]
+        for bi, (bx, by, byaw) in enumerate(bench_spots):
+            if benches:
+                _spawn_dw_mesh(actor_sub, benches[bi % len(benches)], f"{prefix}_Bench_{bi}", (bx, by, 4.0), yaw=byaw)
+            if planters and bi % 2 == 0:
+                _spawn_dw_mesh(actor_sub, planters[bi % len(planters)], f"{prefix}_Pot_{bi}", (bx + (90.0 if bx > cx else -90.0), by, 4.0), yaw=byaw)
+            if misc_props and bi % 2 == 1:
+                _spawn_dw_mesh(actor_sub, misc_props[bi % len(misc_props)], f"{prefix}_Prop_{bi}", (bx, by + (90.0 if by > cy else -90.0), 4.0), yaw=byaw)
+
+        for li, (lx, ly, ldir) in enumerate((
+            (cx - path_w * 0.85, cy + min(hy - 220.0, 980.0), 1.0),
+            (cx + path_w * 0.85, cy - min(hy - 220.0, 980.0), -1.0),
+            (cx + min(hx - 220.0, 980.0), cy + path_w * 0.85, -1.0),
+            (cx - min(hx - 220.0, 980.0), cy - path_w * 0.85, 1.0),
+        )):
+            _spawn_streetlamp(actor_sub, cube_mesh, f"{prefix}_Lamp_{li}", lx, ly, ldir, trim_mat, mats.get("stripe"))
+
+    def _build_shop_row(prefix: str, specs: List[tuple], door_side: str = "south") -> None:
+        """Build tight storefront rows of varied smaller 1–2 story custom Downtown_West shops with awnings, windows, signs & sidewalk dressing."""
+        for idx, (suffix, sx_pos, sy_pos, frontage_w, depth_d, h, wall_slot, stories) in enumerate(specs):
+            is_ew = door_side in ("east", "west")
+            bx_sz, by_sz = (depth_d, frontage_w) if is_ew else (frontage_w, depth_d)
+            _build_custom_dw_building(
+                actor_sub,
+                cube_mesh,
+                arch,
+                f"{prefix}_{suffix}",
+                sx_pos,
+                sy_pos,
+                bx_sz,
+                by_sz,
+                h,
+                mats.get(wall_slot) or mats.get("brick"),
+                mats.get("trim"),
+                door_side=door_side,
+                door_width=min(240.0, frontage_w * 0.42),
+                base_z=0.0,
+                floor_mat=mats.get("tile") or mats.get("concrete"),
+                glass_mat=mats.get("glass") or mats.get("trim"),
+                sign_mat=mats.get("stripe") or mats.get("trim"),
+                stories=stories,
+                hollow=False,
+            )
+            # Subtle storefront planter or bench offset clear of the door & road
+            out_dx, out_dy = (depth_d * 0.5 + 115.0, 0.0) if door_side == "east" else ((-depth_d * 0.5 - 115.0, 0.0) if door_side == "west" else ((0.0, depth_d * 0.5 + 115.0) if door_side == "north" else (0.0, -depth_d * 0.5 - 115.0)))
+            lat_x, lat_y = (0.0, frontage_w * 0.34) if is_ew else (frontage_w * 0.34, 0.0)
+            if planters and idx % 2 == 0:
+                _spawn_dw_mesh(actor_sub, planters[idx % len(planters)], f"{prefix}_{suffix}_Pot", (sx_pos + out_dx + lat_x, sy_pos + out_dy + lat_y, 0.0), yaw=0.0)
+            elif benches:
+                _spawn_dw_mesh(actor_sub, benches[idx % len(benches)], f"{prefix}_{suffix}_Bench", (sx_pos + out_dx - lat_x, sy_pos + out_dy - lat_y, 0.0), yaw=90.0 if is_ew else 0.0)
+
+    def _build_custom_tower(prefix: str, cx: float, cy: float, sx: float, sy: float, height: float, wall_slot: str, door_side: str = "south", stories: int = 4) -> None:
+        """Build a tall 3–5 story modular Downtown_West tower with optional setback penthouse tier so skylines never feel flat or boxy."""
+        _build_custom_dw_building(
+            actor_sub,
+            cube_mesh,
+            arch,
+            prefix,
+            cx,
+            cy,
+            sx,
+            sy,
+            height,
+            mats.get(wall_slot) or mats.get("concrete"),
+            mats.get("trim"),
+            door_side=door_side,
+            door_width=280.0,
+            base_z=0.0,
+            floor_mat=mats.get("concrete"),
+            glass_mat=mats.get("glass") or mats.get("trim"),
+            sign_mat=mats.get("stripe") or mats.get("trim"),
+            stories=stories,
+            hollow=False,
+        )
+        if stories >= 4 and sx >= 1100.0 and sy >= 1000.0:
+            _build_custom_dw_building(
+                actor_sub,
+                cube_mesh,
+                arch,
+                f"{prefix}_Penthouse",
+                cx,
+                cy,
+                sx * 0.66,
+                sy * 0.66,
+                340.0,
+                mats.get("concrete") if wall_slot == "brick" else mats.get("brick"),
+                mats.get("trim"),
+                door_side=door_side,
+                door_width=180.0,
+                base_z=height + 16.0,
+                floor_mat=mats.get("concrete"),
+                glass_mat=mats.get("glass") or mats.get("trim"),
+                sign_mat=mats.get("stripe") or mats.get("trim"),
+                stories=1,
+                hollow=False,
+            )
+
+    # 1) L_CartelCity_Main — "Midtown Commons & Market Row": Central Urban Park + Fountain + Gazebo + West Market Shops + East Towers + Plazas
     city_pkg = "/Game/Maps/L_CartelCity_Main"
     if _new_district(city_pkg):
         _setup_district_atmosphere(actor_sub, -32, 40, 2.5, (1.0, 0.90, 0.78), 0.58, 0.0065)
         _spawn_box(actor_sub, cube_mesh, "City_Base", (0, 0, -28), (260.0, 260.0, 0.4), mats.get("concrete"))
+        # Distinct park-framing boulevard layout (NO cross-road cutting through the park center!)
         for lbl, loc, sc in [
             ("Ring_N", (0, 8200, -14), (180.0, 16.0, 0.24)),
             ("Ring_S", (0, -8200, -14), (180.0, 16.0, 0.24)),
             ("Ring_E", (8200, 0, -14), (16.0, 180.0, 0.24)),
             ("Ring_W", (-8200, 0, -14), (16.0, 180.0, 0.24)),
-            ("Ave_NS", (0, 0, -13), (12.0, 168.0, 0.24)),
-            ("Ave_EW", (0, 0, -13), (168.0, 12.0, 0.24)),
+            ("Ave_Park_W", (-2600, 0, -13), (10.0, 164.0, 0.24)),
+            ("Ave_Park_E", (2600, 0, -13), (10.0, 164.0, 0.24)),
+            ("Ave_Park_N", (0, 2600, -13), (164.0, 10.0, 0.24)),
+            ("Ave_Park_S", (0, -2600, -13), (164.0, 10.0, 0.24)),
         ]:
             _spawn_box(actor_sub, cube_mesh, lbl, loc, sc, mats.get("asphalt"))
-        # Dashed yellow road stripes & raised curbs along inner cross boulevard
         for idx in range(-14, 15):
-            if abs(idx) > 2:
-                _spawn_box(actor_sub, cube_mesh, f"CityDash_NS_{idx}", (0, idx * 540, -0.5), (0.18, 2.4, 0.02), mats.get("stripe"))
-                _spawn_box(actor_sub, cube_mesh, f"CityDash_EW_{idx}", (idx * 540, 0, -0.5), (2.4, 0.18, 0.02), mats.get("stripe"))
-        for s_lbl, loc, sc in [
-            ("Curb_NS_W", (-620, 0, 5), (0.36, 150.0, 0.16)),
-            ("Curb_NS_E", (620, 0, 5), (0.36, 150.0, 0.16)),
-            ("Curb_EW_N", (0, 620, 5), (150.0, 0.36, 0.16)),
-            ("Curb_EW_S", (0, -620, 5), (150.0, 0.36, 0.16)),
-        ]:
-            _spawn_box(actor_sub, cube_mesh, s_lbl, loc, sc, mats.get("concrete"))
-        for i in range(-4, 5):
-            _spawn_box(actor_sub, cube_mesh, f"CityXWalk_N_{i}", (i * 125, 920, -0.3), (0.55, 2.8, 0.02), mats.get("concrete"))
-            _spawn_box(actor_sub, cube_mesh, f"CityXWalk_S_{i}", (i * 125, -920, -0.3), (0.55, 2.8, 0.02), mats.get("concrete"))
-        # Clock Tower Landmark at center plaza
-        _spawn_box(actor_sub, cube_mesh, "Landmark_ClockTower_Base", (0, 0, 1200), (5.2, 5.2, 24.0), mats.get("brick"))
-        _spawn_box(actor_sub, cube_mesh, "Landmark_ClockTower_Cap", (0, 0, 2480), (6.0, 6.0, 2.2), mats.get("trim"))
-        _spawn_point_light(actor_sub, "Landmark_ClockGlow", (0, 0, 2150), (1.0, 0.86, 0.48), 1800.0, 3200.0)
-        _spawn_box(actor_sub, cube_mesh, "Alley_Shortcut_1", (3200, 3400, 170), (0.5, 18.0, 3.4), mats.get("brick"))
-        _spawn_box(actor_sub, cube_mesh, "Alley_Shortcut_2", (4400, 3400, 170), (0.5, 18.0, 3.4), mats.get("brick"))
-        # Plots positioned strictly inside block quadrants (clear of every road!)
-        _spawn_plot_or_shell(actor_sub, cube_mesh, project_dir, mats, "CL_Plot_Safehouse", "SM_CL_RoomMotel.glb", -3200, -2800, 960, 860, 360, "brick", "trim", "east", 260, "AlleyKiosk", dw_arch=arch, stories=2)
-        _spawn_plot_or_shell(actor_sub, cube_mesh, project_dir, mats, "City_Apt", "SM_CL_ApartmentFlat.glb", -3200, 2800, 1080, 980, 760, "brick", "trim", "east", 280, "SouthsideGarage", dw_arch=arch, stories=2)
-        _spawn_plot_or_shell(actor_sub, cube_mesh, project_dir, mats, "CL_Plot_GrowHouse", "SM_CL_SuburbanHouse.glb", -5600, 5200, 1120, 960, 420, "concrete", "trim", "south", 280, dw_arch=arch, stories=1)
-        _spawn_plot_or_shell(actor_sub, cube_mesh, project_dir, mats, "CL_Plot_Laundromat", "SM_CL_LaundromatBiz.glb", 3200, -2800, 1040, 920, 400, "tile", "trim", "west", 300, "HarborCarWash", dw_arch=arch, stories=1)
-        _spawn_plot_or_shell(actor_sub, cube_mesh, project_dir, mats, "City_Nightclub", "SM_CL_NightclubFront.glb", 5400, 5200, 1180, 980, 760, "brick", "trim", "west", 320, "VelvetNightclub", dw_arch=arch, stories=2)
-        _spawn_plot_or_shell(actor_sub, cube_mesh, project_dir, mats, "City_Weapons", "SM_CL_WeaponsShop.glb", 5400, -5400, 880, 780, 360, "concrete", "trim", "west", 260, "NeonTechFront", dw_arch=arch, stories=1)
-        _spawn_plot_or_shell(actor_sub, cube_mesh, project_dir, mats, "City_VehicleLot", "SM_CL_VehicleLot.glb", -5400, -5400, 1500, 1200, 360, "concrete", "trim", "east", 460, dw_arch=arch, stories=1)
-        # Surrounding downtown skyline towers framing all 4 edges (zero bare horizon!)
+            if abs(idx) not in (4, 5):
+                _spawn_box(actor_sub, cube_mesh, f"CityDash_ParkW_{idx}", (-2600, idx * 540, -0.5), (0.16, 2.2, 0.02), mats.get("stripe"))
+                _spawn_box(actor_sub, cube_mesh, f"CityDash_ParkE_{idx}", (2600, idx * 540, -0.5), (0.16, 2.2, 0.02), mats.get("stripe"))
+                _spawn_box(actor_sub, cube_mesh, f"CityDash_ParkN_{idx}", (idx * 540, 2600, -0.5), (2.2, 0.16, 0.02), mats.get("stripe"))
+                _spawn_box(actor_sub, cube_mesh, f"CityDash_ParkS_{idx}", (idx * 540, -2600, -0.5), (2.2, 0.16, 0.02), mats.get("stripe"))
+        for i in range(-3, 4):
+            _spawn_box(actor_sub, cube_mesh, f"CityXWalk_ParkN_{i}", (i * 125, 2060, -0.3), (0.52, 2.4, 0.02), mats.get("concrete"))
+            _spawn_box(actor_sub, cube_mesh, f"CityXWalk_ParkS_{i}", (i * 125, -2060, -0.3), (0.52, 2.4, 0.02), mats.get("concrete"))
+
+        # Centerpiece: Midtown Commons Central Park (38m x 38m, strictly inside inner road ring!)
+        _build_custom_park("MidtownPark", 0.0, 0.0, 3800.0, 3800.0, has_fountain=True, has_gazebo=True, has_kiosk=True)
+
+        # West Market Row: varied smaller 1–2 story custom brick/tile/wood/concrete shops facing east toward Midtown Park
+        _build_shop_row("WestMarket", [
+            ("Cafe", -4100.0, -1580.0, 620.0, 740.0, 350.0, "brick", 1),
+            ("Bakery", -4100.0, -820.0, 560.0, 680.0, 620.0, "concrete", 2),
+            ("Bodega", -4100.0, -40.0, 640.0, 760.0, 390.0, "tile", 1),
+            ("Records", -4100.0, 740.0, 580.0, 700.0, 640.0, "wood", 2),
+            ("Pharmacy", -4100.0, 1500.0, 620.0, 720.0, 360.0, "brick", 1),
+        ], door_side="east")
+        _build_custom_tower("WestFlat_S", -6050.0, -900.0, 1180.0, 1280.0, 1080.0, "brick", door_side="east", stories=3)
+        _build_custom_tower("WestFlat_N", -6050.0, 900.0, 1180.0, 1280.0, 1260.0, "concrete", door_side="east", stories=3)
+
+        # East Highrise District: taller 3–5 story towers + pocket brick plaza facing west toward Midtown Park
+        _spawn_plaza_pad("EastPlaza", 4100.0, 0.0, 1400.0, 3400.0, "brick")
+        _build_custom_tower("EastTower_S", 5700.0, -1200.0, 1460.0, 1220.0, 1580.0, "brick", door_side="west", stories=4)
+        _build_custom_tower("EastTower_Mid", 5600.0, 180.0, 1380.0, 1180.0, 1940.0, "concrete", door_side="west", stories=5)
+        _build_custom_tower("EastTower_N", 5700.0, 1460.0, 1420.0, 1120.0, 1340.0, "tile", door_side="west", stories=3)
+
+        # North Commons Plaza + 3-shop Cafe Strip facing south toward Midtown Park
+        _spawn_plaza_pad("NorthCommonsPlaza", 0.0, 4200.0, 3400.0, 1400.0, "tile")
+        _build_shop_row("NorthStrip", [
+            ("Diner", -1150.0, 6000.0, 920.0, 760.0, 410.0, "brick", 1),
+            ("News", 0.0, 6000.0, 820.0, 720.0, 660.0, "tile", 2),
+            ("Tailor", 1150.0, 6000.0, 920.0, 760.0, 380.0, "concrete", 1),
+        ], door_side="south")
+
+        # South Corner Shop Row facing north toward Midtown Park
+        _build_shop_row("SouthStrip", [
+            ("Florist", -1120.0, -5850.0, 880.0, 740.0, 370.0, "wood", 1),
+            ("Bookshop", 0.0, -5850.0, 940.0, 780.0, 680.0, "brick", 2),
+            ("Barber", 1120.0, -5850.0, 880.0, 740.0, 390.0, "concrete", 1),
+        ], door_side="north")
+
+        # Walkable gameplay plots strictly inside outer quadrants (zero road/park overlap!)
+        _spawn_plot_or_shell(actor_sub, cube_mesh, project_dir, mats, "CL_Plot_Safehouse", "SM_CL_RoomMotel.glb", -4000, -4000, 960, 860, 380, "brick", "trim", "east", 260, "AlleyKiosk", dw_arch=arch, stories=2)
+        _spawn_plot_or_shell(actor_sub, cube_mesh, project_dir, mats, "City_VehicleLot", "SM_CL_VehicleLot.glb", -6000, -5600, 1500, 1200, 360, "concrete", "trim", "east", 460, dw_arch=arch, stories=1)
+        _spawn_plot_or_shell(actor_sub, cube_mesh, project_dir, mats, "City_Apt", "SM_CL_ApartmentFlat.glb", -4100, 4200, 1080, 940, 960, "brick", "trim", "east", 280, "SouthsideGarage", dw_arch=arch, stories=3)
+        _spawn_plot_or_shell(actor_sub, cube_mesh, project_dir, mats, "CL_Plot_GrowHouse", "SM_CL_SuburbanHouse.glb", -5800, 5600, 1120, 960, 420, "concrete", "trim", "south", 280, dw_arch=arch, stories=1)
+        _spawn_plot_or_shell(actor_sub, cube_mesh, project_dir, mats, "CL_Plot_Laundromat", "SM_CL_LaundromatBiz.glb", 4000, -4000, 1040, 920, 400, "tile", "trim", "west", 300, "HarborCarWash", dw_arch=arch, stories=1)
+        _spawn_plot_or_shell(actor_sub, cube_mesh, project_dir, mats, "City_Weapons", "SM_CL_WeaponsShop.glb", 5800, -5600, 880, 780, 360, "concrete", "trim", "west", 260, "NeonTechFront", dw_arch=arch, stories=1)
+        _spawn_plot_or_shell(actor_sub, cube_mesh, project_dir, mats, "City_Nightclub", "SM_CL_NightclubFront.glb", 5500, 5100, 1180, 980, 760, "brick", "trim", "west", 320, "VelvetNightclub", dw_arch=arch, stories=2)
+        _build_custom_tower("City_NE_Tower", 3900.0, 6100.0, 1020.0, 940.0, 1520.0, "concrete", door_side="south", stories=4)
+
+        # Surrounding varied skyline towers framing all 4 edges
         _spawn_skyline_ring([
-            ("CitySky_N1", -4800, 10800, 3400, 2200, 1800, "concrete"),
-            ("CitySky_N2", 0, 11000, 3800, 2200, 2400, "brick"),
-            ("CitySky_N3", 4800, 10800, 3400, 2200, 1650, "trim"),
-            ("CitySky_S1", -4800, -10800, 3400, 2200, 1750, "brick"),
-            ("CitySky_S2", 0, -11000, 3800, 2200, 2100, "concrete"),
-            ("CitySky_S3", 4800, -10800, 3400, 2200, 1550, "brick"),
-            ("CitySky_E1", 10800, -4200, 2200, 3600, 1950, "concrete"),
-            ("CitySky_E2", 10800, 4200, 2200, 3600, 2250, "trim"),
-            ("CitySky_W1", -10800, -4200, 2200, 3600, 1800, "brick"),
-            ("CitySky_W2", -10800, 4200, 2200, 3600, 2050, "concrete"),
+            ("CitySky_N1", -5200, 10800, 3200, 2200, 1850, "concrete"),
+            ("CitySky_N2", -1200, 11000, 2800, 2200, 2550, "brick"),
+            ("CitySky_N3", 2400, 10900, 2800, 2200, 1600, "tile"),
+            ("CitySky_N4", 5800, 10800, 3200, 2200, 2150, "trim"),
+            ("CitySky_S1", -5000, -10800, 3200, 2200, 1750, "brick"),
+            ("CitySky_S2", -400, -11000, 3400, 2200, 2250, "concrete"),
+            ("CitySky_S3", 4800, -10800, 3400, 2200, 1650, "brick"),
+            ("CitySky_E1", 10800, -4800, 2200, 3200, 1950, "concrete"),
+            ("CitySky_E2", 10900, 0, 2200, 2800, 2650, "brick"),
+            ("CitySky_E3", 10800, 4800, 2200, 3200, 2100, "trim"),
+            ("CitySky_W1", -10800, -4800, 2200, 3200, 1800, "brick"),
+            ("CitySky_W2", -10900, 0, 2200, 2800, 2200, "concrete"),
+            ("CitySky_W3", -10800, 4800, 2200, 3200, 1950, "brick"),
         ])
-        for idx, ly in enumerate([-5600, -2800, -1200, 1200, 2800, 5600]):
-            _spawn_streetlamp(actor_sub, cube_mesh, f"CityLamp_W_{idx}", -740.0, float(ly), 1.0, mats.get("trim"), mats.get("stripe"))
-            _spawn_streetlamp(actor_sub, cube_mesh, f"CityLamp_E_{idx}", 740.0, float(ly), -1.0, mats.get("trim"), mats.get("stripe"))
+        for idx, ly in enumerate([-5600, -2800, 0, 2800, 5600]):
+            _spawn_streetlamp(actor_sub, cube_mesh, f"CityLamp_W_{idx}", -3180.0, float(ly), 1.0, mats.get("trim"), mats.get("stripe"))
+            _spawn_streetlamp(actor_sub, cube_mesh, f"CityLamp_E_{idx}", 3180.0, float(ly), -1.0, mats.get("trim"), mats.get("stripe"))
         _scatter_street_dressing([
-            (-980, -3400, 0), (980, -3400, 180), (-980, 1800, 0), (980, 1800, 180),
-            (-2600, -980, 90), (2600, -980, 90), (-2600, 980, -90), (2600, 980, -90),
-            (-4200, -6800, 0), (4200, 6800, 180),
+            (-1200, 4200, 0), (1200, 4200, 180), (-1200, -4100, 90), (1200, -4100, -90),
+            (4100, -1000, 0), (4100, 1000, 180), (-4900, -6800, 0), (4900, 6800, 180),
         ], "CityStreet")
-        # Road-locked ambient traffic loop right on the paved outer boulevard ring (R=8200cm)!
+        # Road-locked ambient traffic loop right on the paved outer boulevard ring (R=8200cm)
         _spawn_road_loop_markers(actor_sub, [
             (-8200, -8200, 4), (-8200, 8200, 4), (8200, 8200, 4), (8200, -8200, 4),
         ])
-        ps = actor_sub.spawn_actor_from_class(unreal.PlayerStart, unreal.Vector(-1800, -2800, 108), unreal.Rotator(roll=0.0, pitch=0.0, yaw=0.0))
+        ps = actor_sub.spawn_actor_from_class(unreal.PlayerStart, unreal.Vector(-1800, -3400, 108), unreal.Rotator(roll=0.0, pitch=0.0, yaw=45.0))
         if ps: ps.set_actor_label("CL_PlayerStart")
         for mname, mloc in [
-            ("CL_Spawn_PackingTable", (-3200, -2950, 8)), ("CL_Spawn_MixingTable", (-3200, -2650, 8)),
-            ("CL_Spawn_ApartmentBed", (-3480, -2800, 8)), ("CL_Spawn_DeadDrop", (3800, 3600, 8)),
-            ("CL_Spawn_StreetExchange", (-1200, 2600, 8)), ("CL_Spawn_LaundromatSign", (2450, -2800, 8)),
-            ("CL_Spawn_LaundromatCounter", (3200, -2800, 8)), ("CL_Spawn_GrowHouseSign", (-4900, 4600, 8)),
-            ("CL_Spawn_GrowHouseRack", (-5600, 5200, 8)), ("CL_Spawn_WarehouseSign", (1400, 7400, 8)),
-            ("CL_Spawn_WarehouseRack", (2200, 7800, 8)), ("CL_Spawn_MansionSign", (-1400, -7400, 8)),
-            ("CL_Spawn_VaultDesk", (-2000, -7800, 8)), ("CL_Spawn_TurfAlley", (3800, 2600, 8)),
-            ("CL_Spawn_TurfNorth", (-2200, 5200, 8)), ("CL_Spawn_CashPallet_House", (-2950, -3050, 8)),
-            ("CL_Spawn_CashPallet_Laundromat", (3500, -3050, 8)), ("CL_Spawn_CashPallet_GrowHouse", (-5350, 5400, 8)),
-            ("CL_Spawn_CashPallet_Warehouse", (2450, 7800, 8)), ("CL_Spawn_CashPallet_Mansion", (-1750, -8050, 8)),
-            ("CL_Spawn_Dumpster_Alley", (3500, 4200, 8)), ("CL_Spawn_Dumpster_North", (-1600, 4100, 8)),
-            ("CL_Spawn_PlayerCar", (-200, -2600, 8)),
+            ("CL_Spawn_PackingTable", (-4000, -4150, 8)), ("CL_Spawn_MixingTable", (-4000, -3850, 8)),
+            ("CL_Spawn_ApartmentBed", (-4280, -4000, 8)), ("CL_Spawn_DeadDrop", (4400, 3800, 8)),
+            ("CL_Spawn_StreetExchange", (-900, 4200, 8)), ("CL_Spawn_LaundromatSign", (3250, -4000, 8)),
+            ("CL_Spawn_LaundromatCounter", (4000, -4000, 8)), ("CL_Spawn_GrowHouseSign", (-5100, 4950, 8)),
+            ("CL_Spawn_GrowHouseRack", (-5800, 5600, 8)), ("CL_Spawn_WarehouseSign", (1400, 7400, 8)),
+            ("CL_Spawn_WarehouseRack", (2200, 7600, 8)), ("CL_Spawn_MansionSign", (-1400, -7400, 8)),
+            ("CL_Spawn_VaultDesk", (-2000, -7600, 8)), ("CL_Spawn_TurfAlley", (4200, 2900, 8)),
+            ("CL_Spawn_TurfNorth", (-2200, 5200, 8)), ("CL_Spawn_CashPallet_House", (-3750, -4250, 8)),
+            ("CL_Spawn_CashPallet_Laundromat", (4300, -4250, 8)), ("CL_Spawn_CashPallet_GrowHouse", (-5550, 5800, 8)),
+            ("CL_Spawn_CashPallet_Warehouse", (2450, 7600, 8)), ("CL_Spawn_CashPallet_Mansion", (-1750, -7800, 8)),
+            ("CL_Spawn_Dumpster_Alley", (3600, 4600, 8)), ("CL_Spawn_Dumpster_North", (-1600, 4800, 8)),
+            ("CL_Spawn_PlayerCar", (-1200, -2600, 8)),
         ]:
             _spawn_marker(actor_sub, mname, mloc)
         nav = actor_sub.spawn_actor_from_class(unreal.NavMeshBoundsVolume, unreal.Vector(0, 0, 200), unreal.Rotator(roll=0.0, pitch=0.0, yaw=0.0))
         if nav: nav.set_actor_scale3d(unreal.Vector(250.0, 250.0, 10.0))
         if level_sub.save_current_level():
             built.append(city_pkg)
-            _log(f"Built dedicated district map: {city_pkg}")
+            _log(f"Built custom district map (Midtown Commons & Market Row): {city_pkg}")
 
-    # 2) L_Cartel_Warehouses — Industrial Dockyard with perimeter loop road, skyline, cranes, cargo vans & forklifts
+    # 2) L_Cartel_Warehouses — "Harbor Freight & Brick Dockyards": Big Warehouses + 1-Story Customs/Diner Row + South Worker's Pocket Park + Brick Factory Lofts
     wh_pkg = "/Game/Maps/L_Cartel_Warehouses"
     if _new_district(wh_pkg):
         _setup_district_atmosphere(actor_sub, -28, 120, 2.2, (0.94, 0.90, 0.84), 0.52, 0.0085)
-        _spawn_box(actor_sub, cube_mesh, "WH_ConcreteApron", (0, 0, -28), (200.0, 200.0, 0.4), mats.get("concrete"))
+        _spawn_box(actor_sub, cube_mesh, "WH_ConcreteApron", (0, 0, -28), (220.0, 220.0, 0.4), mats.get("concrete"))
         for lbl, loc, sc in [
-            ("WH_Road_S", (0, -2600, -14), (160.0, 16.0, 0.24)),
+            ("WH_Road_S", (0, -2800, -14), (160.0, 16.0, 0.24)),
             ("WH_Road_N", (0, 4600, -14), (160.0, 14.0, 0.24)),
-            ("WH_Road_W", (-7200, 1000, -14), (14.0, 86.0, 0.24)),
-            ("WH_Road_E", (7200, 1000, -14), (14.0, 86.0, 0.24)),
+            ("WH_Road_W", (-7200, 900, -14), (14.0, 88.0, 0.24)),
+            ("WH_Road_E", (7200, 900, -14), (14.0, 88.0, 0.24)),
         ]:
             _spawn_box(actor_sub, cube_mesh, lbl, loc, sc, mats.get("asphalt"))
         for idx in range(-10, 11):
-            _spawn_box(actor_sub, cube_mesh, f"WH_Dash_{idx}", (idx * 680, -2600, -0.5), (2.4, 0.18, 0.02), mats.get("stripe"))
+            _spawn_box(actor_sub, cube_mesh, f"WH_Dash_{idx}", (idx * 680, -2800, -0.5), (2.4, 0.18, 0.02), mats.get("stripe"))
+        # Freight warehouses across north loading apron
         _spawn_plot_or_shell(actor_sub, cube_mesh, project_dir, mats, "CL_Plot_Warehouse", "SM_CL_WarehouseHall.glb", -4200, 1800, 1400, 1000, 460, "concrete", "trim", "south", 420, "DockDepot", dw_arch=arch, stories=1)
         _spawn_plot_or_shell(actor_sub, cube_mesh, project_dir, mats, "WH_Medium", "SM_CL_WarehouseHall.glb", 0, 1900, 1800, 1200, 520, "concrete", "trim", "south", 480, dw_arch=arch, stories=1)
-        _spawn_plot_or_shell(actor_sub, cube_mesh, project_dir, mats, "WH_Large", "SM_CL_WarehouseHall.glb", 4600, 1900, 2200, 1300, 580, "brick", "trim", "south", 520, dw_arch=arch, stories=1)
+        _spawn_plot_or_shell(actor_sub, cube_mesh, project_dir, mats, "WH_Large", "SM_CL_WarehouseHall.glb", 4400, 1900, 2200, 1300, 580, "brick", "trim", "south", 520, dw_arch=arch, stories=1)
+        # Small 1-story Customs Booths & Dockworker Diner row separating freight yard from south road
+        _build_shop_row("DockRow", [
+            ("CustomsW", -5000.0, -900.0, 720.0, 620.0, 340.0, "brick", 1),
+            ("HarborDiner", -3400.0, -900.0, 820.0, 680.0, 380.0, "tile", 1),
+            ("Dispatch", 3200.0, -900.0, 760.0, 640.0, 360.0, "concrete", 1),
+            ("PartsShop", 4800.0, -900.0, 800.0, 640.0, 370.0, "brick", 1),
+        ], door_side="south")
+        # South Worker's Pocket Park & Brick Factory Lofts framing the south promenade
+        _build_custom_park("DockPark", 0.0, -5600.0, 3800.0, 2600.0, has_fountain=True, has_gazebo=False, has_kiosk=True)
+        _build_custom_tower("WH_Loft_SW", -4600.0, -5800.0, 2100.0, 1280.0, 1180.0, "brick", door_side="north", stories=3)
+        _build_custom_tower("WH_Loft_SE", 4600.0, -5800.0, 2100.0, 1280.0, 920.0, "concrete", door_side="north", stories=2)
         _spawn_skyline_ring([
-            ("WH_Sky_W1", -9400, 2000, 1800, 4200, 1400, "concrete"),
-            ("WH_Sky_E1", 9400, 2000, 1800, 4200, 1300, "brick"),
-            ("WH_Sky_S1", -3600, -6800, 3200, 2000, 1500, "brick"),
-            ("WH_Sky_S2", 3600, -6800, 3200, 2000, 1650, "concrete"),
+            ("WH_Sky_W1", -9600, 2000, 1800, 4400, 1450, "concrete"),
+            ("WH_Sky_W2", -9600, -3200, 1800, 3400, 1250, "brick"),
+            ("WH_Sky_E1", 9600, 2000, 1800, 4400, 1380, "brick"),
+            ("WH_Sky_E2", 9600, -3200, 1800, 3400, 1520, "concrete"),
+            ("WH_Sky_S1", -3600, -8600, 3200, 2000, 1550, "brick"),
+            ("WH_Sky_S2", 3600, -8600, 3200, 2000, 1750, "concrete"),
         ])
         for idx, cx in enumerate([-4200, 4200]):
             _spawn_box(actor_sub, cube_mesh, f"DockCrane_Tower_{idx}", (cx, 6600, 950), (1.4, 1.4, 19.0), mats.get("trim"))
             _spawn_box(actor_sub, cube_mesh, f"DockCrane_Boom_{idx}", (cx, 5400, 1820), (1.1, 24.0, 1.1), mats.get("stripe") or mats.get("trim"))
             _spawn_point_light(actor_sub, f"DockCrane_Beacon_{idx}", (cx, 6600, 1950), (1.0, 0.56, 0.16), 1400.0, 2600.0)
         for idx, lx in enumerate([-5200, -1800, 1800, 5200]):
-            _spawn_streetlamp(actor_sub, cube_mesh, f"WHLamp_{idx}", float(lx), -1720.0, 0.0, mats.get("trim"), mats.get("stripe"))
-        _scatter_street_dressing([(-5800, -1600, 0), (-1800, -1600, 90), (2200, -1600, 180), (5800, -1600, -90)], "WHStreet")
-        _spawn_glb_prop(actor_sub, project_dir, "SM_C2C_CargoVan.glb", "WH_HeroVan", (-2200, -1000, 2), yaw=0.0)
-        _spawn_glb_prop(actor_sub, project_dir, "SM_C2C_Forklift.glb", "WH_HeroForklift", (2200, -900, 2), yaw=125.0)
+            _spawn_streetlamp(actor_sub, cube_mesh, f"WHLamp_{idx}", float(lx), -1880.0, 0.0, mats.get("trim"), mats.get("stripe"))
+        _scatter_street_dressing([(-5800, -1650, 0), (-1800, -1650, 90), (2200, -1650, 180), (5800, -1650, -90)], "WHStreet")
+        _spawn_glb_prop(actor_sub, project_dir, "SM_C2C_CargoVan.glb", "WH_HeroVan", (-1900, -400, 2), yaw=0.0)
+        _spawn_glb_prop(actor_sub, project_dir, "SM_C2C_Forklift.glb", "WH_HeroForklift", (1800, -300, 2), yaw=125.0)
+        _spawn_glb_prop(actor_sub, project_dir, "SM_C2C_PalletRack.glb", "WH_HeroRack", (0, 2100, 2), yaw=0.0)
         _spawn_road_loop_markers(actor_sub, [
-            (-7200, -2600, 4), (-7200, 4600, 4), (7200, 4600, 4), (7200, -2600, 4),
+            (-7200, -2800, 4), (-7200, 4600, 4), (7200, 4600, 4), (7200, -2800, 4),
         ])
         ps = actor_sub.spawn_actor_from_class(unreal.PlayerStart, unreal.Vector(0, -1600, 108), unreal.Rotator(roll=0.0, pitch=0.0, yaw=90.0))
         if ps: ps.set_actor_label("CL_PlayerStart")
@@ -1318,102 +1579,134 @@ def _build_companion_district_maps(
             ("CL_Spawn_WarehouseSign", (-400, -1000, 8)), ("CL_Spawn_WarehouseRack", (0, 1900, 8)),
             ("CL_Spawn_CashPallet_Warehouse", (400, 2000, 8)), ("CL_Spawn_PackingTable", (-4200, 1800, 8)),
             ("CL_Spawn_MixingTable", (-3850, 1800, 8)), ("CL_Spawn_DeadDrop", (4800, -4200, 8)),
-            ("CL_Spawn_TurfNorth", (4600, 1000, 8)), ("CL_Spawn_PlayerCar", (800, -2600, 8)),
+            ("CL_Spawn_TurfNorth", (4600, 1000, 8)), ("CL_Spawn_PlayerCar", (800, -2800, 8)),
         ]:
             _spawn_marker(actor_sub, mname, mloc)
         nav = actor_sub.spawn_actor_from_class(unreal.NavMeshBoundsVolume, unreal.Vector(0, 0, 200), unreal.Rotator(roll=0.0, pitch=0.0, yaw=0.0))
-        if nav: nav.set_actor_scale3d(unreal.Vector(200.0, 200.0, 10.0))
+        if nav: nav.set_actor_scale3d(unreal.Vector(220.0, 220.0, 10.0))
         if level_sub.save_current_level():
             built.append(wh_pkg)
-            _log(f"Built dedicated district map: {wh_pkg}")
+            _log(f"Built custom district map (Harbor Freight & Brick Dockyards): {wh_pkg}")
 
-    # 3) L_Cartel_Mansion — Scenic Hillside Estate with circular drive, palms, pool, helicopter, security gate & city view
+    # 3) L_Cartel_Mansion — "Hillside Estates & Botanical Gardens": Central Botanical Park + Main Mansion + Guest Villas + Boutique Strip
     mn_pkg = "/Game/Maps/L_Cartel_Mansion"
     if _new_district(mn_pkg):
         _setup_district_atmosphere(actor_sub, -18, 220, 2.0, (1.0, 0.80, 0.56), 0.48, 0.0055)
-        _spawn_box(actor_sub, cube_mesh, "Mansion_Grounds", (0, 0, -28), (180.0, 180.0, 0.4), mats.get("concrete"))
+        _spawn_box(actor_sub, cube_mesh, "Mansion_Grounds", (0, 0, -28), (220.0, 200.0, 0.4), mats.get("concrete"))
+        # Oval/rectangular estate drive wrapping cleanly around the Botanical Garden (zero road cutting through the park!)
         for lbl, loc, sc in [
-            ("Mansion_Driveway_NS", (0, -3000, -14), (14.0, 62.0, 0.24)),
-            ("Mansion_Loop_S", (0, -5600, -14), (110.0, 14.0, 0.24)),
-            ("Mansion_Loop_N", (0, -1200, -14), (110.0, 12.0, 0.24)),
-            ("Mansion_Loop_W", (-5200, -3400, -14), (12.0, 52.0, 0.24)),
-            ("Mansion_Loop_E", (5200, -3400, -14), (12.0, 52.0, 0.24)),
+            ("Mansion_EntryApron", (0, 150, -14), (12.0, 22.0, 0.24)),
+            ("Mansion_Loop_S", (0, -5600, -14), (116.0, 14.0, 0.24)),
+            ("Mansion_Loop_N", (0, -1200, -14), (116.0, 12.0, 0.24)),
+            ("Mansion_Loop_W", (-5200, -3400, -14), (12.0, 56.0, 0.24)),
+            ("Mansion_Loop_E", (5200, -3400, -14), (12.0, 56.0, 0.24)),
         ]:
             _spawn_box(actor_sub, cube_mesh, lbl, loc, sc, mats.get("asphalt"))
-        _spawn_box(actor_sub, cube_mesh, "Mansion_PoolDeck", (2400, 1200, -8), (16.0, 26.0, 0.16), mats.get("tile"))
+        # Centerpiece: Central Botanical Garden & Reflecting Pool Park inside the estate loop
+        _build_custom_park("BotanicalPark", 0.0, -3400.0, 7200.0, 2400.0, has_fountain=True, has_gazebo=True, has_kiosk=False)
+        # Main Hillside Mansion + pool deck with blue water basin
+        _spawn_box(actor_sub, cube_mesh, "Mansion_PoolDeck", (2600, 1300, -8), (18.0, 26.0, 0.16), mats.get("tile"))
+        _spawn_box(actor_sub, cube_mesh, "Mansion_PoolWater", (2600, 1300, 2.0), (12.0, 18.0, 0.10), mats.get("water") or mats.get("glass"))
         _spawn_plot_or_shell(actor_sub, cube_mesh, project_dir, mats, "CL_Plot_Mansion", "SM_CL_MansionEstate.glb", 0, 2200, 2200, 1600, 780, "concrete", "trim", "south", 420, dw_arch=arch, stories=2)
+        # Neighboring smaller villas flanking the main estate
+        _build_custom_dw_building(actor_sub, cube_mesh, arch, "Mansion_GuestVilla_W", -3600.0, 2400.0, 1120.0, 920.0, 440.0, mats.get("brick"), mats.get("trim"), door_side="south", door_width=240.0, base_z=0.0, floor_mat=mats.get("tile"), glass_mat=mats.get("glass"), sign_mat=mats.get("stripe"), stories=1, hollow=False)
+        _build_custom_dw_building(actor_sub, cube_mesh, arch, "Mansion_GuestVilla_E", 4800.0, 2600.0, 1280.0, 980.0, 700.0, mats.get("concrete"), mats.get("trim"), door_side="south", door_width=260.0, base_z=0.0, floor_mat=mats.get("tile"), glass_mat=mats.get("glass"), sign_mat=mats.get("stripe"), stories=2, hollow=False)
+        # West Hillside Boutique & Cafe Strip + East Estate Villas outside the loop drive
+        _build_shop_row("HillsideBoutique", [
+            ("Espresso", -7100.0, -4200.0, 820.0, 760.0, 380.0, "brick", 1),
+            ("Gallery", -7100.0, -3100.0, 880.0, 800.0, 640.0, "concrete", 2),
+            ("WineShop", -7100.0, -2000.0, 800.0, 740.0, 370.0, "tile", 1),
+        ], door_side="east")
+        _build_shop_row("EastVillas", [
+            ("VillaA", 7200.0, -4100.0, 1120.0, 960.0, 660.0, "concrete", 2),
+            ("VillaB", 7200.0, -2400.0, 1080.0, 920.0, 420.0, "brick", 1),
+        ], door_side="west")
         for wx, wy, sc in [
-            (0, -6800, (150.0, 0.5, 3.2)), (0, 6800, (150.0, 0.5, 3.2)),
-            (-7400, 0, (0.5, 140.0, 3.2)), (7400, 0, (0.5, 140.0, 3.2)),
+            (0, -8400, (186.0, 0.5, 3.2)), (0, 7800, (186.0, 0.5, 3.2)),
+            (-9200, -300, (0.5, 164.0, 3.2)), (9200, -300, (0.5, 164.0, 3.2)),
         ]:
             _spawn_box(actor_sub, cube_mesh, "Mansion_Perimeter", (wx, wy, 150), sc, mats.get("concrete"))
         _spawn_skyline_ring([
-            ("Mansion_DistantCity_1", -6200, 9200, 3600, 1800, 1800, "concrete"),
-            ("Mansion_DistantCity_2", 0, 9600, 4200, 1800, 2200, "trim"),
-            ("Mansion_DistantCity_3", 6200, 9200, 3600, 1800, 1600, "brick"),
+            ("Mansion_DistantCity_1", -6200, 10400, 3600, 1800, 1950, "concrete"),
+            ("Mansion_DistantCity_2", -1200, 10800, 3800, 1800, 2450, "trim"),
+            ("Mansion_DistantCity_3", 3600, 10600, 3600, 1800, 2100, "brick"),
+            ("Mansion_DistantCity_4", 7200, 10300, 2800, 1800, 1700, "concrete"),
         ])
         for lx in (-900, 900):
             _spawn_point_light(actor_sub, "Villa_WarmLight", (lx, -400, 320), (1.0, 0.82, 0.42), 1400.0, 2200.0)
-        _scatter_street_dressing([(-2400, -2400, 0), (2400, -2400, 180), (-3600, 2000, 90), (3600, 2000, -90)], "MansionGarden")
+        _scatter_street_dressing([(-3800, -600, 0), (3800, -600, 180), (-2600, 2400, 90), (3600, 2400, -90)], "MansionGarden")
         _spawn_road_loop_markers(actor_sub, [
             (-5200, -5600, 4), (-5200, -1200, 4), (5200, -1200, 4), (5200, -5600, 4),
         ])
-        ps = actor_sub.spawn_actor_from_class(unreal.PlayerStart, unreal.Vector(0, -2400, 108), unreal.Rotator(roll=0.0, pitch=0.0, yaw=90.0))
+        ps = actor_sub.spawn_actor_from_class(unreal.PlayerStart, unreal.Vector(0, -1600, 108), unreal.Rotator(roll=0.0, pitch=0.0, yaw=90.0))
         if ps: ps.set_actor_label("CL_PlayerStart")
         for mname, mloc in [
-            ("CL_Spawn_MansionSign", (0, -800, 8)), ("CL_Spawn_VaultDesk", (-240, 2200, 8)),
+            ("CL_Spawn_MansionSign", (0, -400, 8)), ("CL_Spawn_VaultDesk", (-240, 2200, 8)),
             ("CL_Spawn_CashPallet_Mansion", (480, 2100, 8)), ("CL_Spawn_ApartmentBed", (-520, 2150, 8)),
-            ("CL_Spawn_PlayerCar", (620, -2600, 8)),
+            ("CL_Spawn_PlayerCar", (900, -1200, 8)),
         ]:
             _spawn_marker(actor_sub, mname, mloc)
         nav = actor_sub.spawn_actor_from_class(unreal.NavMeshBoundsVolume, unreal.Vector(0, 0, 200), unreal.Rotator(roll=0.0, pitch=0.0, yaw=0.0))
-        if nav: nav.set_actor_scale3d(unreal.Vector(180.0, 180.0, 10.0))
+        if nav: nav.set_actor_scale3d(unreal.Vector(200.0, 190.0, 10.0))
         if level_sub.save_current_level():
             built.append(mn_pkg)
-            _log(f"Built dedicated district map: {mn_pkg}")
+            _log(f"Built custom district map (Hillside Estates & Botanical Gardens): {mn_pkg}")
 
-    # 4) L_Cartel_Airport — Regional Airfield with service road loop, terminal, hangar, control tower, helicopter & skyline
+    # 4) L_Cartel_Airport — "Skyport Terminal & Cargo Strip": Runway + Hangar + Terminal + Pickup Mini-Park + Strip Shops + Hotel Towers
     ap_pkg = "/Game/Maps/L_Cartel_Airport"
     if _new_district(ap_pkg):
         _setup_district_atmosphere(actor_sub, -30, 75, 2.4, (0.96, 0.94, 0.92), 0.56, 0.0045)
-        _spawn_box(actor_sub, cube_mesh, "Airport_Tarmac", (0, 0, -28), (240.0, 180.0, 0.4), mats.get("concrete"))
+        _spawn_box(actor_sub, cube_mesh, "Airport_Tarmac", (0, 0, -28), (240.0, 190.0, 0.4), mats.get("concrete"))
         _spawn_box(actor_sub, cube_mesh, "Airport_Runway", (0, -3400, -14), (200.0, 22.0, 0.24), mats.get("asphalt"))
-        _spawn_box(actor_sub, cube_mesh, "Airport_ServiceN", (0, 1400, -14), (160.0, 12.0, 0.24), mats.get("asphalt"))
+        _spawn_box(actor_sub, cube_mesh, "Airport_ServiceN", (0, 1400, -14), (164.0, 12.0, 0.24), mats.get("asphalt"))
         _spawn_box(actor_sub, cube_mesh, "Airport_ServiceW", (-7600, -1000, -14), (12.0, 56.0, 0.24), mats.get("asphalt"))
         _spawn_box(actor_sub, cube_mesh, "Airport_ServiceE", (7600, -1000, -14), (12.0, 56.0, 0.24), mats.get("asphalt"))
         for idx in range(-9, 10):
             _spawn_box(actor_sub, cube_mesh, f"Runway_Stripe_{idx}", (idx * 980, -3400, -1.0), (5.0, 0.35, 0.02), mats.get("stripe"))
-        _spawn_plot_or_shell(actor_sub, cube_mesh, project_dir, mats, "Airport_Hangar", "SM_CL_AirportHangar.glb", -2400, 3200, 2200, 1600, 620, "concrete", "trim", "south", 680, dw_arch=arch, stories=1)
-        _spawn_plot_or_shell(actor_sub, cube_mesh, project_dir, mats, "Airport_Terminal", "SM_CL_NightclubFront.glb", 1600, 3600, 1800, 1100, 680, "tile", "trim", "south", 440, dw_arch=arch, stories=2)
-        _spawn_box(actor_sub, cube_mesh, "Airport_ControlTower", (4200, 2800, 720), (5.0, 5.0, 14.4), mats.get("concrete"))
-        _spawn_box(actor_sub, cube_mesh, "Airport_ControlCap", (4200, 2800, 1500), (6.4, 6.4, 1.8), mats.get("trim"))
-        _spawn_point_light(actor_sub, "Airport_BeaconLight", (4200, 2800, 1680), (0.35, 0.92, 0.55), 1800.0, 3600.0)
+        # Walkable Hangar & Terminal + Passenger Pickup Mini-Park sitting cleanly between them
+        _spawn_plot_or_shell(actor_sub, cube_mesh, project_dir, mats, "Airport_Hangar", "SM_CL_AirportHangar.glb", -2800, 3200, 2200, 1600, 620, "concrete", "trim", "south", 680, dw_arch=arch, stories=1)
+        _build_custom_park("SkyportPark", -400.0, 3300.0, 2100.0, 2000.0, has_fountain=True, has_gazebo=False, has_kiosk=True)
+        _spawn_plot_or_shell(actor_sub, cube_mesh, project_dir, mats, "Airport_Terminal", "SM_CL_NightclubFront.glb", 1800, 3600, 1800, 1100, 680, "tile", "trim", "south", 440, dw_arch=arch, stories=2)
+        _spawn_box(actor_sub, cube_mesh, "Airport_ControlTower", (4400, 3000, 720), (5.0, 5.0, 14.4), mats.get("concrete"))
+        _spawn_box(actor_sub, cube_mesh, "Airport_ControlCap", (4400, 3000, 1500), (6.4, 6.4, 1.8), mats.get("trim"))
+        _spawn_point_light(actor_sub, "Airport_BeaconLight", (4400, 3000, 1680), (0.35, 0.92, 0.55), 1800.0, 3600.0)
+        # Airport Strip: small 1-story Car Rental / Diner / Duty-Free shops facing east
+        _build_shop_row("SkyportStrip", [
+            ("CarRental", -5800.0, 2600.0, 860.0, 780.0, 360.0, "brick", 1),
+            ("Diner", -5800.0, 3600.0, 820.0, 740.0, 390.0, "tile", 1),
+            ("DutyFree", -5800.0, 4600.0, 860.0, 780.0, 360.0, "concrete", 1),
+        ], door_side="east")
+        # Airport Hotel & Office Towers framing the north/east skyline
+        _build_custom_tower("Airport_Hotel", 6800.0, 4200.0, 1680.0, 1280.0, 1620.0, "concrete", door_side="west", stories=4)
+        _build_custom_tower("Airport_Offices", -6000.0, 6400.0, 1760.0, 1220.0, 1240.0, "brick", door_side="south", stories=3)
         _spawn_skyline_ring([
-            ("AP_Sky_N1", -6400, 7400, 3800, 2000, 1400, "concrete"),
-            ("AP_Sky_N2", 6400, 7400, 3800, 2000, 1550, "brick"),
+            ("AP_Sky_N1", -6800, 8200, 3400, 2000, 1500, "concrete"),
+            ("AP_Sky_N2", -1800, 8400, 3600, 2000, 1850, "brick"),
+            ("AP_Sky_N3", 3200, 8300, 3400, 2000, 1650, "concrete"),
+            ("AP_Sky_N4", 7400, 8200, 2800, 2000, 1950, "trim"),
         ])
         _spawn_glb_prop(actor_sub, project_dir, "SM_C2C_Helicopter.glb", "AP_Heli", (2600, -400, 2), yaw=20.0)
-        _spawn_glb_prop(actor_sub, project_dir, "SM_C2C_CargoVan.glb", "AP_CargoVan", (-4200, 1900, 2), yaw=90.0)
-        _spawn_glb_prop(actor_sub, project_dir, "SM_C2C_Forklift.glb", "AP_Forklift", (-1200, 2400, 2), yaw=-35.0)
-        _spawn_glb_prop(actor_sub, project_dir, "SM_C2C_PalletRack.glb", "AP_CargoRack", (-2400, 3400, 2), yaw=0.0)
+        _spawn_glb_prop(actor_sub, project_dir, "SM_C2C_CargoVan.glb", "AP_CargoVan", (-4400, 1950, 2), yaw=90.0)
+        _spawn_glb_prop(actor_sub, project_dir, "SM_C2C_Forklift.glb", "AP_Forklift", (-1800, 2200, 2), yaw=-35.0)
+        _spawn_glb_prop(actor_sub, project_dir, "SM_C2C_PalletRack.glb", "AP_CargoRack", (-2800, 3400, 2), yaw=0.0)
         for idx, lx in enumerate([-5600, -2400, 800, 4000]):
             _spawn_streetlamp(actor_sub, cube_mesh, f"APLamp_{idx}", float(lx), 860.0, 0.0, mats.get("trim"), mats.get("stripe"))
-        _scatter_street_dressing([(-5200, 2100, 0), (5400, 2200, 180)], "APStreet")
+        _scatter_street_dressing([(-4700, 2200, 0), (5400, 2200, 180)], "APStreet")
         _spawn_road_loop_markers(actor_sub, [
             (-7600, -3400, 4), (-7600, 1400, 4), (7600, 1400, 4), (7600, -3400, 4),
         ])
         ps = actor_sub.spawn_actor_from_class(unreal.PlayerStart, unreal.Vector(-2400, 0, 108), unreal.Rotator(roll=0.0, pitch=0.0, yaw=90.0))
         if ps: ps.set_actor_label("CL_PlayerStart")
         for mname, mloc in [
-            ("CL_Spawn_DeadDrop", (-2400, 2600, 8)), ("CL_Spawn_CashPallet_Warehouse", (-1900, 3000, 8)),
-            ("CL_Spawn_StreetExchange", (1600, 2600, 8)), ("CL_Spawn_PlayerCar", (-1200, 1400, 8)),
+            ("CL_Spawn_DeadDrop", (-2800, 2600, 8)), ("CL_Spawn_CashPallet_Warehouse", (-2300, 3000, 8)),
+            ("CL_Spawn_StreetExchange", (1800, 2600, 8)), ("CL_Spawn_PlayerCar", (-1200, 1400, 8)),
         ]:
             _spawn_marker(actor_sub, mname, mloc)
         nav = actor_sub.spawn_actor_from_class(unreal.NavMeshBoundsVolume, unreal.Vector(0, 0, 200), unreal.Rotator(roll=0.0, pitch=0.0, yaw=0.0))
-        if nav: nav.set_actor_scale3d(unreal.Vector(240.0, 180.0, 10.0))
+        if nav: nav.set_actor_scale3d(unreal.Vector(240.0, 190.0, 10.0))
         if level_sub.save_current_level():
             built.append(ap_pkg)
-            _log(f"Built dedicated district map: {ap_pkg}")
+            _log(f"Built custom district map (Skyport Terminal & Cargo Strip): {ap_pkg}")
 
     return built
 
@@ -1446,7 +1739,7 @@ def _try_import_blender_plot_glb(project_dir: Path, glb_filename: str, dest_fold
 
 
 def _find_downtown_west_materials(project_dir: Path) -> Dict[str, object]:
-    """Reuse Downtown_West's real brick/concrete/wood/metal/plaster materials for our 5 plot buildings (zero extra cook!)."""
+    """Reuse Downtown_West's real brick/concrete/wood/metal/plaster/grass/water materials (zero extra cook!)."""
     out: Dict[str, object] = {}
     ar = unreal.AssetRegistryHelpers.get_asset_registry()
     assets = ar.get_assets_by_path("/Game/Downtown_West", recursive=True)
@@ -1458,6 +1751,8 @@ def _find_downtown_west_materials(project_dir: Path) -> Dict[str, object]:
         "wood": ["wood", "plank", "board"],
         "tile": ["tile", "marble", "terrazzo"],
         "glass": ["glass", "window"],
+        "grass": ["grass", "lawn", "turf", "park", "meadow", "moss"],
+        "water": ["water", "pool", "pond", "fountain"],
     }
     for data in assets:
         cls_name = str(data.asset_class_path.asset_name)
@@ -1465,17 +1760,22 @@ def _find_downtown_west_materials(project_dir: Path) -> Dict[str, object]:
             continue
         name_l = str(data.asset_name).lower()
         pkg_l = str(data.package_name).lower()
-        if "decal" in name_l or "foliage" in pkg_l or "leaf" in name_l or "bark" in name_l:
+        if "decal" in name_l or "leaf" in name_l or "bark" in name_l:
             continue
+        in_foliage_pkg = "foliage" in pkg_l
         for slot, words in keywords.items():
             if slot in out:
+                continue
+            if in_foliage_pkg and slot != "grass":
                 continue
             if any(w in name_l for w in words):
                 obj = data.get_asset()
                 if obj is not None:
                     out[slot] = obj
-    # Fallbacks from existing CartelLife PBR materials or BasicShapeMaterial
+    # Fallbacks from existing CartelLife PBR materials, generated park grass/water materials, or BasicShapeMaterial
     fallback_mat = unreal.EditorAssetLibrary.load_asset("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial")
+    mat_folder = "/Game/CartelLife/Materials"
+    tex_root = project_dir / "Content" / "CartelLife" / "Textures"
     for slot, fb_name in (
         ("brick", "M_StreetBrick"),
         ("concrete", "M_SidewalkConcrete"),
@@ -1487,7 +1787,21 @@ def _find_downtown_west_materials(project_dir: Path) -> Dict[str, object]:
         ("stripe", "M_RoadStripe"),
     ):
         if slot not in out:
-            local = unreal.EditorAssetLibrary.load_asset(f"/Game/CartelLife/Materials/{fb_name}.{fb_name}")
+            local = unreal.EditorAssetLibrary.load_asset(f"{mat_folder}/{fb_name}.{fb_name}")
+            out[slot] = local if local is not None else fallback_mat
+    for slot, fb_name, rgb, rough, metal in (
+        ("grass", "M_ParkGrass", (0.09, 0.21, 0.08), 0.88, 0.0),
+        ("water", "M_ParkWater", (0.06, 0.26, 0.38), 0.10, 0.08),
+    ):
+        if slot not in out:
+            local = unreal.EditorAssetLibrary.load_asset(f"{mat_folder}/{fb_name}.{fb_name}")
+            if local is None:
+                try:
+                    unreal.EditorAssetLibrary.make_directory(mat_folder)
+                    local = _make_pbr_material(fb_name, mat_folder, tex_root / "nonexistent", slot, rgb, rough, metal, 1.0)
+                except Exception as exc:  # noqa: BLE001
+                    _log(f"Optional park material fallback skipped for {fb_name}: {exc}")
+                    local = None
             out[slot] = local if local is not None else fallback_mat
     _log(f"Downtown_West plot materials resolved: { {k: str(v.get_name()) if v else None for k, v in out.items()} }")
     return out

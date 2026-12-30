@@ -1,3 +1,16 @@
+## 162. CartelLife3D v2 — Distinct Custom Companion Districts, Parks, Fountains & Shop Rows (`v1.6.453`, 2026-12-30)
+
+- **Why:** User asked for custom buildings, plots, parks, shops, and different layouts inspired by `Downtown_West` so the other maps don't look like clones of `Downtown_West` (home).
+- **Implemented (`v1.6.453`, VERIFIED Linux only — Windows rebuild & playtest pending):**
+  - `scripts/cartel_life_3d/build_cartel_life_world.py`: added `grass`/`water` discovery + `M_ParkGrass`/`M_ParkWater` PBR fallbacks in `_find_downtown_west_materials()`, plus `_spawn_plaza_pad()`, `_build_custom_park()`, `_build_shop_row()` (semantic frontage/depth mapping so E/W storefronts sit flush), and `_build_custom_tower()` (3–5 story modular towers with setback penthouses).
+  - Kept `L_CartelBlock_Main` (`Downtown_West`) untouched as "home" and rebuilt all 4 companion maps:
+    - `L_CartelCity_Main` (*Midtown Commons & Market Row*): park-framing boulevard loop, `38m×38m` central park (fountain, gazebo, kiosk, 14 trees), 5-shop West Market Row, North/South Cafe Strips, East 3–5 story towers & plazas (2,893 actors / 37 buildings).
+    - `L_Cartel_Warehouses` (*Harbor Freight & Brick Dockyards*): freight warehouses, 4 small Customs/Diner booths, South Worker's Pocket Park (`38m×26m`, fountain, kiosk, 10 trees), brick factory lofts, cranes & `SM_C2C_*` vehicles (1,055 actors / 15 buildings).
+    - `L_Cartel_Mansion` (*Hillside Estates & Botanical Gardens*): `72m×24m` Central Botanical Garden & Reflecting Pool Park inside the estate loop drive, 2-story Mansion + blue water pool, guest villas, West Boutique Strip, East Villas, north skyline ridge (885 actors / 12 buildings).
+    - `L_Cartel_Airport` (*Skyport Terminal & Cargo Strip*): runway + service loop + Hangar + 2-story Terminal + control tower, `21m×20m` Skyport Pickup Mini-Park (fountain, kiosk, 6 trees), 3-shop Airport Strip, 3–4 story Hotel/Office towers, and `SM_C2C_*` props (910 actors / 11 buildings).
+- **Validation (Linux container):** Python AST clean, `M_ParkGrass`/`M_ParkWater` fallback test passed, full mock-`unreal` build of all 4 maps passed (**0 road collisions, 0 park collisions, 0 pairwise building overlaps**), `13/13` `tests/jinky-game-projects.test.ts`, `compile_applet`, and `lint_applet` passed. No `.git` remote in this container.
+- **Exact next action:** Push **`v1.6.453`** to GitHub, pull into `C:\PanelForge`, click **Install / Update CartelLife3D** → **Build PBR Map** → **Package .exe** → fast-travel across all 4 custom districts to inspect.
+
 ## 161. CartelLife3D v2 — Custom Modular Buildings From Real `Downtown_West` Assets (`v1.6.452`, 2026-12-30)
 
 - **Why:** User asked to build custom plot buildings and fill companion maps directly from real brick/wall/architectural assets inside `/Game/Downtown_West`.

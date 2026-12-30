@@ -9,10 +9,10 @@
 
 ## 0. Active / Interrupted Task (UPDATE THIS FIRST)
 
-- **Last updated:** 2026-12-30 (`v1.6.452` — **Modular `Downtown_West` Custom Buildings**: plot buildings & companion-map skylines now assemble from real `/Game/Downtown_West` brick/wall/window/door/awning/cornice/column/HVAC/building meshes with native multi-slot materials + 28 `SM_C2C_*` interiors)
-- **Current build point:** **CONFIRMED (Windows):** `v1.6.449` (`CL3D-008`) & `v1.6.450` (`CL3D-009`) compiled cleanly, built maps, packaged, and ran live on Windows. **VERIFIED (Linux only):** `v1.6.451` + `v1.6.452` passed Python AST, mock-`unreal` modular building tests (Safehouse 28 DW parts, 2-story Mansion 58 DW parts), 16/16 template audits, `13/13` `tests/jinky-game-projects.test.ts`, `compile_applet`, and `lint_applet`.
-- **In-progress / interrupted work:** None (`v1.6.451` + `v1.6.452` ready to push & confirm on Windows).
-- **Exact next action:** Push **`v1.6.452`** to GitHub, pull into `C:\PanelForge`, click **Install / Update CartelLife3D** → **Build PBR Map** → **Package .exe** → playtest.
+- **Last updated:** 2026-12-30 (`v1.6.453` — **Custom Companion Districts, Parks, Fountains & Shop Rows**: kept `Downtown_West` / `L_CartelBlock_Main` untouched as "home" and rebuilt all 4 companion maps into distinct custom neighborhoods with parks, fountains, gazebos, kiosks, 1–2 story shop rows, and 3–5 story modular towers)
+- **Current build point:** **CONFIRMED (Windows):** `v1.6.449` (`CL3D-008`) & `v1.6.450` (`CL3D-009`) compiled cleanly, built maps, packaged, and ran live on Windows. **VERIFIED (Linux only):** `v1.6.451`–`v1.6.453` passed Python AST, full mock-`unreal` build of all 4 custom maps (2,893 / 1,055 / 885 / 910 actors, 0 road/park/pairwise collisions), fallback `M_ParkGrass`/`M_ParkWater` checks, `13/13` `tests/jinky-game-projects.test.ts`, `compile_applet`, and `lint_applet`.
+- **In-progress / interrupted work:** None (`v1.6.451`–`v1.6.453` ready to push & confirm on Windows).
+- **Exact next action:** Push **`v1.6.453`** to GitHub, pull into `C:\PanelForge`, click **Install / Update CartelLife3D** → **Build PBR Map** → **Package .exe** → fast-travel across all 4 custom districts to inspect.
 
 ---
 

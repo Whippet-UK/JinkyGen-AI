@@ -7,6 +7,21 @@
 
 ---
 
+## v1.6.453 — 2026-12-30 — CartelLife3D v2: Rebuild All 4 Companion Maps as Distinct `Downtown_West`-Inspired Custom Neighborhoods With Parks, Fountains, Shops & Varied Towers
+
+- **Why**: User requested custom buildings, plots, parks, shops, and genuinely different layouts across the companion maps — keeping `Downtown_West` (`L_CartelBlock_Main`) untouched as "home" while building every other district out of `Downtown_West`'s real kit so none feel like clones of home.
+- **What changed**:
+  - `scripts/cartel_life_3d/build_cartel_life_world.py`:
+    - Added `"grass"` and `"water"` slots to `_find_downtown_west_materials()` (allowing `/Game/Downtown_West` foliage-path grass/lawn materials while still excluding decals/leaves/bark) with rich procedural PBR fallbacks (`M_ParkGrass`, `M_ParkWater`) when absent.
+    - Added `_spawn_plaza_pad()`, `_build_custom_park()` (raised curb, grass lawn, crossed brick paths, central stone hub, optional blue-water fountain + jet + glow, optional gazebo pavilion, optional 1-story coffee/newsstand kiosk, real `Downtown_West` trees/benches/planters/props, warm lanterns), `_build_shop_row()` (semantic `(frontage_width, building_depth)` axis mapping so east/west rows align flush with streets), and `_build_custom_tower()` (3–5 story modular towers with setback penthouse on tall 4+ story blocks).
+    - Rebuilt all 4 companion maps (`Downtown_West` / `L_CartelBlock_Main` untouched as "home"):
+      - **`L_CartelCity_Main` (*Midtown Commons & Market Row*)**: park-framing inner boulevard loop (no road through center), `38m×38m` **Midtown Commons Central Park** (fountain, gazebo, kiosk, 14 trees), tight 5-shop **West Market Row**, 3-shop **North/South Cafe Strips**, 3–5 story **East Highrise District** + brick plazas, 2,893 actors / 37 custom buildings.
+      - **`L_Cartel_Warehouses` (*Harbor Freight & Brick Dockyards*)**: freight warehouses, 4 small 1-story **Customs & Diner** booths separating yard from south road, **South Worker's Pocket Park** (`38m×26m`, fountain, kiosk, 10 trees), 2–3 story brick factory lofts, dock cranes, and `SM_C2C_*` hero vehicles/racks (1,055 actors / 15 buildings).
+      - **`L_Cartel_Mansion` (*Hillside Estates & Botanical Gardens*)**: `72m×24m` **Central Botanical Garden & Reflecting Pool Park** inside the estate loop drive (fountain, gazebo, 10 trees), main 2-story Mansion + blue water pool, guest villas, West **Hillside Boutique & Café Strip**, East Estate Villas, distant north skyline ridge (885 actors / 12 buildings).
+      - **`L_Cartel_Airport` (*Skyport Terminal & Cargo Strip*)**: runway + service loop + Hangar + 2-story Terminal + control tower, **Skyport Pickup Mini-Park** (`21m×20m`, fountain, kiosk, 6 trees), 3-shop **Airport Strip** (Car Rental, Diner, Duty-Free), 3–4 story **Airport Hotel & Office** towers, and `SM_C2C_*` helicopter/van/forklift/rack props (910 actors / 11 buildings).
+- **Validation (Linux container)**: Python AST clean, fallback `M_ParkGrass`/`M_ParkWater` test passed, full mock-`unreal` build of all 4 maps passed with **0 road collisions, 0 park collisions, and 0 pairwise building overlaps** across all 4 maps, `13/13` `tests/jinky-game-projects.test.ts`, `compile_applet`, and `lint_applet` passed. **VERIFIED (Linux only); Windows rebuild & playtest confirmation pending.**
+- **Dependencies**: none added, removed, or upgraded.
+
 ## v1.6.452 — 2026-12-30 — CartelLife3D v2: Assemble Custom Plot & District Buildings Directly From Real `Downtown_West` Modular Brick/Wall/Window/Door/Cornice Meshes
 
 - **Why**: User asked to build custom plot buildings and fill companion maps directly out of the real brick/wall/architectural assets from `/Game/Downtown_West` so every plot and district matches the rest of the city.

@@ -1,3 +1,7 @@
+## 2026-12-30 — v1.6.453 CartelLife3D v2 Distinct Custom Companion Districts, Parks, Fountains & Shop Rows
+
+- Kept `Downtown_West` (`L_CartelBlock_Main`) untouched as "home" and rebuilt all 4 companion maps (`L_CartelCity_Main`, `L_Cartel_Warehouses`, `L_Cartel_Mansion`, `L_Cartel_Airport`) with custom parks/fountains/gazebos/kiosks, 1–2 story shop rows, 3–5 story modular towers w/ setback penthouses, and `grass`/`water` materials (`M_ParkGrass`/`M_ParkWater` fallbacks) — verified 0 road, park, or pairwise building collisions across all 4 maps.
+
 ## 2026-12-30 — v1.6.452 CartelLife3D v2 Custom Modular Buildings From Real `Downtown_West` Assets
 
 - Added `_find_downtown_west_arch_meshes()`, `_spawn_fitted_dw_mesh()`, and `_build_custom_dw_building()` in `build_cartel_life_world.py` to assemble walkable plot buildings & companion-map skylines directly from real `/Game/Downtown_West` brick/wall/window/door/awning/cornice/column/HVAC/building meshes with native multi-slot materials (keeping all 28 sculpted `SM_C2C_*` interior props).
