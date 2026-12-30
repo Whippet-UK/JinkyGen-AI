@@ -1617,3 +1617,8 @@
 - **Safety unchanged:** PanelForge's offline download guard remains in place. No automatic download fallback was added. Jinky code was not changed.
 - Treat this as a user-confirmed Windows runtime fix. Do not leave Bark's EnCodec cache or Windows separator mismatch listed as unresolved. No hosted CI result is implied by this local fix.
 - Overall project status remains: full planned build complete; current activity is testing, fixing reported defects and general updates.
+
+
+## Latest Jinky update — v1.6.502
+
+Blender-to-Unreal 5.9 game-asset exports now include source object scale and Euler rotation in degrees, with negative-scale, non-uniform-scale and near-zero-scale-axis diagnostics for static meshes and skeletal submeshes. Unreal's manifest parser validates finite, bounded vectors and carries the metadata into import reports. These are inspection warnings only: no source scene transforms are changed. Regression coverage was added to the Blender exporter and Unreal importer test files. Direct commits on `main`: `ada0c3a`, `1be26cc`, `9010108`, `90be087`, `8ea2c7d`, `e9a10bd`, `859d432`.
