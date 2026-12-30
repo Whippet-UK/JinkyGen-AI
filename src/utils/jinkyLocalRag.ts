@@ -428,7 +428,8 @@ export type RagDocumentUpsertResult = {
 export function upsertRagDocumentCollection(existing: ReadonlyArray<RagDocument>, raw: unknown): RagDocumentUpsertResult {
   const candidate = sanitizeRagDocument(raw);
   if (!candidate) return { documents: [...existing], status: 'rejected', reason: 'invalid-document' };
-  const index = existing.findIndex(doc => doc.name === candidate.name && doc.scope === candidate.scope && doc.projectId === candidate.projectId);
+  const normalizedName = candidate.name.toLocaleLowerCase('en-US');
+  const index = existing.findIndex(doc => doc.name.toLocaleLowerCase('en-US') === normalizedName && doc.scope === candidate.scope && doc.projectId === candidate.projectId);
   const previous = index >= 0 ? existing[index] : null;
   if (!previous && existing.length >= MAX_RAG_DOCUMENTS) return { documents: [...existing], status: 'rejected', reason: 'document-limit' };
   if (totalRagBytes(existing) - (previous?.sizeBytes ?? 0) + candidate.sizeBytes > MAX_RAG_TOTAL_BYTES) {
