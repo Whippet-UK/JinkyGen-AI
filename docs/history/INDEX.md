@@ -1,3 +1,7 @@
+## 2026-12-30 — v1.6.454 CartelLife3D v2 Harden Modular `Downtown_West` Discovery & Wire Real Streetlamps
+
+- Fixed `'tree'`-in-`'street'` substring bug in `_find_downtown_west_props()` / `_find_downtown_west_arch_meshes()`, prevented thin modular walls misclassifying as full buildings, added `get_bounds()` fallback, raised modular mesh variety caps, wired real `Downtown_West` streetlamps across all 4 companion maps & parks (`14/8/4/8` lamps, `0` cube poles in mock test), and logged `dwArchSamples` + `dwPropPool`.
+
 ## 2026-12-30 — v1.6.453 CartelLife3D v2 Distinct Custom Companion Districts, Parks, Fountains & Shop Rows
 
 - Kept `Downtown_West` (`L_CartelBlock_Main`) untouched as "home" and rebuilt all 4 companion maps (`L_CartelCity_Main`, `L_Cartel_Warehouses`, `L_Cartel_Mansion`, `L_Cartel_Airport`) with custom parks/fountains/gazebos/kiosks, 1–2 story shop rows, 3–5 story modular towers w/ setback penthouses, and `grass`/`water` materials (`M_ParkGrass`/`M_ParkWater` fallbacks) — verified 0 road, park, or pairwise building collisions across all 4 maps.

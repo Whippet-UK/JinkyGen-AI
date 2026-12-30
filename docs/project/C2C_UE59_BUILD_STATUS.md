@@ -9,10 +9,10 @@
 
 ## 0. Active / Interrupted Task (UPDATE THIS FIRST)
 
-- **Last updated:** 2026-12-30 (`v1.6.453` — **Custom Companion Districts, Parks, Fountains & Shop Rows**: kept `Downtown_West` / `L_CartelBlock_Main` untouched as "home" and rebuilt all 4 companion maps into distinct custom neighborhoods with parks, fountains, gazebos, kiosks, 1–2 story shop rows, and 3–5 story modular towers)
-- **Current build point:** **CONFIRMED (Windows):** `v1.6.449` (`CL3D-008`) & `v1.6.450` (`CL3D-009`) compiled cleanly, built maps, packaged, and ran live on Windows. **VERIFIED (Linux only):** `v1.6.451`–`v1.6.453` passed Python AST, full mock-`unreal` build of all 4 custom maps (2,893 / 1,055 / 885 / 910 actors, 0 road/park/pairwise collisions), fallback `M_ParkGrass`/`M_ParkWater` checks, `13/13` `tests/jinky-game-projects.test.ts`, `compile_applet`, and `lint_applet`.
-- **In-progress / interrupted work:** None (`v1.6.451`–`v1.6.453` ready to push & confirm on Windows).
-- **Exact next action:** Push **`v1.6.453`** to GitHub, pull into `C:\PanelForge`, click **Install / Update CartelLife3D** → **Build PBR Map** → **Package .exe** → fast-travel across all 4 custom districts to inspect.
+- **Last updated:** 2026-12-30 (`v1.6.454` — **Modular `Downtown_West` Scanner Hardening & Real Streetlamps**: fixed `'tree'`-in-`'street'` bug, prevented thin walls misclassifying as full buildings, added `get_bounds()` fallback, wired real `Downtown_West` streetlamps across all 4 custom districts & parks, logged `dwArchSamples`/`dwPropPool`)
+- **Current build point:** **CONFIRMED (Windows):** `v1.6.449` (`CL3D-008`) & `v1.6.450` (`CL3D-009`) compiled cleanly, built maps, packaged, and ran live on Windows. **VERIFIED (Linux only):** `v1.6.451`–`v1.6.454` passed Python AST, full mock-`unreal` build of all 4 custom maps (0 road/park/pairwise collisions), modular classification + real DW lamp tests (`14/8/4/8` lamps, `0` cube poles), `13/13` `tests/jinky-game-projects.test.ts`, `compile_applet`, and `lint_applet`.
+- **In-progress / interrupted work:** None (`v1.6.451`–`v1.6.454` ready to push & confirm on Windows).
+- **Exact next action:** Push **`v1.6.454`** to GitHub, pull into `C:\PanelForge`, click **Install / Update CartelLife3D** → **Build PBR Map** → **Package .exe** → inspect districts and check `Saved/Logs/CartelLife_MapBuild_Result.json` (`dwArchPool`, `dwArchSamples`, `dwPropPool`).
 
 ---
 

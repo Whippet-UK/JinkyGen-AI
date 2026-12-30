@@ -7,6 +7,19 @@
 
 ---
 
+## v1.6.454 — 2026-12-30 — CartelLife3D v2: Harden Modular `Downtown_West` Discovery, Fix `'tree'`-in-`'street'` Substring Bug & Wire Real `Downtown_West` Streetlamps
+
+- **Why**: User confirmed moving forward with the modular `Downtown_West` build; auditing the scanner caught a real substring bug where `'tree'` matched `'street'` (so `SM_StreetLamp_*`/`SM_StreetBench_*` could classify as trees and `SM_StreetShop_*` got skipped), plus unused `props["lamp"]` and missing `get_bounds()` fallback.
+- **What changed**:
+  - `scripts/cartel_life_3d/build_cartel_life_world.py`:
+    - `_find_downtown_west_props()`: uses regex word-boundary matching for trees/shrubs and checks `lamp` → `bench` → `planter` → `tree` → `prop` so `SM_StreetLamp_*`/`SM_StreetBench_*` never classify as trees.
+    - `_find_downtown_west_arch_meshes()`: fixed `skip_words` (`'tree'` regex boundary so `SM_StreetStore_*` isn't skipped), prevented thin modular wall bays (`SM_ShopWall_*`, `min(dx, dy) < 250cm`) from being classified as full `building` meshes, added wall tokens (`stucco`, `plaster`, `stone`, `siding`, `modular`, `pier`, `arch`, `block`), and bumped caps (`building: 12`, `wall: 18`, `window: 12`, `door: 10`, `roof: 10`, `awning: 8`, `column: 8`, `sign: 10`, `hvac: 8`).
+    - `_get_mesh_bbox_info()`: added `mesh.get_bounds()` fallback alongside `mesh.get_bounding_box()`.
+    - `_spawn_streetlamp()` + `_build_companion_district_maps()`: wired real `Downtown_West` streetlamp meshes (`props["lamp"]`) across all 4 custom districts and parks (fallback to pole mesh only when absent).
+    - Logged `dwArchSamples` and `dwPropPool` alongside `dwArchPool` in `Saved/Logs/CartelLife_MapBuild_Result.json`.
+- **Validation (Linux container)**: Python AST clean, mock-`unreal` unit test verified `SM_ShopWall_01` / `SM_BuildingThinFacade` / `SM_Stucco_01` / `SM_BrickCorner_01` → `wall`, `SM_StreetShop_Full` → `building`, `SM_StreetLamp_01` → `lamp`, `SM_StreetBench_01` → `bench`, `SM_Tree_01` → `tree`, `get_bounds()` fallback, and `14/8/4/8` real DW lamps with `0` cube poles across all 4 companion maps. **VERIFIED (Linux only); Windows rebuild & playtest confirmation pending.**
+- **Dependencies**: none added, removed, or upgraded.
+
 ## v1.6.453 — 2026-12-30 — CartelLife3D v2: Rebuild All 4 Companion Maps as Distinct `Downtown_West`-Inspired Custom Neighborhoods With Parks, Fountains, Shops & Varied Towers
 
 - **Why**: User requested custom buildings, plots, parks, shops, and genuinely different layouts across the companion maps — keeping `Downtown_West` (`L_CartelBlock_Main`) untouched as "home" while building every other district out of `Downtown_West`'s real kit so none feel like clones of home.

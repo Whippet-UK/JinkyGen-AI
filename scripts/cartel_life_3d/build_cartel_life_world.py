@@ -490,7 +490,8 @@ def _dress_plot_interior(actor_sub, project_dir: Path, plot_prefix: str, cx: flo
 
 
 def _find_downtown_west_props() -> Dict[str, List[object]]:
-    """Collect real Downtown_West street props (trees, planters, benches, dumpsters, poles, tables) to enrich companion maps."""
+    """Collect real Downtown_West street props (trees, planters, benches, dumpsters, poles, lamps) to enrich companion maps."""
+    import re
     cats: Dict[str, List[object]] = {"tree": [], "bench": [], "planter": [], "prop": [], "lamp": []}
     if unreal is None:
         return cats
@@ -499,32 +500,33 @@ def _find_downtown_west_props() -> Dict[str, List[object]]:
         assets = ar.get_assets_by_path("/Game/Downtown_West", recursive=True)
     except Exception:  # noqa: BLE001
         return cats
+    tree_re = re.compile(r"(?:^|[^a-z])(tree|trees|palm|palms|hedge|hedges|bush|bushes|sapling|ficus|cypress)(?:[^a-z]|$)")
     for data in assets:
         if str(data.asset_class_path.asset_name) != "StaticMesh":
             continue
         nm = str(data.asset_name).lower()
         if any(skip in nm for skip in ("road", "sidewalk", "curb", "wall", "roof", "floor", "sky", "ground", "merge", "lod", "collision")):
             continue
-        if any(w in nm for w in ("tree", "palm", "hedge", "bush")):
-            if len(cats["tree"]) < 6:
+        if any(w in nm for w in ("lamp", "light_pole", "streetlight", "lamppost", "pole")):
+            if len(cats["lamp"]) < 4:
                 obj = data.get_asset()
                 if obj is not None:
-                    cats["tree"].append(obj)
+                    cats["lamp"].append(obj)
         elif any(w in nm for w in ("bench", "seat", "chair")):
             if len(cats["bench"]) < 4:
                 obj = data.get_asset()
                 if obj is not None:
                     cats["bench"].append(obj)
-        elif any(w in nm for w in ("planter", "pot", "flower")):
+        elif any(w in nm for w in ("planter", "flowerpot", "flower_pot", "pot_", "_pot", "flower")):
             if len(cats["planter"]) < 4:
                 obj = data.get_asset()
                 if obj is not None:
                     cats["planter"].append(obj)
-        elif any(w in nm for w in ("lamp", "light_pole", "streetlight", "pole")):
-            if len(cats["lamp"]) < 3:
+        elif tree_re.search(nm):
+            if len(cats["tree"]) < 6:
                 obj = data.get_asset()
                 if obj is not None:
-                    cats["lamp"].append(obj)
+                    cats["tree"].append(obj)
         elif any(w in nm for w in ("trash", "bin", "cone", "barrier", "hydrant", "mailbox", "news", "bollard", "sign", "crate")):
             if len(cats["prop"]) < 8:
                 obj = data.get_asset()
@@ -560,15 +562,33 @@ def _get_mesh_bbox_info(mesh) -> Optional[tuple]:
         dx = float(bmax.x - bmin.x)
         dy = float(bmax.y - bmin.y)
         dz = float(bmax.z - bmin.z)
+        if dx > 1.0 and dy > 1.0 and dz > 1.0:
+            return (
+                dx,
+                dy,
+                dz,
+                float(bmax.x + bmin.x) * 0.5,
+                float(bmax.y + bmin.y) * 0.5,
+                float(bmin.z),
+            )
+    except Exception:  # noqa: BLE001
+        pass
+    try:
+        bounds = mesh.get_bounds()
+        orig = bounds.origin
+        ext = bounds.box_extent
+        dx = float(ext.x) * 2.0
+        dy = float(ext.y) * 2.0
+        dz = float(ext.z) * 2.0
         if dx <= 1.0 or dy <= 1.0 or dz <= 1.0:
             return None
         return (
             dx,
             dy,
             dz,
-            float(bmax.x + bmin.x) * 0.5,
-            float(bmax.y + bmin.y) * 0.5,
-            float(bmin.z),
+            float(orig.x),
+            float(orig.y),
+            float(orig.z) - float(ext.z),
         )
     except Exception:  # noqa: BLE001
         return None
@@ -596,28 +616,32 @@ def _find_downtown_west_arch_meshes() -> Dict[str, List[object]]:
         return cats
 
     limits = {
-        "building": (8, 350.0, 6500.0),
-        "wall": (10, 80.0, 1400.0),
-        "window": (8, 50.0, 900.0),
-        "door": (6, 60.0, 700.0),
-        "roof": (6, 80.0, 1600.0),
-        "awning": (5, 80.0, 900.0),
-        "column": (5, 15.0, 650.0),
-        "sign": (6, 40.0, 900.0),
-        "hvac": (6, 30.0, 650.0),
+        "building": (12, 350.0, 6500.0),
+        "wall": (18, 80.0, 1400.0),
+        "window": (12, 50.0, 900.0),
+        "door": (10, 60.0, 700.0),
+        "roof": (10, 80.0, 1600.0),
+        "awning": (8, 80.0, 900.0),
+        "column": (8, 15.0, 650.0),
+        "sign": (10, 40.0, 900.0),
+        "hvac": (8, 30.0, 650.0),
     }
-    skip_words = ("collision", "lod", "proxy", "merge", "decal", "foliage", "leaf", "bark", "sky", "road", "sidewalk", "curb", "ground", "terrain", "tree", "bush", "grass")
+    import re
+    skip_words = ("collision", "lod", "proxy", "merge", "decal", "foliage", "leaf", "bark", "sky", "road", "sidewalk", "curb", "ground", "terrain", "grass")
+    foliage_re = re.compile(r"(?:^|[^a-z])(tree|trees|bush|bushes|palm|palms|hedge|hedges)(?:[^a-z]|$)")
+    modular_part_words = ("wall", "win", "door", "trim", "roof", "awning", "sign", "column", "pillar", "pilaster", "corner", "step", "stair", "rail", "ledge", "cornice", "floor", "frame", "glass", "panel", "facade", "brick", "stucco", "plaster", "stone")
 
     for data in assets:
         if str(data.asset_class_path.asset_name) != "StaticMesh":
             continue
         nm = str(data.asset_name).lower()
         pkg = str(data.package_name).lower()
-        if any(s in nm for s in skip_words) or any(s in pkg for s in ("foliage", "decal", "material")):
+        if any(s in nm for s in skip_words) or foliage_re.search(nm) or any(s in pkg for s in ("foliage", "decal", "material")):
             continue
 
+        is_part = any(w in nm for w in modular_part_words)
         slot = None
-        if any(w in nm for w in ("building", "bldg", "storefront", "shop", "house", "hotel", "cafe", "restaurant", "theater", "garage", "apartment")):
+        if not is_part and any(w in nm for w in ("building", "bldg", "storefront", "shop", "house", "hotel", "cafe", "restaurant", "theater", "garage", "apartment")):
             slot = "building"
         elif any(w in nm for w in ("awning", "canopy", "overhang", "marque")):
             slot = "awning"
@@ -633,7 +657,7 @@ def _find_downtown_west_arch_meshes() -> Dict[str, List[object]]:
             slot = "hvac"
         elif any(w in nm for w in ("sign", "billboard", "neon", "banner", "plaque")):
             slot = "sign"
-        elif any(w in nm for w in ("wall", "brick", "masonry", "facade", "panel")):
+        elif any(w in nm for w in ("wall", "brick", "masonry", "facade", "panel", "stucco", "plaster", "stone", "siding", "modular", "pier", "arch", "block")):
             slot = "wall"
 
         if slot is None:
@@ -650,6 +674,10 @@ def _find_downtown_west_arch_meshes() -> Dict[str, List[object]]:
             largest = max(dx, dy, dz)
             if largest < min_span or largest > max_span:
                 continue
+            if slot == "building" and min(dx, dy) < 250.0:
+                slot = "wall"
+                if len(cats["wall"]) >= limits["wall"][0]:
+                    continue
             cats[slot].append(obj)
         except Exception:  # noqa: BLE001
             continue
@@ -914,7 +942,12 @@ def _spawn_road_loop_markers(actor_sub, points: List[tuple], loop_name: str = "C
         _spawn_marker(actor_sub, tag, (float(pt[0]), float(pt[1]), float(pt[2])))
 
 
-def _spawn_streetlamp(actor_sub, cube_mesh, label: str, x: float, y: float, arm_dir_x: float, mat_pole, mat_bulb) -> None:
+def _spawn_streetlamp(actor_sub, cube_mesh, label: str, x: float, y: float, arm_dir_x: float, mat_pole, mat_bulb, dw_lamp_mesh=None) -> None:
+    if dw_lamp_mesh is not None:
+        yaw = 0.0 if arm_dir_x >= 0.0 else 180.0
+        if _spawn_fitted_dw_mesh(actor_sub, dw_lamp_mesh, f"{label}_DWLamp", x, y, 0.0, 140.0, 90.0, 480.0, yaw, None, True):
+            _spawn_point_light(actor_sub, f"{label}_Light", (x + arm_dir_x * 90.0, y, 420.0), (1.0, 0.78, 0.48), 780.0, 1450.0)
+            return
     _spawn_box(actor_sub, cube_mesh, f"{label}_Pole", (x, y, 240.0), (0.16, 0.16, 4.8), mat_pole)
     _spawn_box(actor_sub, cube_mesh, f"{label}_Arm", (x + arm_dir_x * 65.0, y, 472.0), (1.35, 0.12, 0.12), mat_pole)
     _spawn_box(actor_sub, cube_mesh, f"{label}_Bulb", (x + arm_dir_x * 124.0, y, 458.0), (0.28, 0.20, 0.10), mat_bulb)
@@ -1129,6 +1162,7 @@ def _build_companion_district_maps(
     benches = props.get("bench", [])
     planters = props.get("planter", [])
     misc_props = props.get("prop", [])
+    lamps = props.get("lamp", [])
 
     def _new_district(map_pkg: str) -> bool:
         try:
@@ -1319,7 +1353,7 @@ def _build_companion_district_maps(
             (cx + min(hx - 220.0, 980.0), cy + path_w * 0.85, -1.0),
             (cx - min(hx - 220.0, 980.0), cy - path_w * 0.85, 1.0),
         )):
-            _spawn_streetlamp(actor_sub, cube_mesh, f"{prefix}_Lamp_{li}", lx, ly, ldir, trim_mat, mats.get("stripe"))
+            _spawn_streetlamp(actor_sub, cube_mesh, f"{prefix}_Lamp_{li}", lx, ly, ldir, trim_mat, mats.get("stripe"), lamps[li % len(lamps)] if lamps else None)
 
     def _build_shop_row(prefix: str, specs: List[tuple], door_side: str = "south") -> None:
         """Build tight storefront rows of varied smaller 1–2 story custom Downtown_West shops with awnings, windows, signs & sidewalk dressing."""
@@ -1490,8 +1524,8 @@ def _build_companion_district_maps(
             ("CitySky_W3", -10800, 4800, 2200, 3200, 1950, "brick"),
         ])
         for idx, ly in enumerate([-5600, -2800, 0, 2800, 5600]):
-            _spawn_streetlamp(actor_sub, cube_mesh, f"CityLamp_W_{idx}", -3180.0, float(ly), 1.0, mats.get("trim"), mats.get("stripe"))
-            _spawn_streetlamp(actor_sub, cube_mesh, f"CityLamp_E_{idx}", 3180.0, float(ly), -1.0, mats.get("trim"), mats.get("stripe"))
+            _spawn_streetlamp(actor_sub, cube_mesh, f"CityLamp_W_{idx}", -3180.0, float(ly), 1.0, mats.get("trim"), mats.get("stripe"), lamps[idx % len(lamps)] if lamps else None)
+            _spawn_streetlamp(actor_sub, cube_mesh, f"CityLamp_E_{idx}", 3180.0, float(ly), -1.0, mats.get("trim"), mats.get("stripe"), lamps[(idx + 1) % len(lamps)] if lamps else None)
         _scatter_street_dressing([
             (-1200, 4200, 0), (1200, 4200, 180), (-1200, -4100, 90), (1200, -4100, -90),
             (4100, -1000, 0), (4100, 1000, 180), (-4900, -6800, 0), (4900, 6800, 180),
@@ -1565,7 +1599,7 @@ def _build_companion_district_maps(
             _spawn_box(actor_sub, cube_mesh, f"DockCrane_Boom_{idx}", (cx, 5400, 1820), (1.1, 24.0, 1.1), mats.get("stripe") or mats.get("trim"))
             _spawn_point_light(actor_sub, f"DockCrane_Beacon_{idx}", (cx, 6600, 1950), (1.0, 0.56, 0.16), 1400.0, 2600.0)
         for idx, lx in enumerate([-5200, -1800, 1800, 5200]):
-            _spawn_streetlamp(actor_sub, cube_mesh, f"WHLamp_{idx}", float(lx), -1880.0, 0.0, mats.get("trim"), mats.get("stripe"))
+            _spawn_streetlamp(actor_sub, cube_mesh, f"WHLamp_{idx}", float(lx), -1880.0, 0.0, mats.get("trim"), mats.get("stripe"), lamps[idx % len(lamps)] if lamps else None)
         _scatter_street_dressing([(-5800, -1650, 0), (-1800, -1650, 90), (2200, -1650, 180), (5800, -1650, -90)], "WHStreet")
         _spawn_glb_prop(actor_sub, project_dir, "SM_C2C_CargoVan.glb", "WH_HeroVan", (-1900, -400, 2), yaw=0.0)
         _spawn_glb_prop(actor_sub, project_dir, "SM_C2C_Forklift.glb", "WH_HeroForklift", (1800, -300, 2), yaw=125.0)
@@ -1690,7 +1724,7 @@ def _build_companion_district_maps(
         _spawn_glb_prop(actor_sub, project_dir, "SM_C2C_Forklift.glb", "AP_Forklift", (-1800, 2200, 2), yaw=-35.0)
         _spawn_glb_prop(actor_sub, project_dir, "SM_C2C_PalletRack.glb", "AP_CargoRack", (-2800, 3400, 2), yaw=0.0)
         for idx, lx in enumerate([-5600, -2400, 800, 4000]):
-            _spawn_streetlamp(actor_sub, cube_mesh, f"APLamp_{idx}", float(lx), 860.0, 0.0, mats.get("trim"), mats.get("stripe"))
+            _spawn_streetlamp(actor_sub, cube_mesh, f"APLamp_{idx}", float(lx), 860.0, 0.0, mats.get("trim"), mats.get("stripe"), lamps[idx % len(lamps)] if lamps else None)
         _scatter_street_dressing([(-4700, 2200, 0), (5400, 2200, 180)], "APStreet")
         _spawn_road_loop_markers(actor_sub, [
             (-7600, -3400, 4), (-7600, 1400, 4), (7600, 1400, 4), (7600, -3400, 4),
@@ -2232,6 +2266,8 @@ def _build_from_downtown_west(project_dir: Path, level_sub, actor_sub) -> bool:
             "markers": placed,
             "companionMaps": companion_maps,
             "dwArchPool": {k: len(v) for k, v in dw_arch.items()},
+            "dwArchSamples": {k: [str(m.get_name()) for m in v[:4]] for k, v in dw_arch.items() if v},
+            "dwPropPool": {k: len(v) for k, v in dw_props.items()},
             "dwModularPlotParts": dw_modular_parts,
             "c2cInteriorProps": dressed_props_count,
         },

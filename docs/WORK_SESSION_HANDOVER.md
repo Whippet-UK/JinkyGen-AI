@@ -1,3 +1,11 @@
+## 163. CartelLife3D v2 — Harden Modular `Downtown_West` Discovery & Wire Real Streetlamps (`v1.6.454`, 2026-12-30)
+
+- **Why:** User confirmed the modular `Downtown_West` approach; scanner audit caught a real substring bug (`'tree'` matching `'street'`), thin walls stealing into `building`, missing `get_bounds()` fallback, and unused `props["lamp"]`.
+- **Implemented (`v1.6.454`, VERIFIED Linux only — Windows rebuild & playtest pending):**
+  - `scripts/cartel_life_3d/build_cartel_life_world.py`: fixed word-boundary matching in `_find_downtown_west_props()` (lamp/bench/planter checked before tree) and `_find_downtown_west_arch_meshes()` (so `SM_StreetStore_*` isn't skipped), kept thin modular walls out of `building` (`min(dx, dy) < 250cm` + part tokens), added extra wall tokens & higher variety caps, added `get_bounds()` fallback in `_get_mesh_bbox_info()`, wired real `Downtown_West` streetlamps across all 4 companion maps & parks, and logged `dwArchSamples` + `dwPropPool` in `CartelLife_MapBuild_Result.json`.
+- **Validation (Linux container):** Python AST clean; mock-`unreal` unit test verified `SM_ShopWall_01` / `SM_BuildingThinFacade` / `SM_Stucco_01` / `SM_BrickCorner_01` → `wall`, `SM_StreetShop_Full` → `building`, `SM_StreetLamp_01` → `lamp`, `SM_StreetBench_01` → `bench`, `SM_Tree_01` → `tree`, `get_bounds()` fallback, and `14/8/4/8` real DW lamps (`0` cube poles) across all 4 maps. No `.git` remote in this container.
+- **Exact next action:** Push **`v1.6.454`** to GitHub, pull into `C:\PanelForge`, click **Install / Update CartelLife3D** → **Build PBR Map** → **Package .exe** → inspect and share `dwArchPool` / `dwArchSamples` / `dwPropPool` if any category is `0`.
+
 ## 162. CartelLife3D v2 — Distinct Custom Companion Districts, Parks, Fountains & Shop Rows (`v1.6.453`, 2026-12-30)
 
 - **Why:** User asked for custom buildings, plots, parks, shops, and different layouts inspired by `Downtown_West` so the other maps don't look like clones of `Downtown_West` (home).
