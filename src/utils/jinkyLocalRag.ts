@@ -311,16 +311,15 @@ export function retrieveLocalRagContext(
     }
     let lexicalScore = 0;
     let matchedTerms = 0;
-    if (mode !== 'vector') {
-      for (const term of queryTerms) {
-        const tf = tfMap.get(term) ?? 0;
-        if (tf === 0) continue;
-        matchedTerms += 1;
-        const df = docFreq.get(term) ?? 0;
-        const idf = Math.log(1 + (chunks.length - df + 0.5) / (df + 0.5));
-        const denom = tf + k1 * (1 - b + b * (chunk.tokens.length / avgLen));
-        lexicalScore += idf * ((tf * (k1 + 1)) / denom);
-      }
+    for (const term of queryTerms) {
+      const tf = tfMap.get(term) ?? 0;
+      if (tf === 0) continue;
+      matchedTerms += 1;
+      if (mode === 'vector') continue;
+      const df = docFreq.get(term) ?? 0;
+      const idf = Math.log(1 + (chunks.length - df + 0.5) / (df + 0.5));
+      const denom = tf + k1 * (1 - b + b * (chunk.tokens.length / avgLen));
+      lexicalScore += idf * ((tf * (k1 + 1)) / denom);
     }
     // Small query-coverage bonus rewards passages containing more of the
     // requested concepts; exact multi-term phrases receive a stronger boost.
