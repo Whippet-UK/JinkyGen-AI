@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 
-type CuaDriverStatus = {
+type CuaNativeCapabilityStatus = {
   available: boolean;
   provider: string;
   reason: string | null;
   dryRun?: boolean;
 };
 
-type CuaDriverStatus = {
+type CuaInstalledDriverStatus = {
   supported: boolean;
   installed: boolean;
   running: boolean;
@@ -36,10 +36,10 @@ type CuaRuntimeStatus = {
   activeSession: { sessionId: string; goal: string; currentStep: number; maxSteps: number; mode: 'dry-run' | 'live' } | null;
   pendingConfirmations: CuaPendingConfirmation[];
   drivers: {
-    screenCapture: CuaDriverStatus;
-    inputControl: CuaDriverStatus;
-    accessibility: CuaDriverStatus;
-    visionProvider: CuaDriverStatus;
+    screenCapture: CuaNativeCapabilityStatus;
+    inputControl: CuaNativeCapabilityStatus;
+    accessibility: CuaNativeCapabilityStatus;
+    visionProvider: CuaNativeCapabilityStatus;
   };
   lastSessionResult?: { status: string; summary: string; stepsExecuted: number } | null;
   approvalNote?: string;
@@ -55,7 +55,7 @@ async function readPayload(response: Response): Promise<Record<string, unknown>>
 
 export function JinkyCuaPanel() {
   const [status, setStatus] = useState<CuaRuntimeStatus | null>(null);
-  const [driver, setDriver] = useState<CuaDriverStatus | null>(null);
+  const [driver, setDriver] = useState<CuaInstalledDriverStatus | null>(null);
   const [driverBusy, setDriverBusy] = useState(false);
   const [goal, setGoal] = useState('');
   const [consent, setConsent] = useState(false);
