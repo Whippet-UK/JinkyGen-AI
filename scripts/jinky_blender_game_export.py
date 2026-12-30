@@ -126,6 +126,10 @@ def main():
                     "kind": "static-mesh",
                     **exported_stats,
                     "materials": [slot.material.name for slot in obj.material_slots if slot.material],
+                    "modifiers": [
+                        {"name": modifier.name[:128], "type": modifier.type}
+                        for modifier in obj.modifiers if modifier.show_viewport
+                    ][:64],
                     "fileSizeBytes": os.path.getsize(filepath),
                 })
                 print("[Jinky FBX] Exported %s" % filepath)
