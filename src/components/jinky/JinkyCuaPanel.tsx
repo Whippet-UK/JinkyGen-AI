@@ -7,6 +7,17 @@ type CuaDriverStatus = {
   dryRun?: boolean;
 };
 
+type CuaDriverStatus = {
+  supported: boolean;
+  installed: boolean;
+  running: boolean;
+  autostart: boolean;
+  version: string | null;
+  path: string | null;
+  reason: string | null;
+  installInProgress?: boolean;
+};
+
 type CuaPendingConfirmation = {
   id: string;
   step: number;
@@ -44,6 +55,8 @@ async function readPayload(response: Response): Promise<Record<string, unknown>>
 
 export function JinkyCuaPanel() {
   const [status, setStatus] = useState<CuaRuntimeStatus | null>(null);
+  const [driver, setDriver] = useState<CuaDriverStatus | null>(null);
+  const [driverBusy, setDriverBusy] = useState(false);
   const [goal, setGoal] = useState('');
   const [consent, setConsent] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -61,13 +74,48 @@ export function JinkyCuaPanel() {
     }
   }, []);
 
+  const refreshDriver = useCallback(async () => {
+    try {
+      const response = await fetch('/api/jinky/cua/driver/status', { cache: 'no-store' });
+      const data = await readPayload(response);
+      setDriver(data as unknown as CuaDriverStatus);
+    } catch {
+      setDriver(null);
+    }
+  }, []);
+
+  const runDriverAction = async (action: 'install' | 'start') => {
+    setDriverBusy(true);
+    setError(null);
+    setFeedback(null);
+    try {
+      const response = await fetch(`/api/jinky/cua/driver/${action}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ confirmed: true }),
+      });
+      const data = await readPayload(response);
+      setFeedback(typeof data.message === 'string' ? data.message : 'Cua Driver request completed.');
+      await refreshDriver();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Cua Driver request failed.');
+      await refreshDriver();
+    } finally {
+      setDriverBusy(false);
+    }
+  };
+
   const active = Boolean(status?.activeSession || status?.sessionStarting || (status?.pendingConfirmations?.length ?? 0) > 0);
 
   useEffect(() => {
     void refresh();
-    const timer = window.setInterval(() => void refresh(), active ? 1500 : 7000);
+    void refreshDriver();
+    const timer = window.setInterval(() => {
+      void refresh();
+      void refreshDriver();
+    }, active ? 1500 : 7000);
     return () => window.clearInterval(timer);
-  }, [refresh, active]);
+  }, [refresh, refreshDriver, active]);
 
   const start = async () => {
     if (!consent || !goal.trim()) return;
@@ -136,6 +184,33 @@ export function JinkyCuaPanel() {
         <span className={`rounded px-2 py-1 text-[10px] font-medium ${ready ? 'bg-emerald-500/10 text-emerald-300' : 'bg-amber-500/10 text-amber-300'}`}>
           {ready ? 'Drivers ready' : 'Setup required'}
         </span>
+      </div>
+
+      <div className="rounded-md border border-slate-800 bg-[#0D1016] p-3 space-y-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <div className="text-[11px] font-medium text-slate-200">Cua Driver runtime</div>
+            <div className="text-[9px] text-slate-500">Optional native desktop driver · installed separately from PanelForge's existing native CUA packages.</div>
+          </div>
+          <span className={`text-[10px] ${driver?.running ? 'text-emerald-300' : driver?.installed ? 'text-amber-300' : 'text-slate-500'}`}>
+            {driver?.running ? 'Daemon running' : driver?.installed ? 'Installed · stopped' : driver?.supported === false ? 'Windows only' : 'Not installed'}
+          </span>
+        </div>
+        {driver?.version && <div className="text-[9px] text-slate-500">{driver.version}</div>}
+        {driver?.reason && !driver.installed && <div className="text-[9px] text-slate-500">{driver.reason}</div>}
+        <div className="flex flex-wrap gap-2">
+          {!driver?.installed ? (
+            <button type="button" onClick={() => void runDriverAction('install')} disabled={driverBusy || driver?.supported === false} className="rounded border border-cyan-500/40 px-3 py-1.5 text-[10px] text-cyan-200 hover:bg-cyan-500/10 disabled:opacity-40">
+              {driverBusy ? 'Installing…' : 'Install Cua Driver'}
+            </button>
+          ) : (
+            <button type="button" onClick={() => void runDriverAction('start')} disabled={driverBusy || driver.running} className="rounded border border-cyan-500/40 px-3 py-1.5 text-[10px] text-cyan-200 hover:bg-cyan-500/10 disabled:opacity-40">
+              {driverBusy ? 'Starting…' : driver.running ? 'Running' : 'Start driver'}
+            </button>
+          )}
+          {driver?.installed && <span className="self-center text-[9px] text-slate-500">Logon auto-start: {driver.autostart ? 'registered' : 'not confirmed'}</span>}
+        </div>
+        <p className="text-[9px] text-slate-600">Installation runs the official Cua Driver Windows installer only after you click. The installer may request a one-time UAC approval to register its logon task.</p>
       </div>
 
       {status && (
