@@ -191,3 +191,9 @@
 
 - Added independent request-sequence guards to the main Jinky model-status and optional voice-sidecar status pollers. Out-of-order responses from overlapping polls can no longer roll the displayed service state backwards or overwrite a newer voice runtime snapshot.
 - Existing service-state transition logging and the optional/offline voice behavior are preserved.
+
+
+## v1.6.517 — 2026-12-30 — Workspace response ordering
+
+- Added a shared request-sequence guard across workspace folder browsing, selected-file reads and selected-file refreshes. When a newer workspace action supersedes an older one, delayed responses from the older action are ignored, including stale errors and busy-state cleanup.
+- Prevents late folder/file responses from replacing more recent workspace selections and keeps the workspace busy indicator tied to the latest request.
