@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   chunkRagDocument,
+  buildLocalKnowledgeGraph,
   computeLocalEmbeddingVector,
   cosineSimilarity,
   isAllowedRagFileName,
@@ -123,4 +124,23 @@ test('normalizeRagDocumentCollection deduplicates IDs and enforces the total byt
   assert.equal(bounded.filter(doc => doc.id.startsWith('large-')).length, 9);
   assert.equal(bounded.at(-1)?.id, 'later');
   assert.ok(bounded.reduce((sum, doc) => sum + doc.sizeBytes, 0) <= MAX_RAG_TOTAL_BYTES);
+});
+
+test('knowledge graph relationships retain line-level evidence citations', () => {
+  const doc = makeDoc({
+    name: 'game-pipeline.md',
+    content: 'Blender exports assets for UnrealEngine integration.\nThe material pipeline uses Blender and UnrealEngine together.',
+  });
+  const graph = buildLocalKnowledgeGraph([doc], null);
+  const blender = graph.nodes.find(node => node.id === 'blender');
+  const unreal = graph.nodes.find(node => node.id === 'unrealengine');
+  assert.ok(blender);
+  assert.ok(unreal);
+  assert.ok(blender.sources.some(source => source.startsWith('game-pipeline.md:')));
+  const edge = graph.edges.find(item =>
+    (item.source === 'blender' && item.target === 'unrealengine') ||
+    (item.source === 'unrealengine' && item.target === 'blender'),
+  );
+  assert.ok(edge);
+  assert.ok(edge.sources.some(source => /^game-pipeline\.md:\d+-\d+$/.test(source)));
 });
