@@ -52,3 +52,13 @@ test('Blender game exporter records evaluated export topology and dimensions', a
   assert.match(source, /"dimensions": \[round\(float\(value\), 6\) for value in evaluated\.dimensions\]/);
   assert.match(source, /evaluated\.to_mesh_clear\(\)/);
 });
+
+
+test('Blender game exporter records enabled modifier provenance for evaluated FBX meshes', async () => {
+  const source = await fs.readFile(exporterPath, 'utf8');
+  assert.match(source, /"modifiers": \[/);
+  assert.match(source, /modifier\.show_viewport/);
+  assert.match(source, /"name": modifier\.name\[:128\]/);
+  assert.match(source, /"type": modifier\.type/);
+  assert.match(source, /\]\[:64\]/);
+});
