@@ -205,3 +205,5 @@
 - The in-app emergency stop and normal session cleanup paths remain intact; a stop received during setup is checked before the first desktop action.
 
 - Follow-up within v1.6.518: the active session is now registered before asynchronous monitor discovery, allowing Emergency Stop to interrupt startup. An abort is checked before native package probing and before any desktop action.
+
+- Startup interruption now resolves as a normal `stopped` session result with an audit entry (rather than a generic failure). Added a regression case that stops the session while monitor discovery is pending and verifies that vision is never called and the active-session lock is released.
