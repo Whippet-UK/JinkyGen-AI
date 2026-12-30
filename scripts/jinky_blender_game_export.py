@@ -26,6 +26,7 @@ def arguments():
     parser.add_argument("--selected-only", action="store_true")
     parser.add_argument("--generate-collision", action="store_true", help="Request simple collision generation in Unreal for exported static meshes.")
     parser.add_argument("--skeletal", action="store_true", help="Export one selected armature and its bound meshes as a skeletal character.")
+    parser.add_argument("--triangle-budget", type=int, default=0, help="Optional per-mesh triangle budget; records warnings without blocking export.")
     return parser.parse_args(values)
 
 
@@ -34,7 +35,7 @@ def safe_name(value):
     return (name[:72] or "GameAsset")
 
 
-def collect_skeletal_mesh_metadata(meshes):
+def collect_skeletal_mesh_metadata(meshes, triangle_budget=0):
     records = []
     depsgraph = bpy.context.evaluated_depsgraph_get()
     for obj in meshes[:100]:
@@ -55,6 +56,8 @@ def collect_skeletal_mesh_metadata(meshes):
                     "vertexCount": len(evaluated_mesh.vertices),
                     "polygonCount": len(evaluated_mesh.polygons),
                     "triangleCount": len(evaluated_mesh.loop_triangles),
+                    "triangleBudget": triangle_budget if triangle_budget > 0 else None,
+                    "triangleBudgetExceeded": bool(triangle_budget > 0 and len(evaluated_mesh.loop_triangles) > triangle_budget),
                     "dimensions": [round(float(value), 6) for value in evaluated.dimensions],
                 })
             finally:
@@ -129,7 +132,7 @@ def export_skeletal_character(args, output_dir):
         except (ReferenceError, RuntimeError):
             view_layer.objects.active = None
     actions = [action.name[:128] for action in list(bpy.data.actions)[:64]] if armature.animation_data else []
-    mesh_geometry = collect_skeletal_mesh_metadata(meshes)
+    mesh_geometry = collect_skeletal_mesh_metadata(meshes, args.triangle_budget)
     manifest = {
         "schemaVersion": 1,
         "createdAt": datetime.now(timezone.utc).isoformat(),
@@ -242,6 +245,8 @@ def main():
                         "vertexCount": len(evaluated_mesh.vertices),
                         "polygonCount": len(evaluated_mesh.polygons),
                         "triangleCount": len(evaluated_mesh.loop_triangles),
+                        "triangleBudget": args.triangle_budget if args.triangle_budget > 0 else None,
+                        "triangleBudgetExceeded": bool(args.triangle_budget > 0 and len(evaluated_mesh.loop_triangles) > args.triangle_budget),
                         "dimensions": [round(float(value), 6) for value in evaluated.dimensions],
                     }
                 finally:
@@ -283,6 +288,8 @@ def main():
         except (ReferenceError, RuntimeError):
             view_layer.objects.active = None
 
+    manifest["triangleBudget"] = args.triangle_budget if args.triangle_budget > 0 else None
+    manifest["triangleBudgetExceededCount"] = sum(1 for asset in manifest["assets"] if asset.get("triangleBudgetExceeded"))
     manifest["exportedAssetCount"] = len(manifest["assets"])
     manifest["failureCount"] = len(manifest["failures"])
     manifest_path = os.path.join(output_dir, "jinky_asset_manifest.json")
