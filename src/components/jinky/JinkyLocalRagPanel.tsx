@@ -587,7 +587,7 @@ export const JinkyLocalRagPanel: React.FC<JinkyLocalRagPanelProps> = ({
           <div className="max-h-40 overflow-auto space-y-1">{knowledgeGraph.nodes.slice(0,20).map(node =>
             <div key={node.id} className="flex justify-between gap-2 rounded border border-slate-800 px-2 py-1 text-[10px]"><span className="truncate text-slate-200">{node.label}</span><span className="text-slate-500">{node.mentions}</span></div>)}</div>
           <div className="max-h-40 overflow-auto space-y-1">{knowledgeGraph.edges.slice(0,20).map(edge =>
-            <div key={edge.source+edge.target} className="rounded border border-slate-800 px-2 py-1 text-[10px]"><div className="text-sky-200">{edge.source} ↔ {edge.target}</div><div className="text-slate-500">{edge.weight} shared chunks · {edge.sources.slice(0,2).join(', ')}</div></div>)}</div>
+            <div key={edge.source+edge.target} className="rounded border border-slate-800 px-2 py-1 text-[10px]"><div className="text-sky-200">{edge.source} ↔ {edge.target}</div><div className="text-slate-500">{edge.weight} shared chunks · evidence: {edge.sources.slice(0,2).join(', ')}</div></div>)}</div>
         </div> : <p className="text-[10px] text-slate-500">Add or enable knowledge documents to build a local concept map.</p>}
         <p className="text-[9px] text-amber-300/80">Links mean terms appeared in the same text chunk; they are not verified semantic relationships. Retrieval preview retains source line citations.</p>
       </div>
