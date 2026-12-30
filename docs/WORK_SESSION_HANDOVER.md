@@ -3,7 +3,7 @@
 - Blender skeletal export now enables animation baking whenever the selected armature has animation data and the project contains action datablocks, with Blender FBX's all-actions option enabled. The manifest records a bounded inventory of available action names and the total action datablock count rather than only the active action.
 - Character manifests now include a bounded bone hierarchy (up to 512 entries), with bone name, parent name and deform flag. The total bone count remains separately recorded, so large rigs are not silently misrepresented by the bounded sample.
 - Unreal's manifest parser validates and bounds the action inventory and bone hierarchy before carrying them into the import report. These records provide useful rig/animation provenance for later skeleton mapping and retargeting work; they do not themselves create a reusable UE skeleton or retarget animations.
-- Regression coverage now includes bounded bone hierarchy and action inventory metadata on both sides of the Blender-to-Unreal handoff. Existing static-mesh import and collision behaviour is unchanged.
+- Regression coverage now includes bounded bone hierarchy and action inventory metadata on both sides of the Blender-to-Unreal handoff. Existing static-mesh import and collision behaviour is unchanged. Added the combined `npm run test:jinky-game-pipeline` command to run both Blender exporter and Unreal importer contract suites together.
 
 ## 203. Multi-action skeletal character handoff (v1.6.494, 2026-12-30)
 
