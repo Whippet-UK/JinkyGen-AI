@@ -1712,3 +1712,5 @@ Blender-to-Unreal 5.9 game-asset exports now include source object scale and Eul
 ## Latest Jinky update — v1.6.518
 
 - Fixed a CUA lifecycle failure: native package probing and global emergency-stop hook startup previously awaited after the active session was registered but before entering its cleanup `try/finally`. A rejected setup could strand the active-session lock. Both awaits now run inside the cleanup boundary, with a safe no-op hook default, and abort is checked before the first action.
+
+- Follow-up within v1.6.518: active-session registration now precedes asynchronous monitor discovery. Emergency Stop therefore reaches the session during startup, and the abort state is checked before native package probing or any desktop action.
