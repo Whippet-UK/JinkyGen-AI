@@ -1,3 +1,11 @@
+## v1.6.468 — 2026-12-30 — Jinky Office ZIP Structure Validation
+
+- Hardened the local DOCX/PPTX/XLSX archive reader to validate the end-of-central-directory comment boundary, single-disk layout, ZIP64 markers, central-directory byte bounds and entry record lengths before extraction.
+- Selected entries now reject encryption, duplicate names, mismatched local/central filenames, flags or compression methods, and compressed payloads that overlap the central directory. UTF-8 filenames are decoded strictly and declared uncompressed sizes must match actual output.
+- Added malformed and multi-disk archive regression cases. Existing streaming decompression and document/index limits remain in force; PDF extraction is still outstanding. No dependency, cloud processing or server upload.
+- **Project status:** general refinement to the completed build; no phase reopened. CAD and 3D printing remain excluded.
+- **Remaining Jinky capabilities:** live Windows CUA acceptance and planner/pointer-interruption refinement; richer automatic memory curation and semantic/visual knowledge galaxy; PDF extraction; full-duplex voice/wake word; improved vision; model/context continuity; supported personal integrations; conversational simulation lab; and Blender-to-Unreal 5.9 game-asset pipeline.
+
 ## v1.6.467 — 2026-12-30 — Jinky Knowledge Graph Evidence Citations
 
 - Knowledge relationship edges now retain the source document and exact 1-based line range for each observed co-occurrence, rather than only a filename.
