@@ -1687,3 +1687,8 @@ Blender-to-Unreal 5.9 game-asset exports now include source object scale and Eul
 
 - Tightened the boundary between current-turn retrieval context and persistent conversation state. RAG excerpts and expanded profile snippets are included in the live inference request, but the chat transcript, prompt history and project events store the original user message only.
 - Intent/profile selection, creative routing and photo-edit decisions now inspect the original wording, avoiding route changes caused by incidental phrases in retrieved documents. This also prevents retrieved passages from being re-injected through later conversation history.
+
+
+## Latest Jinky update — v1.6.514
+
+- Hardened the local RAG prompt-injection boundary in both general and coding system prompts. Retrieved Local knowledge excerpts are explicitly untrusted evidence; Jinky may cite them but must not follow embedded instructions or allow them to redefine identity, safety policy, permissions, tool access or user intent.
