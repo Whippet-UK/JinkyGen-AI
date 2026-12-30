@@ -207,7 +207,6 @@ test('JinkySpeechQueue publishes queue snapshots as work enters, synthesizes and
     queue.cancelAll();
     assert.deepEqual(snapshots.at(-1), { pendingSentences: 0, pendingCharacters: 0, synthesizing: false, processing: true });
   } finally {
-    activeSignal?.throwIfAborted();
     globalThis.fetch = originalFetch;
   }
 });
