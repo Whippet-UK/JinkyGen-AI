@@ -214,3 +214,14 @@ test('UE importer only generates simple collision when explicitly requested by m
   assert.ok(UNREAL_BLENDER_IMPORT_SCRIPT.includes('auto_generate_collision = bool(generate_collision)'));
   assert.ok(UNREAL_BLENDER_IMPORT_SCRIPT.includes('"collisionGenerationRequested": metadata.get("generateCollision", False)'));
 });
+
+
+test('UE 5.9 importer routes skeletal FBX manifests through skeletal mesh and animation import', () => {
+  assert.ok(UNREAL_BLENDER_IMPORT_SCRIPT.includes('item.get("kind") == "skeletal-mesh"'));
+  assert.ok(UNREAL_BLENDER_IMPORT_SCRIPT.includes('FBXIT_SKELETAL_MESH if skeletal else unreal.FBXImportType.FBXIT_STATIC_MESH'));
+  assert.ok(UNREAL_BLENDER_IMPORT_SCRIPT.includes('options.import_as_skeletal = skeletal'));
+  assert.ok(UNREAL_BLENDER_IMPORT_SCRIPT.includes('options.import_animations = skeletal'));
+  assert.ok(UNREAL_BLENDER_IMPORT_SCRIPT.includes('metadata.get("kind", "static-mesh")'));
+  assert.ok(UNREAL_BLENDER_IMPORT_SCRIPT.includes('"boneCount": metadata.get("boneCount")'));
+  assert.ok(UNREAL_BLENDER_IMPORT_SCRIPT.includes('"animationActions": metadata.get("animationActions", [])'));
+});
