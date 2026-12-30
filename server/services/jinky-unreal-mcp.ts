@@ -348,6 +348,11 @@ def load_manifest():
                         "triangleCount": mesh.get("triangleCount") if type(mesh.get("triangleCount")) is int and 0 <= mesh.get("triangleCount") <= 1000000000 else None,
                         "triangleBudget": mesh.get("triangleBudget") if type(mesh.get("triangleBudget")) is int and 1 <= mesh.get("triangleBudget") <= 1000000000 else None,
                         "triangleBudgetExceeded": mesh.get("triangleBudgetExceeded") is True and type(mesh.get("triangleBudget")) is int and 1 <= mesh.get("triangleBudget") <= 1000000000 and type(mesh.get("triangleCount")) is int and mesh.get("triangleCount") > mesh.get("triangleBudget"),
+                        "uvLayerCount": mesh.get("uvLayerCount") if type(mesh.get("uvLayerCount")) is int and 0 <= mesh.get("uvLayerCount") <= 64 else None,
+                        "missingUvMap": mesh.get("missingUvMap") is True and type(mesh.get("uvLayerCount")) is int and mesh.get("uvLayerCount") == 0,
+                        "materialSlotCount": mesh.get("materialSlotCount") if type(mesh.get("materialSlotCount")) is int and 0 <= mesh.get("materialSlotCount") <= 256 else None,
+                        "unassignedMaterialPolygonCount": mesh.get("unassignedMaterialPolygonCount") if type(mesh.get("unassignedMaterialPolygonCount")) is int and 0 <= mesh.get("unassignedMaterialPolygonCount") <= 1000000000 else None,
+                        "missingMaterialAssignments": mesh.get("missingMaterialAssignments") is True and type(mesh.get("unassignedMaterialPolygonCount")) is int and mesh.get("unassignedMaterialPolygonCount") > 0,
                         "dimensions": [round(float(value), 6) for value in mesh.get("dimensions", [])] if isinstance(mesh.get("dimensions"), list) and len(mesh.get("dimensions")) == 3 and all(type(value) in (int, float) and math.isfinite(value) and abs(value) <= 1000000 for value in mesh.get("dimensions")) else None,
                         "materials": [name[:128] for name in mesh.get("materials", [])[:64] if isinstance(name, str)] if isinstance(mesh.get("materials"), list) else [],
                         "modifiers": [{"name": modifier.get("name", "")[:128], "type": modifier.get("type", "")[:64]} for modifier in mesh.get("modifiers", [])[:64] if isinstance(modifier, dict) and isinstance(modifier.get("name"), str) and isinstance(modifier.get("type"), str)] if isinstance(mesh.get("modifiers"), list) else [],
@@ -355,8 +360,14 @@ def load_manifest():
                     }
                     mesh_geometry.append(safe_mesh)
             triangle_budget_exceeded_count = sum(1 for mesh in mesh_geometry if mesh.get("triangleBudgetExceeded"))
-            if item.get("kind") != "skeletal-mesh" and item.get("triangleBudgetExceeded") is True and type(item.get("triangleBudget")) is int and type(item.get("triangleCount")) is int and item.get("triangleCount") > item.get("triangleBudget"):
-                triangle_budget_exceeded_count += 1
+            quality_warning_count = sum(1 for mesh in mesh_geometry for flag in (mesh.get("missingUvMap"), mesh.get("missingMaterialAssignments")) if flag)
+            if item.get("kind") != "skeletal-mesh":
+                if item.get("triangleBudgetExceeded") is True and type(item.get("triangleBudget")) is int and type(item.get("triangleCount")) is int and item.get("triangleCount") > item.get("triangleBudget"):
+                    triangle_budget_exceeded_count += 1
+                if item.get("missingUvMap") is True and type(item.get("uvLayerCount")) is int and item.get("uvLayerCount") == 0:
+                    quality_warning_count += 1
+                if item.get("missingMaterialAssignments") is True and type(item.get("unassignedMaterialPolygonCount")) is int and item.get("unassignedMaterialPolygonCount") > 0:
+                    quality_warning_count += 1
             result[filename] = {
                 "sourceObject": item.get("sourceObject")[:160] if isinstance(item.get("sourceObject"), str) else None,
                 "vertexCount": item.get("vertexCount") if isinstance(item.get("vertexCount"), int) and item.get("vertexCount") >= 0 else None,
@@ -365,6 +376,12 @@ def load_manifest():
                 "triangleBudget": item.get("triangleBudget") if type(item.get("triangleBudget")) is int and 1 <= item.get("triangleBudget") <= 1000000000 else None,
                 "triangleBudgetExceeded": item.get("triangleBudgetExceeded") is True and type(item.get("triangleBudget")) is int and 1 <= item.get("triangleBudget") <= 1000000000 and type(item.get("triangleCount")) is int and item.get("triangleCount") > item.get("triangleBudget"),
                 "triangleBudgetExceededCount": triangle_budget_exceeded_count,
+                "uvLayerCount": item.get("uvLayerCount") if type(item.get("uvLayerCount")) is int and 0 <= item.get("uvLayerCount") <= 64 else None,
+                "missingUvMap": item.get("missingUvMap") is True and type(item.get("uvLayerCount")) is int and item.get("uvLayerCount") == 0,
+                "materialSlotCount": item.get("materialSlotCount") if type(item.get("materialSlotCount")) is int and 0 <= item.get("materialSlotCount") <= 256 else None,
+                "unassignedMaterialPolygonCount": item.get("unassignedMaterialPolygonCount") if type(item.get("unassignedMaterialPolygonCount")) is int and 0 <= item.get("unassignedMaterialPolygonCount") <= 1000000000 else None,
+                "missingMaterialAssignments": item.get("missingMaterialAssignments") is True and type(item.get("unassignedMaterialPolygonCount")) is int and item.get("unassignedMaterialPolygonCount") > 0,
+                "qualityWarningCount": quality_warning_count,
                 "dimensions": [round(float(value), 6) for value in item.get("dimensions", [])[:3] if type(value) in (int, float) and math.isfinite(value) and abs(value) <= 1000000] if isinstance(item.get("dimensions"), list) and len(item.get("dimensions")) == 3 else None,
                 "materials": [name[:128] for name in materials[:64] if isinstance(name, str)],
                 "modifiers": safe_modifiers,
@@ -463,6 +480,12 @@ def main():
                     "triangleBudget": metadata.get("triangleBudget"),
                     "triangleBudgetExceeded": metadata.get("triangleBudgetExceeded", False),
                     "triangleBudgetExceededCount": metadata.get("triangleBudgetExceededCount", 0),
+                    "uvLayerCount": metadata.get("uvLayerCount"),
+                    "missingUvMap": metadata.get("missingUvMap", False),
+                    "materialSlotCount": metadata.get("materialSlotCount"),
+                    "unassignedMaterialPolygonCount": metadata.get("unassignedMaterialPolygonCount"),
+                    "missingMaterialAssignments": metadata.get("missingMaterialAssignments", False),
+                    "qualityWarningCount": metadata.get("qualityWarningCount", 0),
                     "dimensions": metadata.get("dimensions"),
                     "materials": metadata.get("materials", []),
                     "modifiers": metadata.get("modifiers", []),
@@ -489,6 +512,10 @@ def main():
             log("FAILED " + message)
 
     report["importedAssetCount"] = imported
+    report["qualityWarningCount"] = sum(
+        item.get("qualityWarningCount", 0) for item in report["imported"]
+        if type(item.get("qualityWarningCount", 0)) is int
+    )
     report["failureCount"] = len(failures)
     report_path = os.path.join(SOURCE_DIR, REPORT_NAME)
     temporary_report = report_path + ".tmp"
