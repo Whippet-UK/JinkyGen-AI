@@ -4,7 +4,7 @@ Usage:
   blender --background project.blend --python jinky_blender_game_export.py -- --output ./ue_import --format fbx
   blender --background character.blend --python jinky_blender_game_export.py -- --output ./ue_import --skeletal
 
-Skeletal mode requires exactly one selected armature and exports its bound/parented meshes plus the active armature action. Otherwise, selected mesh objects are exported when a selection exists; otherwise all
+Skeletal mode requires exactly one selected armature and exports its bound/parented meshes plus all compatible armature actions. Otherwise, selected mesh objects are exported when a selection exists; otherwise all
 visible mesh objects in the active scene are exported. Source objects are not
 modified. Apply modifiers/transforms in the exported FBX only.
 """
@@ -74,7 +74,7 @@ def export_skeletal_character(args, output_dir):
             apply_scale_options="FBX_SCALE_ALL", axis_forward="-Z", axis_up="Y",
             path_mode="COPY", embed_textures=True,
             bake_anim=bool(armature.animation_data and armature.animation_data.action),
-            bake_anim_use_all_actions=False, add_leaf_bones=False, use_custom_props=True,
+            bake_anim_use_all_actions=True, add_leaf_bones=False, use_custom_props=True,
         )
         if not os.path.isfile(temporary_path) or os.path.getsize(temporary_path) <= 0:
             raise RuntimeError("Blender did not produce a non-empty skeletal FBX file.")
@@ -111,7 +111,7 @@ def export_skeletal_character(args, output_dir):
             "file": os.path.basename(filepath), "kind": "skeletal-mesh",
             "armature": armature.name[:160], "boneCount": len(armature.data.bones),
             "meshObjects": [mesh.name[:160] for mesh in meshes[:100]],
-            "animationActions": actions, "generateCollision": False,
+            "animationActions": actions, "animationExportMode": "all-armature-actions" if actions else "none", "generateCollision": False,
             "fileSizeBytes": os.path.getsize(filepath),
         }],
         "failures": [], "exportedAssetCount": 1, "failureCount": 0,
