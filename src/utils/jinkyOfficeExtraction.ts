@@ -173,17 +173,20 @@ function pptxText(entries: Map<string, string>): string {
   }).join('\n\n');
 }
 
+export function sortOfficeSheetNames<T extends { 0: string }>(entries: T[]): T[] {
+  return [...entries].sort((a, b) => {
+    const aNumber = Number(a[0].match(/sheet(\d+)/i)?.[1] ?? 0);
+    const bNumber = Number(b[0].match(/sheet(\d+)/i)?.[1] ?? 0);
+    return aNumber - bNumber || a[0].localeCompare(b[0]);
+  });
+}
+
 function xlsxText(entries: Map<string, string>): string {
   const sharedXml = entries.get('xl/sharedStrings.xml');
   const shared = sharedXml ? Array.from(xmlDocument(sharedXml).getElementsByTagNameNS('*', 'si')).map(si =>
     Array.from(si.getElementsByTagNameNS('*', 't')).map(t => t.textContent ?? '').join(''),
   ) : [];
-  const sheets = [...entries.entries()].filter(([name]) => /^xl\/worksheets\/sheet\d+\.xml$/i.test(name))
-    .sort(([a], [b]) => {
-      const aNumber = Number(a.match(/sheet(\d+)/i)?.[1] ?? 0);
-      const bNumber = Number(b.match(/sheet(\d+)/i)?.[1] ?? 0);
-      return aNumber - bNumber || a.localeCompare(b);
-    });
+  const sheets = sortOfficeSheetNames([...entries.entries()].filter(([name]) => /^xl\/worksheets\/sheet\d+\.xml$/i.test(name)));
   return sheets.map(([name, source]) => {
     const xml = xmlDocument(source);
     const rows = Array.from(xml.getElementsByTagNameNS('*', 'row')).map(row =>
