@@ -1,3 +1,11 @@
+## 2026-12-29 — v1.6.447 CartelLife3D v2 (Sync Refresh & Last MSVC Ternary Cleanup)
+
+- Extracted `CapLabel` local `FString` in `CartelGameSubsystem.cpp` (zero `*FString::Printf` ternaries remaining across all C++ template files) and converted remaining positional `unreal.Rotator(0, 0, 0)` calls in `_setup_district_atmosphere`/`_spawn_plot_or_shell` to explicit keyword arguments.
+
+## 2026-12-29 — v1.6.446 CartelLife3D v2 (Pre-Flight Windows Audit)
+
+- Fixed positional `unreal.Rotator(roll, pitch, yaw)` on sun lights and 3 companion `PlayerStart` actors in `build_cartel_life_world.py`, and extracted `BossBadge` into a local `FString` in `SCartelHudWidget.cpp` for clean MSVC compilation.
+
 ## 2026-12-29 — v1.6.445 CartelLife3D v2 (Physical Plot Guard NPCs, Visual 4-District World Map & Quick-Buy Properties/Homes/Vehicles/Weapons)
 
 - Added idempotent `SyncPlotGuardActors()` spawning active `PlotGuard` recruits outside owned plot/hub doorways, visual clickable `2×2` 4-district heat map in `ROUTES`/`WORLD MAP`, scrollable `PROPERTIES` quick-buy for core fronts + Home/Vehicle/Weapon tiers, live `Guards: X` count + `Travel` button in `TURF WARS`, and documented all 7 optional SFX drop-in hooks.

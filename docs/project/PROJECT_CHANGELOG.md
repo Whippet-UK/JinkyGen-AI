@@ -7,6 +7,25 @@
 
 ---
 
+## v1.6.447 — 2026-12-29 — CartelLife3D v2 Sync Refresh: Full Explicit `Rotator` Keyword Args & Remaining MSVC Ternary Cleanup
+
+- **Why**: User reported GitHub sync showed nothing to sync after a concurrent push stopped at `v1.6.445`; completed a genuine follow-up cleanup covering the last `*FString::Printf` ternary and remaining positional `Rotator(0, 0, 0)` calls inside `_setup_district_atmosphere`/`_spawn_plot_or_shell` so all `v1.6.446` + `v1.6.447` changes queue cleanly for GitHub sync.
+- **What changed**:
+  - `scripts/cartel_life_3d/template/CartelGameSubsystem.cpp`: extracted `CapLabel` local `FString` in `GetSettingsSummaryText()` (zero `*FString::Printf` ternaries remaining across all C++ template files).
+  - `scripts/cartel_life_3d/build_cartel_life_world.py`: converted remaining positional `unreal.Rotator(0, 0, 0)` calls inside `_setup_district_atmosphere()` and `_spawn_plot_or_shell()` to explicit `unreal.Rotator(roll=0.0, pitch=0.0, yaw=0.0)`.
+  - Preserves all **`v1.6.446`** fixes (`DirectionalLight` sun & 3 companion `PlayerStart` `Rotator` keyword args + `BossBadge` local `FString` in `SCartelHudWidget.cpp`).
+- **Validation (Linux container)**: zero `*FString::Printf` remaining across `scripts/cartel_life_3d/template/`, Python AST clean, `12/12` `tests/jinky-game-projects.test.ts`, `compile_applet`, and `lint_applet` executed. **VERIFIED (Linux only)**.
+- **Dependencies**: none added, removed, or upgraded.
+
+## v1.6.446 — 2026-12-29 — CartelLife3D v2 Pre-Flight Audit: UE 5.9 `unreal.Rotator` Keyword Fix & MSVC Ternary Safety
+
+- **Why**: Pre-flight audit before the user's Windows UE 5.9 map rebuild and `.exe` package caught positional `unreal.Rotator(roll, pitch, yaw)` bugs in `build_cartel_life_world.py` and an MSVC-sensitive ternary mixing `*FString::Printf(...)` and `TEXT("")` in `SCartelHudWidget.cpp`.
+- **What changed**:
+  - `scripts/cartel_life_3d/build_cartel_life_world.py`: switched both `DirectionalLight` sun spawns (`_setup_district_atmosphere` and `build_world`) and all 3 `yaw=90` `PlayerStart` spawns (`L_Cartel_Warehouses`, `L_Cartel_Mansion`, `L_Cartel_Airport`) to explicit keyword arguments `unreal.Rotator(roll=0.0, pitch=..., yaw=...)` (previously passed `90` as pitch and `sun_pitch` as roll!).
+  - `scripts/cartel_life_3d/template/SCartelHudWidget.cpp`: extracted `BossBadge` into a local `FString` before `FString::Printf()` in `TakeoverPlotsBox` for clean MSVC compilation.
+- **Validation (Linux container)**: Python AST check, zero non-zero positional `unreal.Rotator(...)` calls remaining, static C++ audit, `12/12` `tests/jinky-game-projects.test.ts`, `compile_applet`, and `lint_applet` executed. **VERIFIED (Linux only)**.
+- **Dependencies**: none added, removed, or upgraded.
+
 ## v1.6.445 — 2026-12-29 — CartelLife3D v2: Physical Plot Guard NPCs, Visual 4-District World Map & Quick-Buy Properties/Homes/Vehicles/Weapons
 
 - **Why**: User asked to build all remaining optional polish items before Windows UE 5.9 testing.

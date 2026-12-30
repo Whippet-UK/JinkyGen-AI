@@ -2298,6 +2298,7 @@ FString UCartelGameSubsystem::GetSettingsSummaryText() const
 	const TCHAR* WLabel = (WM == EWindowMode::Fullscreen) ? TEXT("Fullscreen") : (WM == EWindowMode::Windowed ? TEXT("Windowed") : TEXT("Borderless"));
 	const float Scale = GUS->GetResolutionScaleNormalized() * 100.f;
 	const float Cap = GUS->GetFrameRateLimit();
+	const FString CapLabel = Cap <= 0.f ? FString(TEXT("Unlimited")) : FString::Printf(TEXT("%.0f"), Cap);
 	return FString::Printf(
 		TEXT("Current: %dx%d  |  %s  |  Quality: %s  |  Scale: %.0f%%  |  VSync: %s  |  FPS Cap: %s"),
 		Res.X,
@@ -2306,7 +2307,7 @@ FString UCartelGameSubsystem::GetSettingsSummaryText() const
 		QLabel,
 		Scale,
 		GUS->IsVSyncEnabled() ? TEXT("ON") : TEXT("OFF"),
-		Cap <= 0.f ? TEXT("Unlimited") : *FString::Printf(TEXT("%.0f"), Cap));
+		*CapLabel);
 }
 
 void UCartelGameSubsystem::SyncPlayerInputMode()

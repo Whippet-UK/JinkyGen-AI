@@ -409,26 +409,26 @@ def _spawn_plot_banner(actor_sub, cube_mesh, plot_key: str, loc: tuple, scale: t
 
 def _setup_district_atmosphere(actor_sub, sun_pitch: float, sun_yaw: float, sun_intensity: float, sun_rgb: tuple, sky_intensity: float, fog_density: float) -> None:
     """Apply zero-bake moody lighting and locked exposure for any district map."""
-    sun = actor_sub.spawn_actor_from_class(unreal.DirectionalLight, unreal.Vector(0, 0, 2600), unreal.Rotator(sun_pitch, sun_yaw, 0))
+    sun = actor_sub.spawn_actor_from_class(unreal.DirectionalLight, unreal.Vector(0, 0, 2600), unreal.Rotator(roll=0.0, pitch=sun_pitch, yaw=sun_yaw))
     if sun:
         sun.set_actor_label("CL_SunLight")
         sun.light_component.set_mobility(unreal.ComponentMobility.MOVABLE)
         sun.light_component.set_intensity(sun_intensity)
         sun.light_component.set_light_color(unreal.LinearColor(sun_rgb[0], sun_rgb[1], sun_rgb[2], 1.0))
 
-    actor_sub.spawn_actor_from_class(unreal.SkyAtmosphere, unreal.Vector(0, 0, 0), unreal.Rotator(0, 0, 0))
-    sky = actor_sub.spawn_actor_from_class(unreal.SkyLight, unreal.Vector(0, 0, 700), unreal.Rotator(0, 0, 0))
+    actor_sub.spawn_actor_from_class(unreal.SkyAtmosphere, unreal.Vector(0, 0, 0), unreal.Rotator(roll=0.0, pitch=0.0, yaw=0.0))
+    sky = actor_sub.spawn_actor_from_class(unreal.SkyLight, unreal.Vector(0, 0, 700), unreal.Rotator(roll=0.0, pitch=0.0, yaw=0.0))
     if sky:
         sky.light_component.set_mobility(unreal.ComponentMobility.MOVABLE)
         sky.light_component.set_intensity(sky_intensity)
         _safe_set_prop(sky.light_component, "real_time_capture", True)
 
-    fog = actor_sub.spawn_actor_from_class(unreal.ExponentialHeightFog, unreal.Vector(0, 0, 0), unreal.Rotator(0, 0, 0))
+    fog = actor_sub.spawn_actor_from_class(unreal.ExponentialHeightFog, unreal.Vector(0, 0, 0), unreal.Rotator(roll=0.0, pitch=0.0, yaw=0.0))
     if fog and hasattr(fog, "component"):
         _safe_set_prop(fog.component, "fog_density", fog_density)
         _safe_set_prop(fog.component, "volumetric_fog", False)
 
-    ppv = actor_sub.spawn_actor_from_class(unreal.PostProcessVolume, unreal.Vector(0, 0, 0), unreal.Rotator(0, 0, 0))
+    ppv = actor_sub.spawn_actor_from_class(unreal.PostProcessVolume, unreal.Vector(0, 0, 0), unreal.Rotator(roll=0.0, pitch=0.0, yaw=0.0))
     if ppv:
         ppv.set_actor_label("CL_PostProcess")
         _safe_set_prop(ppv, "unbound", True)
@@ -449,7 +449,7 @@ def _spawn_plot_or_shell(actor_sub, cube_mesh, project_dir: Path, mats: Dict[str
     """Place an exported Blender plot GLB if available, otherwise a hollow walkable shell + optional takeover banner."""
     glb_mesh = _try_import_blender_plot_glb(project_dir, glb_name) if glb_name else None
     if glb_mesh is not None:
-        glb_actor = actor_sub.spawn_actor_from_class(unreal.StaticMeshActor, unreal.Vector(cx, cy, 0.0), unreal.Rotator(0, 0, 0))
+        glb_actor = actor_sub.spawn_actor_from_class(unreal.StaticMeshActor, unreal.Vector(cx, cy, 0.0), unreal.Rotator(roll=0.0, pitch=0.0, yaw=0.0))
         if glb_actor:
             glb_actor.set_actor_label(f"{prefix}_BlenderMesh")
             glb_actor.static_mesh_component.set_mobility(unreal.ComponentMobility.MOVABLE)
@@ -559,7 +559,7 @@ def _build_companion_district_maps(project_dir: Path, level_sub, actor_sub, cube
             _spawn_box(actor_sub, cube_mesh, f"DockCrane_Tower_{idx}", (cx, 6600, 950), (1.4, 1.4, 19.0), mats.get("trim"))
             _spawn_box(actor_sub, cube_mesh, f"DockCrane_Boom_{idx}", (cx, 5400, 1820), (1.1, 24.0, 1.1), mats.get("stripe") or mats.get("trim"))
             _spawn_point_light(actor_sub, f"DockCrane_Beacon_{idx}", (cx, 6600, 1950), (1.0, 0.56, 0.16), 1400.0, 2600.0)
-        ps = actor_sub.spawn_actor_from_class(unreal.PlayerStart, unreal.Vector(0, -1800, 108), unreal.Rotator(0, 90, 0))
+        ps = actor_sub.spawn_actor_from_class(unreal.PlayerStart, unreal.Vector(0, -1800, 108), unreal.Rotator(roll=0.0, pitch=0.0, yaw=90.0))
         if ps: ps.set_actor_label("CL_PlayerStart")
         for mname, mloc in [
             ("CL_Spawn_WarehouseSign", (-400, -1200, 8)), ("CL_Spawn_WarehouseRack", (0, 2400, 8)),
@@ -590,7 +590,7 @@ def _build_companion_district_maps(project_dir: Path, level_sub, actor_sub, cube
             _spawn_box(actor_sub, cube_mesh, "Mansion_Perimeter", (wx, wy, 150), sc, mats.get("concrete"))
         for lx in (-900, 900):
             _spawn_point_light(actor_sub, "Villa_WarmLight", (lx, -400, 320), (1.0, 0.82, 0.42), 1400.0, 2200.0)
-        ps = actor_sub.spawn_actor_from_class(unreal.PlayerStart, unreal.Vector(0, -2400, 108), unreal.Rotator(0, 90, 0))
+        ps = actor_sub.spawn_actor_from_class(unreal.PlayerStart, unreal.Vector(0, -2400, 108), unreal.Rotator(roll=0.0, pitch=0.0, yaw=90.0))
         if ps: ps.set_actor_label("CL_PlayerStart")
         for mname, mloc in [
             ("CL_Spawn_MansionSign", (0, -800, 8)), ("CL_Spawn_VaultDesk", (0, 2050, 8)),
@@ -617,7 +617,7 @@ def _build_companion_district_maps(project_dir: Path, level_sub, actor_sub, cube
         _spawn_box(actor_sub, cube_mesh, "Airport_ControlTower", (4200, 2800, 720), (5.0, 5.0, 14.4), mats.get("concrete"))
         _spawn_box(actor_sub, cube_mesh, "Airport_ControlCap", (4200, 2800, 1500), (6.4, 6.4, 1.8), mats.get("trim"))
         _spawn_point_light(actor_sub, "Airport_BeaconLight", (4200, 2800, 1680), (0.35, 0.92, 0.55), 1800.0, 3600.0)
-        ps = actor_sub.spawn_actor_from_class(unreal.PlayerStart, unreal.Vector(-2400, 0, 108), unreal.Rotator(0, 90, 0))
+        ps = actor_sub.spawn_actor_from_class(unreal.PlayerStart, unreal.Vector(-2400, 0, 108), unreal.Rotator(roll=0.0, pitch=0.0, yaw=90.0))
         if ps: ps.set_actor_label("CL_PlayerStart")
         for mname, mloc in [
             ("CL_Spawn_DeadDrop", (-2400, 2400, 8)), ("CL_Spawn_CashPallet_Warehouse", (-1900, 2600, 8)),
@@ -1069,7 +1069,7 @@ def build_world() -> None:
     }
 
     # Moody, balanced overcast daylight (zero bake, NO blinding overexposure!)
-    sun = actor_sub.spawn_actor_from_class(unreal.DirectionalLight, unreal.Vector(0, 0, 2200), unreal.Rotator(-34, 38, 0))
+    sun = actor_sub.spawn_actor_from_class(unreal.DirectionalLight, unreal.Vector(0, 0, 2200), unreal.Rotator(roll=0.0, pitch=-34.0, yaw=38.0))
     if sun:
         sun.set_actor_label("CL_SunLight")
         sun.light_component.set_mobility(unreal.ComponentMobility.MOVABLE)

@@ -1,3 +1,17 @@
+## 156. CartelLife3D v2 — Sync Refresh & Remaining MSVC Ternary Cleanup (`v1.6.447`, 2026-12-29)
+
+- **Why**: Concurrent GitHub push landed at `v1.6.445` and panel reported nothing to sync; fixed the last `*FString::Printf` ternary (`CapLabel` in `CartelGameSubsystem.cpp`) and remaining positional `unreal.Rotator(0, 0, 0)` calls inside `_setup_district_atmosphere`/`_spawn_plot_or_shell` (`build_cartel_life_world.py`), carrying forward all `v1.6.446` fixes cleanly.
+- **Validation (Linux container)**: zero `*FString::Printf` left across template, Python AST clean, `12/12` `tests/jinky-game-projects.test.ts`, `compile_applet`, `lint_applet`.
+- **Exact next action**: Push **`v1.6.447`** to GitHub (confirm top heading in `docs/project/PROJECT_CHANGELOG.md` is `v1.6.447`), then run Windows UE 5.9 map rebuild/compile/package/playtest.
+
+## 155. CartelLife3D v2 — Pre-Flight Windows Audit (`v1.6.446`, 2026-12-29)
+
+- **Caught & fixed before Windows UE 5.9 build**:
+  - `scripts/cartel_life_3d/build_cartel_life_world.py`: converted positional `unreal.Rotator(roll, pitch, yaw)` calls on both `DirectionalLight` sun spawns and all 3 `yaw=90` `PlayerStart` spawns (`Warehouses`, `Mansion`, `Airport`) to explicit keyword arguments `unreal.Rotator(roll=0.0, pitch=..., yaw=...)`.
+  - `scripts/cartel_life_3d/template/SCartelHudWidget.cpp`: extracted `BossBadge` into a local `FString` before `FString::Printf()` in `TakeoverPlotsBox` for clean MSVC compilation.
+- **Validation (Linux container)**: zero remaining positional non-zero `unreal.Rotator(...)`, `12/12` `tests/jinky-game-projects.test.ts`, `compile_applet`, and `lint_applet` passed. No `.git` remote in this container.
+- **Exact next action**: User runs Windows UE 5.9 rebuild, compile, package, and playtest from `C:\PanelForge`.
+
 ## 154. CartelLife3D v2 — Physical Plot Guard NPCs, Visual 4-District World Map & Quick-Buy Properties/Homes/Vehicles/Weapons (`v1.6.445`, 2026-12-29)
 
 - **Input from user**: Confirmed building all remaining optional polish items (`v1.6.445`) before Windows UE 5.9 testing.

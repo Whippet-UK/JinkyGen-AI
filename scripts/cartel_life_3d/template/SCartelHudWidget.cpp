@@ -2856,6 +2856,9 @@ void SCartelHudWidget::RebuildDynamicPanels()
 				DefSummary += FString::Printf(TEXT("%s (Lv%d %s)"), *D.Name, D.Level, *UCartelGameSubsystem::GetWealthTierLabel(D.WealthTier));
 			}
 			if (DefSummary.IsEmpty()) DefSummary = TEXT("None stationed");
+			const FString BossBadge = P.bIsBossStronghold
+				? FString::Printf(TEXT(" [BOSS: %s]"), P.BossLieutenantName.IsEmpty() ? TEXT("LIEUTENANT") : *P.BossLieutenantName)
+				: FString();
 
 			TakeoverPlotsBox->AddSlot().AutoHeight().Padding(FMargin(0.f, 0.f, 0.f, 8.f))
 			[
@@ -2871,7 +2874,7 @@ void SCartelHudWidget::RebuildDynamicPanels()
 							.Text(FText::FromString(FString::Printf(
 								TEXT("%s  [%s • %s • T%d]%s%s   —   Owner: %s"),
 								*P.Name, *UCartelGameSubsystem::GetPlotKindLabel(P.Kind), *P.District, P.Tier,
-								P.bIsBossStronghold ? *FString::Printf(TEXT(" [BOSS: %s]"), P.BossLieutenantName.IsEmpty() ? TEXT("LIEUTENANT") : *P.BossLieutenantName) : TEXT(""),
+								*BossBadge,
 								P.bProceduralWave ? TEXT(" [WAVE]") : TEXT(""),
 								*P.OwnerFaction.ToUpper())))
 							.Font(FontBold)

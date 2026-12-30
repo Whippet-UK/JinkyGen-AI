@@ -9,8 +9,8 @@
 
 ## 0. Active / Interrupted Task (UPDATE THIS FIRST)
 
-- **Last updated:** 2026-12-29 (`v1.6.445` — **CartelLife3D v2 Physical Plot Guards, Visual Clickable 4-District World Map & Quick-Buy Drawer**: idempotent `SyncPlotGuardActors()` outside owned plot doorways, `2×2` clickable heat map in `ROUTES`/`WORLD MAP` w/ `[HERE]`/`[BOSS!]` badges, scrollable `PROPERTIES` quick-buy for 4 fronts + Home/Vehicle/Weapon tiers, plot `Guards: X` + `Travel` button in `TURF WARS`, and documented 7 optional SFX drop-in hooks)
-- **Current build point:** **CONFIRMED (Windows):** `Cartellife3d.exe` packages and runs live at 46 FPS in `Downtown_West` (`image_0716a0bf.png`); exact `Content\CitySampleVehicles` folders confirmed (`vehicle01_Van`–`vehicle13_Car`). **VERIFIED (Linux only):** `v1.6.445` passed static C++ audit (`CPP_FILES=13`, 16 template files intact), `jinky-game-projects` tests, `compile_applet`, and `lint_applet`.
+- **Last updated:** 2026-12-29 (`v1.6.447` — **Pre-Flight Sync Refresh**: includes `v1.6.446` sun/`PlayerStart` `Rotator` keyword fix + `BossBadge` fix, plus `CapLabel` MSVC ternary fix in `CartelGameSubsystem.cpp` and explicit `Rotator` kwargs in `_setup_district_atmosphere`/`_spawn_plot_or_shell`)
+- **Current build point:** **CONFIRMED (Windows):** `Cartellife3d.exe` packages and runs live at 46 FPS in `Downtown_West` (`image_0716a0bf.png`); exact `Content\CitySampleVehicles` folders confirmed (`vehicle01_Van`–`vehicle13_Car`). **VERIFIED (Linux only):** `v1.6.447` passed zero-`*FString::Printf` audit, Python AST check, `12/12` `jinky-game-projects` tests, `compile_applet`, and `lint_applet`.
 - **In-progress / interrupted work:** None (all planned `CartelLife3D v2` code & polish items complete; only Windows UE 5.9 build/playtest, optional external Fab/Mixamo/audio drops, and GitHub sync from `C:\PanelForge` remain).
 - **Exact next action:** Sync repo to `C:\PanelForge` (commit/push there), run `build_cartel_life_world.py` in UE 5.9 to generate all 4 companion `.umap` files + `+MapsToCook`, compile module, package `.exe`, and playtest.
 
