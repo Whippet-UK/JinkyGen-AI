@@ -2686,7 +2686,7 @@ async function startServer() {
     appendDebugLog(
       'Jinky / llama-server',
       'info',
-      `Selected GGUF model ${match.fileName} (RTX 3070 Ti optimal: ctx=${tunedLaunch.ctxSize}, ngl=${tunedLaunch.gpuLayers}, threads=${tunedLaunch.threads}, flash-attn=${tunedLaunch.flashAttn ? 'on' : 'off'}${matchedMmproj ? `, mmproj=${path.basename(matchedMmproj)}` : ''}).`,
+      `Selected GGUF model ${match.fileName} (model launch profile: ctx=${tunedLaunch.ctxSize}, ngl=${tunedLaunch.gpuLayers}, threads=${tunedLaunch.threads}, flash-attn=${tunedLaunch.flashAttn ? 'on' : 'off'}${matchedMmproj ? `, mmproj=${path.basename(matchedMmproj)}` : ''}).`,
     );
     return res.json({
       ok: true,
