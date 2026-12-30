@@ -10,6 +10,7 @@ import {
   MAX_RAG_TOTAL_BYTES,
   retrieveLocalRagContext,
   sanitizeRagDocument,
+  upsertRagDocumentCollection,
   tokenizeRagText,
   type RagDocument,
 } from '../src/utils/jinkyLocalRag.ts';
@@ -241,4 +242,37 @@ test('vector retrieval applies query concept coverage independently of lexical B
   assert.ok(narrow);
   assert.ok((broad.lexicalScore ?? 0) > (narrow.lexicalScore ?? 0));
   assert.ok((broad.score ?? 0) > (narrow.score ?? 0));
+});
+
+
+test('local knowledge accepts common game-development source formats but excludes binary assets and secrets', () => {
+  for (const name of ['CharacterController.cs', 'robot.gd', 'robot.tscn', 'surface.gdshader', 'asset.uproject', 'pipeline.uplugin', 'lighting.hlsl', 'material.glsl', 'notes.mdx', 'design.rst']) assert.equal(isAllowedRagFileName(name), true, name);
+  for (const name of ['character.uasset', 'models.fbx', 'weights.blend', '.env', 'weights.gguf']) assert.equal(isAllowedRagFileName(name), false, name);
+});
+
+test('re-indexing a source refreshes content while preserving citation identity', () => {
+  const original = makeDoc({ id: 'stable-source-id', name: 'Project/Scripts/robot.gd', content: 'old robot controller', addedAt: '2026-01-01T00:00:00.000Z' });
+  const result = upsertRagDocumentCollection([original], { name: 'Project/Scripts/robot.gd', content: 'new robot controller with pathfinding', scope: 'global', enabled: true });
+  assert.equal(result.status, 'updated');
+  assert.equal(result.documents.length, 1);
+  assert.equal(result.documents[0].id, 'stable-source-id');
+  assert.equal(result.documents[0].addedAt, '2026-01-01T00:00:00.000Z');
+  assert.match(result.documents[0].content, /pathfinding/);
+});
+
+test('same-named sources in separate project scopes remain independent', () => {
+  const first = makeDoc({ id: 'project-one', name: 'Docs/design.md', content: 'project one', scope: 'project', projectId: 'one' });
+  const result = upsertRagDocumentCollection([first], { name: 'Docs/design.md', content: 'project two', scope: 'project', projectId: 'two' });
+  assert.equal(result.status, 'added');
+  assert.equal(result.documents.length, 2);
+});
+
+test('refreshing a source is allowed at the document-count limit but adding another is rejected', () => {
+  const docs = Array.from({ length: 30 }, (_, index) => makeDoc({ id: 'source-' + index, name: 'source-' + index + '.md', content: 'source text' }));
+  const refreshed = upsertRagDocumentCollection(docs, { name: 'source-0.md', content: 'refreshed source text', scope: 'global', enabled: true });
+  assert.equal(refreshed.status, 'updated');
+  assert.equal(refreshed.documents.length, 30);
+  const rejected = upsertRagDocumentCollection(refreshed.documents, { name: 'new-source.md', content: 'new', scope: 'global', enabled: true });
+  assert.equal(rejected.status, 'rejected');
+  assert.equal(rejected.reason, 'document-limit');
 });
