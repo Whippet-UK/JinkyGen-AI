@@ -198,3 +198,11 @@ test('UE import metadata rejects boolean triangle counts and non-finite dimensio
   assert.ok(UNREAL_BLENDER_IMPORT_SCRIPT.includes('type(item.get("triangleCount")) is int'));
   assert.ok(UNREAL_BLENDER_IMPORT_SCRIPT.includes('type(value) in (int, float) and math.isfinite(value)'));
 });
+
+
+test('UE 5.9 import report preserves bounded Blender modifier provenance', () => {
+  assert.ok(UNREAL_BLENDER_IMPORT_SCRIPT.includes('modifiers = item.get("modifiers", [])'));
+  assert.ok(UNREAL_BLENDER_IMPORT_SCRIPT.includes('safe_modifiers = ['));
+  assert.ok(UNREAL_BLENDER_IMPORT_SCRIPT.includes('"modifiers": safe_modifiers'));
+  assert.ok(UNREAL_BLENDER_IMPORT_SCRIPT.includes('"modifiers": metadata.get("modifiers", [])'));
+});
