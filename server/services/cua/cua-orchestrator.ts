@@ -375,7 +375,6 @@ export async function runCuaSession(config: CuaSessionConfig): Promise<CuaSessio
     };
   }
 
-  const monitors = await capture.listMonitors();
   const frames = new CuaRollingFrameBuffer(CUA_MAX_ROLLING_FRAMES);
   const stuckDetector = new CuaStuckLoopDetector();
   const sessionAudit: CuaAuditEntry[] = [];
@@ -409,6 +408,10 @@ export async function runCuaSession(config: CuaSessionConfig): Promise<CuaSessio
   let stepsExecuted = 0;
 
   try {
+    // Register the session before asynchronous monitor discovery so Emergency
+    // Stop can abort startup as well as the later vision/action loop.
+    const monitors = await capture.listMonitors();
+    if (internalAbort.signal.aborted) throw new Error('CUA session stopped during monitor discovery.');
     const probe = input.dryRun ? null : await probeCuaNativePackages();
     if (internalAbort.signal.aborted) throw new Error('CUA session stopped during emergency-stop setup.');
     if (probe) {
