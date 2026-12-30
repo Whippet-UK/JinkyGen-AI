@@ -1026,3 +1026,5 @@ Blender-to-Unreal 5.9 handoff now records source scale and Euler rotation for st
 ### Jinky computer-use setup recovery — v1.6.518
 
 - CUA session cleanup now covers failures during optional emergency-stop setup. Failed preflight cannot leave a stale active-session lock that blocks later computer-use sessions; an abort during setup is honored before desktop actions begin.
+
+- The active session is registered before asynchronous monitor discovery, allowing Emergency Stop to interrupt startup; abort is checked before continuing to native driver setup or desktop actions.
