@@ -1,3 +1,11 @@
+## 172. Jinky Curated Persistent Memory (`v1.6.463`, 2026-12-30)
+
+- **Implemented on `main`:** dedicated create/edit/delete memory-note controls in `JinkyLocalRagPanel.tsx`.
+- **Storage and retrieval:** memory notes are stored as ordinary `Memory/...` RagDocuments through the existing `onChange` persistence path. Existing local retrieval makes enabled notes available as grounded context; source filenames and line citations are preserved. Existing knowledge backup includes the notes.
+- **Scope and controls:** global or active-project scope follows the panel selector; notes can be disabled from retrieval using the existing document checkbox, edited or explicitly deleted.
+- **Limits/privacy:** same bounded localStorage index (30 docs, 200 KB/document, 2 MB total); no extra database, cloud call, automatic conversation capture or background folder scan.
+- **Remaining:** automatic memory curation; semantic/visual knowledge galaxy and PDF/Office extraction; live Windows CUA acceptance and planner/pointer-interruption refinement; full-duplex voice/wake word; vision; model/context continuity; supported personal integrations; simulation lab; Blender-to-Unreal 5.9 game-asset workflow. CAD/3D printing excluded. All build phases remain complete.
+
 ## 171. Jinky Local Knowledge Relationship Map (`v1.6.462`, 2026-12-30)
 
 - **Implemented on `main`:** deterministic local concept extraction/co-occurrence graph in `src/utils/jinkyLocalRag.ts`; relationship panel in `src/components/jinky/JinkyLocalRagPanel.tsx`.
