@@ -9,6 +9,7 @@ import {
   DEFAULT_UNREAL_MCP_ENDPOINT,
   buildCouchToCartelUprojectJson,
   buildUnrealMcpStarterPrompts,
+  UNREAL_BLENDER_IMPORT_SCRIPT,
   probeUnrealMcpEndpoint,
   resolveUnrealEditorExeFromDir,
   scaffoldCouchToCartelUnrealProject,
@@ -53,6 +54,13 @@ test('UE 5.9 install folder, exe resolution, and .uproject validation enforce sa
   assert.equal(validateUnrealProjectPath('-exec=evil.uproject'), null);
 });
 
+test('UE Blender import script is bounded and imports only local FBX assets', () => {
+  assert.ok(UNREAL_BLENDER_IMPORT_SCRIPT.includes('SUPPORTED_EXTENSIONS = (\".fbx\",)'));
+  assert.ok(UNREAL_BLENDER_IMPORT_SCRIPT.includes('MAX_FILES = 500'));
+  assert.ok(UNREAL_BLENDER_IMPORT_SCRIPT.includes('import_materials = True'));
+  assert.ok(!UNREAL_BLENDER_IMPORT_SCRIPT.includes('subprocess'));
+});
+
 test('UE 5.9 MCP probe rejects non-loopback endpoints', async () => {
   const res = await probeUnrealMcpEndpoint('http://example.com:8000/mcp');
   assert.equal(res.reachable, false);
@@ -83,6 +91,11 @@ test('scaffoldCouchToCartelUnrealProject writes valid .uproject with ModelContex
     const stage1Script = await fs.readFile(path.join(out.projectDir, 'Scripts', 'build_c2c_stage1.py'), 'utf8');
     assert.ok(stage1Script.includes('/Game/Maps/L_Stage1_Couch'));
     assert.ok(stage1Script.includes('slot_cash_pallet'));
+    const importer = await fs.readFile(path.join(out.projectDir, 'Scripts', 'import_blender_game_assets.py'), 'utf8');
+    assert.ok(importer.includes('AssetImportTask'));
+    assert.ok(importer.includes('/Game/GameAssets'));
+    assert.ok(importer.includes('MAX_FILES = 500'));
+    assert.ok(out.createdFiles.includes('Content/Incoming/Blender/'));
   } finally {
     await fs.rm(tempBase, { recursive: true, force: true });
   }
