@@ -352,6 +352,7 @@ interface QueuedSpeechItem {
 export class JinkySpeechQueue {
   private epoch = 0;
   private queue: QueuedSpeechItem[] = [];
+  private activeSynthesisControllers = new Set<AbortController>();
   private draining = false;
   private volume = 1;
   private activeAudio: HTMLAudioElement | null = null;
@@ -386,7 +387,9 @@ export class JinkySpeechQueue {
 
     const itemEpoch = this.epoch;
     const controller = new AbortController();
+    this.activeSynthesisControllers.add(controller);
     const audioPromise = this.fetchSentenceAudio(cleaned, controller.signal, itemEpoch, overrides);
+    void audioPromise.finally(() => this.activeSynthesisControllers.delete(controller));
 
     this.queue.push({
       epoch: itemEpoch,
@@ -402,9 +405,8 @@ export class JinkySpeechQueue {
 
   cancelAll(): void {
     this.epoch += 1;
-    for (const item of this.queue) {
-      item.controller.abort();
-    }
+    for (const controller of this.activeSynthesisControllers) controller.abort();
+    this.activeSynthesisControllers.clear();
     this.queue = [];
     this.stopCurrentAudio();
     this.onSpeakingChange?.(false);
