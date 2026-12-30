@@ -1,3 +1,11 @@
+## v1.6.473 — 2026-12-30 — Bounded Local Embedding Cache
+
+- Added a 256-entry least-recently-used cache for deterministic local query/chunk vectors. Repeated searches can reuse previously computed vectors rather than re-tokenising and re-hashing every unchanged passage on each query.
+- Cache keys use the complete source text rather than document IDs or hashes alone, so editing a document cannot reuse stale vectors. The strict entry bound limits retained memory; retrieval ranking, scope, citations and context budgets are unchanged.
+- Added regression coverage for vector retrieval after editing a document while preserving its ID. No new dependency, remote processing or model download.
+- All build phases remain complete; general Jinky refinement only. CAD and 3D printing remain excluded.
+- **Remaining Jinky capabilities:** PDF extraction and richer memory/semantic knowledge modelling; live Windows CUA acceptance plus planner/pointer-interruption refinement; full-duplex voice/wake word and improved vision; model/context continuity; supported personal integrations; conversational simulation lab; Blender-to-Unreal 5.9 game-asset pipeline.
+
 ## v1.6.472 — 2026-12-30 — Jinky Local Retrieval Passage Diversity
 
 - Local hybrid/lexical/vector retrieval now suppresses substantially overlapping chunks from the same source after ranking. The index's intentional two-line chunk overlap remains available for citation continuity, but repeated adjacent passages no longer consume multiple top-K slots when they contain mostly the same lines.
