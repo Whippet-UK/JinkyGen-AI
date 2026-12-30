@@ -725,6 +725,7 @@ export const JinkyServiceWorkspace: React.FC = () => {
   const validationControllerRef = useRef<AbortController | null>(null);
   const serviceStatusRequestIdRef = useRef(0);
   const voiceStatusRequestIdRef = useRef(0);
+  const workspaceRequestIdRef = useRef(0);
   const { confirmDialog, requestConfirm } = useInlineConfirm();
   const messageSaveTimerRef = useRef<number | null>(null);
   const copyTimerRef = useRef<number | null>(null);
@@ -1034,12 +1035,14 @@ export const JinkyServiceWorkspace: React.FC = () => {
   }, []);
 
   const browseWorkspace = useCallback(async (relativePath: string, logActivity = true) => {
+    const requestId = ++workspaceRequestIdRef.current;
     setWorkspaceBusy(true);
     setWorkspaceError(null);
     try {
       const projectQuery = activeProject ? '&projectId=' + encodeURIComponent(activeProject.id) : '';
       const response = await fetch('/api/jinky/workspace/files?path=' + encodeURIComponent(relativePath) + projectQuery, { cache: 'no-store' });
       const data = await readJsonResponse(response);
+      if (requestId !== workspaceRequestIdRef.current) return;
       if (!response.ok) throw new Error(typeof data.error === 'string' ? data.error : 'Could not list the workspace folder.');
       const path = typeof data.path === 'string' ? data.path : '';
       const entries = Array.isArray(data.entries) ? data.entries as WorkspaceEntry[] : [];
@@ -1049,16 +1052,18 @@ export const JinkyServiceWorkspace: React.FC = () => {
         recordActivity('Workspace folder listed', (path || '(root)') + ' · ' + entries.length.toLocaleString() + ' entries');
       }
     } catch (cause) {
+      if (requestId !== workspaceRequestIdRef.current) return;
       const message = cause instanceof Error ? cause.message : 'Could not list the workspace folder.';
       setWorkspaceError(message);
       setWorkspaceEntries([]);
       if (logActivity) recordActivity('Workspace folder list failed', message, 'error');
     } finally {
-      setWorkspaceBusy(false);
+      if (requestId === workspaceRequestIdRef.current) setWorkspaceBusy(false);
     }
   }, [activeProject, recordActivity]);
 
   const readWorkspaceFile = useCallback(async (relativePath: string, overrideRange?: { startLine?: number; endLine?: number } | null) => {
+    const requestId = ++workspaceRequestIdRef.current;
     setWorkspaceBusy(true);
     setWorkspaceError(null);
     try {
@@ -1088,6 +1093,7 @@ export const JinkyServiceWorkspace: React.FC = () => {
         body: JSON.stringify(requestBody),
       });
       const data = await readJsonResponse(response);
+      if (requestId !== workspaceRequestIdRef.current) return;
       if (!response.ok) throw new Error(typeof data.error === 'string' ? data.error : 'Could not read the workspace file.');
       const rawLineRange = data.lineRange && typeof data.lineRange === 'object'
         ? data.lineRange as { startLine?: unknown; endLine?: unknown }
@@ -1126,11 +1132,12 @@ export const JinkyServiceWorkspace: React.FC = () => {
         },
       );
     } catch (cause) {
+      if (requestId !== workspaceRequestIdRef.current) return;
       const message = cause instanceof Error ? cause.message : 'Could not read the workspace file.';
       setWorkspaceError(message);
       recordActivity('Project file read failed', message, 'error');
     } finally {
-      setWorkspaceBusy(false);
+      if (requestId === workspaceRequestIdRef.current) setWorkspaceBusy(false);
     }
   }, [activeProject, rangeEndLine, rangeStartLine, recordActivity, showLineRangeOptions, workspaceFiles]);
 
@@ -1933,6 +1940,7 @@ export const JinkyServiceWorkspace: React.FC = () => {
 
   const refreshSelectedFiles = async () => {
     if (workspaceFiles.length === 0 || workspaceBusy || generating || pendingPatch !== null) return;
+    const requestId = ++workspaceRequestIdRef.current;
     setWorkspaceBusy(true);
     setWorkspaceError(null);
     try {
@@ -1948,6 +1956,7 @@ export const JinkyServiceWorkspace: React.FC = () => {
           }),
         });
         const data = await readJsonResponse(response);
+        if (requestId !== workspaceRequestIdRef.current) return;
         if (!response.ok) throw new Error(typeof data.error === 'string' ? data.error : 'Could not refresh ' + existing.path + '.');
         const rawLineRange = data.lineRange && typeof data.lineRange === 'object'
           ? data.lineRange as { startLine?: unknown; endLine?: unknown }
@@ -1972,11 +1981,12 @@ export const JinkyServiceWorkspace: React.FC = () => {
       setWorkspaceFiles(refreshed);
       recordActivity('Selected files refreshed', refreshed.map((file) => file.path).join(', '), 'success');
     } catch (cause) {
+      if (requestId !== workspaceRequestIdRef.current) return;
       const message = cause instanceof Error ? cause.message : 'Could not refresh selected files.';
       setWorkspaceError(message);
       recordActivity('Selected files refresh failed', message, 'error');
     } finally {
-      setWorkspaceBusy(false);
+      if (requestId === workspaceRequestIdRef.current) setWorkspaceBusy(false);
     }
   };
 
