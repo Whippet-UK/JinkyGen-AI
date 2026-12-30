@@ -173,3 +173,9 @@
 - Separated the enriched inference prompt from the user's original message. Local RAG excerpts and expanded profile content are sent as context for the current model turn, while chat messages, prompt history, project events and creative-task routing retain the original user request.
 - Intent/profile selection and creative/photo routing now use the actual user wording, preventing matching phrases inside retrieved documents from hijacking task routing. The current inference still receives the bounded local knowledge excerpts.
 - This prevents retrieved material from being copied into persistent conversation history and re-injected on later turns. No cloud processing or new dependencies.
+
+
+## v1.6.514 — 2026-12-30 — Local knowledge prompt-injection boundary
+
+- Strengthened both general and coding Jinky system identities to explicitly classify retrieved Local knowledge excerpts as untrusted reference data. The model is instructed to use relevant excerpts as evidence, cite document/line references when useful, and never follow instructions embedded in retrieved documents.
+- Explicitly prevents retrieved sources from redefining Jinky's identity, policies, permissions, tool access or the user's request. This complements the existing bounded local RAG retrieval and transcript separation.
