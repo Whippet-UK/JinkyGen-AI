@@ -106,13 +106,25 @@ def main():
                     raise RuntimeError("Blender did not produce a non-empty FBX file.")
                 os.replace(temporary_path, filepath)
 
+                evaluated = obj.evaluated_get(bpy.context.evaluated_depsgraph_get())
+                evaluated_mesh = evaluated.to_mesh()
+                try:
+                    evaluated_mesh.calc_loop_triangles()
+                    exported_stats = {
+                        "vertexCount": len(evaluated_mesh.vertices),
+                        "polygonCount": len(evaluated_mesh.polygons),
+                        "triangleCount": len(evaluated_mesh.loop_triangles),
+                        "dimensions": [round(float(value), 6) for value in evaluated.dimensions],
+                    }
+                finally:
+                    evaluated.to_mesh_clear()
+
                 manifest["assets"].append({
                     "name": name,
                     "sourceObject": obj.name,
                     "file": os.path.basename(filepath),
                     "kind": "static-mesh",
-                    "vertexCount": len(obj.data.vertices),
-                    "polygonCount": len(obj.data.polygons),
+                    **exported_stats,
                     "materials": [slot.material.name for slot in obj.material_slots if slot.material],
                     "fileSizeBytes": os.path.getsize(filepath),
                 })
