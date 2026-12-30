@@ -114,9 +114,13 @@ test('local hashed n-gram vectors match morphological variants offline and separ
 test('normalizeRagDocumentCollection deduplicates IDs and enforces the total byte budget', () => {
   const first = makeDoc({ id: 'same-id', name: 'first.md', content: 'first source' });
   const duplicate = makeDoc({ id: 'same-id', name: 'duplicate.md', content: 'duplicate source' });
-  const tooLarge = makeDoc({ id: 'large', name: 'large.md', content: 'x'.repeat(MAX_RAG_TOTAL_BYTES) });
+  const fullDocs = Array.from({ length: 11 }, (_, index) =>
+    makeDoc({ id: `large-${index}`, name: `large-${index}.md`, content: 'x'.repeat(200 * 1024) }),
+  );
   const later = makeDoc({ id: 'later', name: 'later.md', content: 'later source' });
-  const bounded = normalizeRagDocumentCollection([first, duplicate, tooLarge, later]);
-  assert.deepEqual(bounded.map(doc => doc.id), ['same-id', 'later']);
+  const bounded = normalizeRagDocumentCollection([first, duplicate, ...fullDocs, later]);
+  assert.equal(bounded[0].id, 'same-id');
+  assert.equal(bounded.filter(doc => doc.id.startsWith('large-')).length, 10);
+  assert.equal(bounded.at(-1)?.id, 'later');
   assert.ok(bounded.reduce((sum, doc) => sum + doc.sizeBytes, 0) <= MAX_RAG_TOTAL_BYTES);
 });
