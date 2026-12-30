@@ -210,7 +210,7 @@ test('UE 5.9 import report preserves bounded Blender modifier provenance', () =>
 
 test('UE importer only generates simple collision when explicitly requested by manifest', () => {
   assert.ok(UNREAL_BLENDER_IMPORT_SCRIPT.includes('item.get("generateCollision") is True'));
-  assert.ok(UNREAL_BLENDER_IMPORT_SCRIPT.includes('def import_fbx(source_path, destination_path, destination_name, generate_collision=False):'));
+  assert.ok(UNREAL_BLENDER_IMPORT_SCRIPT.includes('def import_fbx(source_path, destination_path, destination_name, generate_collision=False, asset_kind="static-mesh"):'));
   assert.ok(UNREAL_BLENDER_IMPORT_SCRIPT.includes('auto_generate_collision = bool(generate_collision)'));
   assert.ok(UNREAL_BLENDER_IMPORT_SCRIPT.includes('"collisionGenerationRequested": metadata.get("generateCollision", False)'));
 });
