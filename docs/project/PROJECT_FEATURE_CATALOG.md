@@ -1,3 +1,7 @@
+## Jinky local knowledge cache privacy — v1.6.478 (2026-12-30)
+
+- The local embedding LRU is cleared when the curated knowledge index is loaded or saved, releasing cached source text after index changes such as edits and deletions.
+
 ## Jinky retrieval and Office extraction refinements — v1.6.477 (2026-12-30)
 
 - Vector-only RAG retrieval now receives multi-concept query coverage scoring independently of BM25, improving ranking for passages that cover more of a multi-part question.
