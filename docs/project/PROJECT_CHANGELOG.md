@@ -7,6 +7,15 @@
 
 ---
 
+## v1.6.457 — 2026-12-30 — Jinky Voice: Spoken Interruption During Local Inference
+
+- **What changed:** `src/components/jinky/JinkyServiceWorkspace.tsx` now keeps the local microphone monitor active while Jinky is generating a response (it still pauses during Jinky's own TTS playback). When local STT captures a new utterance during inference, Jinky cancels the current generation and speech queue, then automatically submits the interruption as the next turn after the previous turn has settled.
+- **User experience:** Spoken corrections and follow-up requests no longer have to wait for the current model response to finish. Existing voice commands, pending-patch protections, and explicit microphone enable/disable behaviour remain in place.
+- **Scope:** This is an incremental upgrade to the existing local voice stack, not a claim of full-duplex barge-in while TTS is actively speaking, a wake-word engine, or always-on listening. No new dependency or model download.
+- **Remaining Jinky capability work:** full-duplex interruption during TTS; optional local wake-word activation; unified voice lifecycle and hands-free controls; stronger second-brain/memory retrieval and relationship graph; integrated CUA; vision; hardware-aware model selection and context continuity; supported personal-service integrations; interactive simulation lab; and Blender-to-Unreal 5.9 game-asset pipeline.
+- **Live local acceptance:** Try enabling Voice Mode and microphone, ask Jinky a question that takes time, then speak a correction while the model is generating. Confirm the first turn stops and the new request is handled. No live Windows tests were run here.
+- **Dependencies:** none added, removed, upgraded or downloaded.
+
 ## v1.6.456 — 2026-12-30 — Jinky: Strengthen Cross-Model Local Assistant Operating Contract
 
 - **Why:** Begin the user-approved Jinky capability upgrade as a general update to the completed PanelForge project. Jinky needs one consistent operating contract across local models, specialist profiles, typed/voice requests and connected studios, with the user's actual game-development workflow represented accurately.
