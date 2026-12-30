@@ -1,3 +1,9 @@
+## v1.6.508 — 2026-12-30 — Jinky CUA live runtime reporting
+
+- Centralised the CUA runtime snapshot used by the status endpoint and live-session start responses.
+- When Cua Driver is installed and running, both responses now report the actual Driver-backed capture, input and accessibility adapters. Native fallback status is used only when the Driver is not the active runtime.
+- Live-session accepted and unavailable responses now return the same driver-aware runtime shape as the status endpoint, avoiding contradictory readiness information between the planner and Computer Use panel.
+
 ## v1.6.507 — 2026-12-30 — Single live desktop-control execution path
 
 - Removed the remaining legacy `/api/jinky/cua/run` route from the task-service router. It invoked the native CUA orchestrator directly and could bypass the managed Cua Driver path selected by the dedicated CUA service.
