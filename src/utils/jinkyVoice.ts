@@ -679,6 +679,11 @@ export async function startMicSilenceMonitor(options: {
   const audioCtx = new AudioCtx();
   const source = audioCtx.createMediaStreamSource(stream);
   const processor = audioCtx.createScriptProcessor(2048, 1, 1);
+  // ScriptProcessor needs an output connection to keep onaudioprocess firing in
+  // several browsers. Route it through a zero-gain node so microphone input is
+  // never monitored through the speakers while Jinky is listening.
+  const silentOutput = audioCtx.createGain();
+  silentOutput.gain.value = 0;
 
   const sampleRate = audioCtx.sampleRate || 48000;
   const blockSec = 2048 / sampleRate;
@@ -800,7 +805,8 @@ export async function startMicSilenceMonitor(options: {
   };
 
   source.connect(processor);
-  processor.connect(audioCtx.destination);
+  processor.connect(silentOutput);
+  silentOutput.connect(audioCtx.destination);
 
   return {
     stop: () => {
@@ -810,6 +816,7 @@ export async function startMicSilenceMonitor(options: {
       activeTranscription = null;
       try {
         processor.disconnect();
+        silentOutput.disconnect();
         source.disconnect();
       } catch {
         // ignore
