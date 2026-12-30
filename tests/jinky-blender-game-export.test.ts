@@ -43,3 +43,12 @@ test('Blender manifest avoids exporting the full local project path', async () =
   assert.match(source, /"sourceBlendName": os\.path\.basename\(bpy\.data\.filepath\)/);
   assert.doesNotMatch(source, /"sourceBlend":\s*bpy\.data\.filepath/);
 });
+
+test('Blender game exporter records evaluated export topology and dimensions', async () => {
+  const source = await fs.readFile(exporterPath, 'utf8');
+  assert.match(source, /evaluated_get\(bpy\.context\.evaluated_depsgraph_get\(\)\)/);
+  assert.match(source, /calc_loop_triangles\(\)/);
+  assert.match(source, /"triangleCount": len\(evaluated_mesh\.loop_triangles\)/);
+  assert.match(source, /"dimensions": \[round\(float\(value\), 6\) for value in evaluated\.dimensions\]/);
+  assert.match(source, /evaluated\.to_mesh_clear\(\)/);
+});
