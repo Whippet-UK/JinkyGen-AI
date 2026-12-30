@@ -197,3 +197,9 @@
 
 - Added a shared request-sequence guard across workspace folder browsing, selected-file reads and selected-file refreshes. When a newer workspace action supersedes an older one, delayed responses from the older action are ignored, including stale errors and busy-state cleanup.
 - Prevents late folder/file responses from replacing more recent workspace selections and keeps the workspace busy indicator tied to the latest request.
+
+
+## v1.6.518 — 2026-12-30 — Computer-use session failure recovery
+
+- Moved optional native emergency-stop package probing and global hotkey startup inside the CUA orchestrator's cleanup-protected try/finally region. If pre-session setup rejects, the active-session lock is now cleared and the external abort listener is removed instead of leaving computer use permanently marked active.
+- The in-app emergency stop and normal session cleanup paths remain intact; a stop received during setup is checked before the first desktop action.
