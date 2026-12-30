@@ -171,6 +171,9 @@ type CuaRuntimeStatus = {
   hasGuiDisplay: boolean;
   packages: CuaPackageStatus[];
   activeSession: CuaActiveSession | null;
+  sessionStarting?: boolean;
+  lastSessionResult?: { status: string; summary: string; stepsExecuted: number } | null;
+  lastSessionFinishedAt?: string | null;
   pendingConfirmations?: CuaPendingConfirmation[];
   drivers: {
     screenCapture: CuaDriverStatus;
@@ -531,7 +534,11 @@ export const JinkyCreativeRoutePlanner: React.FC<{ initialBrief: string; project
       ]);
       const statusPayload = await statusRes.json();
       if (!statusRes.ok) throw new Error(statusPayload?.error || 'CUA runtime status is unavailable.');
-      setCuaStatus(statusPayload as CuaRuntimeStatus);
+      const nextStatus = statusPayload as CuaRuntimeStatus;
+      setCuaStatus(nextStatus);
+      if (nextStatus.lastSessionResult) {
+        setCuaStopMessage(`Live CUA ${nextStatus.lastSessionResult.status}: ${nextStatus.lastSessionResult.summary}`);
+      }
       if (auditRes.ok) {
         const auditPayload = await auditRes.json();
         setCuaAudit(Array.isArray(auditPayload?.entries) ? auditPayload.entries as CuaAuditEntry[] : []);
@@ -600,22 +607,23 @@ export const JinkyCreativeRoutePlanner: React.FC<{ initialBrief: string; project
     setCuaError('');
     setCuaStopMessage('');
     try {
-      const res = await fetch('/api/jinky/cua/run', {
+      const res = await fetch('/api/jinky/cua/session', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         cache: 'no-store',
         body: JSON.stringify({
           goal,
           maxSteps: Math.max(1, Math.min(25, Math.round(Number(cuaLiveMaxSteps) || 8))),
-          confirmLiveControl: true,
+          confirmed: true,
         }),
       });
       const payload = await res.json();
       if (!res.ok) {
         throw new Error(payload?.summary || payload?.error || 'Live CUA session could not start.');
       }
-      setCuaStopMessage(`Live CUA ${payload?.status || 'finished'}: ${payload?.summary || 'Session completed.'}`);
+      setCuaStopMessage(payload?.message || 'Live CUA session accepted. Jinky is working on the desktop task.');
       setCuaLiveConsent(false);
+      await loadCuaStatus(false);
     } catch (error) {
       setCuaError(error instanceof Error ? error.message : 'Live CUA session failed.');
     } finally {
@@ -646,12 +654,12 @@ export const JinkyCreativeRoutePlanner: React.FC<{ initialBrief: string; project
   };
 
   useEffect(() => {
-    if (!cuaLiveBusy && !cuaStatus?.activeSession) return;
+    if (!cuaLiveBusy && !cuaStatus?.activeSession && !cuaStatus?.sessionStarting) return;
     const timer = window.setInterval(() => {
       void loadCuaStatus(false);
     }, 1500);
     return () => window.clearInterval(timer);
-  }, [cuaLiveBusy, cuaStatus?.activeSession?.sessionId]);
+  }, [cuaLiveBusy, cuaStatus?.activeSession?.sessionId, cuaStatus?.sessionStarting]);
 
   const checkStudiosHealth = async () => {
     setStudioHealthBusy(true);
