@@ -3378,11 +3378,28 @@ export const JinkyServiceWorkspace: React.FC = () => {
                       {voiceCardFeedback.text}
                     </div>
                   )}
-                  <div className="mt-1 text-[10px] text-slate-500" role="status" aria-live="polite">
-                    Voice queue: {voiceQueueStatus.pendingSentences} pending · {voiceQueueStatus.pendingCharacters.toLocaleString()} characters
-                    {voiceQueueStatus.synthesizing ? ' · synthesizing' : ''}
-                    {voiceSpeaking ? ' · playing' : ''}
-                    {voiceQueueStatus.processing && !voiceSpeaking && !voiceQueueStatus.synthesizing ? ' · preparing playback' : ''}
+                  <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[10px] text-slate-500">
+                    <div role="status" aria-live="polite">
+                      Voice queue: {voiceQueueStatus.pendingSentences} pending · {voiceQueueStatus.pendingCharacters.toLocaleString()} characters
+                      {voiceQueueStatus.synthesizing ? ' · synthesizing' : ''}
+                      {voiceSpeaking ? ' · playing' : ''}
+                      {voiceQueueStatus.processing && !voiceSpeaking && !voiceQueueStatus.synthesizing ? ' · preparing playback' : ''}
+                    </div>
+                    {voiceQueueStatus.pendingSentences > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const removed = speechQueueRef.current?.clearPending() ?? 0;
+                          if (removed > 0) {
+                            setVoiceCardFeedback({ tone: 'success', text: `Cleared ${removed} waiting speech segment${removed === 1 ? '' : 's'}; current playback continues.` });
+                          }
+                        }}
+                        className="rounded border border-slate-700 px-1.5 py-0.5 text-slate-300 hover:border-slate-500 hover:text-white"
+                        aria-label="Clear waiting voice queue without stopping current speech"
+                      >
+                        Clear waiting
+                      </button>
+                    )}
                   </div>
                 </div>
               </div>
