@@ -21,6 +21,7 @@ import { JinkyProfileShortcodesPanel } from './JinkyProfileShortcodesPanel';
 import { JinkyLocalRagPanel } from './JinkyLocalRagPanel';
 import { JinkyGameBuilderPanel } from './JinkyGameBuilderPanel';
 import { JinkyRepairLoopPanel } from './JinkyRepairLoopPanel';
+import { JinkyCuaPanel } from './JinkyCuaPanel';
 import { expandProfileShortcodes, loadProfileShortcodes, saveProfileShortcodes, type ProfileShortcode } from '../../utils/jinkyProfileShortcodes';
 import {
   DEFAULT_RAG_CHAR_BUDGET,
@@ -4864,6 +4865,8 @@ export const JinkyServiceWorkspace: React.FC = () => {
                 </div>
               </section>
             )}
+            <JinkyCuaPanel />
+
             <section className="rounded-xl border border-slate-800 bg-[#11151C] p-4">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 min-w-0">
