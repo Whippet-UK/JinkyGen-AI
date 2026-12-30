@@ -1,3 +1,9 @@
+## 180. Bounded Jinky Knowledge Evidence (`v1.6.471`, 2026-12-30)
+
+- **Implemented on `main`:** each graph concept and relationship now retains at most 40 unique source citations, with a separate `sourceCount` tracking the full unique evidence count. The inspector shows the full count while rendering only the bounded citation sample.
+- Added regression coverage with 45 source documents to ensure retained arrays stay capped and full counts remain accurate. No dependency or remote processing. All build phases remain complete; general maintenance only. CAD/3D printing excluded.
+- **Remaining Jinky capabilities:** PDF extraction; richer automatic memory curation and semantic knowledge modelling; live Windows CUA acceptance and planner/pointer-interruption refinement; full-duplex voice/wake word; improved vision; model/context continuity; supported personal integrations; conversational simulation lab; Blender-to-Unreal 5.9 game-asset workflow.
+
 ## 179. Jinky Knowledge Graph Inspection (`v1.6.470`, 2026-12-30)
 
 - **Implemented on `main`:** SVG concept nodes and the adjacent concept list are selectable with mouse/keyboard. Selecting a concept reveals mention count, source-location count, linked concepts with edge weights, and up to 20 source locations. Selection is visibly highlighted and the list exposes `aria-pressed` state.
