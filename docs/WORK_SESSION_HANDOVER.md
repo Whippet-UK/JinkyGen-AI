@@ -1675,3 +1675,9 @@ Blender-to-Unreal 5.9 game-asset exports now include source object scale and Eul
 - Unified the common inference entry point so typed prompts, microphone transcripts and voice interruptions use the same profile-shortcode expansion and project-scoped local RAG retrieval. Internal repair/retry prompts deliberately bypass user knowledge enrichment.
 - Removed duplicate typed-submit-only preprocessing so retrieved excerpts are injected once. Corrected the Auto Orchestrate status text to reflect the implemented DAG proposal, review and explicit approval workflow.
 - No new dependency or hosted-model fallback was added. Model files and the external llama.cpp installation remain untouched.
+
+
+## Latest Jinky update — v1.6.512
+
+- Hardened local model selection: if a chosen GGUF disappears after selection, status continues to identify that exact path as the target and startup fails closed. Jinky no longer silently switches back to the base model. The user can select another discovered GGUF to recover.
+- No model downloads, model-file changes, or llama.cpp installation changes.
