@@ -1,3 +1,4 @@
+- **Jinky knowledge relationship evidence (v1.6.467):** co-occurrence edges now include source document and exact line-range evidence, displayed in the Local Knowledge panel; links remain unverified co-occurrence hints.
 - **Jinky Office extraction safety (v1.6.466):** Office ZIP decompression is streamed and bounded before XML parsing, with early rejection for unsupported formats and oversized archives.
 - **Jinky Office document extraction (v1.6.465):** explicitly selected DOCX, PPTX and XLSX files are parsed locally in the browser into bounded, source-attributed text for existing RAG retrieval. No server upload, cloud API or dependency. PDF and legacy binary Office formats are not supported.
 - **Jinky local knowledge storage hardening (v1.6.464):** load/save boundaries revalidate documents, reject duplicate IDs, and enforce the existing 30-document, 200 KB/document and 2 MB aggregate limits. Existing local-only storage and retrieval remain unchanged.
