@@ -1,3 +1,9 @@
+## Blender Game Export Recovery and Scene Preservation — v1.6.481 (2026-12-30)
+
+- Blender FBX exports are now staged to temporary files and promoted only after successful non-empty output validation. Individual object failures are recorded and do not abort the remaining batch.
+- The exporter preserves the original Blender selection and active object, caps runs at 500 meshes, and records per-asset file sizes plus aggregate success/failure counts in its manifest.
+- Static-mesh FBX export only; skeletal/animation workflows are not included. Focused regression coverage and a dedicated package test command were added.
+
 ## Jinky bounded voice synthesis and Blender-to-Unreal import hardening — v1.6.480 (2026-12-30)
 
 - Local speech synthesis is now sequential and demand-driven: only the currently spoken sentence is synthesized, with later sentences waiting in the queue. Cancellation still aborts active synthesis and drops queued work.
