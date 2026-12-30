@@ -67,6 +67,7 @@ export const JinkyLocalRagPanel: React.FC<JinkyLocalRagPanelProps> = ({
   const [memoryBody, setMemoryBody] = useState('');
   const [editingMemoryId, setEditingMemoryId] = useState<string | null>(null);
   const [testQuery, setTestQuery] = useState('');
+  const [selectedGraphNode, setSelectedGraphNode] = useState<string | null>(null);
   const [feedback, setFeedback] = useState('');
   const [error, setError] = useState('');
 
@@ -81,6 +82,8 @@ export const JinkyLocalRagPanel: React.FC<JinkyLocalRagPanelProps> = ({
   const usedBytes = useMemo(() => totalRagBytes(documents), [documents]);
   const knowledgeGraph = useMemo(() => buildLocalKnowledgeGraph(documents, activeProjectId), [documents, activeProjectId]);
   const memoryDocuments = useMemo(() => visibleDocs.filter(doc => doc.name.startsWith('Memory/')), [visibleDocs]);
+  const selectedKnowledgeNode = useMemo(() => knowledgeGraph.nodes.find(node => node.id === selectedGraphNode) ?? null, [knowledgeGraph, selectedGraphNode]);
+  const selectedKnowledgeEdges = useMemo(() => selectedGraphNode ? knowledgeGraph.edges.filter(edge => edge.source === selectedGraphNode || edge.target === selectedGraphNode) : [], [knowledgeGraph, selectedGraphNode]);
   const graphLayout = useMemo(() => {
     const nodes = knowledgeGraph.nodes.slice(0, 24);
     const ids = new Set(nodes.map(node => node.id));
@@ -607,15 +610,22 @@ export const JinkyLocalRagPanel: React.FC<JinkyLocalRagPanelProps> = ({
           <div className="overflow-hidden rounded border border-slate-800 bg-[#080C12]">
             <svg viewBox={`0 0 ${graphLayout.width} ${graphLayout.height}`} role="img" aria-label="Local knowledge concept co-occurrence graph" className="block h-auto max-h-64 w-full">
               {graphLayout.edges.map(edge => <line key={edge.source + edge.target} x1={edge.a.x} y1={edge.a.y} x2={edge.b.x} y2={edge.b.y} stroke="#64748b" strokeOpacity={Math.min(0.75, 0.18 + edge.weight * 0.12)} strokeWidth={Math.min(3, 0.7 + edge.weight * 0.35)} />)}
-              {graphLayout.nodes.map(node => <g key={node.id}>
-                <circle cx={node.x} cy={node.y} r={Math.min(10, 5 + node.mentions * 0.45)} fill="#0e7490" fillOpacity="0.85" stroke="#67e8f9" strokeWidth="1" />
+              {graphLayout.nodes.map(node => <g key={node.id} role="button" tabIndex={0} aria-label={"Inspect " + node.label + ", " + node.mentions + " mentions"} onClick={() => setSelectedGraphNode(node.id)} onKeyDown={event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); setSelectedGraphNode(node.id); } }} className="cursor-pointer">
+                <circle cx={node.x} cy={node.y} r={Math.min(10, 5 + node.mentions * 0.45)} fill={selectedGraphNode === node.id ? "#f59e0b" : "#0e7490"} fillOpacity="0.9" stroke={selectedGraphNode === node.id ? "#fde68a" : "#67e8f9"} strokeWidth={selectedGraphNode === node.id ? "2.5" : "1"} />
                 <text x={node.x} y={node.y - 13} textAnchor="middle" fill="#cbd5e1" fontSize="10">{node.label.length > 16 ? node.label.slice(0, 15) + '…' : node.label}</text>
                 <title>{node.label} · {node.mentions} mentions · {node.sources.length} source locations</title>
               </g>)}
             </svg>
           </div>
+          {selectedKnowledgeNode && <div className="rounded border border-amber-500/30 bg-amber-500/5 p-2 text-[10px] space-y-1.5">
+            <div className="flex items-center justify-between gap-2"><span className="font-semibold text-amber-200">Concept: {selectedKnowledgeNode.label}</span><button type="button" onClick={() => setSelectedGraphNode(null)} className="text-slate-400 hover:text-white">Clear selection</button></div>
+            <p className="text-slate-400">{selectedKnowledgeNode.mentions} mentions · {selectedKnowledgeNode.sources.length} source locations · {selectedKnowledgeEdges.length} linked concepts</p>
+            <div className="flex flex-wrap gap-1">{selectedKnowledgeEdges.slice(0,12).map(edge => <span key={edge.source+edge.target} className="rounded bg-slate-800 px-1.5 py-0.5 text-sky-200">{edge.source === selectedGraphNode ? edge.target : edge.source} ({edge.weight})</span>)}</div>
+            <div className="max-h-24 overflow-auto space-y-0.5">{selectedKnowledgeNode.sources.slice(0,20).map(source => <div key={source} className="text-slate-300">{source}</div>)}</div>
+          </div>}
           <div className="grid gap-2 sm:grid-cols-2">
             <div className="max-h-40 overflow-auto space-y-1">{knowledgeGraph.nodes.slice(0,20).map(node =>
+              <button type="button" key={node.id} onClick={() => setSelectedGraphNode(node.id)} aria-pressed={selectedGraphNode === node.id} className={"flex w-full justify-between gap-2 rounded border px-2 py-1 text-left text-[10px] " + (selectedGraphNode === node.id ? "border-amber-400/50 bg-amber-500/10" : "border-slate-800")}><span className="truncate text-slate-200">{node.label}</span><span className="text-slate-500">{node.mentions}</span></button>)}</div>
               <div key={node.id} className="flex justify-between gap-2 rounded border border-slate-800 px-2 py-1 text-[10px]"><span className="truncate text-slate-200">{node.label}</span><span className="text-slate-500">{node.mentions}</span></div>)}</div>
             <div className="max-h-40 overflow-auto space-y-1">{knowledgeGraph.edges.slice(0,20).map(edge =>
               <div key={edge.source+edge.target} className="rounded border border-slate-800 px-2 py-1 text-[10px]"><div className="text-sky-200">{edge.source} ↔ {edge.target}</div><div className="text-slate-500">{edge.weight} shared chunks · evidence: {edge.sources.slice(0,2).join(', ')}</div></div>)}</div>
