@@ -3,6 +3,7 @@ import os from 'node:os';
 import type { Express, Request } from 'express';
 import { getCreativeAssetRegistryStats } from './creative-asset-services.ts';
 import { getJinkyResourceSchedulerSnapshot } from './jinky-resource-scheduler.ts';
+import { probeJinkyNvidiaGpu } from './jinky-hardware-profile.ts';
 
 export interface SystemHubEvent {
   id: string;
@@ -74,7 +75,7 @@ export function getVramGuardSnapshot(nowMs = Date.now()) {
     lastTriggeredAt: vramGuardState.lastTriggeredAt,
     lastReason: vramGuardState.lastReason,
     triggerCount: vramGuardState.triggerCount,
-    hardwareProfile: 'RTX 3070 Ti 8 GB · Ryzen 5 5600X · 32 GB RAM (recommended single-heavy-engine discipline)',
+    hardwareProfile: 'Live host measurements are reported separately; GPU model and VRAM are shown only when a local probe succeeds.',
   };
 }
 
@@ -99,7 +100,10 @@ export async function collectSystemHubStatus() {
   const freeMemBytes = os.freemem();
   const usedMemBytes = Math.max(0, totalMemBytes - freeMemBytes);
   const cpus = os.cpus();
-  const assetStats = await getCreativeAssetRegistryStats().catch(() => null);
+  const [assetStats, gpuProbe] = await Promise.all([
+    getCreativeAssetRegistryStats().catch(() => null),
+    probeJinkyNvidiaGpu(),
+  ]);
 
   return {
     checkedAt: new Date().toISOString(),
@@ -123,9 +127,12 @@ export async function collectSystemHubStatus() {
       processExternalBytes: memory.external,
     },
     gpu: {
-      available: false,
-      source: 'unavailable',
-      note: 'Live GPU VRAM is reported only when a local engine probe (e.g., ComfyUI /system_stats) responds. Run Check studio health to query engines truthfully.',
+      available: gpuProbe.available,
+      source: gpuProbe.source,
+      name: gpuProbe.name,
+      vramTotalMb: gpuProbe.vramTotalMb,
+      vramFreeMb: gpuProbe.vramFreeMb,
+      note: gpuProbe.note,
     },
     vramGuard: getVramGuardSnapshot(),
     gpuQueue: getJinkyResourceSchedulerSnapshot(),
