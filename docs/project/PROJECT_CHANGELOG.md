@@ -185,3 +185,9 @@
 
 - Added monotonically increasing request guards to the computer-use status and driver-status pollers. A slower, older response can no longer overwrite a newer runtime snapshot or clear a more recent error state when polling overlaps during session transitions.
 - This is a UI consistency safeguard only; session execution, approval requirements, stop behavior and driver lifecycle remain unchanged.
+
+
+## v1.6.516 — 2026-12-30 — Local model and voice status consistency
+
+- Added independent request-sequence guards to the main Jinky model-status and optional voice-sidecar status pollers. Out-of-order responses from overlapping polls can no longer roll the displayed service state backwards or overwrite a newer voice runtime snapshot.
+- Existing service-state transition logging and the optional/offline voice behavior are preserved.
