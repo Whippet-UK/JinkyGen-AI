@@ -206,7 +206,7 @@ export function sortOfficeSheetNames<T extends { 0: string }>(entries: T[]): T[]
   });
 }
 
-export function formatSpreadsheetCellValue(cell: Element, sharedStrings: string[] = []): string {
+interface SpreadsheetCellLike {\n  getAttribute(name: string): string | null;\n  getElementsByTagNameNS(namespace: string, localName: string): ArrayLike<{ textContent: string | null }>;\n}\n\nexport function formatSpreadsheetCellValue(cell: SpreadsheetCellLike, sharedStrings: string[] = []): string {
   const value = cell.getElementsByTagNameNS('*', 'v')[0]?.textContent ?? '';
   const type = cell.getAttribute('t');
   const resolved = type === 's'
