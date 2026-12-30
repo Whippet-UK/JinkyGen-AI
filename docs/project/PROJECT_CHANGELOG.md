@@ -1,3 +1,11 @@
+## v1.6.472 — 2026-12-30 — Jinky Local Retrieval Passage Diversity
+
+- Local hybrid/lexical/vector retrieval now suppresses substantially overlapping chunks from the same source after ranking. The index's intentional two-line chunk overlap remains available for citation continuity, but repeated adjacent passages no longer consume multiple top-K slots when they contain mostly the same lines.
+- Diversity is determined from exact source document IDs and 1-based line ranges; independent passages and other documents remain eligible. Scoring, project/global scope, enabled flags, context character limits and source citations are unchanged.
+- Added regression coverage for overlapping passages. No new dependency, cloud call, model download or storage change.
+- All build phases remain complete; general Jinky refinement only. CAD and 3D printing remain excluded.
+- **Remaining Jinky capabilities:** PDF extraction and richer memory/semantic knowledge modelling; live Windows CUA acceptance plus planner/pointer-interruption refinement; full-duplex voice/wake word and improved vision; model/context continuity; supported personal integrations; conversational simulation lab; Blender-to-Unreal 5.9 game-asset pipeline.
+
 ## v1.6.471 — 2026-12-30 — Bounded Jinky Knowledge Evidence
 
 - Capped retained evidence citations at 40 per concept and relationship while tracking the full unique source-location count separately. This prevents graph evidence arrays growing without bound as the local index grows, without hiding the total evidence count.
