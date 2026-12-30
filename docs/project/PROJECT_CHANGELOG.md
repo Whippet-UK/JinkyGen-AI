@@ -1,3 +1,7 @@
+## v1.6.479 — 2026-12-30 — Jinky Microphone Transcription Cancellation
+
+- The local microphone capture lifecycle now tracks the active speech-to-text request with an AbortController. Stopping microphone capture aborts an in-flight `/api/jinky/stt` request instead of merely ignoring its eventual response. Abort errors after an intentional stop remain silent, and the controller is cleared when transcription settles. Existing local transcription, capture limits and audio cleanup are retained.
+
 ## v1.6.478 — 2026-12-30 — Jinky Local Knowledge Cache Privacy
 
 - Clear the bounded in-memory embedding cache whenever the local knowledge index is loaded or saved. Cache keys contain complete source text to prevent stale-vector collisions, so clearing on index lifecycle boundaries ensures deleted or edited document text is not retained in the retrieval cache after the index changes.
