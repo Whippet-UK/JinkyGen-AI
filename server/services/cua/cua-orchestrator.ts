@@ -397,15 +397,23 @@ export async function runCuaSession(config: CuaSessionConfig): Promise<CuaSessio
     lastAction: null,
   };
   activeSessionState = { snapshot: sessionSnapshot, abortController: internalAbort };
-  const probe = input.dryRun ? null : await probeCuaNativePackages();
-  const interruptHandle = probe
-    ? await startNativeEmergencyStopHook(probe, () => internalAbort.abort())
-    : { active: false, reason: null, stop() {} };
-
+  // Establish cleanup ownership before awaiting optional emergency-stop setup.
+  // If package probing or hook startup fails, the active-session lock and abort
+  // listener must still be released by the same finally block as normal runs.
+  let interruptHandle: { active: boolean; reason: string | null; stop(): void } = {
+    active: false,
+    reason: null,
+    stop() {},
+  };
   let expectedPointer: { logicalX: number; logicalY: number } | null = null;
   let stepsExecuted = 0;
 
   try {
+    const probe = input.dryRun ? null : await probeCuaNativePackages();
+    if (internalAbort.signal.aborted) throw new Error('CUA session stopped during emergency-stop setup.');
+    if (probe) {
+      interruptHandle = await startNativeEmergencyStopHook(probe, () => internalAbort.abort());
+    }
   for (let step = 1; step <= maxSteps; step++) {
     sessionSnapshot.currentStep = step;
     if (internalAbort.signal.aborted) {
