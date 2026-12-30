@@ -267,6 +267,7 @@ Run inside UE 5.9: Tools > Execute Python Script...
 Imports local FBX files into /Game/GameAssets with a bounded import report.
 No network access, shell execution, plugin installation, or project-setting changes.
 """
+import hashlib
 import json
 import os
 import re
@@ -311,17 +312,31 @@ def load_manifest():
             data = json.load(handle)
         if data.get("schemaVersion") != 1 or not isinstance(data.get("assets"), list):
             return {}
-        return {
-            item.get("file"): item
-            for item in data["assets"]
-            if isinstance(item, dict) and isinstance(item.get("file"), str)
-        }
+        result = {}
+        for item in data["assets"][:MAX_FILES]:
+            if not isinstance(item, dict):
+                continue
+            filename = item.get("file")
+            if not isinstance(filename, str) or not filename.lower().endswith(".fbx"):
+                continue
+            if os.path.basename(filename) != filename or "/" in filename or "\\\\" in filename:
+                continue
+            materials = item.get("materials", [])
+            if not isinstance(materials, list):
+                materials = []
+            result[filename] = {
+                "sourceObject": item.get("sourceObject")[:160] if isinstance(item.get("sourceObject"), str) else None,
+                "vertexCount": item.get("vertexCount") if isinstance(item.get("vertexCount"), int) and item.get("vertexCount") >= 0 else None,
+                "polygonCount": item.get("polygonCount") if isinstance(item.get("polygonCount"), int) and item.get("polygonCount") >= 0 else None,
+                "materials": [name[:128] for name in materials[:64] if isinstance(name, str)],
+            }
+        return result
     except Exception as exc:
         log("Manifest ignored: " + str(exc))
         return {}
 
 
-def import_fbx(source_path, destination_path):
+def import_fbx(source_path, destination_path, destination_name):
     options = unreal.FbxImportUI()
     options.automated_import_should_detect_type = False
     options.mesh_type_to_import = unreal.FBXImportType.FBXIT_STATIC_MESH
@@ -337,6 +352,7 @@ def import_fbx(source_path, destination_path):
     task = unreal.AssetImportTask()
     task.filename = source_path
     task.destination_path = destination_path
+    task.destination_name = destination_name
     task.automated = True
     task.replace_existing = True
     task.save = True
@@ -371,15 +387,23 @@ def main():
 
     for root, filename, source in candidates:
         relative = os.path.relpath(root, SOURCE_DIR)
+        relative_source = os.path.relpath(source, SOURCE_DIR).replace(os.sep, "/")
         folder = safe_asset_folder(relative)
+        stem = re.sub(r"[^A-Za-z0-9_]+", "_", os.path.splitext(filename)[0]).strip("_")[:48] or "GameAsset"
+        identity = hashlib.sha256(relative_source.lower().encode("utf-8")).hexdigest()[:10]
+        destination_name = stem + "_" + identity
         try:
-            results = import_fbx(source, folder)
+            if os.path.getsize(source) <= 0:
+                raise RuntimeError("FBX file is empty.")
+            results = import_fbx(source, folder, destination_name)
             if results:
                 imported += len(results)
                 metadata = manifest.get(filename, {})
                 report["imported"].append({
                     "file": filename,
+                    "sourceRelativePath": relative_source,
                     "destination": folder,
+                    "destinationName": destination_name,
                     "assets": results,
                     "sourceObject": metadata.get("sourceObject"),
                     "vertexCount": metadata.get("vertexCount"),
@@ -400,10 +424,17 @@ def main():
     report["importedAssetCount"] = imported
     report["failureCount"] = len(failures)
     report_path = os.path.join(SOURCE_DIR, REPORT_NAME)
+    temporary_report = report_path + ".tmp"
     try:
-        with open(report_path, "w", encoding="utf-8") as handle:
+        with open(temporary_report, "w", encoding="utf-8") as handle:
             json.dump(report, handle, indent=2, ensure_ascii=False)
+        os.replace(temporary_report, report_path)
     except Exception as exc:
+        try:
+            if os.path.exists(temporary_report):
+                os.remove(temporary_report)
+        except OSError:
+            pass
         log("Could not write import report: " + str(exc))
     log("Finished. Imported assets: %d; failures: %d" % (imported, len(failures)))
     for failure in failures:
