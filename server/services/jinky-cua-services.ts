@@ -53,7 +53,7 @@ export function registerJinkyCuaServices(app: Express, deps: JinkyCuaServiceDeps
     try {
       const driverInfo = await inspectCuaDriverRuntime();
       let runtime: Awaited<ReturnType<typeof getCuaRuntimeStatusAsync>>;
-      if (driverInfo.installed && driverInfo.executable) {
+      if (driverInfo.installed && driverInfo.running && driverInfo.executable) {
         const adapters = createCuaDriverAdapters(driverInfo.executable);
         runtime = getCuaRuntimeStatus({
           capture: adapters.capture,
