@@ -1,3 +1,13 @@
+## 166. Jinky Voice Spoken Interruption During Local Inference (`v1.6.457`, 2026-12-30)
+
+- **Implemented on `main`:** `4f7ce7338148f7bfafe5b56fd4424a516b39101f`.
+- **Changed:** local mic capture stays active while the model is generating, while still pausing during Jinky's own TTS playback. A transcript captured during inference aborts the current turn and is automatically submitted as the next turn once the aborted turn settles.
+- **Existing controls retained:** mic remains explicitly enabled by the user; voice stop/clear commands and pending-patch protection remain.
+- **Limitations:** not full-duplex barge-in while TTS is speaking, not a wake-word engine, and not always-on listening.
+- **No dependencies or models added.** No live Windows test performed.
+- **Remaining Jinky capability work:** full-duplex TTS interruption, optional wake word, unified hands-free lifecycle; knowledge/memory graph; integrated CUA; vision; model switching/context continuity; supported personal-service integrations; simulation lab; Blender-to-Unreal 5.9 game-asset pipeline.
+- **Next:** continue upgrading voice lifecycle and hands-free operation as one integrated stage, then move through the other capability groups. General updates only; all build phases remain complete.
+
 ## 165. Jinky Cross-Model Local Assistant Operating Contract (`v1.6.456`, 2026-12-30)
 
 - **Implemented on `main`:** `b812b1f8d473ff3932118ff139f0fea57e47b12c`.
