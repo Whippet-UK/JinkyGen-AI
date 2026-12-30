@@ -23,6 +23,7 @@ def arguments():
     parser.add_argument("--output", required=True)
     parser.add_argument("--format", choices=("fbx",), default="fbx")
     parser.add_argument("--selected-only", action="store_true")
+    parser.add_argument("--generate-collision", action="store_true", help="Request simple collision generation in Unreal for exported static meshes.")
     return parser.parse_args(values)
 
 
@@ -124,6 +125,7 @@ def main():
                     "sourceObject": obj.name,
                     "file": os.path.basename(filepath),
                     "kind": "static-mesh",
+                    "generateCollision": bool(args.generate_collision),
                     **exported_stats,
                     "materials": [slot.material.name for slot in obj.material_slots if slot.material],
                     "modifiers": [
