@@ -432,6 +432,17 @@ export class JinkySpeechQueue {
     this.onQueueStatus?.(this.getQueueStatus());
   }
 
+  /** Drop only waiting sentences; the currently synthesizing or playing sentence continues. */
+  clearPending(): number {
+    const removed = this.queue.length;
+    for (const item of this.queue) item.controller.abort();
+    this.queue = [];
+    this.pendingCharacters = 0;
+    this.overflowNotified = false;
+    this.publishQueueStatus();
+    return removed;
+  }
+
   cancelAll(): void {
     this.epoch += 1;
     for (const controller of this.activeSynthesisControllers) controller.abort();
