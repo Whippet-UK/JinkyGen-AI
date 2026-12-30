@@ -1,3 +1,4 @@
+- **v1.6.462 (2026-12-30):** Jinky local knowledge relationship map added to the existing curated index. Deterministic local concept extraction and bounded co-occurrence links; links are explicitly not semantic claims. No cloud, model download, dependency or background scan. All build phases remain complete; CAD/3D printing excluded.
 ## 2026-12-30 — v1.6.461 Jinky Cua Driver Action & Accessibility Integration
 
 Connected the existing CUA orchestrator to Cua Driver's documented local CLI-call surface for desktop screenshots (with one-use capture IDs), UI Automation window-tree inspection, and click/type/key/scroll actions. Jinky starts the daemon on demand for explicitly consented sessions; existing native drivers remain the fallback. Existing schema validation, redaction, high-impact approval, audit and stop safeguards remain. Live Windows coordinate and accessibility acceptance remains outstanding.
