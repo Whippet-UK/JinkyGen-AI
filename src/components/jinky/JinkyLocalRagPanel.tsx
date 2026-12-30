@@ -81,6 +81,26 @@ export const JinkyLocalRagPanel: React.FC<JinkyLocalRagPanelProps> = ({
   const usedBytes = useMemo(() => totalRagBytes(documents), [documents]);
   const knowledgeGraph = useMemo(() => buildLocalKnowledgeGraph(documents, activeProjectId), [documents, activeProjectId]);
   const memoryDocuments = useMemo(() => visibleDocs.filter(doc => doc.name.startsWith('Memory/')), [visibleDocs]);
+  const graphLayout = useMemo(() => {
+    const nodes = knowledgeGraph.nodes.slice(0, 24);
+    const ids = new Set(nodes.map(node => node.id));
+    const width = 640;
+    const height = 300;
+    const cx = width / 2;
+    const cy = height / 2;
+    const radius = Math.min(118, 42 + nodes.length * 3.2);
+    const positions = nodes.map((node, index) => {
+      const angle = -Math.PI / 2 + (index * Math.PI * 2) / Math.max(nodes.length, 1);
+      return { ...node, x: cx + Math.cos(angle) * radius, y: cy + Math.sin(angle) * radius };
+    });
+    const byId = new Map(positions.map(node => [node.id, node]));
+    const edges = knowledgeGraph.edges
+      .filter(edge => ids.has(edge.source) && ids.has(edge.target))
+      .slice(0, 48)
+      .map(edge => ({ ...edge, a: byId.get(edge.source)!, b: byId.get(edge.target)! }));
+    return { nodes: positions, edges, width, height };
+  }, [knowledgeGraph]);
+
 
   const previewResult = useMemo(() => {
     if (!testQuery.trim()) return null;
@@ -583,11 +603,23 @@ export const JinkyLocalRagPanel: React.FC<JinkyLocalRagPanelProps> = ({
             <p className="text-[9px] text-slate-500">Local co-occurrence map · {knowledgeGraph.nodes.length} concepts · {knowledgeGraph.edges.length} links</p></div>
           <span className="text-[9px] text-slate-500">Enabled, in-scope sources</span>
         </div>
-        {knowledgeGraph.nodes.length ? <div className="grid gap-2 sm:grid-cols-2">
-          <div className="max-h-40 overflow-auto space-y-1">{knowledgeGraph.nodes.slice(0,20).map(node =>
-            <div key={node.id} className="flex justify-between gap-2 rounded border border-slate-800 px-2 py-1 text-[10px]"><span className="truncate text-slate-200">{node.label}</span><span className="text-slate-500">{node.mentions}</span></div>)}</div>
-          <div className="max-h-40 overflow-auto space-y-1">{knowledgeGraph.edges.slice(0,20).map(edge =>
-            <div key={edge.source+edge.target} className="rounded border border-slate-800 px-2 py-1 text-[10px]"><div className="text-sky-200">{edge.source} ↔ {edge.target}</div><div className="text-slate-500">{edge.weight} shared chunks · evidence: {edge.sources.slice(0,2).join(', ')}</div></div>)}</div>
+        {knowledgeGraph.nodes.length ? <div className="space-y-2">
+          <div className="overflow-hidden rounded border border-slate-800 bg-[#080C12]">
+            <svg viewBox={`0 0 ${graphLayout.width} ${graphLayout.height}`} role="img" aria-label="Local knowledge concept co-occurrence graph" className="block h-auto max-h-64 w-full">
+              {graphLayout.edges.map(edge => <line key={edge.source + edge.target} x1={edge.a.x} y1={edge.a.y} x2={edge.b.x} y2={edge.b.y} stroke="#64748b" strokeOpacity={Math.min(0.75, 0.18 + edge.weight * 0.12)} strokeWidth={Math.min(3, 0.7 + edge.weight * 0.35)} />)}
+              {graphLayout.nodes.map(node => <g key={node.id}>
+                <circle cx={node.x} cy={node.y} r={Math.min(10, 5 + node.mentions * 0.45)} fill="#0e7490" fillOpacity="0.85" stroke="#67e8f9" strokeWidth="1" />
+                <text x={node.x} y={node.y - 13} textAnchor="middle" fill="#cbd5e1" fontSize="10">{node.label.length > 16 ? node.label.slice(0, 15) + '…' : node.label}</text>
+                <title>{node.label} · {node.mentions} mentions · {node.sources.length} source locations</title>
+              </g>)}
+            </svg>
+          </div>
+          <div className="grid gap-2 sm:grid-cols-2">
+            <div className="max-h-40 overflow-auto space-y-1">{knowledgeGraph.nodes.slice(0,20).map(node =>
+              <div key={node.id} className="flex justify-between gap-2 rounded border border-slate-800 px-2 py-1 text-[10px]"><span className="truncate text-slate-200">{node.label}</span><span className="text-slate-500">{node.mentions}</span></div>)}</div>
+            <div className="max-h-40 overflow-auto space-y-1">{knowledgeGraph.edges.slice(0,20).map(edge =>
+              <div key={edge.source+edge.target} className="rounded border border-slate-800 px-2 py-1 text-[10px]"><div className="text-sky-200">{edge.source} ↔ {edge.target}</div><div className="text-slate-500">{edge.weight} shared chunks · evidence: {edge.sources.slice(0,2).join(', ')}</div></div>)}</div>
+          </div>
         </div> : <p className="text-[10px] text-slate-500">Add or enable knowledge documents to build a local concept map.</p>}
         <p className="text-[9px] text-amber-300/80">Links mean terms appeared in the same text chunk; they are not verified semantic relationships. Retrieval preview retains source line citations.</p>
       </div>
