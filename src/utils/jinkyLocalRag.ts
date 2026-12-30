@@ -396,3 +396,46 @@ export function saveLocalRagDocuments(documents: ReadonlyArray<RagDocument>): bo
     return false;
   }
 }
+
+
+export interface LocalKnowledgeGraphNode { id: string; label: string; mentions: number; sources: string[]; }
+export interface LocalKnowledgeGraphEdge { source: string; target: string; weight: number; sources: string[]; }
+export interface LocalKnowledgeGraph { nodes: LocalKnowledgeGraphNode[]; edges: LocalKnowledgeGraphEdge[]; }
+
+/** Local deterministic co-occurrence graph; edges indicate shared chunks, not semantic validation. */
+export function buildLocalKnowledgeGraph(documents: ReadonlyArray<RagDocument>, activeProjectId: string | null): LocalKnowledgeGraph {
+  const eligible = documents.filter(d => d.enabled && (d.scope === 'global' || (activeProjectId !== null && d.projectId === activeProjectId)));
+  const nodes = new Map<string, LocalKnowledgeGraphNode>();
+  const edgeMap = new Map<string, LocalKnowledgeGraphEdge>();
+  const patterns = [/\b[A-Z][a-zA-Z0-9]*(?:[ _-]+[A-Z][a-zA-Z0-9]*){0,2}\b/g, /\b[A-Z][A-Z0-9_]{2,}\b/g, /\b[a-z]+(?:[A-Z][a-zA-Z0-9]+)+\b/g];
+  const ignored = new Set(['The','This','That','These','Those','When','Where','What','Which','With','From','Into','Then','Also','True','False','Return','Const','Import','Export','Class','Function','String','Number','Boolean','Array','Object','Promise','Default','Type','Interface','React','Props','State']);
+  for (const doc of eligible) for (const chunk of chunkRagDocument(doc)) {
+    const terms = new Set<string>();
+    for (const pattern of patterns) {
+      pattern.lastIndex = 0;
+      for (const match of chunk.text.matchAll(pattern)) {
+        const label = match[0].replace(/[_-]+/g, ' ').trim();
+        const id = label.toLowerCase();
+        if (label.length < 4 || ignored.has(label) || STOP_WORDS.has(id)) continue;
+        terms.add(id);
+        const node = nodes.get(id) ?? { id, label, mentions: 0, sources: [] };
+        node.mentions++;
+        const citation = doc.name + ':' + chunk.lineStart + '-' + chunk.lineEnd;
+        if (!node.sources.includes(citation)) node.sources.push(citation);
+        nodes.set(id,node);
+      }
+    }
+    const limited = [...terms].slice(0,12).sort();
+    for (let i=0;i<limited.length;i++) for (let j=i+1;j<limited.length;j++) {
+      const source=limited[i], target=limited[j], key=source+'::'+target;
+      const edge=edgeMap.get(key) ?? {source,target,weight:0,sources:[]};
+      edge.weight++;
+      if (!edge.sources.includes(doc.name)) edge.sources.push(doc.name);
+      edgeMap.set(key,edge);
+    }
+  }
+  const ranked=[...nodes.values()].sort((a,b)=>b.mentions-a.mentions || a.label.localeCompare(b.label)).slice(0,60);
+  const keep=new Set(ranked.map(n=>n.id));
+  const edges=[...edgeMap.values()].filter(e=>keep.has(e.source)&&keep.has(e.target)).sort((a,b)=>b.weight-a.weight || a.source.localeCompare(b.source)).slice(0,100);
+  return {nodes:ranked,edges};
+}
