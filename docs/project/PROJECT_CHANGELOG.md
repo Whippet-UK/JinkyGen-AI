@@ -1,3 +1,10 @@
+## v1.6.489 — 2026-12-30 — Richer local Office and game-asset handoff metadata
+
+- Local DOCX extraction now includes document body, headers, footers, footnotes, endnotes and comments. PPTX extraction now includes speaker notes as well as slide text. All selected XML parts continue through the existing ZIP validation, decompression and output-size budgets; processing remains browser-local.
+- Blender static-mesh exports now record evaluated mesh topology after modifiers, including vertex, polygon and triangle counts plus object dimensions. Evaluated temporary meshes are always released; the source scene and object selection remain untouched.
+- Unreal 5.9's local FBX import report now carries validated triangle counts and dimensions alongside the existing object, topology and material metadata. These are inspection/reporting fields, not automatic collision, LOD or skeletal-mesh generation.
+- Added focused regression coverage for supported Office XML part selection and game-asset metadata propagation. PDF extraction remains unsupported; no new dependency or cloud service was introduced.
+
 ## v1.6.488 — 2026-12-30 — Reliable local knowledge source refresh
 
 - Local RAG source upsert now compares normalized paths case-insensitively within the same scope/project, so folder re-indexing on Windows does not create duplicate entries when path casing changes. A refresh preserves the original document ID and added timestamp while adopting the current source path/content.
