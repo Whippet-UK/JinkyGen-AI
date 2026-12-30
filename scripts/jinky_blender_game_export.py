@@ -28,7 +28,6 @@ def arguments():
     parser.add_argument("--generate-collision", action="store_true", help="Request simple collision generation in Unreal for exported static meshes.")
     parser.add_argument("--skeletal", action="store_true", help="Export one selected armature and its bound meshes as a skeletal character.")
     parser.add_argument("--triangle-budget", type=int, default=0, help="Optional per-mesh triangle budget; records warnings without blocking export.")
-    parser.add_argument("--triangle-budget", type=int, default=0, help="Optional per-mesh triangle budget; records warnings without blocking export.")
     return parser.parse_args(values)
 
 
@@ -151,6 +150,7 @@ def export_skeletal_character(args, output_dir):
             "animationActions": actions, "animationActionDatablockCount": len(bpy.data.actions) if armature.animation_data else 0, "animationExportMode": "all-armature-actions" if actions else "none", "generateCollision": False,
             "triangleBudget": args.triangle_budget if args.triangle_budget > 0 else None,
             "triangleBudgetExceededCount": sum(1 for mesh in mesh_geometry if mesh.get("triangleBudgetExceeded")),
+        "triangleBudgetExceeded": any(mesh.get("triangleBudgetExceeded") for mesh in mesh_geometry),
             "fileSizeBytes": os.path.getsize(filepath),
         }],
         "failures": [], "exportedAssetCount": 1, "failureCount": 0,
@@ -168,6 +168,8 @@ def main():
         raise RuntimeError("Switch Blender to Object Mode before running the game asset exporter.")
 
     args = arguments()
+    if args.triangle_budget < 0:
+        raise RuntimeError("--triangle-budget must be zero (disabled) or a positive integer.")
     output_dir = os.path.abspath(args.output)
     os.makedirs(output_dir, exist_ok=True)
     if args.skeletal:
