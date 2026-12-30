@@ -183,3 +183,22 @@ test('retrieval avoids filling context with overlapping chunks from the same sou
     }
   }
 });
+
+
+test('vector retrieval reflects edited document content when its ID is unchanged', () => {
+  const original = makeDoc({
+    id: 'editable-source',
+    name: 'notes.md',
+    content: 'Chocolate banana milkshake with vanilla cream.',
+  });
+  const edited = makeDoc({
+    id: 'editable-source',
+    name: 'notes.md',
+    content: 'Turbine calibration procedure uses offset sensors.',
+  });
+  const before = retrieveLocalRagContext('chocolate banana', [original], null, { mode: 'vector' });
+  const after = retrieveLocalRagContext('turbine calibration', [edited], null, { mode: 'vector' });
+  assert.equal(before.hits[0]?.docId, 'editable-source');
+  assert.equal(after.hits[0]?.docId, 'editable-source');
+  assert.match(after.hits[0]?.text ?? '', /Turbine calibration/);
+});
