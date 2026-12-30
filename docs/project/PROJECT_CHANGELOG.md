@@ -7,6 +7,19 @@
 
 ---
 
+## v1.6.458 — 2026-12-30 — Jinky: Connect Existing CUA Engine to Assistant Workspace
+
+- **What changed:**
+  - Added `server/services/jinky-cua-services.ts` with local-only status, audit, session start, per-action confirmation and stop endpoints.
+  - Registered the service in `server.ts`.
+  - Added `src/components/jinky/JinkyCuaPanel.tsx` and mounted it in Jinky's workspace. Users can inspect native driver readiness, state an explicit desktop task, grant consent for that session, approve/decline high-impact actions individually, inspect the last result and stop a session.
+  - Stabilised panel polling so status refresh does not create a rapid re-render/request loop.
+- **Safety:** Live control requires a local request and explicit per-session consent. High-impact actions still require separate approval; pending approvals are declined on stop/timeout. Existing screen redaction, emergency stop, user pointer interruption and stuck-loop controls remain in the orchestrator. No arbitrary shell execution was added.
+- **Dependencies/configuration:** no packages downloaded or installed. Native CUA packages are probed at runtime. The local vision provider must be explicitly configured (for example `CUA_VISION_PROVIDER=local-openai` and a loopback `CUA_VISION_ENDPOINT`); no external provider is called implicitly. Accessibility automation remains unavailable until a supported adapter is connected.
+- **Remaining before the agreed Jinky capability target:** integrate CUA with normal natural-language task routing (rather than only its dedicated panel); connect a real accessibility adapter; add fuller vision context and app-aware workflows; finish full-duplex voice interruption/wake-word controls; expand local second-brain and memory graph; improve model switching/context continuity; add supported personal-service integrations; simulation lab; and complete Blender-to-Unreal 5.9 game-asset workflow.
+- **Live local acceptance:** On Windows, confirm native driver availability, explicitly configure the local multimodal vision endpoint, start with a harmless desktop task, test a high-impact approval prompt, and verify emergency stop and pointer interruption. No live local tests were performed here.
+- **Project status:** general update only. All planned build phases remain complete; CAD and 3D printing remain out of scope.
+
 ## v1.6.457 — 2026-12-30 — Jinky Voice: Spoken Interruption During Local Inference
 
 - **What changed:** `src/components/jinky/JinkyServiceWorkspace.tsx` now keeps the local microphone monitor active while Jinky is generating a response (it still pauses during Jinky's own TTS playback). When local STT captures a new utterance during inference, Jinky cancels the current generation and speech queue, then automatically submits the interruption as the next turn after the previous turn has settled.
