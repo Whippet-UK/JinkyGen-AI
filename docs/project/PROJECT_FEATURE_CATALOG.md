@@ -1,3 +1,7 @@
+## Jinky microphone transcription cancellation — v1.6.479 (2026-12-30)
+
+- Stopping the local microphone capture now aborts an in-flight speech-to-text request and discards its result, alongside stopping audio capture resources.
+
 ## Jinky local knowledge cache privacy — v1.6.478 (2026-12-30)
 
 - The local embedding LRU is cleared when the curated knowledge index is loaded or saved, releasing cached source text after index changes such as edits and deletions.
