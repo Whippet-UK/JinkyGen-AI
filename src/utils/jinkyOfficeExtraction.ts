@@ -206,6 +206,19 @@ export function sortOfficeSheetNames<T extends { 0: string }>(entries: T[]): T[]
   });
 }
 
+export function formatSpreadsheetCellValue(cell: Element, sharedStrings: string[] = []): string {
+  const value = cell.getElementsByTagNameNS('*', 'v')[0]?.textContent ?? '';
+  const type = cell.getAttribute('t');
+  const resolved = type === 's'
+    ? sharedStrings[Number(value)] ?? ''
+    : type === 'inlineStr'
+      ? Array.from(cell.getElementsByTagNameNS('*', 't')).map(t => t.textContent ?? '').join('')
+      : value;
+  const formula = cell.getElementsByTagNameNS('*', 'f')[0]?.textContent?.trim();
+  if (!formula) return resolved;
+  return resolved ? `=${formula} [cached: ${resolved}]` : `=${formula}`;
+}
+
 function xlsxText(entries: Map<string, string>): string {
   const sharedXml = entries.get('xl/sharedStrings.xml');
   const shared = sharedXml ? Array.from(xmlDocument(sharedXml).getElementsByTagNameNS('*', 'si')).map(si =>
