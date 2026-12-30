@@ -227,3 +227,18 @@ test('retrieval boosts exact multi-term phrases and broader query concept covera
   ], null, { mode: 'lexical', topK: 2 });
   assert.equal(coverage.hits[0]?.docId, 'wide');
 });
+
+
+test('vector retrieval applies query concept coverage independently of lexical BM25 scoring', () => {
+  const docs = [
+    makeDoc({ id: 'broad-vector', name: 'broad.md', content: 'Turbine calibration offset sensors provide a repeatable diagnostic procedure.' }),
+    makeDoc({ id: 'narrow-vector', name: 'narrow.md', content: 'Turbine inspection is useful for maintenance.' }),
+  ];
+  const result = retrieveLocalRagContext('turbine calibration offset sensors', docs, null, { mode: 'vector', topK: 2 });
+  const broad = result.hits.find(hit => hit.docId === 'broad-vector');
+  const narrow = result.hits.find(hit => hit.docId === 'narrow-vector');
+  assert.ok(broad);
+  assert.ok(narrow);
+  assert.ok((broad.lexicalScore ?? 0) > (narrow.lexicalScore ?? 0));
+  assert.ok((broad.score ?? 0) > (narrow.score ?? 0));
+});
