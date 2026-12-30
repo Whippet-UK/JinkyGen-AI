@@ -1021,3 +1021,8 @@ Blender-to-Unreal 5.9 handoff now records source scale and Euler rotation for st
 ### Jinky workspace request consistency — v1.6.517
 
 - Workspace folder browsing, selected-file reads and selected-file refreshes share a request sequence. Superseded responses are discarded so older asynchronous reads cannot replace newer workspace state.
+
+
+### Jinky computer-use setup recovery — v1.6.518
+
+- CUA session cleanup now covers failures during optional emergency-stop setup. Failed preflight cannot leave a stale active-session lock that blocks later computer-use sessions; an abort during setup is honored before desktop actions begin.
