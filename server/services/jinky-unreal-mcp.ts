@@ -440,7 +440,8 @@ def main():
                     "armature": metadata.get("armature"),
                     "boneCount": metadata.get("boneCount"),
                     "meshObjects": metadata.get("meshObjects", []),
-                    "animationActions": metadata.get("animationActions", []),\n                    "animationExportMode": metadata.get("animationExportMode", "unknown"),
+                    "animationActions": metadata.get("animationActions", []),
+                    "animationExportMode": metadata.get("animationExportMode", "unknown"),
                 })
                 log("Imported %s -> %s (%d assets)" % (filename, folder, len(results)))
             else:
