@@ -11,6 +11,7 @@ import {
   retrieveLocalRagContext,
   sanitizeRagDocument,
   totalRagBytes,
+  upsertRagDocumentCollection,
   type RagDocument,
   type RagDocumentScope,
   type RagRetrievalMode,
@@ -204,15 +205,11 @@ export const JinkyLocalRagPanel: React.FC<JinkyLocalRagPanelProps> = ({
     const next = [...documents];
     let currentBytes = usedBytes;
     let added = 0;
+    let updated = 0;
     let skipped = 0;
     const warnings: string[] = [];
 
     for (const file of files) {
-      if (next.length >= MAX_RAG_DOCUMENTS) {
-        warnings.push(`Limit of ${MAX_RAG_DOCUMENTS} documents reached.`);
-        skipped += 1;
-        continue;
-      }
       const officeFile = isSupportedOfficeFileName(file.name);
       if (!isAllowedRagFileName(file.name) && !officeFile) {
         warnings.push(`${file.name}: unsupported file type (text/code or DOCX/PPTX/XLSX only).`);
@@ -245,14 +242,17 @@ export const JinkyLocalRagPanel: React.FC<JinkyLocalRagPanelProps> = ({
           skipped += 1;
           continue;
         }
-        if (currentBytes + doc.sizeBytes > MAX_RAG_TOTAL_BYTES) {
-          warnings.push(`${file.name}: exceeds ${formatBytes(MAX_RAG_TOTAL_BYTES)} total index limit.`);
+        const upsert = upsertRagDocumentCollection(next, doc);
+        if (upsert.status === 'rejected') {
+          const reason = upsert.reason === 'document-limit' ? `limit of ${MAX_RAG_DOCUMENTS} documents reached` : `total index limit of ${formatBytes(MAX_RAG_TOTAL_BYTES)} exceeded`;
+          warnings.push(`${file.name}: ${reason}.`);
           skipped += 1;
           continue;
         }
-        next.push(doc);
-        currentBytes += doc.sizeBytes;
-        added += 1;
+        next.splice(0, next.length, ...upsert.documents);
+        currentBytes = totalRagBytes(next);
+        if (upsert.status === 'added') added += 1;
+        else updated += 1;
       } catch (cause) {
         const reason = cause instanceof Error ? cause.message : 'could not read file';
         warnings.push(`${file.name}: ${reason}.`);
@@ -260,11 +260,11 @@ export const JinkyLocalRagPanel: React.FC<JinkyLocalRagPanelProps> = ({
       }
     }
 
-    if (added > 0) {
+    if (added + updated > 0) {
       onChange(next);
-      onActivity?.('Added local RAG documents', `${added} added (${targetScope})`);
+      onActivity?.('Indexed local RAG documents', `${added} added, ${updated} refreshed (${targetScope})`);
     }
-    setFeedback(added > 0 ? `Indexed ${added} document${added === 1 ? '' : 's'}${skipped ? `, ${skipped} skipped` : ''}.` : '');
+    setFeedback(added + updated > 0 ? `Indexed ${added} new, refreshed ${updated}${skipped ? `, ${skipped} skipped` : ''}.` : '');
     if (warnings.length) setError(warnings[0]);
   };
 
@@ -498,7 +498,7 @@ export const JinkyLocalRagPanel: React.FC<JinkyLocalRagPanelProps> = ({
           }}
           type="file"
           multiple
-          accept=".txt,.md,.markdown,.json,.csv,.ts,.tsx,.js,.jsx,.mjs,.cjs,.py,.css,.html,.yml,.yaml,.toml,.ini,.log,.sql,.docx,.pptx,.xlsx"
+          accept=".txt,.md,.markdown,.mdx,.rst,.json,.csv,.ts,.tsx,.js,.jsx,.mjs,.cjs,.py,.cs,.cpp,.c,.h,.hpp,.gd,.gdshader,.tscn,.tres,.glsl,.hlsl,.shader,.xml,.css,.html,.yml,.yaml,.toml,.ini,.log,.sql,.uproject,.uplugin,.docx,.pptx,.xlsx"
           className="hidden"
           onChange={(e) => void handleUploadFiles(e)}
         />
@@ -506,7 +506,7 @@ export const JinkyLocalRagPanel: React.FC<JinkyLocalRagPanelProps> = ({
           ref={fileInputRef}
           type="file"
           multiple
-          accept=".txt,.md,.markdown,.json,.csv,.ts,.tsx,.js,.jsx,.mjs,.cjs,.py,.css,.html,.yml,.yaml,.toml,.ini,.log,.sql"
+          accept=".txt,.md,.markdown,.mdx,.rst,.json,.csv,.ts,.tsx,.js,.jsx,.mjs,.cjs,.py,.cs,.cpp,.c,.h,.hpp,.gd,.gdshader,.tscn,.tres,.glsl,.hlsl,.shader,.xml,.css,.html,.yml,.yaml,.toml,.ini,.log,.sql,.uproject,.uplugin"
           className="hidden"
           onChange={(e) => void handleUploadFiles(e)}
         />
