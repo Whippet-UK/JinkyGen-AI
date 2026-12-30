@@ -1,3 +1,12 @@
+## v1.6.463 — 2026-12-30 — Jinky Curated Persistent Memory
+
+- Added a dedicated persistent-memory editor to the existing Local Knowledge panel. Users can create, edit and delete named memory notes, with global or active-project scope.
+- Memory notes are stored as ordinary, bounded local knowledge documents, so existing persistence, enabled/disabled controls, retrieval injection, source citations and JSON backup/import/export all continue to apply. No second storage system or duplicate retrieval path was introduced.
+- Notes remain user-curated and editable; nothing is silently inferred or saved from conversation. Limits remain the existing local index limits (30 documents, 200 KB per document, 2 MB total).
+- **Privacy:** browser-local storage only; no cloud calls, model downloads, background scanning or external dependency.
+- **Project status:** general update to the completed build; no phase reopened. CAD and 3D printing remain excluded.
+- **Remaining Jinky capabilities:** live Windows CUA acceptance and planner/pointer-interruption refinement; richer automatic memory curation and semantic/visual knowledge galaxy; PDF/Office extraction; full-duplex voice/wake word; improved vision; model switching/context continuity; supported personal integrations; conversational simulation lab; and Blender-to-Unreal 5.9 game-asset pipeline.
+
 ## v1.6.462 — 2026-12-30 — Jinky Local Knowledge Relationship Map
 
 - Added deterministic local concept/co-occurrence graph generation to the curated knowledge index. It extracts candidate named terms and code identifiers from enabled, in-scope document chunks, records source locations, and ranks bounded nodes and links.
