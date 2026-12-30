@@ -2,6 +2,11 @@
 - **Jinky Office extraction safety (v1.6.466):** Office ZIP decompression is streamed and bounded before XML parsing, with early rejection for unsupported formats and oversized archives.
 - **Jinky Office document extraction (v1.6.465):** explicitly selected DOCX, PPTX and XLSX files are parsed locally in the browser into bounded, source-attributed text for existing RAG retrieval. No server upload, cloud API or dependency. PDF and legacy binary Office formats are not supported.
 
+## Jinky bounded graph evidence — v1.6.471 (2026-12-30)
+
+- Graph concepts and relationships retain up to 40 citation examples each and separately track the full number of unique source locations. The inspector reports the full count while keeping evidence storage bounded.
+
+
 ## Jinky knowledge graph inspection — v1.6.470 (2026-12-30)
 
 - Concepts can be selected from the SVG graph or accessible concept list. The inspector shows mentions, source locations, linked concepts and edge weights, plus source evidence paths/line ranges. Selection is local and grounded in the existing index.
