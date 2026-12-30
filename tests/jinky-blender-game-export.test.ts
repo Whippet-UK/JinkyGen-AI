@@ -125,6 +125,7 @@ test('Blender exporter reports zero-area polygons as non-blocking geometry warni
   assert.match(source, /"hasDegeneratePolygons": zero_area_polygons > 0/);
   assert.match(source, /mesh\.get\("hasDegeneratePolygons"\)/);
   assert.match(source, /asset\.get\("hasDegeneratePolygons"\)/);
+  assert.match(source, /for mesh in asset\.get\("meshGeometry", \[\]\) for flag in \(mesh\.get\("missingUvMap"\), mesh\.get\("missingMaterialAssignments"\), mesh\.get\("hasDegeneratePolygons"\)\)/);
 });
 
 
