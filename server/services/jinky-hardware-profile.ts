@@ -1,4 +1,8 @@
 import os from 'node:os';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
+
+const execFileAsync = promisify(execFile);
 
 export interface ClientDisplayProfile {
   width: number;
@@ -47,4 +51,61 @@ export function getJinkyHardwareProfile(display?: unknown): JinkyHardwareProfile
     gpu: { name: null, vramTotalMb: null, vramFreeMb: null, source: 'unavailable' },
     display: safeDisplay,
   };
+}
+
+
+export interface JinkyGpuProbeResult {
+  available: boolean;
+  name: string | null;
+  vramTotalMb: number | null;
+  vramFreeMb: number | null;
+  source: 'unavailable' | 'nvidia-smi';
+  note: string;
+}
+
+/** Parse the stable CSV output requested from NVIDIA's local management utility. */
+export function parseNvidiaSmiQuery(output: string): Omit<JinkyGpuProbeResult, 'note'> | null {
+  const firstLine = output.split(/\r?\n/).map(line => line.trim()).find(Boolean);
+  if (!firstLine) return null;
+  const fields = firstLine.split(',').map(field => field.trim());
+  if (fields.length < 3) return null;
+  const name = fields[0].replace(/^"|"$/g, '').trim();
+  const total = Number(fields[1]);
+  const free = Number(fields[2]);
+  if (!name || !Number.isFinite(total) || !Number.isFinite(free) ||
+      total <= 0 || free < 0 || free > total || total > 2_000_000) return null;
+  return {
+    available: true,
+    name: name.slice(0, 160),
+    vramTotalMb: Math.round(total),
+    vramFreeMb: Math.round(free),
+    source: 'nvidia-smi',
+  };
+}
+
+/**
+ * Read-only, bounded local GPU probe. No driver installation, shell evaluation,
+ * model loading, or cloud fallback is performed.
+ */
+export async function probeJinkyNvidiaGpu(
+  run: (file: string, args: string[], options: { timeout: number; windowsHide: boolean; maxBuffer: number }) => Promise<{ stdout: string }> =
+    (file, args, options) => execFileAsync(file, args, options),
+): Promise<JinkyGpuProbeResult> {
+  try {
+    const result = await run('nvidia-smi', [
+      '--query-gpu=name,memory.total,memory.free',
+      '--format=csv,noheader,nounits',
+    ], { timeout: 1500, windowsHide: true, maxBuffer: 4096 });
+    const parsed = parseNvidiaSmiQuery(result.stdout);
+    if (parsed) return { ...parsed, note: 'Live VRAM reported by the local NVIDIA driver utility.' };
+    return {
+      available: false, name: null, vramTotalMb: null, vramFreeMb: null,
+      source: 'unavailable', note: 'NVIDIA utility returned unrecognised or out-of-range data.',
+    };
+  } catch {
+    return {
+      available: false, name: null, vramTotalMb: null, vramFreeMb: null,
+      source: 'unavailable', note: 'nvidia-smi is unavailable or did not respond within 1.5 seconds.',
+    };
+  }
 }
