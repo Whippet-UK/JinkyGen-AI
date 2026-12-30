@@ -164,3 +164,22 @@ test('knowledge graph bounds retained evidence while preserving full citation co
   assert.equal(blender.sources.length, 40);
   assert.equal(edge.sources.length, 40);
 });
+
+
+test('retrieval avoids filling context with overlapping chunks from the same source', () => {
+  const repeatedPassages = Array.from({ length: 15 }, (_, index) =>
+    `Section ${index + 1}: turbine calibration reference ${'detail '.repeat(35)}`,
+  );
+  const doc = makeDoc({ name: 'long-manual.md', content: repeatedPassages.join('\\n') });
+  const result = retrieveLocalRagContext('turbine calibration', [doc], null, { topK: 6, mode: 'lexical' });
+  assert.ok(result.hits.length >= 2);
+  for (let i = 0; i < result.hits.length; i += 1) {
+    for (let j = i + 1; j < result.hits.length; j += 1) {
+      const left = result.hits[i];
+      const right = result.hits[j];
+      const intersection = Math.max(0, Math.min(left.lineEnd, right.lineEnd) - Math.max(left.lineStart, right.lineStart) + 1);
+      const smaller = Math.min(left.lineEnd - left.lineStart + 1, right.lineEnd - right.lineStart + 1);
+      assert.ok(intersection / smaller < 0.5, 'selected passages should not substantially overlap');
+    }
+  }
+});
