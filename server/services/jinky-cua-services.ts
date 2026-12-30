@@ -50,16 +50,20 @@ export function registerJinkyCuaServices(app: Express, deps: JinkyCuaServiceDeps
 
   const getRuntimeSnapshot = async () => {
     const driverInfo = await inspectCuaDriverRuntime();
-    const runtime = driverInfo.installed && driverInfo.running && driverInfo.executable
-      ? getCuaRuntimeStatus({
-          capture: createCuaDriverAdapters(driverInfo.executable).capture,
-          input: createCuaDriverAdapters(driverInfo.executable).input,
-          accessibility: createCuaDriverAdapters(driverInfo.executable).accessibility,
-          vision: resolveConfiguredCuaVisionProvider(),
-          packages: [],
-          hasGuiDisplay: true,
-        })
-      : await getCuaRuntimeStatusAsync();
+    let runtime: Awaited<ReturnType<typeof getCuaRuntimeStatusAsync>>;
+    if (driverInfo.installed && driverInfo.running && driverInfo.executable) {
+      const adapters = createCuaDriverAdapters(driverInfo.executable);
+      runtime = getCuaRuntimeStatus({
+        capture: adapters.capture,
+        input: adapters.input,
+        accessibility: adapters.accessibility,
+        vision: resolveConfiguredCuaVisionProvider(),
+        packages: [],
+        hasGuiDisplay: true,
+      });
+    } else {
+      runtime = await getCuaRuntimeStatusAsync();
+    }
     return {
       ...runtime,
       cuaDriver: { installed: driverInfo.installed, running: driverInfo.running, autostart: driverInfo.autostart, version: driverInfo.version, reason: driverInfo.reason },
