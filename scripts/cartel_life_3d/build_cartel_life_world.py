@@ -653,7 +653,7 @@ def _find_downtown_west_arch_meshes() -> Dict[str, List[object]]:
             slot = "roof"
         elif any(w in nm for w in ("pillar", "column", "pilaster")):
             slot = "column"
-        elif any(w in nm for w in ("hvac", "vent", "duct", "chimney", "water_tower", "tank", "antenna", "air_cond", "ac_unit")):
+        elif any(w in nm for w in ("hvac", "vent", "duct", "chimney", "water_tower", "tank", "antenna", "air_cond", "ac_unit", "ac_", "_ac", "exhaust", "cooler", "cooling", "roofunit", "rooftop", "fan")):
             slot = "hvac"
         elif any(w in nm for w in ("sign", "billboard", "neon", "banner", "plaque")):
             slot = "sign"
@@ -822,6 +822,31 @@ def _build_custom_dw_building(
         return dw_count
 
     # === Full modular Downtown_West brick/wall construction ===
+    # Pick a cohesive Downtown_West architectural family per building (e.g. build_b, build_d, cafe_a)
+    # so walls, windows, doors, trims, and pillars match cleanly instead of mixing styles randomly.
+    import hashlib
+    def _dw_family(mesh) -> str:
+        nm_l = str(mesh.get_name()).lower()
+        for tok in ("cafe_a", "cafe_b", "build_a", "build_b", "build_c", "build_d", "build_e", "building_a", "building_b", "building_c", "building_d"):
+            if tok in nm_l:
+                return tok
+        return "other"
+
+    def _pick_family(pool: List[object], fam: str) -> List[object]:
+        if not pool or not fam:
+            return pool
+        matched = [m for m in pool if _dw_family(m) == fam]
+        return matched if matched else pool
+
+    available_fams = sorted({_dw_family(m) for m in walls if _dw_family(m) != "other"})
+    seed_int = int(hashlib.md5(prefix.encode("utf-8")).hexdigest()[:8], 16)
+    chosen_fam = available_fams[seed_int % len(available_fams)] if available_fams else ""
+    walls = _pick_family(walls, chosen_fam)
+    windows = _pick_family(windows, chosen_fam)
+    doors = _pick_family(doors, chosen_fam)
+    roofs = _pick_family(roofs, chosen_fam)
+    columns = _pick_family(columns, chosen_fam)
+
     dw_count = 0
     wall_t = 38.0
     hx, hy = sx * 0.5, sy * 0.5
@@ -853,7 +878,7 @@ def _build_custom_dw_building(
             offset = -span_len * 0.5 + (bi + 0.5) * bay_w
             bx = px + dir_x * offset
             by = py + dir_y * offset
-            w_mesh = walls[(w_idx + bi) % len(walls)]
+            w_mesh = walls[(w_idx + seed_int + bi) % len(walls)]
             if _spawn_fitted_dw_mesh(actor_sub, w_mesh, f"{name}_DWWall_{bi}", bx, by, z0, bay_w + 6.0, wall_t, h_seg, yaw, None):
                 dw_count += 1
             else:
@@ -1151,6 +1176,7 @@ def _build_companion_district_maps(
     mats: Dict[str, object],
     dw_props: Optional[Dict[str, List[object]]] = None,
     dw_arch: Optional[Dict[str, List[object]]] = None,
+    companion_errors_out: Optional[List[str]] = None,
 ) -> List[str]:
     """Build all 4 dedicated rich district maps with full roads, curbs, crosswalks, custom Downtown_West modular buildings, Downtown_West props, C2C Blender props & road-loop waypoints."""
     built: List[str] = []
@@ -1164,17 +1190,64 @@ def _build_companion_district_maps(
     misc_props = props.get("prop", [])
     lamps = props.get("lamp", [])
 
+    companion_errors: List[str] = companion_errors_out if companion_errors_out is not None else []
+
     def _new_district(map_pkg: str) -> bool:
         try:
             if unreal.EditorAssetLibrary.does_asset_exist(map_pkg):
                 unreal.EditorAssetLibrary.delete_asset(map_pkg)
-        except Exception:  # noqa: BLE001
-            pass
-        ok = bool(level_sub.new_level(map_pkg))
+        except Exception as exc:  # noqa: BLE001
+            _log(f"delete_asset notice for {map_pkg}: {exc}")
+        ok = False
+        try:
+            ok = bool(level_sub.new_level(map_pkg))
+        except Exception as exc:  # noqa: BLE001
+            _log(f"new_level warning for {map_pkg}: {exc}")
+            ok = False
+        if not ok:
+            try:
+                blank_world = unreal.EditorLoadingAndSavingUtils.new_blank_map(False)
+                ok = blank_world is not None
+                _log(f"new_blank_map fallback for {map_pkg} -> {ok}")
+            except Exception as exc:  # noqa: BLE001
+                err = f"{map_pkg}: new_level/new_blank_map failed ({exc})"
+                companion_errors.append(err)
+                _log(err)
+                return False
         world = ue_sub.get_editor_world() if ue_sub else None
         if world:
             _safe_set_prop(world.get_world_settings(), "force_no_precomputed_lighting", True)
         return ok
+
+    def _save_district_map(map_pkg: str, district_label: str) -> bool:
+        world = ue_sub.get_editor_world() if ue_sub else None
+        saved = False
+        try:
+            if world is not None:
+                saved = bool(unreal.EditorLoadingAndSavingUtils.save_map(world, map_pkg))
+                _log(f"save_map({map_pkg}) -> {saved}")
+        except Exception as exc:  # noqa: BLE001
+            _log(f"save_map warning for {map_pkg}: {exc}")
+        if not saved:
+            try:
+                saved = bool(level_sub.save_current_level())
+                _log(f"save_current_level fallback({map_pkg}) -> {saved}")
+            except Exception as exc:  # noqa: BLE001
+                _log(f"save_current_level warning for {map_pkg}: {exc}")
+        umap_name = map_pkg.split("/")[-1]
+        umap_file = project_dir / "Content" / "Maps" / f"{umap_name}.umap"
+        exists_ok = umap_file.exists()
+        if saved and (exists_ok or not (project_dir / "Content" / "Maps").exists()):
+            built.append(map_pkg)
+            _log(f"Built custom district map ({district_label}): {map_pkg}")
+            return True
+        if saved and exists_ok:
+            built.append(map_pkg)
+            return True
+        err = f"{map_pkg}: save failed (saved={saved}, fileExists={exists_ok})"
+        companion_errors.append(err)
+        _log(err)
+        return False
 
     def _scatter_street_dressing(coords: List[tuple], prefix: str) -> None:
         for idx, (px, py, yaw) in enumerate(coords):
@@ -1553,9 +1626,7 @@ def _build_companion_district_maps(
             _spawn_marker(actor_sub, mname, mloc)
         nav = actor_sub.spawn_actor_from_class(unreal.NavMeshBoundsVolume, unreal.Vector(0, 0, 200), unreal.Rotator(roll=0.0, pitch=0.0, yaw=0.0))
         if nav: nav.set_actor_scale3d(unreal.Vector(250.0, 250.0, 10.0))
-        if level_sub.save_current_level():
-            built.append(city_pkg)
-            _log(f"Built custom district map (Midtown Commons & Market Row): {city_pkg}")
+        _save_district_map(city_pkg, "Midtown Commons & Market Row")
 
     # 2) L_Cartel_Warehouses — "Harbor Freight & Brick Dockyards": Big Warehouses + 1-Story Customs/Diner Row + South Worker's Pocket Park + Brick Factory Lofts
     wh_pkg = "/Game/Maps/L_Cartel_Warehouses"
@@ -1618,9 +1689,7 @@ def _build_companion_district_maps(
             _spawn_marker(actor_sub, mname, mloc)
         nav = actor_sub.spawn_actor_from_class(unreal.NavMeshBoundsVolume, unreal.Vector(0, 0, 200), unreal.Rotator(roll=0.0, pitch=0.0, yaw=0.0))
         if nav: nav.set_actor_scale3d(unreal.Vector(220.0, 220.0, 10.0))
-        if level_sub.save_current_level():
-            built.append(wh_pkg)
-            _log(f"Built custom district map (Harbor Freight & Brick Dockyards): {wh_pkg}")
+        _save_district_map(wh_pkg, "Harbor Freight & Brick Dockyards")
 
     # 3) L_Cartel_Mansion — "Hillside Estates & Botanical Gardens": Central Botanical Park + Main Mansion + Guest Villas + Boutique Strip
     mn_pkg = "/Game/Maps/L_Cartel_Mansion"
@@ -1682,9 +1751,7 @@ def _build_companion_district_maps(
             _spawn_marker(actor_sub, mname, mloc)
         nav = actor_sub.spawn_actor_from_class(unreal.NavMeshBoundsVolume, unreal.Vector(0, 0, 200), unreal.Rotator(roll=0.0, pitch=0.0, yaw=0.0))
         if nav: nav.set_actor_scale3d(unreal.Vector(200.0, 190.0, 10.0))
-        if level_sub.save_current_level():
-            built.append(mn_pkg)
-            _log(f"Built custom district map (Hillside Estates & Botanical Gardens): {mn_pkg}")
+        _save_district_map(mn_pkg, "Hillside Estates & Botanical Gardens")
 
     # 4) L_Cartel_Airport — "Skyport Terminal & Cargo Strip": Runway + Hangar + Terminal + Pickup Mini-Park + Strip Shops + Hotel Towers
     ap_pkg = "/Game/Maps/L_Cartel_Airport"
@@ -1738,9 +1805,7 @@ def _build_companion_district_maps(
             _spawn_marker(actor_sub, mname, mloc)
         nav = actor_sub.spawn_actor_from_class(unreal.NavMeshBoundsVolume, unreal.Vector(0, 0, 200), unreal.Rotator(roll=0.0, pitch=0.0, yaw=0.0))
         if nav: nav.set_actor_scale3d(unreal.Vector(240.0, 190.0, 10.0))
-        if level_sub.save_current_level():
-            built.append(ap_pkg)
-            _log(f"Built custom district map (Skyport Terminal & Cargo Strip): {ap_pkg}")
+        _save_district_map(ap_pkg, "Skyport Terminal & Cargo Strip")
 
     return built
 
@@ -2251,7 +2316,10 @@ def _build_from_downtown_west(project_dir: Path, level_sub, actor_sub) -> bool:
     umap_file = project_dir / "Content" / "Maps" / "L_CartelBlock_Main.umap"
     if not umap_file.exists() or not saved_copy:
         raise RuntimeError(f"Could not Save As gameplay map {umap_file} from {src_asset} (saved={saved_copy})")
-    companion_maps = _build_companion_district_maps(project_dir, level_sub, actor_sub, cube_mesh, dw_mats, dw_props, dw_arch) if cube_mesh else []
+    companion_errors: List[str] = []
+    companion_maps = _build_companion_district_maps(project_dir, level_sub, actor_sub, cube_mesh, dw_mats, dw_props, dw_arch, companion_errors) if cube_mesh else []
+    models_dir = project_dir / "Content" / "Models"
+    c2c_glbs_found = sorted([f.name for f in models_dir.glob("SM_C2C_*.glb")]) if models_dir.exists() else []
     _write_result(
         project_dir,
         {
@@ -2265,11 +2333,14 @@ def _build_from_downtown_west(project_dir: Path, level_sub, actor_sub) -> bool:
             "markerCount": len(placed),
             "markers": placed,
             "companionMaps": companion_maps,
+            "companionMapErrors": companion_errors,
             "dwArchPool": {k: len(v) for k, v in dw_arch.items()},
             "dwArchSamples": {k: [str(m.get_name()) for m in v[:4]] for k, v in dw_arch.items() if v},
             "dwPropPool": {k: len(v) for k, v in dw_props.items()},
             "dwModularPlotParts": dw_modular_parts,
             "c2cInteriorProps": dressed_props_count,
+            "c2cGlbFilesCount": len(c2c_glbs_found),
+            "c2cGlbSamples": c2c_glbs_found[:6],
         },
     )
     _log(f"Saved Downtown_West gameplay map: {map_path} ({len(placed)} markers) + {len(companion_maps)} dedicated district maps")

@@ -17,6 +17,7 @@
  * - Truthful status only: real filesystem checks, real RunUAT exit codes & durations.
  */
 import fs from 'node:fs/promises';
+import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { DEFAULT_UNREAL_DIR, validateUnrealProjectPath } from './jinky-unreal-mcp.ts';
@@ -1317,21 +1318,37 @@ export async function syncOrExportC2cPropsForCartelLife(
   await fs.mkdir(modelsDir, { recursive: true });
   const totalExpected = CARTEL_EXPECTED_C2C_PROPS.length;
 
-  // 1) Fast zero-cost copy from sibling CouchToCartel59 project if already exported on disk
+  // 1) Fast zero-cost copy from ANY sibling project (e.g. CouchToCartel59, couch-to-cartel-ue59, etc.) or Desktop fallback
   let copiedCount = 0;
-  const siblingModelsDir = path.join(path.dirname(projectDir), 'couch-to-cartel-ue59', 'Content', 'Models');
-  const siblingExists = (await statIfExists(siblingModelsDir)).isDir;
-  if (siblingExists) {
-    for (const file of CARTEL_EXPECTED_C2C_PROPS) {
-      const dst = path.join(modelsDir, file);
-      if ((await statIfExists(dst)).isFile) continue;
-      const src = path.join(siblingModelsDir, file);
+  const candidateDirs: string[] = [];
+  const projectsParent = path.dirname(projectDir);
+  try {
+    const entries = await fs.readdir(projectsParent, { withFileTypes: true });
+    for (const entry of entries) {
+      if (!entry.isDirectory()) continue;
+      const sibDir = path.join(projectsParent, entry.name);
+      if (path.resolve(sibDir) === path.resolve(projectDir)) continue;
+      const sibModels = path.join(sibDir, 'Content', 'Models');
+      if ((await statIfExists(sibModels)).isDir) candidateDirs.push(sibModels);
+    }
+  } catch {
+    // Ignore unreadable parent directory
+  }
+  const desktopDir = path.join(os.homedir(), 'Desktop');
+  if ((await statIfExists(desktopDir)).isDir) candidateDirs.push(desktopDir);
+
+  for (const file of CARTEL_EXPECTED_C2C_PROPS) {
+    const dst = path.join(modelsDir, file);
+    if ((await statIfExists(dst)).isFile) continue;
+    for (const srcDir of candidateDirs) {
+      const src = path.join(srcDir, file);
       if ((await statIfExists(src)).isFile) {
         try {
           await fs.copyFile(src, dst);
           copiedCount += 1;
+          break;
         } catch {
-          // Ignore locked/unreadable sibling prop and fall back to Blender export
+          // Ignore locked/unreadable sibling prop and try next source
         }
       }
     }

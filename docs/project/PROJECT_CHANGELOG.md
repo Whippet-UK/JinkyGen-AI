@@ -7,6 +7,20 @@
 
 ---
 
+## v1.6.455 — 2026-12-30 — CartelLife3D v2: Fix `companionMaps: []`, Broaden `SM_C2C_*` Sibling Prop Scan & Add Cohesive `Downtown_West` Style Families
+
+- **Why**: User shared live Windows `CartelLife_MapBuild_Result.json` from `v1.6.454`, confirming huge real `Downtown_West` pools (`wall: 15`, `window: 12`, `door: 10`, `roof: 10`, `awning: 6`, `column: 8`, `sign: 10`, `tree: 6`, `bench: 4`, `planter: 4`, `prop: 8`, `lamp: 4`, **`dwModularPlotParts: 175`**) while exposing two real bugs: **`companionMaps: []`** and **`c2cInteriorProps: 0`** (plus `hvac: 0`).
+- **What changed**:
+  - `scripts/cartel_life_3d/build_cartel_life_world.py`:
+    - Added `_save_district_map()` using `EditorLoadingAndSavingUtils.save_map(world, map_pkg)` (matching `L_CartelBlock_Main`) with `save_current_level()` fallback + `.umap` disk check + `companionMapErrors` reporting, and added `EditorLoadingAndSavingUtils.new_blank_map(False)` fallback in `_new_district()`.
+    - Added cohesive `Downtown_West` architectural style-family grouping (`cafe_a`, `build_a`/`b`/`c`/`d`, etc.) inside `_build_custom_dw_building()` so each building uses matching bricks, windows, doors, trims, and pillars.
+    - Broadened `hvac` keyword matching (`ac_`, `_ac`, `exhaust`, `cooler`, `cooling`, `roofunit`, `rooftop`, `fan`).
+    - Logged `companionMapErrors`, `c2cGlbFilesCount`, and `c2cGlbSamples` in `Saved/Logs/CartelLife_MapBuild_Result.json`.
+  - `server/services/jinky-game-projects.ts`:
+    - Added `import os from 'node:os';` and upgraded `syncOrExportC2cPropsForCartelLife()` to scan **every sibling project directory** under `storage/jinky-projects/` (e.g. `CouchToCartel59`, `couchtocartel59`, `couch-to-cartel-ue59`) plus `Desktop` fallback for `SM_C2C_*.glb` props.
+- **Validation (Linux container)**: Python AST clean; mock-`unreal` test verified all 4 companion maps save via `save_map()` even when `save_current_level()` returns `False` and `new_level()` returns `False`, and verified single cohesive style family on `WestMarket_Cafe`; `13/13` `tests/jinky-game-projects.test.ts`, `compile_applet`, and `lint_applet` passed. **VERIFIED (Linux only); Windows rebuild & playtest pending.**
+- **Dependencies**: none added, removed, or upgraded.
+
 ## v1.6.454 — 2026-12-30 — CartelLife3D v2: Harden Modular `Downtown_West` Discovery, Fix `'tree'`-in-`'street'` Substring Bug & Wire Real `Downtown_West` Streetlamps
 
 - **Why**: User confirmed moving forward with the modular `Downtown_West` build; auditing the scanner caught a real substring bug where `'tree'` matched `'street'` (so `SM_StreetLamp_*`/`SM_StreetBench_*` could classify as trees and `SM_StreetShop_*` got skipped), plus unused `props["lamp"]` and missing `get_bounds()` fallback.

@@ -9,10 +9,10 @@
 
 ## 0. Active / Interrupted Task (UPDATE THIS FIRST)
 
-- **Last updated:** 2026-12-30 (`v1.6.454` — **Modular `Downtown_West` Scanner Hardening & Real Streetlamps**: fixed `'tree'`-in-`'street'` bug, prevented thin walls misclassifying as full buildings, added `get_bounds()` fallback, wired real `Downtown_West` streetlamps across all 4 custom districts & parks, logged `dwArchSamples`/`dwPropPool`)
-- **Current build point:** **CONFIRMED (Windows):** `v1.6.449` (`CL3D-008`) & `v1.6.450` (`CL3D-009`) compiled cleanly, built maps, packaged, and ran live on Windows. **VERIFIED (Linux only):** `v1.6.451`–`v1.6.454` passed Python AST, full mock-`unreal` build of all 4 custom maps (0 road/park/pairwise collisions), modular classification + real DW lamp tests (`14/8/4/8` lamps, `0` cube poles), `13/13` `tests/jinky-game-projects.test.ts`, `compile_applet`, and `lint_applet`.
-- **In-progress / interrupted work:** None (`v1.6.451`–`v1.6.454` ready to push & confirm on Windows).
-- **Exact next action:** Push **`v1.6.454`** to GitHub, pull into `C:\PanelForge`, click **Install / Update CartelLife3D** → **Build PBR Map** → **Package .exe** → inspect districts and check `Saved/Logs/CartelLife_MapBuild_Result.json` (`dwArchPool`, `dwArchSamples`, `dwPropPool`).
+- **Last updated:** 2026-12-30 (`v1.6.455` — **Fix `companionMaps: []`, Broaden `SM_C2C_*` Scan & Cohesive Style Families** based on live Windows `CartelLife_MapBuild_Result.json`)
+- **Current build point:** **CONFIRMED (Windows):** `v1.6.454` resolved real `Downtown_West` pools (`wall: 15`, `window: 12`, `door: 10`, `roof: 10`, `awning: 6`, `column: 8`, `sign: 10`, `tree: 6`, `bench: 4`, `planter: 4`, `prop: 8`, `lamp: 4`, **`dwModularPlotParts: 175`**) and surfaced `companionMaps: []` + `c2cInteriorProps: 0`. **VERIFIED (Linux only):** `v1.6.455` fixed companion map saving (`save_map`/`new_blank_map`), broadened `SM_C2C_*` sibling folder + Desktop scan, added cohesive style-family matching, broadened `hvac` discovery, and passed mock-`unreal` tests, `13/13` `tests/jinky-game-projects.test.ts`, `compile_applet`, and `lint_applet`.
+- **In-progress / interrupted work:** None (`v1.6.455` ready to push & confirm on Windows).
+- **Exact next action:** Push **`v1.6.455`** to GitHub, pull into `C:\PanelForge`, click **Build PBR Map** (and **Package .exe** once `companionMaps` shows all 4 maps and `c2cInteriorProps > 0`).
 
 ---
 

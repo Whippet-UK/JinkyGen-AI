@@ -1,3 +1,12 @@
+## 164. CartelLife3D v2 — Fix `companionMaps: []`, Broaden `SM_C2C_*` Scan & Cohesive Style Families (`v1.6.455`, 2026-12-30)
+
+- **Windows confirmation from `v1.6.454` JSON:** Real `Downtown_West` scan succeeded cleanly (`wall: 15`, `window: 12`, `door: 10`, `roof: 10`, `awning: 6`, `column: 8`, `sign: 10`, `tree: 6`, `bench: 4`, `planter: 4`, `prop: 8`, `lamp: 4`, **`dwModularPlotParts: 175`**). Revealed `companionMaps: []`, `c2cInteriorProps: 0`, and `hvac: 0`.
+- **Implemented (`v1.6.455`, VERIFIED Linux only — Windows rebuild pending):**
+  - `scripts/cartel_life_3d/build_cartel_life_world.py`: `_new_district()` falls back to `EditorLoadingAndSavingUtils.new_blank_map(False)`, `_save_district_map()` uses `EditorLoadingAndSavingUtils.save_map(world, map_pkg)` + `save_current_level()` fallback + `.umap` disk check + `companionMapErrors` logging; added cohesive `Downtown_West` style-family matching (`build_a`/`b`/`c`/`d`, `cafe_a`) per building; broadened `hvac` keywords; logged `c2cGlbFilesCount` & `c2cGlbSamples`.
+  - `server/services/jinky-game-projects.ts`: added `import os from 'node:os';` and scanned all sibling directories in `storage/jinky-projects/` + `Desktop` for existing `SM_C2C_*.glb` props.
+- **Validation (Linux container):** Python AST clean; mock-`unreal` test verified all 4 companion maps save via `save_map()` despite `save_current_level()=False` / `new_level()=False` and cohesive style-family matching on `WestMarket_Cafe`; `13/13` `tests/jinky-game-projects.test.ts`, `compile_applet`, and `lint_applet` passed. No `.git` remote in this container.
+- **Exact next action:** Push **`v1.6.455`** to GitHub, pull into `C:\PanelForge`, click **Build PBR Map**, check the updated `CartelLife_MapBuild_Result.json` (`companionMaps` should list all 4 maps and `c2cInteriorProps > 0`), then **Package .exe**.
+
 ## 163. CartelLife3D v2 — Harden Modular `Downtown_West` Discovery & Wire Real Streetlamps (`v1.6.454`, 2026-12-30)
 
 - **Why:** User confirmed the modular `Downtown_West` approach; scanner audit caught a real substring bug (`'tree'` matching `'street'`), thin walls stealing into `building`, missing `get_bounds()` fallback, and unused `props["lamp"]`.

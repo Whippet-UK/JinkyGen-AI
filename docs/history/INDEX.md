@@ -1,3 +1,7 @@
+## 2026-12-30 — v1.6.455 CartelLife3D v2 Fix `companionMaps: []`, Broaden `SM_C2C_*` Scan & Cohesive Style Families
+
+- Windows JSON confirmed real `Downtown_West` pools (`175` modular plot parts, `4` real lamps, `6` trees, `4` benches, `4` planters) and surfaced `companionMaps: []` + `c2cInteriorProps: 0`. Switched companion map save/create to `EditorLoadingAndSavingUtils.save_map`/`new_blank_map` with `companionMapErrors`, added sibling-folder + `Desktop` `SM_C2C_*.glb` discovery, added cohesive `build_a/b/c/d`/`cafe_a` style-family matching per building, and broadened `hvac` keywords.
+
 ## 2026-12-30 — v1.6.454 CartelLife3D v2 Harden Modular `Downtown_West` Discovery & Wire Real Streetlamps
 
 - Fixed `'tree'`-in-`'street'` substring bug in `_find_downtown_west_props()` / `_find_downtown_west_arch_meshes()`, prevented thin modular walls misclassifying as full buildings, added `get_bounds()` fallback, raised modular mesh variety caps, wired real `Downtown_West` streetlamps across all 4 companion maps & parks (`14/8/4/8` lamps, `0` cube poles in mock test), and logged `dwArchSamples` + `dwPropPool`.
