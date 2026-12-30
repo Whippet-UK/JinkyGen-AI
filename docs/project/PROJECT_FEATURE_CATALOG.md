@@ -1,3 +1,10 @@
+## Character mesh budgets and voice stop control — v1.6.496 (2026-12-30)
+
+- Blender skeletal character exports now include per-bound-mesh evaluated geometry metadata: vertex, polygon and triangle counts, dimensions, material names and enabled modifier provenance. Evaluated temporary meshes are always released; an individual metadata collection failure is recorded without discarding the exported character.
+- Unreal's Blender manifest reader validates and bounds the per-mesh inventory (maximum 100 meshes), numeric geometry values, dimensions, materials and modifier records before copying them into the import report. Invalid optional metadata is omitted or represented as unavailable rather than trusted.
+- Jinky voice controls now expose Stop while playback, synthesis or queued speech is active. Stop aborts the current response as well as clearing active and pending speech, preventing a still-streaming response from immediately refilling the queue. Queue status distinguishes playing from synthesis and preparation.
+- Regression coverage includes per-mesh skeletal geometry collection and bounded Unreal report metadata. The combined `npm run test:jinky-game-pipeline` command continues to cover the connected Blender exporter and Unreal importer contracts.
+
 ## Character rig and animation metadata — v1.6.495 (2026-12-30)
 
 - Blender skeletal export now enables animation baking whenever the selected armature has animation data and the project contains action datablocks, with Blender FBX's all-actions option enabled. The manifest records a bounded inventory of available action names and the total action datablock count rather than only the active action.
