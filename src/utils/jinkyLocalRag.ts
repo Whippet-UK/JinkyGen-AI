@@ -185,7 +185,7 @@ function makeId(): string {
 }
 
 export function isAllowedRagFileName(name: string): boolean {
-  return /\.(txt|md|markdown|json|csv|ts|tsx|js|jsx|mjs|cjs|py|css|html|yml|yaml|toml|ini|log|sql)$/i.test(name.trim());
+  return /\.(txt|md|markdown|mdx|rst|json|csv|ts|tsx|js|jsx|mjs|cjs|py|cs|cpp|c|h|hpp|gd|gdshader|tscn|tres|glsl|hlsl|shader|xml|css|html|yml|yaml|toml|ini|log|sql|uproject|uplugin)$/i.test(name.trim());
 }
 
 export function sanitizeRagDocument(raw: unknown): RagDocument | null {
@@ -418,6 +418,29 @@ export function totalRagBytes(documents: ReadonlyArray<RagDocument>): number {
  * Validate and bound a persisted/imported collection at the storage boundary.
  * Keeps the first occurrence of an ID and never exceeds either index limit.
  */
+export type RagDocumentUpsertResult = {
+  documents: RagDocument[];
+  status: 'added' | 'updated' | 'rejected';
+  reason?: 'document-limit' | 'total-byte-limit' | 'invalid-document';
+};
+
+/** Refresh a curated source in-place by normalized name and scope. */
+export function upsertRagDocumentCollection(existing: ReadonlyArray<RagDocument>, raw: unknown): RagDocumentUpsertResult {
+  const candidate = sanitizeRagDocument(raw);
+  if (!candidate) return { documents: [...existing], status: 'rejected', reason: 'invalid-document' };
+  const index = existing.findIndex(doc => doc.name === candidate.name && doc.scope === candidate.scope && doc.projectId === candidate.projectId);
+  const previous = index >= 0 ? existing[index] : null;
+  if (!previous && existing.length >= MAX_RAG_DOCUMENTS) return { documents: [...existing], status: 'rejected', reason: 'document-limit' };
+  if (totalRagBytes(existing) - (previous?.sizeBytes ?? 0) + candidate.sizeBytes > MAX_RAG_TOTAL_BYTES) {
+    return { documents: [...existing], status: 'rejected', reason: 'total-byte-limit' };
+  }
+  const replacement = previous ? { ...candidate, id: previous.id, addedAt: previous.addedAt } : candidate;
+  const documents = [...existing];
+  if (index >= 0) documents[index] = replacement;
+  else documents.push(replacement);
+  return { documents, status: previous ? 'updated' : 'added' };
+}
+
 export function normalizeRagDocumentCollection(rawDocuments: ReadonlyArray<unknown>): RagDocument[] {
   const documents: RagDocument[] = [];
   const ids = new Set<string>();
