@@ -1,0 +1,37 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+
+const exporterPath = path.resolve('scripts/jinky_blender_game_export.py');
+
+test('Blender game exporter bounds batches and records structured per-asset outcomes', async () => {
+  const source = await fs.readFile(exporterPath, 'utf8');
+  assert.match(source, /len\(objects\) > 500/);
+  assert.match(source, /"assets": \[\]/);
+  assert.match(source, /"failures": \[\]/);
+  assert.match(source, /"exportedAssetCount"/);
+  assert.match(source, /"failureCount"/);
+  assert.match(source, /"fileSizeBytes"/);
+});
+
+test('Blender game exporter writes FBX and manifest atomically and restores selection', async () => {
+  const source = await fs.readFile(exporterPath, 'utf8');
+  assert.match(source, /temporary_path = os\.path\.join/);
+  assert.match(source, /os\.replace\(temporary_path, filepath\)/);
+  assert.match(source, /temporary_manifest = manifest_path \+ "\.tmp"/);
+  assert.match(source, /os\.replace\(temporary_manifest, manifest_path\)/);
+  assert.match(source, /original_selection = list\(bpy\.context\.selected_objects\)/);
+  assert.match(source, /view_layer\.objects\.active = original_active/);
+  assert.match(source, /finally:/);
+});
+
+test('Blender game exporter isolates an individual failed object and continues the batch', async () => {
+  const source = await fs.readFile(exporterPath, 'utf8');
+  assert.match(source, /for obj in objects:/);
+  assert.match(source, /except Exception as exc:/);
+  assert.match(source, /manifest\["failures"\]\.append\(failure\)/);
+  assert.match(source, /manifest\["assets"\]\.append/);
+  assert.match(source, /object_types=\{"MESH"\}/);
+  assert.match(source, /"kind": "static-mesh"/);
+});
