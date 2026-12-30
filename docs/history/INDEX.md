@@ -1,3 +1,4 @@
+- **v1.6.467 (2026-12-30):** added line-level source evidence to knowledge-graph relationships and displayed citations in the Local Knowledge panel. All build phases remain complete; CAD/3D printing excluded.
 - **v1.6.466 (2026-12-30):** hardened local Office extraction by streaming and bounding ZIP decompression; added early-rejection coverage for unsupported and oversized files. All build phases remain complete; CAD/3D printing excluded.
 - **v1.6.465 (2026-12-30):** added browser-local DOCX/PPTX/XLSX text extraction into Jinky Local Knowledge, with archive-expansion and extracted-text limits; PDF and legacy binary Office remain unsupported. All build phases remain complete; CAD/3D printing excluded.
 - **v1.6.464 (2026-12-30):** hardened local knowledge load/save with document revalidation, duplicate-ID rejection, and enforced 30-document/2 MB aggregate limits; added regression coverage. All build phases remain complete; CAD/3D printing excluded.
