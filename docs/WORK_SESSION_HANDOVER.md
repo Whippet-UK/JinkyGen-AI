@@ -1,3 +1,11 @@
+## 173. Jinky Local Knowledge Storage Hardening (`v1.6.464`, 2026-12-30)
+
+- **Implemented on `main`:** added `normalizeRagDocumentCollection` as the local knowledge storage-boundary validator. Load/save now re-sanitize documents, discard duplicate IDs, and enforce both maximum document count and aggregate 2 MB storage budget.
+- **Limits:** 30 documents, 200 KB per document and 2 MB total. Existing document contents, scope, enabled state, and IDs are preserved when valid.
+- **Coverage:** added regression coverage for duplicate IDs and aggregate byte-budget behavior.
+- **Privacy/status:** browser-local only; no cloud, dependency, background scan or phase reopening. CAD/3D printing excluded. All build phases remain complete.
+- **Remaining Jinky capabilities:** live Windows CUA acceptance and planner/pointer-interruption refinement; richer memory curation and semantic/visual knowledge galaxy; PDF/Office extraction; full-duplex voice/wake word; improved vision; model/context continuity; supported personal integrations; conversational simulation lab; Blender-to-Unreal 5.9 game-asset pipeline.
+
 ## 172. Jinky Curated Persistent Memory (`v1.6.463`, 2026-12-30)
 
 - **Implemented on `main`:** dedicated create/edit/delete memory-note controls in `JinkyLocalRagPanel.tsx`.
