@@ -328,6 +328,8 @@ def load_manifest():
                 "sourceObject": item.get("sourceObject")[:160] if isinstance(item.get("sourceObject"), str) else None,
                 "vertexCount": item.get("vertexCount") if isinstance(item.get("vertexCount"), int) and item.get("vertexCount") >= 0 else None,
                 "polygonCount": item.get("polygonCount") if isinstance(item.get("polygonCount"), int) and item.get("polygonCount") >= 0 else None,
+                "triangleCount": item.get("triangleCount") if isinstance(item.get("triangleCount"), int) and item.get("triangleCount") >= 0 else None,
+                "dimensions": [round(float(value), 6) for value in item.get("dimensions", [])[:3] if isinstance(value, (int, float)) and math.isfinite(value) and abs(value) <= 1000000] if isinstance(item.get("dimensions"), list) and len(item.get("dimensions")) == 3 else None,
                 "materials": [name[:128] for name in materials[:64] if isinstance(name, str)],
             }
         return result
@@ -408,6 +410,8 @@ def main():
                     "sourceObject": metadata.get("sourceObject"),
                     "vertexCount": metadata.get("vertexCount"),
                     "polygonCount": metadata.get("polygonCount"),
+                    "triangleCount": metadata.get("triangleCount"),
+                    "dimensions": metadata.get("dimensions"),
                     "materials": metadata.get("materials", []),
                 })
                 log("Imported %s -> %s (%d assets)" % (filename, folder, len(results)))
