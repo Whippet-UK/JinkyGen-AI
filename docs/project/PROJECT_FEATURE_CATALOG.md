@@ -1,3 +1,7 @@
+## Jinky voice synthesis cancellation — v1.6.476 (2026-12-30)
+
+- Voice queue cancellation aborts all active and pending local TTS fetches, including the currently dequeued sentence, instead of merely discarding its eventual audio response. Controller tracking is cleared on settlement/cancel.
+
 ## Jinky local retrieval phrase and concept coverage — v1.6.475 (2026-12-30)
 
 - Local lexical/hybrid/vector retrieval rewards passages that cover more query terms and adds a deterministic exact-phrase boost for contiguous multi-word matches. Preserves citations, scope, context budgets, overlap suppression and bounded embedding cache.
