@@ -1,3 +1,7 @@
+## Unreal import identity case-sensitivity correction — v1.6.484 (2026-12-30)
+
+- Stable Unreal import suffixes now derive from the exact source-relative path, including case, so filenames differing only by case do not collapse to the same Unreal asset identity.
+
 ## Blender export manifest path privacy — v1.6.483 (2026-12-30)
 
 - Exported Blender asset manifests retain the source blend filename without including its absolute local filesystem path, reducing accidental disclosure of drive, user-profile and project-directory information when bundles are shared.
