@@ -294,7 +294,7 @@ export const JinkyLocalRagPanel: React.FC<JinkyLocalRagPanelProps> = ({
 
   const editMemoryNote = (doc: RagDocument) => {
     setEditingMemoryId(doc.id);
-    setMemoryTitle(doc.name.replace(/^Memory\\//, '').replace(/\\.md$/i, ''));
+    setMemoryTitle(doc.name.replace(/^Memory\//, '').replace(/\.md$/i, ''));
     setMemoryBody(doc.content);
     setError('');
   };
@@ -560,7 +560,7 @@ export const JinkyLocalRagPanel: React.FC<JinkyLocalRagPanelProps> = ({
         </div>
         {memoryDocuments.length > 0 && <div className="max-h-32 overflow-auto divide-y divide-slate-800 rounded border border-slate-800">
           {memoryDocuments.map(doc => <div key={doc.id} className="flex items-center justify-between gap-2 px-2 py-1">
-            <div className="min-w-0"><div className="truncate text-[10px] text-slate-200">{doc.name.replace(/^Memory\\//, '').replace(/\\.md$/i, '')}</div><div className="text-[9px] text-slate-500">{doc.scope} · {doc.enabled ? 'included in retrieval' : 'disabled'}</div></div>
+            <div className="min-w-0"><div className="truncate text-[10px] text-slate-200">{doc.name.replace(/^Memory\//, '').replace(/\.md$/i, '')}</div><div className="text-[9px] text-slate-500">{doc.scope} · {doc.enabled ? 'included in retrieval' : 'disabled'}</div></div>
             <div className="flex shrink-0 items-center gap-2">
               <button type="button" onClick={() => editMemoryNote(doc)} className="text-[10px] text-sky-300 hover:text-sky-200">Edit</button>
               <button type="button" onClick={() => void handleRemove(doc)} aria-label={`Delete memory ${doc.name}`} className="text-rose-300 hover:text-rose-200"><Trash2 className="h-3 w-3" /></button>
