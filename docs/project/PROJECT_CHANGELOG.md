@@ -1,3 +1,9 @@
+## v1.6.488 — 2026-12-30 — Reliable local knowledge source refresh
+
+- Local RAG source upsert now compares normalized paths case-insensitively within the same scope/project, so folder re-indexing on Windows does not create duplicate entries when path casing changes. A refresh preserves the original document ID and added timestamp while adopting the current source path/content.
+- Manual pasted notes now use the same bounded upsert path as file indexing. Existing notes can be refreshed even when the 30-document index is full, and replacement byte accounting subtracts the previous document before enforcing the 2 MB total limit.
+- Added regression coverage for case-only path changes and replacement byte-budget acceptance/rejection. No new dependencies or cloud processing.
+
 ## v1.6.487 — 2026-12-30 — CUA screenshot binding invalidation
 
 - The Cua Driver desktop adapter now discards its one-use screenshot capture ID after text entry or keyboard input. Subsequent pixel-coordinate actions therefore require a new screenshot instead of accidentally reusing coordinates bound to an older desktop state.
