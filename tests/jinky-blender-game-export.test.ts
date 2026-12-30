@@ -137,3 +137,14 @@ test('Blender game exporter records smooth and flat shading coverage for static 
   assert.match(source, /"smoothShadingCoverage": round\(smooth_shaded_polygons \/ polygon_count, 4\)/);
   assert.equal((source.match(/collect_mesh_quality_metadata\(evaluated_mesh, obj\)/g) || []).length, 2);
 });
+
+
+test('Blender exporter records source transform diagnostics for static and skeletal mesh exports', async () => {
+  const source = await fs.readFile(exporterPath, 'utf8');
+  assert.match(source, /def collect_object_transform_metadata\(obj\):/);
+  assert.match(source, /\"sourceScale\": scale/);
+  assert.match(source, /\"sourceRotationEulerDegrees\": rotation/);
+  assert.match(source, /\"hasNegativeScale\": any\(value < 0 for value in scale\)/);
+  assert.match(source, /\"hasNonUniformScale\": max\(absolute_scale\) - min\(absolute_scale\) > 1e-5/);
+  assert.match(source, /\*\*collect_object_transform_metadata\(obj\)/);
+});
