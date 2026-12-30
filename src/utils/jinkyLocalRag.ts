@@ -238,6 +238,27 @@ export function chunkRagDocument(doc: RagDocument, maxChars: number = RAG_CHUNK_
       charCount += lineLen;
       endIdx += 1;
     }
+
+    // Keep Markdown sections intact when a heading is at or very near the
+    // calculated boundary. The next chunk starts at the heading so its
+    // retrieval context retains the section label instead of splitting it
+    // away from the content it introduces.
+    let headingBoundary = false;
+    if (endIdx < lines.length) {
+      if (/^\s{0,3}#{1,6}\s+\S/.test(lines[endIdx] ?? '')) {
+        headingBoundary = true;
+      } else {
+        const earliestHeading = Math.max(startIdx + 2, endIdx - 4);
+        for (let candidate = endIdx - 1; candidate >= earliestHeading; candidate -= 1) {
+          if (/^\s{0,3}#{1,6}\s+\S/.test(lines[candidate])) {
+            endIdx = candidate;
+            headingBoundary = true;
+            break;
+          }
+        }
+      }
+    }
+
     const text = lines.slice(startIdx, endIdx).join('\n').trim();
     if (text) {
       chunks.push({
@@ -252,7 +273,9 @@ export function chunkRagDocument(doc: RagDocument, maxChars: number = RAG_CHUNK_
       });
     }
     if (endIdx >= lines.length) break;
-    startIdx = Math.max(startIdx + 1, endIdx - RAG_CHUNK_OVERLAP_LINES);
+    startIdx = headingBoundary
+      ? endIdx
+      : Math.max(startIdx + 1, endIdx - RAG_CHUNK_OVERLAP_LINES);
   }
   return chunks;
 }
