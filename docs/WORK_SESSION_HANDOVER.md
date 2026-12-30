@@ -1,9 +1,10 @@
-## 200. Observable Jinky voice queue acceptance (v1.6.491, 2026-12-30)
+## 201. Observable voice queue and opt-in Unreal collision (v1.6.492, 2026-12-30)
 
 - Speech queue enqueue returns a boolean acceptance result for cleaned speech segments; empty content and overflow return false. Overflow wording explicitly states that the segment was not queued.
 - Added a bounded status snapshot exposing pending sentence/character counts, active synthesis and queue-processing state, giving callers a supported status interface without exposing mutable internals.
 - Added regression coverage for accepted/rejected speech, backlog accounting and cancellation. Existing 32-sentence/12,000-character bounds, sequential synthesis and abort behavior remain.
-- Blender manifests also record up to 64 enabled viewport modifiers (bounded name/type strings); Unreal validates and carries this provenance into the import report. It helps trace exported geometry but does not generate LODs or collision.
+- Blender manifests also record up to 64 enabled viewport modifiers (bounded name/type strings); Unreal validates and carries this provenance into the import report.
+- Optional collision: run the Blender exporter with `--generate-collision`; each exported static mesh entry carries `generateCollision: true`. Unreal passes this to `auto_generate_collision`; missing/false values keep it disabled. The report records `collisionGenerationRequested`. This is Unreal simple generated collision, not authored UCX geometry. It helps trace exported geometry but does not generate LODs or collision.
 
 ## 199. Spreadsheet formula retention and stricter game metadata (v1.6.490, 2026-12-30)
 
