@@ -331,6 +331,20 @@ export function retrieveLocalRagContext(
 
   for (const hit of scored) {
     if (hits.length >= topK) break;
+
+    // Adjacent chunks deliberately overlap by two lines for citation continuity.
+    // Avoid spending the small context budget on substantially repeated passages
+    // from the same document when another independently useful hit is available.
+    const overlapsSelectedPassage = hits.some((selected) => {
+      if (selected.docId !== hit.docId) return false;
+      const intersection = Math.max(0, Math.min(selected.lineEnd, hit.lineEnd) - Math.max(selected.lineStart, hit.lineStart) + 1);
+      if (intersection === 0) return false;
+      const selectedLines = selected.lineEnd - selected.lineStart + 1;
+      const candidateLines = hit.lineEnd - hit.lineStart + 1;
+      return intersection / Math.min(selectedLines, candidateLines) >= 0.5;
+    });
+    if (overlapsSelectedPassage) continue;
+
     const header = `[Source: ${hit.docName} lines ${hit.lineStart}-${hit.lineEnd}]`;
     const remaining = charBudget - totalChars;
     if (remaining <= header.length + 24) {
