@@ -173,9 +173,15 @@ export function registerJinkyCuaServices(app: Express, deps: JinkyCuaServiceDeps
       return { supported: false, installed: false, running: false, autostart: false, version: null, path: null, reason: 'The managed installer currently targets Windows.' };
     }
     try {
-      const located = await execFileAsync('where.exe', ['cua-driver'], { windowsHide: true, timeout: 8_000 });
-      const binary = String(located.stdout).split(/\r?\n/).map(line => line.trim()).find(Boolean);
-      if (!binary) throw new Error('cua-driver was not found on PATH.');
+      let binary: string | undefined;
+      try {
+        const located = await execFileAsync('where.exe', ['cua-driver'], { windowsHide: true, timeout: 8_000 });
+        binary = String(located.stdout).split(/\r?\n/).map(line => line.trim()).find(Boolean);
+      } catch { /* The PanelForge process may predate the installer's PATH update. */ }
+      if (!binary && process.env.LOCALAPPDATA) {
+        binary = `${process.env.LOCALAPPDATA}\\Programs\\Cua\\cua-driver\\bin\\cua-driver.exe`;
+      }
+      if (!binary) throw new Error('cua-driver was not found on PATH or its default Windows install path.');
       const [versionResult, statusResult, autostartResult] = await Promise.all([
         execFileAsync(binary, ['--version'], { windowsHide: true, timeout: 8_000 }).catch(() => ({ stdout: '' })),
         execFileAsync(binary, ['status'], { windowsHide: true, timeout: 8_000 }).catch(error => ({ stdout: error instanceof Error ? error.message : '' })),
@@ -225,10 +231,14 @@ export function registerJinkyCuaServices(app: Express, deps: JinkyCuaServiceDeps
       }
       let startMessage = 'Cua Driver installed.';
       try {
+        const autoStatus = await execFileAsync(installed.path!, ['autostart', 'status'], { windowsHide: false, timeout: 15_000 }).catch(() => ({ stdout: 'not registered' }));
+        if (/not registered|disabled/i.test(String(autoStatus.stdout ?? ''))) {
+          await execFileAsync(installed.path!, ['autostart', 'enable'], { windowsHide: false, timeout: 60_000 });
+        }
         await execFileAsync(installed.path!, ['autostart', 'kick'], { windowsHide: false, timeout: 20_000 });
-        startMessage = 'Cua Driver installed and its registered logon task was started.';
+        startMessage = 'Cua Driver installed, logon auto-start registered, and daemon start requested.';
       } catch {
-        startMessage = 'Cua Driver installed. Automatic startup may need the one-time Windows permission prompt; run cua-driver autostart enable, then cua-driver autostart kick.';
+        startMessage = 'Cua Driver installed. Logon auto-start needs a one-time Windows permission prompt; run cua-driver autostart enable, then cua-driver autostart kick.';
       }
       return res.json({ installed: true, message: startMessage, output: String(result.stdout ?? '').slice(-4000), status: await inspectCuaDriver() });
     } catch (error) {
