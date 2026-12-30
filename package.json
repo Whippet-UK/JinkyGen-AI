@@ -1,7 +1,7 @@
 {
   "name": "panelforge",
   "private": true,
-  "version": "1.6.502",
+  "version": "1.6.503",
   "type": "module",
   "scripts": {
     "dev": "tsx server.ts",
