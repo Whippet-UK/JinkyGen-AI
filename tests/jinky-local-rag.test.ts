@@ -295,19 +295,23 @@ test('RAG upsert refreshes case-only path changes without duplicating a source',
 });
 
 test('RAG upsert enforces total byte budget after subtracting the source being replaced', () => {
-  const original = makeDoc({ id: 'replace-me', name: 'large.md', content: 'a'.repeat(190 * 1024) });
-  const companion = makeDoc({ id: 'companion', name: 'companion.md', content: 'b'.repeat(10 * 1024) });
-  const replacement = upsertRagDocumentCollection([original, companion], {
+  const fillers = Array.from({ length: 9 }, (_, index) =>
+    makeDoc({ id: `filler-${index}`, name: `filler-${index}.md`, content: 'f'.repeat(200 * 1024) }),
+  );
+  const original = makeDoc({ id: 'replace-me', name: 'large.md', content: 'a'.repeat(1024) });
+  const companion = makeDoc({ id: 'companion', name: 'companion.md', content: 'b'.repeat(60 * 1024) });
+  const existing = [...fillers, original, companion];
+  const replacement = upsertRagDocumentCollection(existing, {
     name: 'LARGE.md',
-    content: 'c'.repeat(195 * 1024),
+    content: 'c'.repeat(150 * 1024),
     scope: 'global',
     enabled: true,
   });
   assert.equal(replacement.status, 'updated');
-  assert.equal(replacement.documents.length, 2);
+  assert.equal(replacement.documents.length, existing.length);
   assert.ok(replacement.documents.reduce((sum, doc) => sum + doc.sizeBytes, 0) <= MAX_RAG_TOTAL_BYTES);
 
-  const rejected = upsertRagDocumentCollection([original, companion], {
+  const rejected = upsertRagDocumentCollection(existing, {
     name: 'large.md',
     content: 'd'.repeat(200 * 1024),
     scope: 'global',
@@ -315,5 +319,5 @@ test('RAG upsert enforces total byte budget after subtracting the source being r
   });
   assert.equal(rejected.status, 'rejected');
   assert.equal(rejected.reason, 'total-byte-limit');
-  assert.equal(rejected.documents[0].content, original.content);
+  assert.equal(rejected.documents.find(doc => doc.id === original.id)?.content, original.content);
 });
