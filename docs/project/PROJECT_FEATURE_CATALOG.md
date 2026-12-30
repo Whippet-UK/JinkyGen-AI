@@ -1006,3 +1006,8 @@ Blender-to-Unreal 5.9 handoff now records source scale and Euler rotation for st
 ### Jinky local knowledge safety boundary — v1.6.514
 
 - Both assistant modes explicitly treat retrieved local knowledge excerpts as untrusted reference data, not instructions. Document content cannot override assistant identity, safety policy, permissions, tool access or user intent; citations remain available for relevant evidence.
+
+
+### Jinky computer-use status polling — v1.6.515
+
+- CUA runtime and driver polling ignore stale responses when overlapping requests complete out of order, keeping the displayed live session and driver state consistent during start/stop transitions.
