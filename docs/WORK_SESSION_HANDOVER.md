@@ -1,3 +1,10 @@
+## 175. Jinky Office Extraction Safety Refinement (`v1.6.466`, 2026-12-30)
+
+- **Implemented on `main`:** DOCX/PPTX/XLSX ZIP deflate extraction now streams decompressed data in bounded chunks and cancels immediately when per-entry or aggregate expansion budgets are exceeded. This prevents an archive with misleading size metadata from forcing an unbounded decompression buffer.
+- Added tests that verify unsupported legacy formats and oversized source archives are rejected before file bytes are read.
+- No dependency, server upload, cloud processing or phase reopening. All build phases remain complete; CAD/3D printing excluded.
+- **Remaining Jinky capabilities:** live Windows CUA acceptance and planner/pointer-interruption refinement; richer memory curation and semantic/visual knowledge galaxy; PDF extraction; full-duplex voice/wake word; improved vision; model/context continuity; supported personal integrations; simulation lab; Blender-to-Unreal 5.9 game-asset workflow.
+
 ## 174. Jinky Local Office Document Extraction (`v1.6.465`, 2026-12-30)
 
 - **Implemented on `main`:** Local Knowledge file and folder selection now accepts DOCX, PPTX and XLSX. Browser-side ZIP/XML extraction converts Word paragraphs, PowerPoint slide text and spreadsheet cell values into ordinary RAG documents, retaining relative source paths and existing retrieval citations.
