@@ -354,6 +354,9 @@ def load_manifest():
                         "metadataError": mesh.get("metadataError")[:300] if isinstance(mesh.get("metadataError"), str) else None,
                     }
                     mesh_geometry.append(safe_mesh)
+            triangle_budget_exceeded_count = sum(1 for mesh in mesh_geometry if mesh.get("triangleBudgetExceeded"))
+            if item.get("kind") != "skeletal-mesh" and item.get("triangleBudgetExceeded") is True and type(item.get("triangleBudget")) is int and type(item.get("triangleCount")) is int and item.get("triangleCount") > item.get("triangleBudget"):
+                triangle_budget_exceeded_count += 1
             result[filename] = {
                 "sourceObject": item.get("sourceObject")[:160] if isinstance(item.get("sourceObject"), str) else None,
                 "vertexCount": item.get("vertexCount") if isinstance(item.get("vertexCount"), int) and item.get("vertexCount") >= 0 else None,
@@ -361,6 +364,7 @@ def load_manifest():
                 "triangleCount": item.get("triangleCount") if type(item.get("triangleCount")) is int and item.get("triangleCount") >= 0 else None,
                 "triangleBudget": item.get("triangleBudget") if type(item.get("triangleBudget")) is int and 1 <= item.get("triangleBudget") <= 1000000000 else None,
                 "triangleBudgetExceeded": item.get("triangleBudgetExceeded") is True and type(item.get("triangleBudget")) is int and 1 <= item.get("triangleBudget") <= 1000000000 and type(item.get("triangleCount")) is int and item.get("triangleCount") > item.get("triangleBudget"),
+                "triangleBudgetExceededCount": triangle_budget_exceeded_count,
                 "dimensions": [round(float(value), 6) for value in item.get("dimensions", [])[:3] if type(value) in (int, float) and math.isfinite(value) and abs(value) <= 1000000] if isinstance(item.get("dimensions"), list) and len(item.get("dimensions")) == 3 else None,
                 "materials": [name[:128] for name in materials[:64] if isinstance(name, str)],
                 "modifiers": safe_modifiers,
@@ -458,6 +462,7 @@ def main():
                     "triangleCount": metadata.get("triangleCount"),
                     "triangleBudget": metadata.get("triangleBudget"),
                     "triangleBudgetExceeded": metadata.get("triangleBudgetExceeded", False),
+                    "triangleBudgetExceededCount": metadata.get("triangleBudgetExceededCount", 0),
                     "dimensions": metadata.get("dimensions"),
                     "materials": metadata.get("materials", []),
                     "modifiers": metadata.get("modifiers", []),
