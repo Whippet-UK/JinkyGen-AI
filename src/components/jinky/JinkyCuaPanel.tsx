@@ -61,12 +61,13 @@ export function JinkyCuaPanel() {
     }
   }, []);
 
+  const active = Boolean(status?.activeSession || status?.sessionStarting || (status?.pendingConfirmations?.length ?? 0) > 0);
+
   useEffect(() => {
     void refresh();
-    const active = Boolean(status?.activeSession || status?.sessionStarting || status?.pendingConfirmations?.length);
     const timer = window.setInterval(() => void refresh(), active ? 1500 : 7000);
     return () => window.clearInterval(timer);
-  }, [refresh, status?.activeSession, status?.sessionStarting, status?.pendingConfirmations?.length]);
+  }, [refresh, active]);
 
   const start = async () => {
     if (!consent || !goal.trim()) return;
@@ -125,8 +126,6 @@ export function JinkyCuaPanel() {
   };
 
   const ready = status?.mode === 'ready';
-  const active = Boolean(status?.activeSession || status?.sessionStarting);
-
   return (
     <section className="rounded-xl border border-slate-800 bg-[#11151C] p-4 space-y-3" aria-label="Jinky computer use">
       <div className="flex flex-wrap items-center justify-between gap-2">
