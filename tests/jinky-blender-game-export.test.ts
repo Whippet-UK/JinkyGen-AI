@@ -36,3 +36,10 @@ test('Blender game exporter isolates an individual failed object and continues t
   assert.match(source, /object_types=\{"MESH"\}/);
   assert.match(source, /"kind": "static-mesh"/);
 });
+
+
+test('Blender manifest avoids exporting the full local project path', async () => {
+  const source = await fs.readFile(exporterPath, 'utf8');
+  assert.match(source, /"sourceBlendName": os\.path\.basename\(bpy\.data\.filepath\)/);
+  assert.doesNotMatch(source, /"sourceBlend":\s*bpy\.data\.filepath/);
+});
