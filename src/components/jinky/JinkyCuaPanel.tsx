@@ -242,7 +242,7 @@ export function JinkyCuaPanel() {
           <button type="button" onClick={() => void stop()} disabled={busy} className="mt-2 rounded border border-red-500/40 px-3 py-1.5 text-[10px] text-red-200 hover:bg-red-500/10 disabled:opacity-50">Emergency stop session</button>
         </div>
       )}
-      {status?.sessionStarting && !status.activeSession && <p className="text-[11px] text-amber-200">Preparing native desktop drivers…</p>}
+      {status?.sessionStarting && !status.activeSession && <p className="text-[11px] text-amber-200">Preparing the selected desktop-control runtime…</p>}
 
       {(status?.pendingConfirmations ?? []).map((item) => (
         <div key={item.id} className="rounded-md border border-amber-500/40 bg-amber-950/10 p-3">
