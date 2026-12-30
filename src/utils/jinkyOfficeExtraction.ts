@@ -179,7 +179,11 @@ function xlsxText(entries: Map<string, string>): string {
     Array.from(si.getElementsByTagNameNS('*', 't')).map(t => t.textContent ?? '').join(''),
   ) : [];
   const sheets = [...entries.entries()].filter(([name]) => /^xl\/worksheets\/sheet\d+\.xml$/i.test(name))
-    .sort(([a], [b]) => Number(a.match(/sheet(\d+)/i)?.[1] ?? 0) - Number(b.match(/sheet(\d+)/i)?.[1] ?? 0));
+    .sort(([a], [b]) => {
+      const aNumber = Number(a.match(/sheet(\d+)/i)?.[1] ?? 0);
+      const bNumber = Number(b.match(/sheet(\d+)/i)?.[1] ?? 0);
+      return aNumber - bNumber || a.localeCompare(b);
+    });
   return sheets.map(([name, source]) => {
     const xml = xmlDocument(source);
     const rows = Array.from(xml.getElementsByTagNameNS('*', 'row')).map(row =>
