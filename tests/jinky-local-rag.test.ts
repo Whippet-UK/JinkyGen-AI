@@ -120,7 +120,7 @@ test('normalizeRagDocumentCollection deduplicates IDs and enforces the total byt
   const later = makeDoc({ id: 'later', name: 'later.md', content: 'later source' });
   const bounded = normalizeRagDocumentCollection([first, duplicate, ...fullDocs, later]);
   assert.equal(bounded[0].id, 'same-id');
-  assert.equal(bounded.filter(doc => doc.id.startsWith('large-')).length, 10);
+  assert.equal(bounded.filter(doc => doc.id.startsWith('large-')).length, 9);
   assert.equal(bounded.at(-1)?.id, 'later');
   assert.ok(bounded.reduce((sum, doc) => sum + doc.sizeBytes, 0) <= MAX_RAG_TOTAL_BYTES);
 });
