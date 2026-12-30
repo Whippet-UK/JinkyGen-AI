@@ -164,35 +164,35 @@ function docxText(source: string): string {
 }
 
 export function isOfficeTextPart(name: string, extension: string): boolean {
-  const ext = extension.replace(/^\\./, '').toLowerCase();
+  const ext = extension.replace(/^\./, '').toLowerCase();
   if (ext === 'docx') {
     return name === 'word/document.xml' ||
-      /^word\\/(?:header|footer)\\d+\\.xml$/i.test(name) ||
-      /^word\\/(?:footnotes|endnotes|comments)\\.xml$/i.test(name);
+      /^word\/(?:header|footer)\d+\.xml$/i.test(name) ||
+      /^word\/(?:footnotes|endnotes|comments)\.xml$/i.test(name);
   }
   if (ext === 'pptx') {
-    return /^ppt\\/(?:slides\\/slide|notesSlides\\/notesSlide)\\d+\\.xml$/i.test(name);
+    return /^ppt\/(?:slides\/slide|notesSlides\/notesSlide)\d+\.xml$/i.test(name);
   }
   if (ext === 'xlsx') {
-    return name === 'xl/sharedStrings.xml' || /^xl\\/worksheets\\/sheet\\d+\\.xml$/i.test(name);
+    return name === 'xl/sharedStrings.xml' || /^xl\/worksheets\/sheet\d+\.xml$/i.test(name);
   }
   return false;
 }
 
 function orderedNumberedEntries(entries: Map<string, string>, pattern: RegExp): Array<[string, string]> {
   return [...entries.entries()].filter(([name]) => pattern.test(name))
-    .sort(([a], [b]) => Number(a.match(/(\\d+)\\.xml$/i)?.[1] ?? 0) - Number(b.match(/(\\d+)\\.xml$/i)?.[1] ?? 0));
+    .sort(([a], [b]) => Number(a.match(/(\d+)\.xml$/i)?.[1] ?? 0) - Number(b.match(/(\d+)\.xml$/i)?.[1] ?? 0));
 }
 
 function pptxText(entries: Map<string, string>): string {
-  const slides = orderedNumberedEntries(entries, /^ppt\\/slides\\/slide\\d+\\.xml$/i);
-  const notes = orderedNumberedEntries(entries, /^ppt\\/notesSlides\\/notesSlide\\d+\\.xml$/i);
+  const slides = orderedNumberedEntries(entries, /^ppt\/slides\/slide\d+\.xml$/i);
+  const notes = orderedNumberedEntries(entries, /^ppt\/notesSlides\/notesSlide\d+\.xml$/i);
   const slideText = slides.map(([name, xml]) => {
-    const number = name.match(/slide(\\d+)/i)?.[1] ?? '?';
+    const number = name.match(/slide(\d+)/i)?.[1] ?? '?';
     return `Slide ${number}\n${textFromXml(xml)}`;
   });
   const notesText = notes.map(([name, xml]) => {
-    const number = name.match(/notesSlide(\\d+)/i)?.[1] ?? '?';
+    const number = name.match(/notesSlide(\d+)/i)?.[1] ?? '?';
     return `Speaker notes ${number}\n${textFromXml(xml)}`;
   });
   return [...slideText, ...notesText].join('\n\n');
