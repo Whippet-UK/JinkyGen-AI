@@ -325,6 +325,16 @@ def load_manifest():
             materials = item.get("materials", [])
             if not isinstance(materials, list):
                 materials = []
+            modifiers = item.get("modifiers", [])
+            if not isinstance(modifiers, list):
+                modifiers = []
+            safe_modifiers = [
+                {"name": modifier.get("name", "")[:128], "type": modifier.get("type", "")[:64]}
+                for modifier in modifiers[:64]
+                if isinstance(modifier, dict)
+                and isinstance(modifier.get("name"), str)
+                and isinstance(modifier.get("type"), str)
+            ]
             result[filename] = {
                 "sourceObject": item.get("sourceObject")[:160] if isinstance(item.get("sourceObject"), str) else None,
                 "vertexCount": item.get("vertexCount") if isinstance(item.get("vertexCount"), int) and item.get("vertexCount") >= 0 else None,
@@ -332,6 +342,7 @@ def load_manifest():
                 "triangleCount": item.get("triangleCount") if type(item.get("triangleCount")) is int and item.get("triangleCount") >= 0 else None,
                 "dimensions": [round(float(value), 6) for value in item.get("dimensions", [])[:3] if type(value) in (int, float) and math.isfinite(value) and abs(value) <= 1000000] if isinstance(item.get("dimensions"), list) and len(item.get("dimensions")) == 3 else None,
                 "materials": [name[:128] for name in materials[:64] if isinstance(name, str)],
+                "modifiers": safe_modifiers,
             }
         return result
     except Exception as exc:
@@ -414,6 +425,7 @@ def main():
                     "triangleCount": metadata.get("triangleCount"),
                     "dimensions": metadata.get("dimensions"),
                     "materials": metadata.get("materials", []),
+                    "modifiers": metadata.get("modifiers", []),
                 })
                 log("Imported %s -> %s (%d assets)" % (filename, folder, len(results)))
             else:
