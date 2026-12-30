@@ -1,3 +1,13 @@
+## v1.6.460 — 2026-12-30 — Jinky: Managed Cua Driver Installation & Lifecycle
+
+- Added local-only Cua Driver status, install and start endpoints to `server/services/jinky-cua-services.ts`.
+- Added a Jinky Computer Use panel section to detect the standalone Windows Cua Driver, display version/daemon/logon-task status, install it after an explicit user click, register its Windows logon auto-start task where permitted, and start its daemon on demand.
+- Uses the official standalone Windows installer at `https://cua.ai/driver/install.ps1` rather than the supplied `cua.ai/install.ps1` CLI bootstrap syntax. The installer performs release checksum and executable-signature checks. One-time UAC approval may be required for the scheduled task.
+- All endpoints are local-request-only. Installation requires explicit confirmation; the app does not silently execute a remote PowerShell script in the background.
+- **Important boundary:** this adds dependency setup and daemon lifecycle management. The existing PanelForge CUA action loop still uses its current native Node drivers; routing screen/action execution through Cua Driver MCP is a separate integration step, not claimed complete here.
+- No model downloads, cloud inference or CAD/3D-printing scope added. All build phases remain complete; this is a general update.
+- **Remaining Jinky capability work:** complete Cua Driver action-provider integration and natural-language routing; native accessibility and live Windows acceptance; persistent second-brain/memory graph and PDF/Office extraction; full-duplex/wake-word voice; stronger vision; model/context continuity; personal integrations; simulation lab; and Blender-to-Unreal 5.9 game-asset workflow.
+
 # Current status correction — full build complete (2026-12-22)
 
 - User-confirmed status: **the entire PanelForge build is complete, including every Phase 23 deliverable**.
