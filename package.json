@@ -81,6 +81,7 @@
     "test:jinky-blender-render-preset": "tsx --test tests/jinky-blender-render-preset-adapter.test.ts",
     "test:jinky-game-code-edit": "tsx --test tests/jinky-game-code-edit.test.ts",
     "test:jinky-local-rag": "tsx --test tests/jinky-local-rag.test.ts",
+    "test:jinky-office-extraction": "tsx --test tests/jinky-office-extraction.test.ts",
     "test:jinky-mcp-adapter": "tsx --test tests/jinky-mcp-adapter.test.ts",
     "test:jinky-profile-shortcodes": "tsx --test tests/jinky-profile-shortcodes.test.ts",
     "test:jinky-repair-loop": "tsx --test tests/jinky-repair-loop.test.ts",
