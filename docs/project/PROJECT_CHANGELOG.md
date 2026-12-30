@@ -1,3 +1,8 @@
+## v1.6.476 — 2026-12-30 — Jinky Voice Synthesis Cancellation
+
+- Fixed voice queue cancellation so `cancelAll()` aborts every in-flight TTS request, including the sentence currently being synthesized after it has already been dequeued from the pending queue. Previously only still-queued items were aborted; the active request was merely ignored after it returned.
+- Active synthesis controllers are tracked until their request settles and cleared on cancellation. Playback cancellation, epoch guards, voice ordering and the local TTS endpoint remain unchanged. Added regression coverage for cancelling the dequeued in-flight request.
+
 ## v1.6.475 — 2026-12-30 — Jinky Local Retrieval Phrase & Concept Coverage
 
 - Improved local RAG scoring with a bounded multi-term query coverage bonus and an exact-phrase bonus. Passages containing more of the user's requested concepts rank ahead of partial matches; contiguous multi-word phrases receive an additional deterministic boost.
