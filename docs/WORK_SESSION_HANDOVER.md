@@ -1,3 +1,9 @@
+## 217. Jinky microphone capture isolation (v1.6.510, 2026-12-30)
+
+- In `src/utils/jinkyVoice.ts`, routed the mic ScriptProcessor through a zero-gain node before the destination. The browser still drives `onaudioprocess`, but captured microphone samples are not sent to the speakers.
+- Added matching silent-node disconnection to the existing stop lifecycle.
+- Commits: `bb87c9a` audio graph change; `638853b` version; `2a96112` changelog; feature catalogue entry.
+
 ## 216. Jinky computer-use capability metadata alignment (v1.6.509, 2026-12-30)
 
 - Updated the `computer-use` capability notes in `server/services/jinky-creative-capabilities.ts`: current route is `POST /api/jinky/cua/session`, with managed Cua Driver selection or guarded native adapters.
