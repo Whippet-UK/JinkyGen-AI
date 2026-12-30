@@ -81,21 +81,28 @@ test('PowerPoint extraction selects slide text and speaker notes without slide m
   assert.equal(isOfficeTextPart('ppt/notesMasters/notesMaster1.xml', 'pptx'), false);
 });
 
+function spreadsheetCell(type: string | null, value: string | null, formula: string | null, inlineText = '') {
+  return {
+    getAttribute: (name: string) => name === 't' ? type : null,
+    getElementsByTagNameNS: (_namespace: string, name: string) => {
+      if (name === 'v') return value === null ? [] : [{ textContent: value }];
+      if (name === 'f') return formula === null ? [] : [{ textContent: formula }];
+      if (name === 't') return inlineText ? [{ textContent: inlineText }] : [];
+      return [];
+    },
+  };
+}
+
 test('spreadsheet extraction preserves formulas and cached results', () => {
-  const xml = new DOMParser().parseFromString('<c><f>SUM(A1:A3)</f><v>42</v></c>', 'application/xml');
-  assert.equal(formatSpreadsheetCellValue(xml.documentElement), '=SUM(A1:A3) [cached: 42]');
+  assert.equal(formatSpreadsheetCellValue(spreadsheetCell(null, '42', 'SUM(A1:A3)')), '=SUM(A1:A3) [cached: 42]');
 });
 
 test('spreadsheet extraction retains formulas when no cached result exists', () => {
-  const xml = new DOMParser().parseFromString('<c><f>Sheet2!B4*2</f></c>', 'application/xml');
-  assert.equal(formatSpreadsheetCellValue(xml.documentElement), '=Sheet2!B4*2');
+  assert.equal(formatSpreadsheetCellValue(spreadsheetCell(null, null, 'Sheet2!B4*2')), '=Sheet2!B4*2');
 });
 
 test('spreadsheet extraction resolves shared and inline strings without altering plain values', () => {
-  const shared = new DOMParser().parseFromString('<c t="s"><v>1</v></c>', 'application/xml');
-  const inline = new DOMParser().parseFromString('<c t="inlineStr"><is><t>hello</t></is></c>', 'application/xml');
-  const numeric = new DOMParser().parseFromString('<c><v>12.5</v></c>', 'application/xml');
-  assert.equal(formatSpreadsheetCellValue(shared.documentElement, ['zero', 'one']), 'one');
-  assert.equal(formatSpreadsheetCellValue(inline.documentElement), 'hello');
-  assert.equal(formatSpreadsheetCellValue(numeric.documentElement), '12.5');
+  assert.equal(formatSpreadsheetCellValue(spreadsheetCell('s', '1', null), ['zero', 'one']), 'one');
+  assert.equal(formatSpreadsheetCellValue(spreadsheetCell('inlineStr', null, null, 'hello')), 'hello');
+  assert.equal(formatSpreadsheetCellValue(spreadsheetCell(null, '12.5', null)), '12.5');
 });
