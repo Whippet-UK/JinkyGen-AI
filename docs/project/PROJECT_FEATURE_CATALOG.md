@@ -1,3 +1,8 @@
+## Jinky voice queue controls — v1.6.503 (2026-12-30)
+
+- The voice panel now distinguishes clearing waiting speech from stopping all speech. **Clear waiting** removes only not-yet-started sentences and preserves current synthesis/playback; **Stop** continues to cancel active and queued output.
+- Queue telemetry remains bounded and reports pending sentences/characters and active processing state.
+
 ## Blender surface shading diagnostics — v1.6.501 (2026-12-30)
 
 - Blender static-mesh and skeletal-submesh export now records smooth-shaded polygon count, flat-shaded polygon count and smooth-shading coverage from evaluated export geometry. This makes smoothing/normal presentation visible in the handoff without changing shading or geometry.
