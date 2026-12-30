@@ -62,6 +62,9 @@ export const JinkyLocalRagPanel: React.FC<JinkyLocalRagPanelProps> = ({
   const [checkingEmbed, setCheckingEmbed] = useState(false);
   const [pasteName, setPasteName] = useState('');
   const [pasteBody, setPasteBody] = useState('');
+  const [memoryTitle, setMemoryTitle] = useState('');
+  const [memoryBody, setMemoryBody] = useState('');
+  const [editingMemoryId, setEditingMemoryId] = useState<string | null>(null);
   const [testQuery, setTestQuery] = useState('');
   const [feedback, setFeedback] = useState('');
   const [error, setError] = useState('');
@@ -76,6 +79,7 @@ export const JinkyLocalRagPanel: React.FC<JinkyLocalRagPanelProps> = ({
 
   const usedBytes = useMemo(() => totalRagBytes(documents), [documents]);
   const knowledgeGraph = useMemo(() => buildLocalKnowledgeGraph(documents, activeProjectId), [documents, activeProjectId]);
+  const memoryDocuments = useMemo(() => visibleDocs.filter(doc => doc.name.startsWith('Memory/')), [visibleDocs]);
 
   const previewResult = useMemo(() => {
     if (!testQuery.trim()) return null;
@@ -264,6 +268,35 @@ export const JinkyLocalRagPanel: React.FC<JinkyLocalRagPanelProps> = ({
     setPasteBody('');
     setFeedback(`Added "${doc.name}" (${formatBytes(doc.sizeBytes)}).`);
     onActivity?.('Added local RAG note', doc.name);
+  };
+
+  const saveMemoryNote = () => {
+    setError('');
+    setFeedback('');
+    const title = memoryTitle.trim().replace(/[\\/:*?"<>|]/g, '-').slice(0, 100);
+    if (!title || !memoryBody.trim()) { setError('A memory title and note content are both required.'); return; }
+    const targetScope: RagDocumentScope = scope === 'project' && activeProjectId ? 'project' : 'global';
+    const existing = editingMemoryId ? documents.find(doc => doc.id === editingMemoryId) : undefined;
+    const doc = sanitizeRagDocument({
+      id: existing?.id, name: `Memory/${title}.md`, content: memoryBody,
+      scope: existing?.scope ?? targetScope,
+      projectId: existing?.projectId ?? (targetScope === 'project' ? activeProjectId : null),
+      enabled: existing?.enabled ?? true, addedAt: existing?.addedAt,
+    });
+    if (!doc) { setError(`Memory note must contain valid text under ${formatBytes(MAX_RAG_DOC_BYTES)}.`); return; }
+    const next = existing ? documents.map(item => item.id === existing.id ? doc : item) : [...documents, doc];
+    if (!existing && documents.length >= MAX_RAG_DOCUMENTS) { setError(`Limit of ${MAX_RAG_DOCUMENTS} knowledge documents reached.`); return; }
+    if (totalRagBytes(next) > MAX_RAG_TOTAL_BYTES) { setError(`Total local index limit of ${formatBytes(MAX_RAG_TOTAL_BYTES)} reached.`); return; }
+    onChange(next); setMemoryTitle(''); setMemoryBody(''); setEditingMemoryId(null);
+    setFeedback(existing ? `Updated memory: ${doc.name}` : `Saved memory: ${doc.name}`);
+    onActivity?.(existing ? 'Updated persistent memory note' : 'Saved persistent memory note', doc.name);
+  };
+
+  const editMemoryNote = (doc: RagDocument) => {
+    setEditingMemoryId(doc.id);
+    setMemoryTitle(doc.name.replace(/^Memory\\//, '').replace(/\\.md$/i, ''));
+    setMemoryBody(doc.content);
+    setError('');
   };
 
   const handleRemove = async (doc: RagDocument) => {
@@ -508,7 +541,35 @@ export const JinkyLocalRagPanel: React.FC<JinkyLocalRagPanelProps> = ({
 
       <div className="rounded border border-slate-800 bg-[#0D1016] p-2 space-y-2">
         <div className="flex items-center justify-between gap-2">
-          <div><h4 className="text-[11px] font-semibold text-slate-200">Knowledge relationships</h4>
+          <div className="rounded border border-slate-800 bg-[#0D1016] p-2 space-y-2">
+        <div className="flex items-center justify-between gap-2">
+          <div><h4 className="text-[11px] font-semibold text-slate-200">Persistent memory notes</h4>
+            <p className="text-[9px] text-slate-500">Curated notes stored in the local knowledge index and available to retrieval.</p></div>
+          <span className="text-[9px] text-slate-500">{memoryDocuments.length} in this scope</span>
+        </div>
+        <div className="grid gap-1.5 sm:grid-cols-[180px_1fr]">
+          <input value={memoryTitle} maxLength={100} onChange={e => setMemoryTitle(e.target.value)} placeholder="Memory title" className="rounded border border-slate-700 bg-[#0D1016] px-2 py-1 text-[10px] text-slate-100" />
+          <textarea value={memoryBody} onChange={e => setMemoryBody(e.target.value)} rows={2} maxLength={12000} placeholder="A preference, decision, project fact or workflow Jinky should retain…" className="rounded border border-slate-700 bg-[#0D1016] px-2 py-1 text-[10px] text-slate-100" />
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <button type="button" onClick={saveMemoryNote} className="inline-flex items-center gap-1 rounded border border-emerald-500/40 bg-emerald-500/10 px-2 py-1 text-[10px] text-emerald-100 hover:bg-emerald-500/20">
+            <FilePlus2 className="h-3 w-3" /> {editingMemoryId ? 'Update memory' : 'Save memory'}
+          </button>
+          {editingMemoryId && <button type="button" onClick={() => { setEditingMemoryId(null); setMemoryTitle(''); setMemoryBody(''); }} className="rounded border border-slate-700 px-2 py-1 text-[10px] text-slate-300">Cancel edit</button>}
+          <span className="text-[9px] text-slate-500">Uses the scope selector above · local-only · included in knowledge backup.</span>
+        </div>
+        {memoryDocuments.length > 0 && <div className="max-h-32 overflow-auto divide-y divide-slate-800 rounded border border-slate-800">
+          {memoryDocuments.map(doc => <div key={doc.id} className="flex items-center justify-between gap-2 px-2 py-1">
+            <div className="min-w-0"><div className="truncate text-[10px] text-slate-200">{doc.name.replace(/^Memory\\//, '').replace(/\\.md$/i, '')}</div><div className="text-[9px] text-slate-500">{doc.scope} · {doc.enabled ? 'included in retrieval' : 'disabled'}</div></div>
+            <div className="flex shrink-0 items-center gap-2">
+              <button type="button" onClick={() => editMemoryNote(doc)} className="text-[10px] text-sky-300 hover:text-sky-200">Edit</button>
+              <button type="button" onClick={() => void handleRemove(doc)} aria-label={`Delete memory ${doc.name}`} className="text-rose-300 hover:text-rose-200"><Trash2 className="h-3 w-3" /></button>
+            </div>
+          </div>)}
+        </div>}
+      </div>
+
+      <div><h4 className="text-[11px] font-semibold text-slate-200">Knowledge relationships</h4>
             <p className="text-[9px] text-slate-500">Local co-occurrence map · {knowledgeGraph.nodes.length} concepts · {knowledgeGraph.edges.length} links</p></div>
           <span className="text-[9px] text-slate-500">Enabled, in-scope sources</span>
         </div>
