@@ -1,3 +1,13 @@
+## v1.6.465 — 2026-12-30 — Jinky Local Office Document Extraction
+
+- Added explicit, browser-local text extraction for DOCX, PPTX and XLSX files in the existing Local Knowledge index. Word paragraphs, PowerPoint slide text and spreadsheet cell values are converted to bounded, cited text documents.
+- Uses the browser's built-in ZIP decompressor and XML parser; no new package, server upload, cloud API or background folder scan. The original file is never modified.
+- Safety bounds: 20 MB compressed source file, 8 MB per extracted XML part, 16 MB aggregate XML expansion, 128 selected XML parts, and the existing 200 KB extracted-document/2 MB index limits.
+- PDF and legacy binary Office formats (.doc, .ppt, .xls) remain unsupported. Password-protected or unsupported-compression archives may be skipped with a local error.
+- Added supported-format coverage and a dedicated `test:jinky-office-extraction` script.
+- **Project status:** general update to the completed build; no phase reopened. CAD and 3D printing remain excluded.
+- **Remaining Jinky capabilities:** live Windows CUA acceptance and planner/pointer-interruption refinement; richer memory curation and semantic/visual knowledge galaxy; PDF extraction; full-duplex voice/wake word; improved vision; model/context continuity; supported personal integrations; conversational simulation lab; and Blender-to-Unreal 5.9 game-asset pipeline.
+
 ## v1.6.464 — 2026-12-30 — Jinky Local Knowledge Storage Hardening
 
 - Hardened the existing local knowledge persistence boundary: loaded and saved collections are revalidated, duplicate document IDs are discarded, and both the 30-document and 2 MB total limits are enforced even for legacy or externally edited browser-storage data.
