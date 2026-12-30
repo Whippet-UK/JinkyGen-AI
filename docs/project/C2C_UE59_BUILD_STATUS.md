@@ -9,10 +9,10 @@
 
 ## 0. Active / Interrupted Task (UPDATE THIS FIRST)
 
-- **Last updated:** 2026-12-30 (`v1.6.451` — **CartelLife3D v2 Live Playtest Overhaul (`CL3D-010`)**: all 9 reported playtest issues fixed across plots, sculpted 28 `SM_C2C_*` Blender props, female NPCs + outfit tinting, road-locked plots & traffic, rich companion maps, `MAP [M]`, `NEXT DAY [N]`, pulsing 3D/minimap waypoints, and direct `[1-4]` / `[Alt]` cursor hotkeys)
-- **Current build point:** **CONFIRMED (Windows):** `v1.6.449` (`CL3D-008`) & `v1.6.450` (`CL3D-009`) compiled cleanly, built maps, packaged, and ran live on Windows. **VERIFIED (Linux only):** `v1.6.451` passed Python AST, 16/16 template static audits (`Construct` 563 lines, 0 `Printf` errors), all 6 `blender_c2c_*` bundle path checks (`28` GLBs), `13/13` `tests/jinky-game-projects.test.ts`, `compile_applet`, and `lint_applet`.
-- **In-progress / interrupted work:** None (`CL3D-010` overhaul ready to push & confirm on Windows).
-- **Exact next action:** Push **`v1.6.451`** to GitHub, pull into `C:\PanelForge`, click **Install / Update CartelLife3D** → **Build PBR Map** → **Package .exe** → playtest.
+- **Last updated:** 2026-12-30 (`v1.6.452` — **Modular `Downtown_West` Custom Buildings**: plot buildings & companion-map skylines now assemble from real `/Game/Downtown_West` brick/wall/window/door/awning/cornice/column/HVAC/building meshes with native multi-slot materials + 28 `SM_C2C_*` interiors)
+- **Current build point:** **CONFIRMED (Windows):** `v1.6.449` (`CL3D-008`) & `v1.6.450` (`CL3D-009`) compiled cleanly, built maps, packaged, and ran live on Windows. **VERIFIED (Linux only):** `v1.6.451` + `v1.6.452` passed Python AST, mock-`unreal` modular building tests (Safehouse 28 DW parts, 2-story Mansion 58 DW parts), 16/16 template audits, `13/13` `tests/jinky-game-projects.test.ts`, `compile_applet`, and `lint_applet`.
+- **In-progress / interrupted work:** None (`v1.6.451` + `v1.6.452` ready to push & confirm on Windows).
+- **Exact next action:** Push **`v1.6.452`** to GitHub, pull into `C:\PanelForge`, click **Install / Update CartelLife3D** → **Build PBR Map** → **Package .exe** → playtest.
 
 ---
 

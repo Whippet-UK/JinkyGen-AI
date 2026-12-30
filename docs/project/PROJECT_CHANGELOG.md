@@ -7,6 +7,20 @@
 
 ---
 
+## v1.6.452 — 2026-12-30 — CartelLife3D v2: Assemble Custom Plot & District Buildings Directly From Real `Downtown_West` Modular Brick/Wall/Window/Door/Cornice Meshes
+
+- **Why**: User asked to build custom plot buildings and fill companion maps directly out of the real brick/wall/architectural assets from `/Game/Downtown_West` so every plot and district matches the rest of the city.
+- **What changed**:
+  - `scripts/cartel_life_3d/build_cartel_life_world.py`:
+    - Added `_get_mesh_bbox_info()` and `_find_downtown_west_arch_meshes()` scanning `/Game/Downtown_West` recursively via `AssetRegistry` across 9 real architectural categories (`building`, `wall`, `window`, `door`, `roof`, `awning`, `column`, `sign`, `hvac`) filtered by bounding-box dimensions (skipping collision/LOD/foliage/ground/road slabs).
+    - Added `_spawn_fitted_dw_mesh()` aligning modular pieces along their natural wide axis (`+90°` auto-rotation when `dy > dx`), grounding flush on `base_z` via `min_z`, compensating pivot offsets in world XY, and preserving `Downtown_West`'s native multi-slot brick/mortar/trim materials (`mat_override=None`).
+    - Added `_build_custom_dw_building()` assembling walkable hollow multi-story plot buildings (1–2 stories) with tiled real `Downtown_West` brick/facade wall bays, windows, doorway cutouts, doors, awnings, signs, corner columns, cornice parapets, and rooftop HVAC units (graceful fallback per slot to the detailed textured shell if a mesh category is absent).
+    - Upgraded `_spawn_plot_or_shell()` and `_build_from_downtown_west()` to **prefer** `_build_custom_dw_building()` over Blender `SM_CL_*.glb` plot shells whenever `Downtown_West` modular wall meshes exist (opt back in with `CL_PREFER_BLENDER_PLOTS=1`), while keeping all 28 sculpted `SM_C2C_*` Blender props dressing every interior.
+    - Upgraded `_spawn_skyline_ring()` across all 4 companion maps (`L_CartelCity_Main`, `L_Cartel_Warehouses`, `L_Cartel_Mansion`, `L_Cartel_Airport`) to place real `Downtown_West` full `building` meshes or custom multi-story modular brick/window/cornice buildings instead of plain stretched cubes.
+    - Logged `dwArchPool`, `dwModularPlotParts`, and `c2cInteriorProps` inside `Saved/Logs/CartelLife_MapBuild_Result.json`.
+- **Validation (Linux container)**: Python AST clean (2,189 lines), mock-`unreal` unit test verified `Safehouse` (28 real DW parts, exact `base_z` grounding) + 2-story `Mansion` (58 real DW parts) + Y-oriented mesh yaw compensation, `13/13` `tests/jinky-game-projects.test.ts`, `compile_applet`, and `lint_applet` passed. **VERIFIED (Linux only); Windows rebuild & playtest confirmation pending.**
+- **Dependencies**: none added, removed, or upgraded.
+
 ## v1.6.451 — 2026-12-30 — CartelLife3D v2: Fix All 9 Live Playtest Issues (`CL3D-010`) — Women/Outfit Variety, Road-Locked Cars & Plots, Sculpted `SM_C2C_*` Interiors, Rich Companion Maps, Map/Waypoint/Next Day & Direct Hotkeys
 
 - **Why**: After confirming **`v1.6.450`** compiled, built maps, packaged, and ran live on Windows (`CL3D-009` closed), the user reported 9 concrete live playtest issues: (1) no women / identical outfits, (2) cars driving off roads, (3) buildings spawning in the middle of roads, (4) no map button, (5) no objective waypoint, (6) no Next Day option, (7) couldn't open top tabs without opening the phone, (8) wood-only / blocky plot buildings & assets, and (9) bare companion maps lacking roads and `Downtown_West` scenery.

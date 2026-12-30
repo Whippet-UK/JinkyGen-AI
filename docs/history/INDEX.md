@@ -1,3 +1,7 @@
+## 2026-12-30 — v1.6.452 CartelLife3D v2 Custom Modular Buildings From Real `Downtown_West` Assets
+
+- Added `_find_downtown_west_arch_meshes()`, `_spawn_fitted_dw_mesh()`, and `_build_custom_dw_building()` in `build_cartel_life_world.py` to assemble walkable plot buildings & companion-map skylines directly from real `/Game/Downtown_West` brick/wall/window/door/awning/cornice/column/HVAC/building meshes with native multi-slot materials (keeping all 28 sculpted `SM_C2C_*` interior props).
+
 ## 2026-12-30 — v1.6.451 CartelLife3D v2 Fix All 9 Live Playtest Issues (`CL3D-010`)
 
 - Reused all 28 sculpted `CouchToCartel59` `SM_C2C_*.glb` props across upgraded plot shells & companion maps, fixed non-road plot placement + `CL_RoadLoop_*` lane-locked traffic, added `CitySampleCrowd/Character/Female` + multi-param outfit tinting (6 women + 4 men pedestrians), and added `MAP [M]`, `NEXT DAY [N]`, `[Alt]` free cursor, `[1-4]` hotkeys, pulsing 3D/minimap objective waypoints, and directional compass strip (`v1.6.450` confirmed on Windows).

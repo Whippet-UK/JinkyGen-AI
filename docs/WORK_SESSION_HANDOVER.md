@@ -1,3 +1,12 @@
+## 161. CartelLife3D v2 — Custom Modular Buildings From Real `Downtown_West` Assets (`v1.6.452`, 2026-12-30)
+
+- **Why:** User asked to build custom plot buildings and fill companion maps directly from real brick/wall/architectural assets inside `/Game/Downtown_West`.
+- **Implemented (`v1.6.452`, VERIFIED Linux only — Windows rebuild & playtest pending):**
+  - `scripts/cartel_life_3d/build_cartel_life_world.py`: added `_get_mesh_bbox_info()`, `_find_downtown_west_arch_meshes()` (9 categories: `building`, `wall`, `window`, `door`, `roof`, `awning`, `column`, `sign`, `hvac`), `_spawn_fitted_dw_mesh()` (auto-rotates Y-oriented meshes, grounds flush on `base_z`, centers pivot, preserves native multi-slot brick/mortar/trim materials), and `_build_custom_dw_building()` (hollow walkable 1–2 story custom plot buildings + solid multi-story skyline buildings).
+  - `_spawn_plot_or_shell()` and `_build_from_downtown_west()` now prefer real `Downtown_West` modular architecture over Blender `SM_CL_*.glb` shells (opt back in with `CL_PREFER_BLENDER_PLOTS=1`), keep all 28 sculpted `SM_C2C_*` Blender interior props, replace plain skyline boxes across all 4 companion maps, and log `dwArchPool` / `dwModularPlotParts` / `c2cInteriorProps` to `CartelLife_MapBuild_Result.json`.
+- **Validation (Linux container):** Python AST clean (2,189 lines), mock-`unreal` unit test verified `Safehouse` (28 DW parts) + 2-story `Mansion` (58 DW parts) + Y-axis yaw compensation, `13/13` `tests/jinky-game-projects.test.ts`, `compile_applet`, and `lint_applet` passed. No `.git` remote in this container.
+- **Exact next action:** Push **`v1.6.452`** to GitHub, pull into `C:\PanelForge`, click **Install / Update CartelLife3D** → **Build PBR Map** → **Package .exe** → playtest.
+
 ## 160. CartelLife3D v2 — Fix All 9 Live Playtest Issues (`v1.6.451`, 2026-12-30)
 
 - **Windows confirmation:** **`v1.6.450`** resolved `CL3D-009` (`C7595` & `C4883`), compiled cleanly, built maps, packaged, and ran live on Windows.

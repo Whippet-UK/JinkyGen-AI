@@ -549,6 +549,364 @@ def _spawn_dw_mesh(actor_sub, mesh, label: str, loc: tuple, yaw: float = 0.0, sc
         act.set_actor_scale3d(unreal.Vector(scale, scale, scale))
 
 
+def _get_mesh_bbox_info(mesh) -> Optional[tuple]:
+    """Return (dx, dy, dz, center_x, center_y, min_z) in cm for a UE StaticMesh, or None."""
+    if mesh is None:
+        return None
+    try:
+        box = mesh.get_bounding_box()
+        bmin = box.min
+        bmax = box.max
+        dx = float(bmax.x - bmin.x)
+        dy = float(bmax.y - bmin.y)
+        dz = float(bmax.z - bmin.z)
+        if dx <= 1.0 or dy <= 1.0 or dz <= 1.0:
+            return None
+        return (
+            dx,
+            dy,
+            dz,
+            float(bmax.x + bmin.x) * 0.5,
+            float(bmax.y + bmin.y) * 0.5,
+            float(bmin.z),
+        )
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def _find_downtown_west_arch_meshes() -> Dict[str, List[object]]:
+    """Scan /Game/Downtown_West for REAL modular architectural StaticMeshes (walls/bricks, windows, doors, roofs/cornices, awnings, columns, signs, HVAC, full buildings)."""
+    cats: Dict[str, List[object]] = {
+        "building": [],
+        "wall": [],
+        "window": [],
+        "door": [],
+        "roof": [],
+        "awning": [],
+        "column": [],
+        "sign": [],
+        "hvac": [],
+    }
+    if unreal is None:
+        return cats
+    try:
+        ar = unreal.AssetRegistryHelpers.get_asset_registry()
+        assets = ar.get_assets_by_path("/Game/Downtown_West", recursive=True)
+    except Exception:  # noqa: BLE001
+        return cats
+
+    limits = {
+        "building": (8, 350.0, 6500.0),
+        "wall": (10, 80.0, 1400.0),
+        "window": (8, 50.0, 900.0),
+        "door": (6, 60.0, 700.0),
+        "roof": (6, 80.0, 1600.0),
+        "awning": (5, 80.0, 900.0),
+        "column": (5, 15.0, 650.0),
+        "sign": (6, 40.0, 900.0),
+        "hvac": (6, 30.0, 650.0),
+    }
+    skip_words = ("collision", "lod", "proxy", "merge", "decal", "foliage", "leaf", "bark", "sky", "road", "sidewalk", "curb", "ground", "terrain", "tree", "bush", "grass")
+
+    for data in assets:
+        if str(data.asset_class_path.asset_name) != "StaticMesh":
+            continue
+        nm = str(data.asset_name).lower()
+        pkg = str(data.package_name).lower()
+        if any(s in nm for s in skip_words) or any(s in pkg for s in ("foliage", "decal", "material")):
+            continue
+
+        slot = None
+        if any(w in nm for w in ("building", "bldg", "storefront", "shop", "house", "hotel", "cafe", "restaurant", "theater", "garage", "apartment")):
+            slot = "building"
+        elif any(w in nm for w in ("awning", "canopy", "overhang", "marque")):
+            slot = "awning"
+        elif any(w in nm for w in ("window", "win_", "_win", "glass_panel", "showcase")):
+            slot = "window"
+        elif any(w in nm for w in ("door", "entrance", "entry", "rollup", "shutter", "gate")):
+            slot = "door"
+        elif any(w in nm for w in ("cornice", "parapet", "trim", "ledge", "roof", "molding", "moulding")):
+            slot = "roof"
+        elif any(w in nm for w in ("pillar", "column", "pilaster")):
+            slot = "column"
+        elif any(w in nm for w in ("hvac", "vent", "duct", "chimney", "water_tower", "tank", "antenna", "air_cond", "ac_unit")):
+            slot = "hvac"
+        elif any(w in nm for w in ("sign", "billboard", "neon", "banner", "plaque")):
+            slot = "sign"
+        elif any(w in nm for w in ("wall", "brick", "masonry", "facade", "panel")):
+            slot = "wall"
+
+        if slot is None:
+            continue
+        max_count, min_span, max_span = limits[slot]
+        if len(cats[slot]) >= max_count:
+            continue
+        try:
+            obj = data.get_asset()
+            info = _get_mesh_bbox_info(obj)
+            if info is None:
+                continue
+            dx, dy, dz, _, _, _ = info
+            largest = max(dx, dy, dz)
+            if largest < min_span or largest > max_span:
+                continue
+            cats[slot].append(obj)
+        except Exception:  # noqa: BLE001
+            continue
+
+    summary = {k: [str(m.get_name()) for m in v] for k, v in cats.items() if v}
+    _log(f"Downtown_West modular architecture pool: { {k: len(v) for k, v in cats.items()} } | samples={summary}")
+    return cats
+
+
+def _spawn_fitted_dw_mesh(
+    actor_sub,
+    mesh,
+    label: str,
+    target_cx: float,
+    target_cy: float,
+    target_base_z: float,
+    target_len: float,
+    target_thick: float,
+    target_h: float,
+    yaw_deg: float = 0.0,
+    mat_override=None,
+    uniform_scale: bool = False,
+) -> bool:
+    """Spawn a Downtown_West modular mesh aligned cleanly to target_len along local X, target_thick along Y, and seated flush on target_base_z."""
+    import math
+    info = _get_mesh_bbox_info(mesh)
+    if info is None:
+        return False
+    dx, dy, dz, b_cx, b_cy, b_min_z = info
+    # Rotate by +90 if the mesh's natural wide axis is Y instead of X
+    final_yaw = float(yaw_deg)
+    mesh_len, mesh_thick = dx, dy
+    if dy > dx * 1.15:
+        final_yaw += 90.0
+        mesh_len, mesh_thick = dy, dx
+
+    sx = max(0.08, min(12.0, float(target_len) / max(mesh_len, 1.0)))
+    sy = max(0.08, min(12.0, float(target_thick) / max(mesh_thick, 1.0)))
+    sz = max(0.08, min(12.0, float(target_h) / max(dz, 1.0)))
+    if uniform_scale:
+        u = min(sx, sy, sz) if target_thick > 0 else min(sx, sz)
+        sx = sy = sz = max(0.15, min(6.0, u))
+
+    # Compensate pivot offset in world XY after rotation so mesh sits centered at (target_cx, target_cy)
+    rad = math.radians(final_yaw)
+    cos_a, sin_a = math.cos(rad), math.sin(rad)
+    # Apply scale in mesh's unrotated local frame
+    lsx, lsy = (sy, sx) if dy > dx * 1.15 else (sx, sy)
+    off_lx = b_cx * lsx
+    off_ly = b_cy * lsy
+    world_off_x = off_lx * cos_a - off_ly * sin_a
+    world_off_y = off_lx * sin_a + off_ly * cos_a
+    world_z = float(target_base_z) - b_min_z * sz
+
+    act = actor_sub.spawn_actor_from_class(
+        unreal.StaticMeshActor,
+        unreal.Vector(float(target_cx) - world_off_x, float(target_cy) - world_off_y, world_z),
+        unreal.Rotator(roll=0.0, pitch=0.0, yaw=final_yaw),
+    )
+    if act is None:
+        return False
+    act.set_actor_label(label)
+    comp = act.static_mesh_component
+    comp.set_mobility(unreal.ComponentMobility.MOVABLE)
+    comp.set_static_mesh(mesh)
+    act.set_actor_scale3d(unreal.Vector(lsx, lsy, sz))
+    if mat_override is not None:
+        try:
+            comp.set_material(0, mat_override)
+        except Exception:  # noqa: BLE001
+            pass
+    return True
+
+
+def _build_custom_dw_building(
+    actor_sub,
+    cube_mesh,
+    dw_arch: Optional[Dict[str, List[object]]],
+    prefix: str,
+    cx: float,
+    cy: float,
+    sx: float,
+    sy: float,
+    height: float,
+    wall_mat,
+    trim_mat,
+    door_side: str = "east",
+    door_width: float = 280.0,
+    base_z: float = 0.0,
+    floor_mat=None,
+    glass_mat=None,
+    sign_mat=None,
+    stories: int = 1,
+    hollow: bool = True,
+) -> int:
+    """Build a custom architectural building composed from real Downtown_West modular bricks/walls, windows, doors, columns, cornices, awnings & HVAC!"""
+    arch = dw_arch or {}
+    walls = arch.get("wall", [])
+    windows = arch.get("window", [])
+    doors = arch.get("door", [])
+    roofs = arch.get("roof", [])
+    awnings = arch.get("awning", [])
+    columns = arch.get("column", [])
+    signs = arch.get("sign", [])
+    hvacs = arch.get("hvac", [])
+
+    # Always use the rock-solid hollow textured shell as our clean walkable collision/foundation base
+    # whenever no modular wall meshes are present, OR as the exact floor/roof structural backing.
+    if not walls:
+        _spawn_building_shell(
+            actor_sub,
+            cube_mesh,
+            prefix,
+            cx,
+            cy,
+            sx,
+            sy,
+            height,
+            wall_mat,
+            trim_mat,
+            door_side=door_side,
+            door_width=door_width,
+            base_z=base_z,
+            floor_mat=floor_mat,
+            glass_mat=glass_mat,
+            sign_mat=sign_mat,
+        )
+        # Still layer any available real Downtown_West detail pieces on top!
+        dw_count = 0
+        hx, hy = sx * 0.5, sy * 0.5
+        if hvacs:
+            if _spawn_fitted_dw_mesh(actor_sub, hvacs[0], f"{prefix}_DW_HVAC", cx - sx * 0.16, cy + sy * 0.14, base_z + height + 28.0, 150.0, 120.0, 95.0, 0.0, None, True):
+                dw_count += 1
+        if awnings:
+            out_x, out_y, a_yaw = (hx + 68.0, 0.0, 90.0) if door_side == "east" else ((-hx - 68.0, 0.0, -90.0) if door_side == "west" else ((0.0, hy + 68.0, 0.0) if door_side == "north" else (0.0, -hy - 68.0, 180.0)))
+            if _spawn_fitted_dw_mesh(actor_sub, awnings[0], f"{prefix}_DW_Awning", cx + out_x, cy + out_y, base_z + 240.0, door_width + 140.0, 120.0, 85.0, a_yaw):
+                dw_count += 1
+        if signs:
+            out_x, out_y, s_yaw = (hx + 32.0, 0.0, 90.0) if door_side == "east" else ((-hx - 32.0, 0.0, -90.0) if door_side == "west" else ((0.0, hy + 32.0, 0.0) if door_side == "north" else (0.0, -hy - 32.0, 180.0)))
+            if _spawn_fitted_dw_mesh(actor_sub, signs[0], f"{prefix}_DW_Sign", cx + out_x, cy + out_y, base_z + 290.0, door_width + 80.0, 32.0, 72.0, s_yaw):
+                dw_count += 1
+        return dw_count
+
+    # === Full modular Downtown_West brick/wall construction ===
+    dw_count = 0
+    wall_t = 38.0
+    hx, hy = sx * 0.5, sy * 0.5
+    f_mat = floor_mat or trim_mat
+    g_mat = glass_mat or trim_mat
+    sg_mat = sign_mat or trim_mat
+    story_count = max(1, int(stories))
+    story_h = float(height) / float(story_count)
+    door_h = min(250.0, story_h * 0.72)
+
+    # Grounded foundation + walkable interior floor + roof slab
+    _spawn_box(actor_sub, cube_mesh, f"{prefix}_Foundation", (cx, cy, base_z - 12.0), ((sx + 84.0) / 100.0, (sy + 84.0) / 100.0, 0.24), trim_mat)
+    if hollow:
+        _spawn_box(actor_sub, cube_mesh, f"{prefix}_Floor", (cx, cy, base_z + 1.0), (sx / 100.0, sy / 100.0, 0.08), f_mat)
+    roof_z = base_z + height + 12.0
+    _spawn_box(actor_sub, cube_mesh, f"{prefix}_Roof", (cx, cy, roof_z), ((sx + 60.0) / 100.0, (sy + 60.0) / 100.0, 0.24), trim_mat)
+
+    def _tile_wall_span(name: str, px: float, py: float, span_len: float, yaw: float, z0: float, h_seg: float, w_idx: int, out_nx: float, out_ny: float, add_win: bool) -> None:
+        nonlocal dw_count
+        if span_len < 30.0:
+            return
+        bay_target = 360.0
+        n_bays = max(1, int(round(span_len / bay_target)))
+        bay_w = span_len / float(n_bays)
+        import math
+        rad = math.radians(yaw)
+        dir_x, dir_y = math.cos(rad), math.sin(rad)
+        for bi in range(n_bays):
+            offset = -span_len * 0.5 + (bi + 0.5) * bay_w
+            bx = px + dir_x * offset
+            by = py + dir_y * offset
+            w_mesh = walls[(w_idx + bi) % len(walls)]
+            if _spawn_fitted_dw_mesh(actor_sub, w_mesh, f"{name}_DWWall_{bi}", bx, by, z0, bay_w + 6.0, wall_t, h_seg, yaw, None):
+                dw_count += 1
+            else:
+                _spawn_box_rot(actor_sub, cube_mesh, f"{name}_Wall_{bi}", (bx, by, z0 + h_seg * 0.5), (bay_w / 100.0, wall_t / 100.0, h_seg / 100.0), yaw, wall_mat)
+            if add_win and bay_w >= 180.0 and h_seg >= 210.0:
+                wx = bx + out_nx * (wall_t * 0.5 + 8.0)
+                wy = by + out_ny * (wall_t * 0.5 + 8.0)
+                if windows:
+                    win_mesh = windows[(w_idx + bi) % len(windows)]
+                    if _spawn_fitted_dw_mesh(actor_sub, win_mesh, f"{name}_DWWin_{bi}", wx, wy, z0 + h_seg * 0.28, min(190.0, bay_w * 0.62), 18.0, min(175.0, h_seg * 0.52), yaw):
+                        dw_count += 1
+                else:
+                    _spawn_box_rot(actor_sub, cube_mesh, f"{name}_WinGlass_{bi}", (wx, wy, z0 + h_seg * 0.52), (min(1.6, bay_w * 0.52 / 100.0), 0.08, min(1.35, h_seg * 0.42 / 100.0)), yaw, g_mat)
+
+    sides = [
+        ("South", cx, cy - hy, sx, 0.0, 0.0, -1.0, "south"),
+        ("North", cx, cy + hy, sx, 180.0, 0.0, 1.0, "north"),
+        ("East", cx + hx, cy, sy, 90.0, 1.0, 0.0, "east"),
+        ("West", cx - hx, cy, sy, -90.0, -1.0, 0.0, "west"),
+    ]
+    for s_idx, (sname, px, py, span_len, yaw, nx, ny, skey) in enumerate(sides):
+        import math
+        rad = math.radians(yaw)
+        dir_x, dir_y = math.cos(rad), math.sin(rad)
+        for st in range(story_count):
+            z0 = base_z + st * story_h
+            is_door_here = (hollow and st == 0 and skey == door_side)
+            if is_door_here:
+                side_len = (span_len - door_width) * 0.5
+                if side_len > 25.0:
+                    off_mag = door_width * 0.5 + side_len * 0.5
+                    _tile_wall_span(f"{prefix}_{sname}_L", px - dir_x * off_mag, py - dir_y * off_mag, side_len, yaw, z0, story_h, s_idx + st, nx, ny, True)
+                    _tile_wall_span(f"{prefix}_{sname}_R", px + dir_x * off_mag, py + dir_y * off_mag, side_len, yaw, z0, story_h, s_idx + st + 2, nx, ny, True)
+                # Door header + optional real Downtown_West doorway frame/awning/sign
+                hdr_h = max(story_h - door_h, 36.0)
+                _spawn_box_rot(actor_sub, cube_mesh, f"{prefix}_{sname}_DoorHdr", (px, py, z0 + door_h + hdr_h * 0.5), (door_width / 100.0, wall_t / 100.0 + 0.08, hdr_h / 100.0), yaw, trim_mat)
+                if doors:
+                    _spawn_fitted_dw_mesh(actor_sub, doors[s_idx % len(doors)], f"{prefix}_DWDoor", px + nx * 10.0, py + ny * 10.0, z0, door_width + 24.0, 26.0, door_h, yaw)
+                    dw_count += 1
+                if awnings:
+                    _spawn_fitted_dw_mesh(actor_sub, awnings[s_idx % len(awnings)], f"{prefix}_DWAwning", px + nx * 72.0, py + ny * 72.0, z0 + door_h + 6.0, door_width + 150.0, 125.0, 72.0, yaw)
+                    dw_count += 1
+                else:
+                    _spawn_box_rot(actor_sub, cube_mesh, f"{prefix}_Awning", (px + nx * 66.0, py + ny * 66.0, z0 + door_h + 12.0), ((door_width + 130.0) / 100.0, 1.15, 0.14), yaw, trim_mat)
+                if signs:
+                    _spawn_fitted_dw_mesh(actor_sub, signs[s_idx % len(signs)], f"{prefix}_DWSign", px + nx * 30.0, py + ny * 30.0, z0 + door_h + 44.0, door_width + 110.0, 26.0, 62.0, yaw)
+                    dw_count += 1
+                else:
+                    _spawn_box_rot(actor_sub, cube_mesh, f"{prefix}_SignBar", (px + nx * 26.0, py + ny * 26.0, z0 + door_h + 48.0), ((door_width + 110.0) / 100.0, 0.12, 0.44), yaw, sg_mat)
+                _spawn_box_rot(actor_sub, cube_mesh, f"{prefix}_Step", (px + nx * 46.0, py + ny * 46.0, base_z + 3.0), ((door_width + 46.0) / 100.0, 0.92, 0.12), yaw, trim_mat)
+            else:
+                _tile_wall_span(f"{prefix}_{sname}_F{st}", px, py, span_len, yaw, z0, story_h, s_idx + st * 3, nx, ny, True)
+
+        # Roofline cornice / parapet along top of every facade
+        if roofs:
+            if _spawn_fitted_dw_mesh(actor_sub, roofs[s_idx % len(roofs)], f"{prefix}_DWCornice_{sname}", px + nx * 12.0, py + ny * 12.0, base_z + height + 2.0, span_len + 64.0, 56.0, 66.0, yaw, None):
+                dw_count += 1
+        else:
+            _spawn_box_rot(actor_sub, cube_mesh, f"{prefix}_Parapet_{sname}", (px + nx * 12.0, py + ny * 12.0, base_z + height + 36.0), ((span_len + 60.0) / 100.0, 0.28, 0.56), yaw, trim_mat)
+
+    # Corner columns/pilasters using real Downtown_West pillars when available
+    for ci, (sx_i, sy_i) in enumerate([(-1.0, -1.0), (1.0, -1.0), (-1.0, 1.0), (1.0, 1.0)]):
+        px_c, py_c = cx + sx_i * (hx + 6.0), cy + sy_i * (hy + 6.0)
+        if columns:
+            if _spawn_fitted_dw_mesh(actor_sub, columns[ci % len(columns)], f"{prefix}_DWCol_{ci}", px_c, py_c, base_z, 52.0, 52.0, height + 18.0, 0.0, None):
+                dw_count += 1
+                continue
+        _spawn_box(actor_sub, cube_mesh, f"{prefix}_Pilaster_{ci}", (px_c, py_c, base_z + height * 0.5), (0.48, 0.48, (height + 16.0) / 100.0), trim_mat)
+
+    # Rooftop HVAC / vent details
+    if hvacs:
+        if _spawn_fitted_dw_mesh(actor_sub, hvacs[0], f"{prefix}_DWHVAC_0", cx - sx * 0.18, cy + sy * 0.16, roof_z + 12.0, 155.0, 125.0, 95.0, 0.0, None, True):
+            dw_count += 1
+        if len(hvacs) > 1 and _spawn_fitted_dw_mesh(actor_sub, hvacs[1], f"{prefix}_DWHVAC_1", cx + sx * 0.20, cy - sy * 0.14, roof_z + 12.0, 110.0, 110.0, 82.0, 90.0, None, True):
+            dw_count += 1
+    else:
+        _spawn_box(actor_sub, cube_mesh, f"{prefix}_RoofAC", (cx - sx * 0.18, cy + sy * 0.16, roof_z + 44.0), (1.35, 1.05, 0.72), trim_mat)
+        _spawn_box(actor_sub, cube_mesh, f"{prefix}_RoofVent", (cx + sx * 0.20, cy - sy * 0.14, roof_z + 36.0), (0.68, 0.68, 0.56), trim_mat)
+    return dw_count
+
+
 def _spawn_road_loop_markers(actor_sub, points: List[tuple], loop_name: str = "CL_RoadLoop") -> None:
     """Emit tagged road-center waypoints so C++ ambient traffic sticks strictly to paved roads."""
     for idx, pt in enumerate(points):
@@ -684,19 +1042,41 @@ def _setup_district_atmosphere(actor_sub, sun_pitch: float, sun_yaw: float, sun_
             _safe_set_prop(ppv, "settings", settings)
 
 
-def _spawn_plot_or_shell(actor_sub, cube_mesh, project_dir: Path, mats: Dict[str, object], prefix: str, glb_name: str, cx: float, cy: float, sx: float, sy: float, h: float, w_slot: str, t_slot: str, door_side: str, door_w: float, banner_key: Optional[str] = None) -> None:
-    """Place an exported Blender plot GLB if available, otherwise a detailed hollow storefront shell + CouchToCartel59 props + banner."""
-    glb_mesh = _try_import_blender_plot_glb(project_dir, glb_name) if glb_name else None
-    if glb_mesh is not None:
+def _spawn_plot_or_shell(
+    actor_sub,
+    cube_mesh,
+    project_dir: Path,
+    mats: Dict[str, object],
+    prefix: str,
+    glb_name: str,
+    cx: float,
+    cy: float,
+    sx: float,
+    sy: float,
+    h: float,
+    w_slot: str,
+    t_slot: str,
+    door_side: str,
+    door_w: float,
+    banner_key: Optional[str] = None,
+    dw_arch: Optional[Dict[str, List[object]]] = None,
+    stories: int = 1,
+) -> None:
+    """Build plot from real Downtown_West modular bricks/walls/windows/doors/cornices (preferred), fallback to Blender plot GLB if opted in, else detailed storefront shell + sculpted SM_C2C_* interior props."""
+    prefer_blender = os.environ.get("CL_PREFER_BLENDER_PLOTS") == "1"
+    has_dw_walls = bool(dw_arch and dw_arch.get("wall"))
+    glb_mesh = _try_import_blender_plot_glb(project_dir, glb_name) if (glb_name and (prefer_blender or not has_dw_walls)) else None
+    if glb_mesh is not None and (prefer_blender or not has_dw_walls):
         glb_actor = actor_sub.spawn_actor_from_class(unreal.StaticMeshActor, unreal.Vector(cx, cy, 0.0), unreal.Rotator(roll=0.0, pitch=0.0, yaw=0.0))
         if glb_actor:
             glb_actor.set_actor_label(f"{prefix}_BlenderMesh")
             glb_actor.static_mesh_component.set_mobility(unreal.ComponentMobility.MOVABLE)
             glb_actor.static_mesh_component.set_static_mesh(glb_mesh)
     else:
-        _spawn_building_shell(
+        _build_custom_dw_building(
             actor_sub,
             cube_mesh,
+            dw_arch,
             prefix,
             cx,
             cy,
@@ -711,6 +1091,8 @@ def _spawn_plot_or_shell(actor_sub, cube_mesh, project_dir: Path, mats: Dict[str
             floor_mat=mats.get("tile") or mats.get("concrete"),
             glass_mat=mats.get("glass") or mats.get("trim"),
             sign_mat=mats.get("stripe") or mats.get("trim"),
+            stories=stories,
+            hollow=True,
         )
     # Dress every plot interior/exterior with sculpted SM_C2C_* Blender props
     _dress_plot_interior(actor_sub, project_dir, prefix, cx, cy, 0.0)
@@ -728,11 +1110,21 @@ def _spawn_plot_or_shell(actor_sub, cube_mesh, project_dir: Path, mats: Dict[str
         _spawn_plot_banner(actor_sub, cube_mesh, banner_key, (bx, by, h - 55.0), scale, mats.get("stripe") or mats.get("trim"))
 
 
-def _build_companion_district_maps(project_dir: Path, level_sub, actor_sub, cube_mesh, mats: Dict[str, object], dw_props: Optional[Dict[str, List[object]]] = None) -> List[str]:
-    """Build all 4 dedicated rich district maps with full roads, curbs, crosswalks, skyline blocks, Downtown_West props, C2C Blender props & road-loop waypoints."""
+def _build_companion_district_maps(
+    project_dir: Path,
+    level_sub,
+    actor_sub,
+    cube_mesh,
+    mats: Dict[str, object],
+    dw_props: Optional[Dict[str, List[object]]] = None,
+    dw_arch: Optional[Dict[str, List[object]]] = None,
+) -> List[str]:
+    """Build all 4 dedicated rich district maps with full roads, curbs, crosswalks, custom Downtown_West modular buildings, Downtown_West props, C2C Blender props & road-loop waypoints."""
     built: List[str] = []
     ue_sub = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem)
     props = dw_props or {}
+    arch = dw_arch or {}
+    full_bldgs = arch.get("building", [])
     trees = props.get("tree", [])
     benches = props.get("bench", [])
     planters = props.get("planter", [])
@@ -764,9 +1156,35 @@ def _build_companion_district_maps(project_dir: Path, level_sub, actor_sub, cube
                 _spawn_dw_mesh(actor_sub, misc_props[idx % len(misc_props)], f"{prefix}_Prop_{idx}", (px + 90.0, py - 120.0, 0.0), yaw=yaw)
 
     def _spawn_skyline_ring(blocks: List[tuple]) -> None:
-        for b_name, bx, by, bsx, bsy, bh, bslot in blocks:
-            _spawn_box(actor_sub, cube_mesh, b_name, (bx, by, bh * 0.5), (bsx / 100.0, bsy / 100.0, bh / 100.0), mats.get(bslot))
-            _spawn_box(actor_sub, cube_mesh, f"{b_name}_RoofRim", (bx, by, bh + 18.0), ((bsx + 40.0) / 100.0, (bsy + 40.0) / 100.0, 0.42), mats.get("trim"))
+        """Populate surrounding blocks with real Downtown_West buildings OR custom multi-story modular brick/window/cornice towers (zero plain boxes!)."""
+        for idx, (b_name, bx, by, bsx, bsy, bh, bslot) in enumerate(blocks):
+            face_yaw = 180.0 if by > 0 else (0.0 if by < 0 else (-90.0 if bx > 0 else 90.0))
+            if full_bldgs:
+                b_mesh = full_bldgs[idx % len(full_bldgs)]
+                if _spawn_fitted_dw_mesh(actor_sub, b_mesh, f"{b_name}_DWBldg", bx, by, 0.0, max(bsx, bsy) * 0.92, min(bsx, bsy) * 0.92, bh, face_yaw):
+                    continue
+            stories = max(2, min(5, int(round(bh / 420.0))))
+            _build_custom_dw_building(
+                actor_sub,
+                cube_mesh,
+                arch,
+                b_name,
+                bx,
+                by,
+                bsx,
+                bsy,
+                bh,
+                mats.get(bslot),
+                mats.get("trim"),
+                door_side="south" if by > 0 else "north",
+                door_width=320.0,
+                base_z=0.0,
+                floor_mat=mats.get("concrete"),
+                glass_mat=mats.get("glass") or mats.get("trim"),
+                sign_mat=mats.get("stripe") or mats.get("trim"),
+                stories=stories,
+                hollow=False,
+            )
 
     # 1) L_CartelCity_Main — 2-ring boulevard + curbs + crosswalks + dashed lanes + skyline + Downtown_West props + Clock Tower
     city_pkg = "/Game/Maps/L_CartelCity_Main"
@@ -804,13 +1222,13 @@ def _build_companion_district_maps(project_dir: Path, level_sub, actor_sub, cube
         _spawn_box(actor_sub, cube_mesh, "Alley_Shortcut_1", (3200, 3400, 170), (0.5, 18.0, 3.4), mats.get("brick"))
         _spawn_box(actor_sub, cube_mesh, "Alley_Shortcut_2", (4400, 3400, 170), (0.5, 18.0, 3.4), mats.get("brick"))
         # Plots positioned strictly inside block quadrants (clear of every road!)
-        _spawn_plot_or_shell(actor_sub, cube_mesh, project_dir, mats, "CL_Plot_Safehouse", "SM_CL_RoomMotel.glb", -3200, -2800, 960, 860, 360, "brick", "trim", "east", 260, "AlleyKiosk")
-        _spawn_plot_or_shell(actor_sub, cube_mesh, project_dir, mats, "City_Apt", "SM_CL_ApartmentFlat.glb", -3200, 2800, 1080, 980, 420, "brick", "trim", "east", 280, "SouthsideGarage")
-        _spawn_plot_or_shell(actor_sub, cube_mesh, project_dir, mats, "CL_Plot_GrowHouse", "SM_CL_SuburbanHouse.glb", -5600, 5200, 1120, 960, 380, "concrete", "trim", "south", 280)
-        _spawn_plot_or_shell(actor_sub, cube_mesh, project_dir, mats, "CL_Plot_Laundromat", "SM_CL_LaundromatBiz.glb", 3200, -2800, 1040, 920, 380, "tile", "trim", "west", 300, "HarborCarWash")
-        _spawn_plot_or_shell(actor_sub, cube_mesh, project_dir, mats, "City_Nightclub", "SM_CL_NightclubFront.glb", 5400, 5200, 1180, 980, 440, "trim", "brick", "west", 320, "VelvetNightclub")
-        _spawn_plot_or_shell(actor_sub, cube_mesh, project_dir, mats, "City_Weapons", "SM_CL_WeaponsShop.glb", 5400, -5400, 880, 780, 340, "concrete", "trim", "west", 260, "NeonTechFront")
-        _spawn_plot_or_shell(actor_sub, cube_mesh, project_dir, mats, "City_VehicleLot", "SM_CL_VehicleLot.glb", -5400, -5400, 1500, 1200, 320, "concrete", "trim", "east", 460)
+        _spawn_plot_or_shell(actor_sub, cube_mesh, project_dir, mats, "CL_Plot_Safehouse", "SM_CL_RoomMotel.glb", -3200, -2800, 960, 860, 360, "brick", "trim", "east", 260, "AlleyKiosk", dw_arch=arch, stories=2)
+        _spawn_plot_or_shell(actor_sub, cube_mesh, project_dir, mats, "City_Apt", "SM_CL_ApartmentFlat.glb", -3200, 2800, 1080, 980, 760, "brick", "trim", "east", 280, "SouthsideGarage", dw_arch=arch, stories=2)
+        _spawn_plot_or_shell(actor_sub, cube_mesh, project_dir, mats, "CL_Plot_GrowHouse", "SM_CL_SuburbanHouse.glb", -5600, 5200, 1120, 960, 420, "concrete", "trim", "south", 280, dw_arch=arch, stories=1)
+        _spawn_plot_or_shell(actor_sub, cube_mesh, project_dir, mats, "CL_Plot_Laundromat", "SM_CL_LaundromatBiz.glb", 3200, -2800, 1040, 920, 400, "tile", "trim", "west", 300, "HarborCarWash", dw_arch=arch, stories=1)
+        _spawn_plot_or_shell(actor_sub, cube_mesh, project_dir, mats, "City_Nightclub", "SM_CL_NightclubFront.glb", 5400, 5200, 1180, 980, 760, "brick", "trim", "west", 320, "VelvetNightclub", dw_arch=arch, stories=2)
+        _spawn_plot_or_shell(actor_sub, cube_mesh, project_dir, mats, "City_Weapons", "SM_CL_WeaponsShop.glb", 5400, -5400, 880, 780, 360, "concrete", "trim", "west", 260, "NeonTechFront", dw_arch=arch, stories=1)
+        _spawn_plot_or_shell(actor_sub, cube_mesh, project_dir, mats, "City_VehicleLot", "SM_CL_VehicleLot.glb", -5400, -5400, 1500, 1200, 360, "concrete", "trim", "east", 460, dw_arch=arch, stories=1)
         # Surrounding downtown skyline towers framing all 4 edges (zero bare horizon!)
         _spawn_skyline_ring([
             ("CitySky_N1", -4800, 10800, 3400, 2200, 1800, "concrete"),
@@ -873,9 +1291,9 @@ def _build_companion_district_maps(project_dir: Path, level_sub, actor_sub, cube
             _spawn_box(actor_sub, cube_mesh, lbl, loc, sc, mats.get("asphalt"))
         for idx in range(-10, 11):
             _spawn_box(actor_sub, cube_mesh, f"WH_Dash_{idx}", (idx * 680, -2600, -0.5), (2.4, 0.18, 0.02), mats.get("stripe"))
-        _spawn_plot_or_shell(actor_sub, cube_mesh, project_dir, mats, "CL_Plot_Warehouse", "SM_CL_WarehouseHall.glb", -4200, 1800, 1400, 1000, 460, "concrete", "trim", "south", 420, "DockDepot")
-        _spawn_plot_or_shell(actor_sub, cube_mesh, project_dir, mats, "WH_Medium", "SM_CL_WarehouseHall.glb", 0, 1900, 1800, 1200, 520, "concrete", "trim", "south", 480)
-        _spawn_plot_or_shell(actor_sub, cube_mesh, project_dir, mats, "WH_Large", "SM_CL_WarehouseHall.glb", 4600, 1900, 2200, 1300, 580, "brick", "trim", "south", 520)
+        _spawn_plot_or_shell(actor_sub, cube_mesh, project_dir, mats, "CL_Plot_Warehouse", "SM_CL_WarehouseHall.glb", -4200, 1800, 1400, 1000, 460, "concrete", "trim", "south", 420, "DockDepot", dw_arch=arch, stories=1)
+        _spawn_plot_or_shell(actor_sub, cube_mesh, project_dir, mats, "WH_Medium", "SM_CL_WarehouseHall.glb", 0, 1900, 1800, 1200, 520, "concrete", "trim", "south", 480, dw_arch=arch, stories=1)
+        _spawn_plot_or_shell(actor_sub, cube_mesh, project_dir, mats, "WH_Large", "SM_CL_WarehouseHall.glb", 4600, 1900, 2200, 1300, 580, "brick", "trim", "south", 520, dw_arch=arch, stories=1)
         _spawn_skyline_ring([
             ("WH_Sky_W1", -9400, 2000, 1800, 4200, 1400, "concrete"),
             ("WH_Sky_E1", 9400, 2000, 1800, 4200, 1300, "brick"),
@@ -923,7 +1341,7 @@ def _build_companion_district_maps(project_dir: Path, level_sub, actor_sub, cube
         ]:
             _spawn_box(actor_sub, cube_mesh, lbl, loc, sc, mats.get("asphalt"))
         _spawn_box(actor_sub, cube_mesh, "Mansion_PoolDeck", (2400, 1200, -8), (16.0, 26.0, 0.16), mats.get("tile"))
-        _spawn_plot_or_shell(actor_sub, cube_mesh, project_dir, mats, "CL_Plot_Mansion", "SM_CL_MansionEstate.glb", 0, 2200, 2200, 1600, 560, "concrete", "trim", "south", 420)
+        _spawn_plot_or_shell(actor_sub, cube_mesh, project_dir, mats, "CL_Plot_Mansion", "SM_CL_MansionEstate.glb", 0, 2200, 2200, 1600, 780, "concrete", "trim", "south", 420, dw_arch=arch, stories=2)
         for wx, wy, sc in [
             (0, -6800, (150.0, 0.5, 3.2)), (0, 6800, (150.0, 0.5, 3.2)),
             (-7400, 0, (0.5, 140.0, 3.2)), (7400, 0, (0.5, 140.0, 3.2)),
@@ -965,8 +1383,8 @@ def _build_companion_district_maps(project_dir: Path, level_sub, actor_sub, cube
         _spawn_box(actor_sub, cube_mesh, "Airport_ServiceE", (7600, -1000, -14), (12.0, 56.0, 0.24), mats.get("asphalt"))
         for idx in range(-9, 10):
             _spawn_box(actor_sub, cube_mesh, f"Runway_Stripe_{idx}", (idx * 980, -3400, -1.0), (5.0, 0.35, 0.02), mats.get("stripe"))
-        _spawn_plot_or_shell(actor_sub, cube_mesh, project_dir, mats, "Airport_Hangar", "SM_CL_AirportHangar.glb", -2400, 3200, 2200, 1600, 620, "concrete", "trim", "south", 680)
-        _spawn_plot_or_shell(actor_sub, cube_mesh, project_dir, mats, "Airport_Terminal", "SM_CL_NightclubFront.glb", 1600, 3600, 1800, 1100, 480, "tile", "trim", "south", 440)
+        _spawn_plot_or_shell(actor_sub, cube_mesh, project_dir, mats, "Airport_Hangar", "SM_CL_AirportHangar.glb", -2400, 3200, 2200, 1600, 620, "concrete", "trim", "south", 680, dw_arch=arch, stories=1)
+        _spawn_plot_or_shell(actor_sub, cube_mesh, project_dir, mats, "Airport_Terminal", "SM_CL_NightclubFront.glb", 1600, 3600, 1800, 1100, 680, "tile", "trim", "south", 440, dw_arch=arch, stories=2)
         _spawn_box(actor_sub, cube_mesh, "Airport_ControlTower", (4200, 2800, 720), (5.0, 5.0, 14.4), mats.get("concrete"))
         _spawn_box(actor_sub, cube_mesh, "Airport_ControlCap", (4200, 2800, 1500), (6.4, 6.4, 1.8), mats.get("trim"))
         _spawn_point_light(actor_sub, "Airport_BeaconLight", (4200, 2800, 1680), (0.35, 0.92, 0.55), 1800.0, 3600.0)
@@ -1330,18 +1748,18 @@ def _build_from_downtown_west(project_dir: Path, level_sub, actor_sub) -> bool:
     if ps:
         ps.set_actor_label("CL_PlayerStart")
 
-    # Build 5 grounded hollow walkable plot buildings using Downtown_West's own real materials,
-    # keeping plots strictly at street level (never on top of Downtown_West building roofs!).
+    # Build 5 grounded hollow walkable plot buildings composed from REAL Downtown_West modular brick/wall/window/door/awning/cornice/column assets!
     cube_mesh = unreal.EditorAssetLibrary.load_asset("/Engine/BasicShapes/Cube.Cube")
     dw_mats = _find_downtown_west_materials(project_dir)
     dw_props = _find_downtown_west_props()
+    dw_arch = _find_downtown_west_arch_meshes()
     plots = [
-        # (prefix, center_dx, center_dy, sx, sy, height, wall_slot, trim_slot, door_side, door_w, light_rgb, light_int)
-        ("CL_Plot_Safehouse",  -920,   180,  780,  820, 380, "brick",    "trim", "east",  280, (1.00, 0.84, 0.58), 900.0),
-        ("CL_Plot_Laundromat", 2120,  -680,  920,  860, 400, "tile",     "trim", "west",  300, (0.46, 0.84, 1.00), 950.0),
-        ("CL_Plot_GrowHouse",  2420,  2180,  900,  820, 380, "brick",    "trim", "west",  280, (0.76, 0.34, 1.00), 950.0),
-        ("CL_Plot_Warehouse", -2320,  2250, 1180,  980, 520, "concrete", "trim", "south", 420, (1.00, 0.78, 0.44), 1250.0),
-        ("CL_Plot_Mansion",   -2420, -2350, 1240, 1060, 460, "concrete", "trim", "east",  380, (1.00, 0.86, 0.42), 1150.0),
+        # (prefix, center_dx, center_dy, sx, sy, height, wall_slot, trim_slot, door_side, door_w, stories, light_rgb, light_int)
+        ("CL_Plot_Safehouse",  -920,   180,  780,  820, 400, "brick",    "trim", "east",  280, 1, (1.00, 0.84, 0.58), 900.0),
+        ("CL_Plot_Laundromat", 2120,  -680,  920,  860, 420, "tile",     "trim", "west",  300, 1, (0.46, 0.84, 1.00), 950.0),
+        ("CL_Plot_GrowHouse",  2420,  2180,  900,  820, 400, "brick",    "trim", "west",  280, 1, (0.76, 0.34, 1.00), 950.0),
+        ("CL_Plot_Warehouse", -2320,  2250, 1180,  980, 540, "concrete", "trim", "south", 420, 1, (1.00, 0.78, 0.44), 1250.0),
+        ("CL_Plot_Mansion",   -2420, -2350, 1240, 1060, 740, "concrete", "trim", "east",  380, 2, (1.00, 0.86, 0.42), 1150.0),
     ]
     plot_glbs = {
         "CL_Plot_Safehouse": "SM_CL_ApartmentFlat.glb",
@@ -1350,15 +1768,18 @@ def _build_from_downtown_west(project_dir: Path, level_sub, actor_sub) -> bool:
         "CL_Plot_Warehouse": "SM_CL_WarehouseHall.glb",
         "CL_Plot_Mansion": "SM_CL_MansionEstate.glb",
     }
+    prefer_blender_plots = os.environ.get("CL_PREFER_BLENDER_PLOTS") == "1"
+    has_dw_arch = bool(dw_arch.get("wall"))
     plot_centers: Dict[str, tuple] = {}
     imported_glb_count = 0
+    dw_modular_parts = 0
     dressed_props_count = 0
     if cube_mesh:
-        for prefix, dx, dy, sx, sy, h, w_slot, t_slot, d_side, d_w, l_rgb, l_int in plots:
+        for prefix, dx, dy, sx, sy, h, w_slot, t_slot, d_side, d_w, n_stories, l_rgb, l_int in plots:
             cx, cy, bz = _find_buildable_lot_spot(world, ax + dx, ay + dy, gz0, sx * 0.5, sy * 0.5, prefix)
             plot_centers[prefix] = (cx, cy, bz)
-            glb_mesh = _try_import_blender_plot_glb(project_dir, plot_glbs.get(prefix, ""))
-            if glb_mesh is not None:
+            glb_mesh = _try_import_blender_plot_glb(project_dir, plot_glbs.get(prefix, "")) if (prefer_blender_plots or not has_dw_arch) else None
+            if glb_mesh is not None and (prefer_blender_plots or not has_dw_arch):
                 glb_actor = actor_sub.spawn_actor_from_class(unreal.StaticMeshActor, unreal.Vector(cx, cy, bz), unreal.Rotator(roll=0.0, pitch=0.0, yaw=0.0))
                 if glb_actor:
                     glb_actor.set_actor_label(f"{prefix}_BlenderMesh")
@@ -1366,9 +1787,10 @@ def _build_from_downtown_west(project_dir: Path, level_sub, actor_sub) -> bool:
                     glb_actor.static_mesh_component.set_static_mesh(glb_mesh)
                     imported_glb_count += 1
             else:
-                _spawn_building_shell(
+                dw_modular_parts += _build_custom_dw_building(
                     actor_sub,
                     cube_mesh,
+                    dw_arch,
                     prefix,
                     cx,
                     cy,
@@ -1383,12 +1805,14 @@ def _build_from_downtown_west(project_dir: Path, level_sub, actor_sub) -> bool:
                     floor_mat=dw_mats.get("tile") or dw_mats.get("concrete"),
                     glass_mat=dw_mats.get("glass") or dw_mats.get("trim"),
                     sign_mat=dw_mats.get("stripe") or dw_mats.get("trim"),
+                    stories=n_stories,
+                    hollow=True,
                 )
             dressed_props_count += _dress_plot_interior(actor_sub, project_dir, prefix, cx, cy, bz)
-            _spawn_point_light(actor_sub, f"{prefix}_Light", (cx, cy, bz + h - 42.0), l_rgb, l_int, 980.0)
+            _spawn_point_light(actor_sub, f"{prefix}_Light", (cx, cy, bz + min(h, 420.0) - 42.0), l_rgb, l_int, 980.0)
             banner_key = prefix.replace("CL_Plot_", "")
             _spawn_plot_banner(actor_sub, cube_mesh, banner_key, (cx, cy, bz + h + 32.0), (2.4, 0.22, 0.36), dw_mats.get("trim"))
-        _log(f"Spawned {len(plots)} non-road plot buildings ({imported_glb_count} Blender GLB, {len(plots) - imported_glb_count} detailed Downtown_West shell, {dressed_props_count} C2C interior props)")
+        _log(f"Spawned {len(plots)} non-road plot buildings ({dw_modular_parts} real Downtown_West modular parts, {imported_glb_count} Blender GLB, {dressed_props_count} C2C interior props)")
 
     # Emit road-locked CL_RoadLoop_* waypoints from REAL Downtown_West asphalt hits so cars stick strictly to paved roads!
     road_loop_pts: List[tuple] = []
@@ -1479,7 +1903,7 @@ def _build_from_downtown_west(project_dir: Path, level_sub, actor_sub) -> bool:
     umap_file = project_dir / "Content" / "Maps" / "L_CartelBlock_Main.umap"
     if not umap_file.exists() or not saved_copy:
         raise RuntimeError(f"Could not Save As gameplay map {umap_file} from {src_asset} (saved={saved_copy})")
-    companion_maps = _build_companion_district_maps(project_dir, level_sub, actor_sub, cube_mesh, dw_mats, dw_props) if cube_mesh else []
+    companion_maps = _build_companion_district_maps(project_dir, level_sub, actor_sub, cube_mesh, dw_mats, dw_props, dw_arch) if cube_mesh else []
     _write_result(
         project_dir,
         {
@@ -1493,6 +1917,9 @@ def _build_from_downtown_west(project_dir: Path, level_sub, actor_sub) -> bool:
             "markerCount": len(placed),
             "markers": placed,
             "companionMaps": companion_maps,
+            "dwArchPool": {k: len(v) for k, v in dw_arch.items()},
+            "dwModularPlotParts": dw_modular_parts,
+            "c2cInteriorProps": dressed_props_count,
         },
     )
     _log(f"Saved Downtown_West gameplay map: {map_path} ({len(placed)} markers) + {len(companion_maps)} dedicated district maps")
