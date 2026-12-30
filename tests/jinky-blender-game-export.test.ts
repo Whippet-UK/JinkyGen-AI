@@ -89,10 +89,19 @@ test('Blender exporter provides a separate bounded skeletal character and all-ac
   assert.match(source, /"boneCount": len\(armature\.data\.bones\)/);
   assert.match(source, /"boneHierarchy": \[\{"name": bone\.name\[:128\]/);
   assert.match(source, /list\(armature\.data\.bones\)\[:512\]/);
-  assert.match(source, /def collect_skeletal_mesh_metadata\(meshes\):/);
+  assert.match(source, /def collect_skeletal_mesh_metadata\(meshes, triangle_budget=0\):/);
   assert.match(source, /"meshGeometry": mesh_geometry/);
   assert.match(source, /evaluated_mesh\.calc_loop_triangles\(\)/);
   assert.match(source, /evaluated\.to_mesh_clear\(\)/);
   assert.match(source, /len\(meshes\) > 100/);
   assert.match(source, /original_selection = list\(bpy\.context\.selected_objects\)/);
+});
+
+
+test('Blender exporter declares one non-negative triangle budget option and counts skeletal warnings once', async () => {
+  const source = await fs.readFile(exporterPath, 'utf8');
+  assert.equal((source.match(/add_argument\("--triangle-budget"/g) || []).length, 1);
+  assert.match(source, /if args\.triangle_budget < 0:/);
+  assert.match(source, /asset\.get\("kind"\) != "skeletal-mesh" and asset\.get\("triangleBudgetExceeded"\)/);
+  assert.match(source, /"triangleBudgetExceededCount": sum\(1 for mesh in mesh_geometry if mesh\.get\("triangleBudgetExceeded"\)\)/);
 });
