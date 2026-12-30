@@ -27,6 +27,7 @@ def arguments():
     parser.add_argument("--generate-collision", action="store_true", help="Request simple collision generation in Unreal for exported static meshes.")
     parser.add_argument("--skeletal", action="store_true", help="Export one selected armature and its bound meshes as a skeletal character.")
     parser.add_argument("--triangle-budget", type=int, default=0, help="Optional per-mesh triangle budget; records warnings without blocking export.")
+    parser.add_argument("--triangle-budget", type=int, default=0, help="Optional per-mesh triangle budget; records warnings without blocking export.")
     return parser.parse_args(values)
 
 
@@ -56,6 +57,8 @@ def collect_skeletal_mesh_metadata(meshes, triangle_budget=0):
                     "vertexCount": len(evaluated_mesh.vertices),
                     "polygonCount": len(evaluated_mesh.polygons),
                     "triangleCount": len(evaluated_mesh.loop_triangles),
+                    "triangleBudget": triangle_budget if triangle_budget > 0 else None,
+                    "triangleBudgetExceeded": bool(triangle_budget > 0 and len(evaluated_mesh.loop_triangles) > triangle_budget),
                     "triangleBudget": triangle_budget if triangle_budget > 0 else None,
                     "triangleBudgetExceeded": bool(triangle_budget > 0 and len(evaluated_mesh.loop_triangles) > triangle_budget),
                     "dimensions": [round(float(value), 6) for value in evaluated.dimensions],
@@ -147,6 +150,8 @@ def export_skeletal_character(args, output_dir):
             "meshObjects": [mesh.name[:160] for mesh in meshes[:100]],
             "meshGeometry": mesh_geometry,
             "animationActions": actions, "animationActionDatablockCount": len(bpy.data.actions) if armature.animation_data else 0, "animationExportMode": "all-armature-actions" if actions else "none", "generateCollision": False,
+            "triangleBudget": args.triangle_budget if args.triangle_budget > 0 else None,
+            "triangleBudgetExceededCount": sum(1 for mesh in mesh_geometry if mesh.get("triangleBudgetExceeded")),
             "fileSizeBytes": os.path.getsize(filepath),
         }],
         "failures": [], "exportedAssetCount": 1, "failureCount": 0,
@@ -247,6 +252,8 @@ def main():
                         "triangleCount": len(evaluated_mesh.loop_triangles),
                         "triangleBudget": args.triangle_budget if args.triangle_budget > 0 else None,
                         "triangleBudgetExceeded": bool(args.triangle_budget > 0 and len(evaluated_mesh.loop_triangles) > args.triangle_budget),
+                        "triangleBudget": args.triangle_budget if args.triangle_budget > 0 else None,
+                        "triangleBudgetExceeded": bool(args.triangle_budget > 0 and len(evaluated_mesh.loop_triangles) > args.triangle_budget),
                         "dimensions": [round(float(value), 6) for value in evaluated.dimensions],
                     }
                 finally:
@@ -288,6 +295,8 @@ def main():
         except (ReferenceError, RuntimeError):
             view_layer.objects.active = None
 
+    manifest["triangleBudget"] = args.triangle_budget if args.triangle_budget > 0 else None
+    manifest["triangleBudgetExceededCount"] = sum(1 for asset in manifest["assets"] if asset.get("triangleBudgetExceeded"))
     manifest["triangleBudget"] = args.triangle_budget if args.triangle_budget > 0 else None
     manifest["triangleBudgetExceededCount"] = sum(1 for asset in manifest["assets"] if asset.get("triangleBudgetExceeded"))
     manifest["exportedAssetCount"] = len(manifest["assets"])
