@@ -166,7 +166,7 @@ export function sanitizeRagDocument(raw: unknown): RagDocument | null {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
   const d = raw as Record<string, unknown>;
   if (typeof d.name !== 'string' || typeof d.content !== 'string') return null;
-  const name = d.name.trim().replace(/[\\/]+/g, ' ').slice(0, 140);
+  const name = d.name.trim().replace(/\\/g, '/').split('/').filter((part) => part && part !== '.' && part !== '..').map((part) => part.replace(/[<>:"|?*\x00-\x1F]/g, '_').trim()).filter(Boolean).join('/').slice(0, 140);
   if (!name) return null;
   const content = d.content.replace(/\r\n/g, '\n');
   if (!content.trim()) return null;
