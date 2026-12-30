@@ -1,3 +1,10 @@
+## v1.6.500 — 2026-12-30 — Blender degenerate geometry diagnostics
+
+- Blender game export now counts near-zero-area polygons (area at or below 1e-12) on evaluated static meshes and skeletal submeshes. Each affected mesh receives a bounded `zeroAreaPolygonCount` and `hasDegeneratePolygons` warning flag.
+- Degenerate polygon findings join the existing UV/material quality-warning totals in static and skeletal manifests. They are diagnostic only: export continues and Jinky does not rewrite topology or modify the source scene.
+- Unreal 5.9 manifest ingestion validates the count and only accepts the warning flag when supported by a positive count. The per-asset/per-character import report carries the details and includes them in aggregate quality warnings.
+- Added Blender exporter and Unreal importer regression coverage for the new diagnostic and its report propagation.
+
 ## 208. Blender mesh UV and material quality diagnostics (v1.6.499, 2026-12-30)
 
 - Blender static-mesh and skeletal-submesh export metadata now records UV layer count, missing-UV-map warnings, material slot count, unassigned-material polygon count and missing-material-assignment warnings. Diagnostics are calculated from evaluated export meshes without changing the source scene or generated geometry.
