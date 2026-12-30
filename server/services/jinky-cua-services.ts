@@ -6,6 +6,9 @@
  * stuck-loop and high-impact confirmation safeguards.
  */
 import type { Express, Request } from 'express';
+import { execFile, spawn } from 'node:child_process';
+import { promisify } from 'node:util';
+const execFileAsync = promisify(execFile);
 import {
   getCuaRuntimeStatus,
   getCuaRuntimeStatusAsync,
@@ -26,6 +29,9 @@ import {
 import { createUnavailableAccessibilityAdapter } from './cua/cua-accessibility.ts';
 import { resolveConfiguredCuaVisionProvider } from './cua/cua-vision-provider.ts';
 import { createCuaDriverAdapters, ensureCuaDriverDaemon, inspectCuaDriverRuntime } from './cua/cua-driver-adapters.ts';
+import type { CuaScreenCaptureAdapter } from './cua/cua-screen-capture.ts';
+import type { CuaInputExecutor } from './cua/cua-input-executor.ts';
+import type { CuaAccessibilityAdapter } from './cua/cua-accessibility.ts';
 
 export interface JinkyCuaServiceDeps {
   isLocalRequest: (req: Request) => boolean;
@@ -46,7 +52,7 @@ export function registerJinkyCuaServices(app: Express, deps: JinkyCuaServiceDeps
     if (!localOnly(req, res)) return;
     try {
       const driverInfo = await inspectCuaDriverRuntime();
-      let runtime;
+      let runtime: Awaited<ReturnType<typeof getCuaRuntimeStatusAsync>>;
       if (driverInfo.installed && driverInfo.executable) {
         const adapters = createCuaDriverAdapters(driverInfo.executable);
         runtime = getCuaRuntimeStatus({
@@ -94,10 +100,9 @@ export function registerJinkyCuaServices(app: Express, deps: JinkyCuaServiceDeps
     sessionStarting = true;
     try {
       const driverInfo = await inspectCuaDriverRuntime();
-      let capture;
-      let input;
-      let accessibility;
-      let probe = null;
+      let capture: CuaScreenCaptureAdapter;
+      let input: CuaInputExecutor;
+      let accessibility: CuaAccessibilityAdapter;
       if (driverInfo.installed && driverInfo.executable) {
         await ensureCuaDriverDaemon(driverInfo.executable);
         const adapters = createCuaDriverAdapters(driverInfo.executable);
@@ -105,7 +110,7 @@ export function registerJinkyCuaServices(app: Express, deps: JinkyCuaServiceDeps
         input = adapters.input;
         accessibility = adapters.accessibility;
       } else {
-        probe = await probeCuaNativePackages(true);
+        const probe = await probeCuaNativePackages(true);
         capture = createNativeScreenCaptureAdapter(probe);
         input = createNativeInputExecutor(probe);
         accessibility = createUnavailableAccessibilityAdapter();
