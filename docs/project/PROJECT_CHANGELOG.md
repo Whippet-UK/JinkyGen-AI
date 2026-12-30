@@ -1,3 +1,8 @@
+## v1.6.483 — 2026-12-30 — Blender export manifest path privacy
+
+- The Blender game-export manifest now records only the source blend filename rather than the full local filesystem path. Exported game-asset bundles no longer disclose the user's absolute project directory or Windows account-folder path through this metadata field.
+- Asset counts, geometry/material metadata, atomic FBX writes, selection restoration and the static-mesh-only contract are unchanged. No new dependencies or external services.
+
 ## v1.6.482 — 2026-12-30 — Collision-safe Blender-to-Unreal asset imports
 
 - **Deterministic asset identity:** the UE 5.9 importer now assigns each incoming FBX a stable destination asset name derived from its relative source path. Same-named files from separate Blender folders, or names that differ only by case, no longer silently replace one another in a shared Unreal destination folder.
