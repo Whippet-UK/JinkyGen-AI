@@ -1,3 +1,8 @@
+## 192. Blender export manifest path privacy (v1.6.483, 2026-12-30)
+
+- The Blender-to-UE manifest now stores only the source blend filename, not the absolute local path. This avoids leaking local drive, directory or Windows account-folder details when the exported asset bundle is copied or shared.
+- Existing per-object export recovery, atomic FBX promotion, selection restoration and manifest metadata remain intact. Static-mesh-only scope unchanged; build status remains complete.
+
 ## 191. Collision-safe Blender-to-Unreal asset imports (v1.6.482, 2026-12-30)
 
 - UE 5.9 import tasks now assign deterministic destination asset names derived from each incoming FBX relative path. Duplicate basenames from different folders and case-only filename variants therefore remain distinct instead of replacing one another.
