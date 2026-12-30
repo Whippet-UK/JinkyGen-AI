@@ -6,6 +6,10 @@
  * stuck-loop and high-impact confirmation safeguards.
  */
 import type { Express, Request } from 'express';
+import { execFile, spawn } from 'node:child_process';
+import { promisify } from 'node:util';
+
+const execFileAsync = promisify(execFile);
 import {
   getCuaRuntimeStatusAsync,
   getActiveCuaSession,
@@ -160,4 +164,99 @@ export function registerJinkyCuaServices(app: Express, deps: JinkyCuaServiceDeps
       message: result.stopped ? 'Computer-use session stopped; outstanding approvals were declined.' : 'No active computer-use session.',
     });
   });
+
+  // Cua Driver is an optional, separately installed desktop runtime. Installation
+  // is local-only and requires an explicit user click; no background script execution.
+  let driverInstallInProgress = false;
+  const inspectCuaDriver = async () => {
+    if (process.platform !== 'win32') {
+      return { supported: false, installed: false, running: false, autostart: false, version: null, path: null, reason: 'The managed installer currently targets Windows.' };
+    }
+    try {
+      const located = await execFileAsync('where.exe', ['cua-driver'], { windowsHide: true, timeout: 8_000 });
+      const binary = String(located.stdout).split(/\r?\n/).map(line => line.trim()).find(Boolean);
+      if (!binary) throw new Error('cua-driver was not found on PATH.');
+      const [versionResult, statusResult, autostartResult] = await Promise.all([
+        execFileAsync(binary, ['--version'], { windowsHide: true, timeout: 8_000 }).catch(() => ({ stdout: '' })),
+        execFileAsync(binary, ['status'], { windowsHide: true, timeout: 8_000 }).catch(error => ({ stdout: error instanceof Error ? error.message : '' })),
+        execFileAsync(binary, ['autostart', 'status'], { windowsHide: true, timeout: 8_000 }).catch(error => ({ stdout: error instanceof Error ? error.message : '' })),
+      ]);
+      const statusText = String(statusResult.stdout ?? '');
+      const autoText = String(autostartResult.stdout ?? '');
+      return {
+        supported: true,
+        installed: true,
+        running: /daemon is running|running.*socket/i.test(statusText),
+        autostart: /registered|enabled|running/i.test(autoText) && !/not registered|disabled/i.test(autoText),
+        version: String(versionResult.stdout ?? '').trim().slice(0, 120) || null,
+        path: binary,
+        reason: null,
+      };
+    } catch (error) {
+      return { supported: true, installed: false, running: false, autostart: false, version: null, path: null, reason: error instanceof Error ? error.message.slice(0, 240) : 'Cua Driver is not installed.' };
+    }
+  };
+
+  app.get('/api/jinky/cua/driver/status', async (req, res) => {
+    if (!localOnly(req, res)) return;
+    return res.json({ ...(await inspectCuaDriver()), installInProgress: driverInstallInProgress });
+  });
+
+  app.post('/api/jinky/cua/driver/install', async (req, res) => {
+    if (!localOnly(req, res)) return;
+    if (req.body?.confirmed !== true) return res.status(400).json({ error: 'Explicit confirmation is required before installing Cua Driver.' });
+    if (process.platform !== 'win32') return res.status(400).json({ error: 'Managed Cua Driver installation currently supports Windows only.' });
+    if (driverInstallInProgress) return res.status(409).json({ error: 'Cua Driver installation is already running.' });
+    const current = await inspectCuaDriver();
+    if (current.installed) return res.json({ installed: true, message: 'Cua Driver is already installed.', status: current });
+    driverInstallInProgress = true;
+    try {
+      // Official standalone Windows installer; it verifies release checksums and
+      // the staged executable signature. No third-party package manager involved.
+      const command = "irm https://cua.ai/driver/install.ps1 | iex";
+      const result = await execFileAsync('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', command], {
+        windowsHide: false,
+        timeout: 300_000,
+        maxBuffer: 2 * 1024 * 1024,
+      });
+      const installed = await inspectCuaDriver();
+      if (!installed.installed) {
+        return res.status(500).json({ error: 'Installer completed but cua-driver is not yet discoverable. Open a new PanelForge process or inspect the installer output.', output: String(result.stdout ?? '').slice(-4000), status: installed });
+      }
+      let startMessage = 'Cua Driver installed.';
+      try {
+        await execFileAsync(installed.path!, ['autostart', 'kick'], { windowsHide: false, timeout: 20_000 });
+        startMessage = 'Cua Driver installed and its registered logon task was started.';
+      } catch {
+        startMessage = 'Cua Driver installed. Automatic startup may need the one-time Windows permission prompt; run cua-driver autostart enable, then cua-driver autostart kick.';
+      }
+      return res.json({ installed: true, message: startMessage, output: String(result.stdout ?? '').slice(-4000), status: await inspectCuaDriver() });
+    } catch (error) {
+      const detail = error instanceof Error ? error.message : 'Cua Driver installation failed.';
+      return res.status(500).json({ error: detail.slice(0, 1200), hint: 'The official installer may require an interactive Windows session or a one-time UAC approval.' });
+    } finally {
+      driverInstallInProgress = false;
+    }
+  });
+
+  app.post('/api/jinky/cua/driver/start', async (req, res) => {
+    if (!localOnly(req, res)) return;
+    if (req.body?.confirmed !== true) return res.status(400).json({ error: 'Explicit confirmation is required before starting the desktop driver.' });
+    const current = await inspectCuaDriver();
+    if (!current.installed || !current.path) return res.status(409).json({ error: 'Cua Driver is not installed.' });
+    if (current.running) return res.json({ started: false, message: 'Cua Driver is already running.', status: current });
+    try {
+      if (current.autostart) {
+        await execFileAsync(current.path, ['autostart', 'kick'], { windowsHide: false, timeout: 20_000 });
+      } else {
+        // Fallback for installations where the logon task was not registered.
+        const child = spawn(current.path, ['serve'], { detached: true, stdio: 'ignore', windowsHide: true });
+        child.unref();
+      }
+      return res.json({ started: true, message: 'Cua Driver start requested.', status: await inspectCuaDriver() });
+    } catch (error) {
+      return res.status(500).json({ error: error instanceof Error ? error.message.slice(0, 800) : 'Could not start Cua Driver.' });
+    }
+  });
+
 }
