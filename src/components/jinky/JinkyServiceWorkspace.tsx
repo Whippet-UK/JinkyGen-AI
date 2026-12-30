@@ -2171,12 +2171,12 @@ export const JinkyServiceWorkspace: React.FC = () => {
         }
       }
     }
-    const firstToken = promptText.split(/\s+/)[0]?.toLowerCase() ?? '';
+    const firstToken = rawPromptText.split(/\s+/)[0]?.toLowerCase() ?? '';
     const isDirectHelp =
       firstToken === '/help-scrape' ||
       firstToken === '/?' ||
       ((firstToken === '/lhm' || firstToken === '/fps' || firstToken === '/forge') &&
-        !/(?:^|\s)--ask(?:\s|$)/i.test(promptText));
+        !/(?:^|\s)--ask(?:\s|$)/i.test(rawPromptText));
     const photosForTurn = options.clearInput ? [...attachedPhotos] : [];
     const routeToPhotoEdit = !options.patchRequestedOverride && shouldOpenPhotoEditCard(photosForTurn.length, promptText, jobMode);
     if (routeToPhotoEdit && !generating && !pendingPatch) {
