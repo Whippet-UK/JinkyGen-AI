@@ -261,7 +261,157 @@ export async function probeUnrealMcpEndpoint(endpoint: string): Promise<UnrealMc
   }
 }
 
-export const UNREAL_BLENDER_IMPORT_SCRIPT = "\"\"\"Unreal Editor Python: import FBX game assets exported by Jinky/Blender.\n\nRun inside UE 5.9: Tools > Execute Python Script...\nImports each FBX from Content/Incoming/Blender into Content/GameAssets/<relative folder>.\nNo network access, shell execution, plugin installation, or project-setting changes.\n\"\"\"\nimport os\nimport unreal\n\nPROJECT_DIR = unreal.Paths.project_dir()\nSOURCE_DIR = os.path.join(PROJECT_DIR, \"Content\", \"Incoming\", \"Blender\")\nDEST_ROOT = \"/Game/GameAssets\"\nSUPPORTED_EXTENSIONS = (\".fbx\",)\nMAX_FILES = 500\n\n\ndef log(message):\n    unreal.log(\"[Jinky Blender Import] \" + str(message))\n\n\ndef import_fbx(source_path, destination_path):\n    options = unreal.FbxImportUI()\n    options.automated_import_should_detect_type = False\n    options.mesh_type_to_import = unreal.FBXImportType.FBXIT_STATIC_MESH\n    options.import_as_skeletal = False\n    options.import_mesh = True\n    options.import_materials = True\n    options.import_textures = True\n    options.import_animations = False\n    options.static_mesh_import_data.combine_meshes = False\n    options.static_mesh_import_data.generate_lightmap_u_vs = True\n    options.static_mesh_import_data.auto_generate_collision = False\n\n    task = unreal.AssetImportTask()\n    task.filename = source_path\n    task.destination_path = destination_path\n    task.automated = True\n    task.replace_existing = True\n    task.save = True\n    task.options = options\n    unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])\n    return list(task.imported_object_paths or [])\n\n\ndef main():\n    if not os.path.isdir(SOURCE_DIR):\n        log(\"No incoming folder found: \" + SOURCE_DIR)\n        log(\"Create Content/Incoming/Blender and copy exported FBX files there.\")\n        return\n\n    imported = 0\n    failures = []\n    candidates = []\n    for root, dirs, files in os.walk(SOURCE_DIR):\n        dirs.sort()\n        for filename in sorted(files):\n            if filename.lower().endswith(SUPPORTED_EXTENSIONS):\n                candidates.append((root, filename))\n                if len(candidates) > MAX_FILES:\n                    raise RuntimeError(\"Import stopped: more than %d FBX files.\" % MAX_FILES)\n\n    for root, filename in candidates:\n        source = os.path.join(root, filename)\n        relative = os.path.relpath(root, SOURCE_DIR)\n        folder = DEST_ROOT if relative == \".\" else DEST_ROOT + \"/\" + relative.replace(\"\\\\\", \"/\")\n        folder = folder.replace(\"\\\\\\\\\", \"/\").replace(\"\\\\\", \"/\")\n        try:\n            results = import_fbx(source, folder)\n            if results:\n                imported += len(results)\n                log(\"Imported %s -> %s (%d assets)\" % (filename, folder, len(results)))\n            else:\n                failures.append(filename + \": importer returned no assets\")\n        except Exception as exc:\n            failures.append(filename + \": \" + str(exc))\n            log(\"FAILED \" + filename + \": \" + str(exc))\n\n    log(\"Finished. Imported assets: %d; failures: %d\" % (imported, len(failures)))\n    for failure in failures:\n        log(failure)\n\n\nmain()\n";
+export const UNREAL_BLENDER_IMPORT_SCRIPT = String.raw`"""Unreal Editor Python: import FBX game assets exported by Jinky/Blender.
+
+Run inside UE 5.9: Tools > Execute Python Script...
+Imports local FBX files into /Game/GameAssets with a bounded import report.
+No network access, shell execution, plugin installation, or project-setting changes.
+"""
+import json
+import os
+import re
+import unreal
+
+PROJECT_DIR = unreal.Paths.project_dir()
+SOURCE_DIR = os.path.join(PROJECT_DIR, "Content", "Incoming", "Blender")
+DEST_ROOT = "/Game/GameAssets"
+SUPPORTED_EXTENSIONS = (".fbx",)
+MAX_FILES = 500
+REPORT_NAME = "jinky_unreal_import_report.json"
+
+
+def log(message):
+    unreal.log("[Jinky Blender Import] " + str(message))
+
+
+def safe_asset_folder(relative_path):
+    parts = []
+    for part in relative_path.replace("\\\\", "/").split("/"):
+        if not part or part in (".", ".."):
+            continue
+        cleaned = re.sub(r"[^A-Za-z0-9_-]+", "_", part).strip("_")[:64]
+        if cleaned:
+            parts.append(cleaned)
+    return DEST_ROOT if not parts else DEST_ROOT + "/" + "/".join(parts)
+
+
+def is_within_source(path):
+    try:
+        return os.path.commonpath((os.path.realpath(SOURCE_DIR), os.path.realpath(path))) == os.path.realpath(SOURCE_DIR)
+    except (OSError, ValueError):
+        return False
+
+
+def load_manifest():
+    manifest_path = os.path.join(SOURCE_DIR, "jinky_asset_manifest.json")
+    if not os.path.isfile(manifest_path) or not is_within_source(manifest_path):
+        return {}
+    try:
+        with open(manifest_path, "r", encoding="utf-8") as handle:
+            data = json.load(handle)
+        if data.get("schemaVersion") != 1 or not isinstance(data.get("assets"), list):
+            return {}
+        return {
+            item.get("file"): item
+            for item in data["assets"]
+            if isinstance(item, dict) and isinstance(item.get("file"), str)
+        }
+    except Exception as exc:
+        log("Manifest ignored: " + str(exc))
+        return {}
+
+
+def import_fbx(source_path, destination_path):
+    options = unreal.FbxImportUI()
+    options.automated_import_should_detect_type = False
+    options.mesh_type_to_import = unreal.FBXImportType.FBXIT_STATIC_MESH
+    options.import_as_skeletal = False
+    options.import_mesh = True
+    options.import_materials = True
+    options.import_textures = True
+    options.import_animations = False
+    options.static_mesh_import_data.combine_meshes = False
+    options.static_mesh_import_data.generate_lightmap_u_vs = True
+    options.static_mesh_import_data.auto_generate_collision = False
+
+    task = unreal.AssetImportTask()
+    task.filename = source_path
+    task.destination_path = destination_path
+    task.automated = True
+    task.replace_existing = True
+    task.save = True
+    task.options = options
+    unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
+    return list(task.imported_object_paths or [])
+
+
+def main():
+    if not os.path.isdir(SOURCE_DIR):
+        log("No incoming folder found: " + SOURCE_DIR)
+        log("Create Content/Incoming/Blender and copy exported FBX files there.")
+        return
+
+    imported = 0
+    failures = []
+    report = {"schemaVersion": 1, "imported": [], "failures": []}
+    manifest = load_manifest()
+    candidates = []
+    for root, dirs, files in os.walk(SOURCE_DIR, followlinks=False):
+        dirs[:] = sorted(d for d in dirs if not os.path.islink(os.path.join(root, d)))
+        if not is_within_source(root):
+            continue
+        for filename in sorted(files):
+            source = os.path.join(root, filename)
+            if os.path.islink(source) or not is_within_source(source):
+                continue
+            if filename.lower().endswith(SUPPORTED_EXTENSIONS):
+                candidates.append((root, filename, source))
+                if len(candidates) > MAX_FILES:
+                    raise RuntimeError("Import stopped: more than %d FBX files." % MAX_FILES)
+
+    for root, filename, source in candidates:
+        relative = os.path.relpath(root, SOURCE_DIR)
+        folder = safe_asset_folder(relative)
+        try:
+            results = import_fbx(source, folder)
+            if results:
+                imported += len(results)
+                metadata = manifest.get(filename, {})
+                report["imported"].append({
+                    "file": filename,
+                    "destination": folder,
+                    "assets": results,
+                    "sourceObject": metadata.get("sourceObject"),
+                    "vertexCount": metadata.get("vertexCount"),
+                    "polygonCount": metadata.get("polygonCount"),
+                    "materials": metadata.get("materials", []),
+                })
+                log("Imported %s -> %s (%d assets)" % (filename, folder, len(results)))
+            else:
+                message = filename + ": importer returned no assets"
+                failures.append(message)
+                report["failures"].append(message)
+        except Exception as exc:
+            message = filename + ": " + str(exc)
+            failures.append(message)
+            report["failures"].append(message)
+            log("FAILED " + message)
+
+    report["importedAssetCount"] = imported
+    report["failureCount"] = len(failures)
+    report_path = os.path.join(SOURCE_DIR, REPORT_NAME)
+    try:
+        with open(report_path, "w", encoding="utf-8") as handle:
+            json.dump(report, handle, indent=2, ensure_ascii=False)
+    except Exception as exc:
+        log("Could not write import report: " + str(exc))
+    log("Finished. Imported assets: %d; failures: %d" % (imported, len(failures)))
+    for failure in failures:
+        log(failure)
+
+
+main()`;
+
 
 export async function scaffoldCouchToCartelUnrealProject(
   projectsBaseDir: string,
