@@ -1011,3 +1011,8 @@ Blender-to-Unreal 5.9 handoff now records source scale and Euler rotation for st
 ### Jinky computer-use status polling — v1.6.515
 
 - CUA runtime and driver polling ignore stale responses when overlapping requests complete out of order, keeping the displayed live session and driver state consistent during start/stop transitions.
+
+
+### Jinky model and voice status polling — v1.6.516
+
+- Main local-model status and optional voice-sidecar status polling discard stale overlapping responses, preventing out-of-order updates from reverting the UI's current runtime state.
