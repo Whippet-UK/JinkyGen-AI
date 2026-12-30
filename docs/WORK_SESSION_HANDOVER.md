@@ -1,3 +1,9 @@
+## 195. Bounded Jinky speech backlog (v1.6.486, 2026-12-30)
+
+- Pending voice synthesis is bounded to 32 sentences and 12,000 characters. When either limit is reached, new speech segments are not enqueued and Jinky emits one coalesced warning until the queue drains enough to accept speech again.
+- Pending character accounting is decremented as sentences leave the queue and reset on cancel. Existing sequential synthesis, active-request cancellation and playback cleanup remain.
+- Regression coverage added for both queue limits. This is local TTS queue protection, not full-duplex interruption during playback.
+
 ## 194. Jinky Game-Development Knowledge Index Improvements (v1.6.485, 2026-12-30)
 
 - Local RAG explicitly accepts C#, C/C++, GDScript, Godot scene/resource text, Unreal project/plugin descriptors, GLSL/HLSL, MDX and reStructuredText, in addition to existing text/code and Office formats. Compiled assets, model weights and `.env` are still excluded.
