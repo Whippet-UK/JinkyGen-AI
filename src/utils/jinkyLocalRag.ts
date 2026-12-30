@@ -310,23 +310,34 @@ export function retrieveLocalRagContext(
       tfMap.set(token, (tfMap.get(token) ?? 0) + 1);
     }
     let lexicalScore = 0;
+    let matchedTerms = 0;
     if (mode !== 'vector') {
       for (const term of queryTerms) {
         const tf = tfMap.get(term) ?? 0;
         if (tf === 0) continue;
+        matchedTerms += 1;
         const df = docFreq.get(term) ?? 0;
         const idf = Math.log(1 + (chunks.length - df + 0.5) / (df + 0.5));
         const denom = tf + k1 * (1 - b + b * (chunk.tokens.length / avgLen));
         lexicalScore += idf * ((tf * (k1 + 1)) / denom);
       }
     }
+    // Small query-coverage bonus rewards passages containing more of the
+    // requested concepts; exact multi-term phrases receive a stronger boost.
+    const coverageScore = queryTerms.length > 1 ? (matchedTerms / queryTerms.length) * 0.35 : 0;
+    const normalizedQueryPhrase = query.trim().toLowerCase().replace(/[^a-z0-9_]+/g, ' ').trim();
+    const normalizedChunkText = chunk.text.toLowerCase().replace(/[^a-z0-9_]+/g, ' ');
+    const phraseScore = normalizedQueryPhrase.length >= 5 &&
+      normalizedQueryPhrase.split(/\\s+/).length > 1 &&
+      normalizedChunkText.includes(normalizedQueryPhrase) ? 1.1 : 0;
+    lexicalScore += coverageScore + phraseScore;
     const rawVectorScore = queryVec ? Math.max(0, cosineSimilarity(queryVec, getCachedLocalEmbeddingVector(`${chunk.docName} ${chunk.text}`))) : 0;
     const vectorScore = rawVectorScore >= RAG_VECTOR_MIN_COSINE ? rawVectorScore : 0;
     const combined =
       mode === 'lexical'
         ? lexicalScore
         : mode === 'vector'
-          ? vectorScore
+          ? vectorScore + coverageScore + phraseScore
           : lexicalScore + vectorScore * 1.6;
     if (combined > 0) {
       scored.push({
