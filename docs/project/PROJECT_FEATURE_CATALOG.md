@@ -1016,3 +1016,8 @@ Blender-to-Unreal 5.9 handoff now records source scale and Euler rotation for st
 ### Jinky model and voice status polling — v1.6.516
 
 - Main local-model status and optional voice-sidecar status polling discard stale overlapping responses, preventing out-of-order updates from reverting the UI's current runtime state.
+
+
+### Jinky workspace request consistency — v1.6.517
+
+- Workspace folder browsing, selected-file reads and selected-file refreshes share a request sequence. Superseded responses are discarded so older asynchronous reads cannot replace newer workspace state.
