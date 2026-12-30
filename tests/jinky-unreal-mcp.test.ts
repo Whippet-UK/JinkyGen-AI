@@ -58,6 +58,11 @@ test('UE Blender import script is bounded and imports only local FBX assets', ()
   assert.ok(UNREAL_BLENDER_IMPORT_SCRIPT.includes('SUPPORTED_EXTENSIONS = (\".fbx\",)'));
   assert.ok(UNREAL_BLENDER_IMPORT_SCRIPT.includes('MAX_FILES = 500'));
   assert.ok(UNREAL_BLENDER_IMPORT_SCRIPT.includes('import_materials = True'));
+  assert.ok(UNREAL_BLENDER_IMPORT_SCRIPT.includes('def safe_asset_folder(relative_path):'));
+  assert.ok(UNREAL_BLENDER_IMPORT_SCRIPT.includes('os.path.commonpath'));
+  assert.ok(UNREAL_BLENDER_IMPORT_SCRIPT.includes('followlinks=False'));
+  assert.ok(UNREAL_BLENDER_IMPORT_SCRIPT.includes('jinky_unreal_import_report.json'));
+  assert.ok(UNREAL_BLENDER_IMPORT_SCRIPT.includes('sourceObject'));
   assert.ok(!UNREAL_BLENDER_IMPORT_SCRIPT.includes('subprocess'));
 });
 
