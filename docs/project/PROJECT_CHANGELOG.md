@@ -152,3 +152,11 @@
 - Blender static and skeletal exports now record source object scale and Euler rotation (degrees), plus negative-scale, non-uniform-scale and near-zero-scale-axis flags. These are diagnostics only; exported FBX transform handling and source scenes are unchanged.
 - Unreal Engine 5.9 import manifest parsing validates finite, bounded transform vectors and carries the diagnostics into static-asset and skeletal-submesh reports.
 - Added regression coverage for exporter and importer metadata. No CAD or 3D-printing workflow is included.
+
+
+## v1.6.511 — 2026-12-30 — Unified voice and typed knowledge context
+
+- Moved local profile-shortcode expansion and local RAG retrieval into the shared inference entry point. Typed prompts, microphone transcripts, voice interruptions and other normal user turns now receive the same selected project-scoped knowledge excerpts and reusable prompt snippets.
+- Kept internal repair/retry turns out of user-curated retrieval and shortcode expansion, preserving their bounded diagnostic context. Removed the former typed-submit-only enrichment path to prevent duplicate injection.
+- Corrected the Auto Orchestrate status text: multi-stage DAG proposals are already implemented and are presented for inspection and explicit approval before execution.
+- No new dependencies, hosted model calls, model downloads or changes to external model/runtime folders.
