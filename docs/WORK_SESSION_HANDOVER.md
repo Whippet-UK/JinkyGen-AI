@@ -1,3 +1,10 @@
+## 203. Multi-action skeletal character handoff (v1.6.494, 2026-12-30)
+
+- Blender skeletal export now asks the FBX exporter to include all compatible armature actions, rather than only the currently active action. The manifest distinguishes this mode (`all-armature-actions`) from a rig with no active animation action, and retains the active action name as a useful manifest reference.
+- Unreal's bounded manifest parser preserves the animation export mode in its import report. Skeletal entries cannot request static-mesh collision generation, even if a malformed or manually edited manifest sets that flag; static-mesh collision remains opt-in and unchanged.
+- Corrected and expanded the Unreal importer regression contract to match the actual manifest validation path, and extended Blender coverage for all-action FBX export.
+- This improves animation handoff but does not add retargeting, shared-skeleton assignment, animation montages, animation blueprints, LODs or authored UCX collision. Live Blender/UE editor acceptance remains a separate environment-dependent check.
+
 ## 202. Skeletal character handoff and observable voice queue (v1.6.493, 2026-12-30)
 
 - Blender's game exporter now has a separate `--skeletal` mode. It requires exactly one selected armature, finds visible meshes parented to or deformed by that armature, exports them together as one FBX, and includes the active armature action when present. The character batch is bounded to 100 meshes, uses a temporary output promoted atomically, and restores the original Blender selection and active object.
