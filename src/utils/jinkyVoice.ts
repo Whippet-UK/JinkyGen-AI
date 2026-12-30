@@ -424,7 +424,7 @@ export class JinkySpeechQueue {
       pendingSentences: this.queue.length,
       pendingCharacters: this.pendingCharacters,
       synthesizing: this.activeSynthesisControllers.size > 0,
-      processing: this.draining,
+      processing: this.draining && (this.queue.length > 0 || this.activeSynthesisControllers.size > 0 || this.activeAudio !== null),
     };
   }
 
