@@ -1,3 +1,10 @@
+## Blender mesh UV and material quality diagnostics — v1.6.499 (2026-12-30)
+
+- Blender static-mesh and skeletal-submesh export metadata now records UV layer count, missing-UV-map warnings, material slot count, unassigned-material polygon count and missing-material-assignment warnings. Diagnostics are calculated from evaluated export meshes without changing the source scene or generated geometry.
+- Export manifests aggregate quality warnings across static assets and skeletal submeshes. These are non-blocking diagnostics; Jinky does not silently create UVs, assign materials or alter the artist's work.
+- Unreal 5.9 manifest validation bounds the new counts and only accepts warning flags when their supporting counts are consistent. Import reports expose per-asset/per-character mesh diagnostics and an aggregate quality-warning total.
+- Added Blender and Unreal regression coverage for both export types, metadata validation and report propagation.
+
 ## Blender export budget validation and warning accounting — v1.6.498 (2026-12-30)
 
 - Corrected a duplicate `--triangle-budget` argparse registration that could prevent Blender's exporter from starting. The option is now registered once, and negative values are rejected with a clear error; zero disables the feature and positive values enable non-blocking warnings.
