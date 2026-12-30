@@ -1,3 +1,10 @@
+## v1.6.506 — 2026-12-30 — Jinky desktop-control route unification
+
+- Removed duplicate CUA status, audit and emergency-stop handlers from the task-service router. Those duplicate Express routes were registered first and shadowed the dedicated CUA service, preventing its Cua Driver-aware runtime status from reaching Jinky's workspace.
+- Kept the dedicated local-only CUA service as the single owner of status, audit and emergency-stop endpoints, preserving its live driver selection, confirmation state and session reporting.
+- Routed the Creative Route Planner's live desktop task action through the same consent-gated asynchronous CUA session endpoint used by Jinky's Computer Use panel. This means both Jinky entry points now use the managed Cua Driver when available instead of the planner silently taking the older native-only path.
+- Added planner polling and completion reporting for active sessions, startup state and the final session result. Existing dry-run, audit clearing and explicit high-impact confirmation controls remain available.
+
 ## v1.6.505 — 2026-12-30 — Measured local GPU and VRAM reporting
 
 - Added a bounded, read-only `nvidia-smi` probe for System Hub. It requests only GPU name and total/free VRAM, has a 1.5-second timeout and a 4 KB output cap, and never installs drivers, starts models or invokes a shell.
