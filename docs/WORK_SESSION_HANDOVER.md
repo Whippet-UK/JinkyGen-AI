@@ -1,5 +1,6 @@
 ## 190. Blender Game Export Recovery and Scene Preservation (v1.6.481, 2026-12-30)
 
+- **Context guard:** The exporter now refuses to run outside Blender Object Mode, avoiding accidental edits to component selection or an invalid export-operator context.
 - The Blender-to-UE game asset exporter now limits each run to 500 meshes, writes each FBX to a temporary file, checks that the output is non-empty, and atomically replaces the destination only after a successful export. An individual failure is recorded in the manifest and does not prevent later objects from exporting.
 - The manifest records successful asset count, failure count and file sizes. The exporter's finally block restores the user's prior object selection and active object. Export remains static-mesh only.
 - Added tests/jinky-blender-game-export.test.ts and the test:jinky-blender-game-export package command. These checks cover the exporter contract; actual FBX generation still requires Blender runtime acceptance.
