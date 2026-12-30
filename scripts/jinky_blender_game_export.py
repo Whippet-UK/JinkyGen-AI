@@ -108,6 +108,7 @@ def export_skeletal_character(args, output_dir):
             "name": name, "sourceObject": armature.name[:160],
             "file": os.path.basename(filepath), "kind": "skeletal-mesh",
             "armature": armature.name[:160], "boneCount": len(armature.data.bones),
+            "boneHierarchy": [{"name": bone.name[:128], "parent": bone.parent.name[:128] if bone.parent else None, "deform": bool(bone.use_deform)} for bone in list(armature.data.bones)[:512]],
             "meshObjects": [mesh.name[:160] for mesh in meshes[:100]],
             "animationActions": actions, "animationActionDatablockCount": len(bpy.data.actions) if armature.animation_data else 0, "animationExportMode": "all-armature-actions" if actions else "none", "generateCollision": False,
             "fileSizeBytes": os.path.getsize(filepath),
