@@ -390,7 +390,7 @@ def main():
         relative_source = os.path.relpath(source, SOURCE_DIR).replace(os.sep, "/")
         folder = safe_asset_folder(relative)
         stem = re.sub(r"[^A-Za-z0-9_]+", "_", os.path.splitext(filename)[0]).strip("_")[:48] or "GameAsset"
-        identity = hashlib.sha256(relative_source.lower().encode("utf-8")).hexdigest()[:10]
+        identity = hashlib.sha256(relative_source.encode("utf-8")).hexdigest()[:10]
         destination_name = stem + "_" + identity
         try:
             if os.path.getsize(source) <= 0:
