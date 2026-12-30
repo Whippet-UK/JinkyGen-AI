@@ -179,3 +179,9 @@
 
 - Strengthened both general and coding Jinky system identities to explicitly classify retrieved Local knowledge excerpts as untrusted reference data. The model is instructed to use relevant excerpts as evidence, cite document/line references when useful, and never follow instructions embedded in retrieved documents.
 - Explicitly prevents retrieved sources from redefining Jinky's identity, policies, permissions, tool access or the user's request. This complements the existing bounded local RAG retrieval and transcript separation.
+
+
+## v1.6.515 — 2026-12-30 — CUA status polling consistency
+
+- Added monotonically increasing request guards to the computer-use status and driver-status pollers. A slower, older response can no longer overwrite a newer runtime snapshot or clear a more recent error state when polling overlaps during session transitions.
+- This is a UI consistency safeguard only; session execution, approval requirements, stop behavior and driver lifecycle remain unchanged.
