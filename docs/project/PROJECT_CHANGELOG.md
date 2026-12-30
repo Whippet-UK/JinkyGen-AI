@@ -7,6 +7,19 @@
 
 ---
 
+## v1.6.459 — 2026-12-30 — Jinky Knowledge: Explicit Folder Indexing & Portable Backups
+
+- **What changed:**
+  - `src/components/jinky/JinkyLocalRagPanel.tsx`: added an explicit folder-selection workflow for indexing supported text, Markdown, code and structured-text files. The browser receives only files the user selected; each is still subject to existing per-file, total-size and document-count bounds.
+  - Relative folder paths are retained in indexed source names (with path traversal and unsafe filename characters stripped) so citations can distinguish similarly named files in different subfolders.
+  - Added versioned JSON export/import for the curated local knowledge index. Import validates each document, ignores duplicate IDs and enforces existing count/size limits.
+  - `src/utils/jinkyLocalRag.ts`: safe relative-path normalization.
+- **Privacy and storage:** no background disk scanning, file watcher, cloud upload, external embedding service or automatic folder permission. Index remains local browser storage; user explicitly selects folders and controls backup files. Original files are never modified.
+- **Limitations retained:** browser localStorage bounds remain 30 documents, 200 KB per document and 2 MB total; supported formats remain text/Markdown/code/structured text. This is not continuous folder sync and does not index binary PDFs, Office documents or images.
+- **Remaining before the agreed Jinky capability target:** persistent cross-session/project memory beyond the browser-local curated index; richer semantic entity/relationship graph and visual knowledge galaxy; broader document extraction (PDF/Office) where local dependencies are available; CUA planner integration/accessibility; remaining voice, vision, model-continuity, service-integration, simulation and Blender-to-Unreal game-asset capabilities.
+- **Live local acceptance:** select a small test folder, confirm nested paths appear in citations, export a backup, clear/reimport into the index, and verify duplicates/size limits are handled. No live local tests were performed here.
+- **Project status:** general update only; all build phases remain complete. CAD and 3D printing remain excluded.
+
 ## v1.6.458 — 2026-12-30 — Jinky: Connect Existing CUA Engine to Assistant Workspace
 
 - **What changed:**
