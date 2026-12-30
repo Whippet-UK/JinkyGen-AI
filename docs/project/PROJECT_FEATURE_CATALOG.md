@@ -1,3 +1,10 @@
+## Jinky Computer Use — Cua Driver setup (`v1.6.460`)
+
+- **Runtime detection:** the Computer Use panel checks for the standalone `cua-driver` executable, its version, daemon state and Windows logon auto-start task.
+- **Explicit install:** click **Install Cua Driver** to run the official standalone Windows installer (`https://cua.ai/driver/install.ps1`). The action is local-only and requires an explicit click; the release is checked by the upstream installer. A one-time UAC prompt may be required to register the scheduled task.
+- **Startup:** the setup attempts to register the Windows logon task and kick it immediately. If installed but stopped, **Start driver** kicks the registered task or launches the daemon as a fallback.
+- **Scope note:** this manages the separate Cua Driver runtime. PanelForge's existing CUA orchestrator still uses its existing Node native screen/input packages until the Cua Driver MCP action adapter is completed. Existing per-session consent and high-impact approvals remain unchanged.
+
 # Jinkymark Studio Master Feature & Command Catalog
 
 Updated: 2026-12-20
