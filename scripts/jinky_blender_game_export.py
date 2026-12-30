@@ -2,8 +2,9 @@
 
 Usage:
   blender --background project.blend --python jinky_blender_game_export.py -- --output ./ue_import --format fbx
+  blender --background character.blend --python jinky_blender_game_export.py -- --output ./ue_import --skeletal
 
-Only selected mesh objects are exported when a selection exists; otherwise all
+Skeletal mode requires exactly one selected armature and exports its bound/parented meshes plus the active armature action. Otherwise, selected mesh objects are exported when a selection exists; otherwise all
 visible mesh objects in the active scene are exported. Source objects are not
 modified. Apply modifiers/transforms in the exported FBX only.
 """
