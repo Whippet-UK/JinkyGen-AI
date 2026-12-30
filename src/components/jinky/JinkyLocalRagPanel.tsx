@@ -274,31 +274,29 @@ export const JinkyLocalRagPanel: React.FC<JinkyLocalRagPanelProps> = ({
       setError('Paste some text content before adding a note.');
       return;
     }
-    if (documents.length >= MAX_RAG_DOCUMENTS) {
-      setError(`Limit of ${MAX_RAG_DOCUMENTS} documents reached. Remove one first.`);
-      return;
-    }
     const targetScope: RagDocumentScope = scope === 'project' && activeProjectId ? 'project' : 'global';
-    const doc = sanitizeRagDocument({
+    const upsert = upsertRagDocumentCollection(documents, {
       name,
       content: pasteBody,
       scope: targetScope,
       projectId: targetScope === 'project' ? activeProjectId : null,
       enabled: true,
     });
-    if (!doc) {
-      setError(`Note must be valid text under ${formatBytes(MAX_RAG_DOC_BYTES)}.`);
+    if (upsert.status === 'rejected') {
+      const reason = upsert.reason === 'document-limit'
+        ? `Limit of ${MAX_RAG_DOCUMENTS} documents reached. Remove one first.`
+        : upsert.reason === 'total-byte-limit'
+          ? `Total index limit of ${formatBytes(MAX_RAG_TOTAL_BYTES)} reached.`
+          : `Note must be valid text under ${formatBytes(MAX_RAG_DOC_BYTES)}.`;
+      setError(reason);
       return;
     }
-    if (usedBytes + doc.sizeBytes > MAX_RAG_TOTAL_BYTES) {
-      setError(`Total index limit of ${formatBytes(MAX_RAG_TOTAL_BYTES)} reached.`);
-      return;
-    }
-    onChange([...documents, doc]);
+    onChange(upsert.documents);
+    const action = upsert.status === 'updated' ? 'Refreshed' : 'Added';
     setPasteName('');
     setPasteBody('');
-    setFeedback(`Added "${doc.name}" (${formatBytes(doc.sizeBytes)}).`);
-    onActivity?.('Added local RAG note', doc.name);
+    setFeedback(`${action} "${name}" (${formatBytes(upsert.documents.find(doc => doc.name.toLocaleLowerCase('en-US') === name.toLocaleLowerCase('en-US') && doc.scope === targetScope && doc.projectId === (targetScope === 'project' ? activeProjectId : null))?.sizeBytes ?? 0)}).`);
+    onActivity?.(`${action} local RAG note`, name);
   };
 
   const saveMemoryNote = () => {
