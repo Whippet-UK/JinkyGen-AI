@@ -1,3 +1,8 @@
+## Spreadsheet formula retention and stricter game metadata — v1.6.490 (2026-12-30)
+
+- XLSX knowledge extraction retains formulas alongside cached values, and keeps formula-only cells when cached results are absent. Existing shared-string, inline-string and numeric cell handling is preserved.
+- Unreal import metadata validation rejects boolean-as-number values and only accepts finite, bounded dimensions and integer triangle counts.
+
 ## Richer local Office and game-asset handoff metadata — v1.6.489 (2026-12-30)
 
 - DOCX knowledge indexing now captures headers, footers, footnotes, endnotes and comments alongside the main document body; PPTX indexing now captures speaker notes as well as slide content. Existing local-only ZIP/XML/output bounds remain in force.
