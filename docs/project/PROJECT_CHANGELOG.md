@@ -1,3 +1,13 @@
+## v1.6.461 — 2026-12-30 — Jinky: Cua Driver Actions, Capture & Windows UI Automation
+
+- Added `server/services/cua/cua-driver-adapters.ts`: discovers the installed `cua-driver` executable, checks daemon status, starts the daemon on demand, and bridges Cua Driver CLI calls into PanelForge's existing CUA screen-capture, input and accessibility interfaces.
+- When Cua Driver is installed, Jinky now uses its desktop screenshot capture (including the one-use `capture_id` binding), local active-window context, Windows UI Automation accessibility tree, and click/type/key/scroll actions. The selected local vision model still plans each step; Cua Driver performs the OS interaction and reports its result.
+- The daemon is checked and started when a user explicitly starts a Computer Use session; registered logon auto-start remains available. If Cua Driver is absent, the existing native Node capture/input route remains the fallback.
+- Existing PanelForge controls remain in force: explicit session consent, independent action-schema validation, redaction before vision dispatch, high-impact action approval, audit trail, bounded steps, stuck-loop stop and Emergency Stop. No model inference is sent to Cua or another cloud service by this adapter.
+- **Scope boundary:** Jinky uses Cua Driver's CLI-backed action tools; this is not a direct MCP stdio client. The bridge uses Cua Driver's documented `call` interface and active daemon. Live Windows acceptance is still required, particularly for screenshot capture IDs, multi-monitor scaling and UI Automation read-back.
+- No new npm dependency or model download. All PanelForge build phases remain complete; this is general updating only. CAD and 3D printing remain excluded.
+- **Remaining Jinky capability work:** live Windows Cua Driver acceptance and edge-case hardening; deeper CUA natural-language planner integration beyond the dedicated panel; persistent second-brain/memory graph and PDF/Office extraction; full-duplex/wake-word voice; improved vision; model/context continuity; personal integrations; simulation lab; and Blender-to-Unreal 5.9 game-asset workflow.
+
 ## v1.6.460 — 2026-12-30 — Jinky: Managed Cua Driver Installation & Lifecycle
 
 - Added local-only Cua Driver status, install and start endpoints to `server/services/jinky-cua-services.ts`.
