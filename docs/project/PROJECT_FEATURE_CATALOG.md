@@ -948,3 +948,8 @@ Reconciles `src/data/featureCatalog.ts` (offline Help Drawer), `server/services/
 - **Image Studio & Jinky SVG output vectorization (`v1.6.375`):** pure TS + `sharp` deterministic raster-to-SVG tracer (`svg-vectorizer.ts`), `POST /api/image-studio/vectorize`, Image Studio toolbar **SVG** toggle/stats bar, approval-gated `image-studio:vectorize` executor with derived `image/svg+xml` lineage, and `image-vectorize` DAG rule.
 - **OpenAPI 3.1.0 sync (`v1.6.376`):** added `/api/video-studio/mux-audio`, `/api/gif-story/media/analyze`, `/api/creative-assets/capabilities`, `/api/creative-assets/verify-all`, and `/api/unified-audio-deck/engines/kokoro-onnx-cpu/preview` alongside the already-registered `/api/jinky/cua/run`, `/api/jinky/cua/confirmations*`, and `/api/image-studio/vectorize` routes.
 
+
+
+### Jinky game pipeline addendum — v1.6.502
+
+Blender-to-Unreal 5.9 handoff now records source scale and Euler rotation for static meshes and skeletal submeshes, with explicit negative, non-uniform and near-zero scale diagnostics. Unreal validates and preserves these diagnostics in its import report; no automatic transform edits are made to the Blender scene.
