@@ -335,6 +335,23 @@ def load_manifest():
                 and isinstance(modifier.get("name"), str)
                 and isinstance(modifier.get("type"), str)
             ]
+            mesh_geometry = []
+            raw_mesh_geometry = item.get("meshGeometry", [])
+            if isinstance(raw_mesh_geometry, list):
+                for mesh in raw_mesh_geometry[:100]:
+                    if not isinstance(mesh, dict) or not isinstance(mesh.get("sourceObject"), str):
+                        continue
+                    safe_mesh = {
+                        "sourceObject": mesh["sourceObject"][:160],
+                        "vertexCount": mesh.get("vertexCount") if type(mesh.get("vertexCount")) is int and 0 <= mesh.get("vertexCount") <= 1000000000 else None,
+                        "polygonCount": mesh.get("polygonCount") if type(mesh.get("polygonCount")) is int and 0 <= mesh.get("polygonCount") <= 1000000000 else None,
+                        "triangleCount": mesh.get("triangleCount") if type(mesh.get("triangleCount")) is int and 0 <= mesh.get("triangleCount") <= 1000000000 else None,
+                        "dimensions": [round(float(value), 6) for value in mesh.get("dimensions", [])] if isinstance(mesh.get("dimensions"), list) and len(mesh.get("dimensions")) == 3 and all(type(value) in (int, float) and math.isfinite(value) and abs(value) <= 1000000 for value in mesh.get("dimensions")) else None,
+                        "materials": [name[:128] for name in mesh.get("materials", [])[:64] if isinstance(name, str)] if isinstance(mesh.get("materials"), list) else [],
+                        "modifiers": [{"name": modifier.get("name", "")[:128], "type": modifier.get("type", "")[:64]} for modifier in mesh.get("modifiers", [])[:64] if isinstance(modifier, dict) and isinstance(modifier.get("name"), str) and isinstance(modifier.get("type"), str)] if isinstance(mesh.get("modifiers"), list) else [],
+                        "metadataError": mesh.get("metadataError")[:300] if isinstance(mesh.get("metadataError"), str) else None,
+                    }
+                    mesh_geometry.append(safe_mesh)
             result[filename] = {
                 "sourceObject": item.get("sourceObject")[:160] if isinstance(item.get("sourceObject"), str) else None,
                 "vertexCount": item.get("vertexCount") if isinstance(item.get("vertexCount"), int) and item.get("vertexCount") >= 0 else None,
@@ -349,6 +366,7 @@ def load_manifest():
                 "boneCount": item.get("boneCount") if type(item.get("boneCount")) is int and 0 <= item.get("boneCount") <= 10000 else None,
                 "boneHierarchy": [{"name": bone.get("name", "")[:128], "parent": bone.get("parent")[:128] if isinstance(bone.get("parent"), str) else None, "deform": bone.get("deform") is True} for bone in item.get("boneHierarchy", [])[:512] if isinstance(bone, dict) and isinstance(bone.get("name"), str)] if isinstance(item.get("boneHierarchy"), list) else [],
                 "meshObjects": [name[:160] for name in item.get("meshObjects", [])[:100] if isinstance(name, str)] if isinstance(item.get("meshObjects"), list) else [],
+                "meshGeometry": mesh_geometry,
                 "animationActions": [name[:128] for name in item.get("animationActions", [])[:64] if isinstance(name, str)] if isinstance(item.get("animationActions"), list) else [],
                 "animationActionDatablockCount": item.get("animationActionDatablockCount") if type(item.get("animationActionDatablockCount")) is int and 0 <= item.get("animationActionDatablockCount") <= 10000 else None,
                 "animationExportMode": item.get("animationExportMode") if item.get("animationExportMode") in ("all-armature-actions", "none") else "unknown",
@@ -443,6 +461,7 @@ def main():
                     "boneCount": metadata.get("boneCount"),
                     "boneHierarchy": metadata.get("boneHierarchy", []),
                     "meshObjects": metadata.get("meshObjects", []),
+                    "meshGeometry": metadata.get("meshGeometry", []),
                     "animationActions": metadata.get("animationActions", []),
                     "animationActionDatablockCount": metadata.get("animationActionDatablockCount"),
                     "animationExportMode": metadata.get("animationExportMode", "unknown"),
