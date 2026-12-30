@@ -7,6 +7,18 @@
 
 ---
 
+## v1.6.456 — 2026-12-30 — Jinky: Strengthen Cross-Model Local Assistant Operating Contract
+
+- **Why:** Begin the user-approved Jinky capability upgrade as a general update to the completed PanelForge project. Jinky needs one consistent operating contract across local models, specialist profiles, typed/voice requests and connected studios, with the user's actual game-development workflow represented accurately.
+- **What changed:**
+  - `server.ts`: added a shared Jinky operating contract to every system prompt covering single-assistant identity and continuity, local-first execution, capability-led orchestration, project/knowledge context, voice parity, consent-based CUA, connected creative production and truthful completion reporting.
+  - Replaced the generic 3D-assets prompt with a Blender-to-Unreal Engine 5.9 game-asset workflow covering game-ready assets and integration; explicitly excludes CAD and 3D printing.
+  - Bumped the prompt policy version to `v1.6.456`.
+- **Scope:** Prompt and routing guidance only. No model files, external runtimes, dependencies or user data were changed. This does not reopen or alter any completed build phase.
+- **Remaining work before the agreed Jinky capability target is complete:** Audit and upgrade the live voice pipeline; expand local knowledge/memory and relationship retrieval; bring CUA to a fully integrated assistant workflow while retaining its safety gates; improve vision and model selection/continuity; connect personal-service integrations where supported; and deliver the Blender-to-Unreal game-asset workflow end to end. CAD and 3D printing remain out of scope.
+- **Live local acceptance:** Runtime behaviour on the user's Windows installation remains for local confirmation; no live local tests were performed as part of this source update.
+- **Dependencies:** none added, removed, upgraded or downloaded.
+
 ## v1.6.455 — 2026-12-30 — CartelLife3D v2: Fix `companionMaps: []`, Broaden `SM_C2C_*` Sibling Prop Scan & Add Cohesive `Downtown_West` Style Families
 
 - **Why**: User shared live Windows `CartelLife_MapBuild_Result.json` from `v1.6.454`, confirming huge real `Downtown_West` pools (`wall: 15`, `window: 12`, `door: 10`, `roof: 10`, `awning: 6`, `column: 8`, `sign: 10`, `tree: 6`, `bench: 4`, `planter: 4`, `prop: 8`, `lamp: 4`, **`dwModularPlotParts: 175`**) while exposing two real bugs: **`companionMaps: []`** and **`c2cInteriorProps: 0`** (plus `hvac: 0`).
