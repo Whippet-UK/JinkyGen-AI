@@ -1,3 +1,9 @@
+## 189. Jinky Bounded Voice Synthesis and Blender-to-Unreal Import Hardening (v1.6.480, 2026-12-30)
+
+- Voice queue synthesis is now demand-driven: queued sentences hold text/overrides and only the drain loop starts the next local TTS request after current playback finishes. This prevents long assistant responses from issuing a burst of concurrent synthesis requests and keeps local memory/VRAM pressure bounded. cancelAll() still aborts the active fetch and discards unsynthesized queue items.
+- The UE 5.9 Blender importer now rejects symlinked paths and paths resolving outside the incoming asset folder, sanitizes destination folder components, and emits jinky_unreal_import_report.json. Valid manifest metadata is included per imported FBX (source object, vertex/polygon counts and material names); individual import failures are retained in the report.
+- This remains the static-mesh handoff. Do not describe skeletal/animation, collision/LOD generation or Blueprint workflows as implemented. Build status remains complete; current work is testing, defect fixes and general updates.
+
 ## 188. Jinky Microphone Transcription Cancellation (v1.6.479, 2026-12-30)
 
 - `startMicSilenceMonitor()` now keeps an AbortController for the active `/api/jinky/stt` fetch. The returned controller's `stop()` aborts transcription as well as stopping the media tracks, processor and AudioContext. The transcription catch path already suppresses errors after `stopped`, and `finally` clears the active controller. This avoids wasting local Whisper work and avoids processing a late transcript after the user has stopped listening. It does not change microphone permission requirements or make capture always-on.
