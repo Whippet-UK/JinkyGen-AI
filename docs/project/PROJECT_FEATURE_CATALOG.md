@@ -2,6 +2,12 @@
 - **Jinky Office extraction safety (v1.6.466):** Office ZIP decompression is streamed and bounded before XML parsing, with early rejection for unsupported formats and oversized archives.
 - **Jinky Office document extraction (v1.6.465):** explicitly selected DOCX, PPTX and XLSX files are parsed locally in the browser into bounded, source-attributed text for existing RAG retrieval. No server upload, cloud API or dependency. PDF and legacy binary Office formats are not supported.
 
+## Jinky visual knowledge graph — v1.6.469 (2026-12-30)
+
+- Local Knowledge includes a compact SVG relationship map of the top 24 extracted concepts and up to 48 strongest co-occurrence edges. Node size tracks mentions and edge weight tracks shared chunks. The existing textual relationship/evidence list remains available for exact source-line citations.
+- Layout is computed locally from enabled, in-scope indexed documents. It does not imply semantic validation and does not call a remote graph service.
+
+
 ## Jinky Office ZIP validation — v1.6.468 (2026-12-30)
 
 - The browser-local DOCX/PPTX/XLSX extractor validates ZIP end-of-directory and central-directory structure, rejects multi-disk and ZIP64 archives, encrypted/duplicate entries, mismatched local headers and payload overlap, and checks actual expanded size against the declared size.
