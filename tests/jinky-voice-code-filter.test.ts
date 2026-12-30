@@ -73,3 +73,26 @@ test('JinkySpeechQueue aborts synthesis already dequeued when cancelAll is calle
     globalThis.fetch = originalFetch;
   }
 });
+
+
+test('JinkySpeechQueue synthesizes queued sentences one at a time', async () => {
+  const originalFetch = globalThis.fetch;
+  const calls: Array<{ signal?: AbortSignal; resolve: (response: Response) => void }> = [];
+  globalThis.fetch = ((_input: RequestInfo | URL, init?: RequestInit) => new Promise<Response>((resolve) => {
+    calls.push({ signal: init?.signal ?? undefined, resolve });
+  })) as typeof fetch;
+  try {
+    const queue = new JinkySpeechQueue();
+    queue.enqueue('First sentence.');
+    queue.enqueue('Second sentence.');
+    assert.equal(calls.length, 1, 'only the active sentence should begin synthesis');
+    const first = calls[0];
+    first.resolve(new Response(new Blob(['first-audio']), { status: 200 }));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    assert.equal(calls.length, 1, 'the next synthesis waits until current audio playback finishes');
+    queue.cancelAll();
+    assert.equal(first.signal?.aborted, false, 'completed synthesis is not aborted retroactively');
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
