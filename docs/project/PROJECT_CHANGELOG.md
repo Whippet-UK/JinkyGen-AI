@@ -1,3 +1,12 @@
+## v1.6.462 — 2026-12-30 — Jinky Local Knowledge Relationship Map
+
+- Added deterministic local concept/co-occurrence graph generation to the curated knowledge index. It extracts candidate named terms and code identifiers from enabled, in-scope document chunks, records source locations, and ranks bounded nodes and links.
+- Added a relationship panel showing frequent concepts and strongest co-occurrences with contributing source filenames.
+- Derived locally from indexed text; no model download, cloud call, background scan, external database or dependency. Respects global/project scope and document enabled state.
+- **Accuracy boundary:** edges mean two extracted terms appeared in the same chunk. This is an explainable navigation aid, not a model-verified semantic ontology or full 3D knowledge galaxy. Existing retrieval excerpts and line citations remain authoritative.
+- **Project status:** general update to the completed build; no phase reopened. CAD and 3D printing remain excluded.
+- **Remaining Jinky capabilities:** live Windows CUA acceptance and planner/pointer-interruption refinement; richer editable persistent memory and semantic/visual knowledge galaxy; PDF/Office extraction; full-duplex voice/wake word; improved vision; model switching/context continuity; supported personal integrations; conversational simulation lab; and Blender-to-Unreal 5.9 game-asset pipeline.
+
 ## v1.6.461 — 2026-12-30 — Jinky: Cua Driver Actions, Capture & Windows UI Automation
 
 - Added `server/services/cua/cua-driver-adapters.ts`: discovers the installed `cua-driver` executable, checks daemon status, starts the daemon on demand, and bridges Cua Driver CLI calls into PanelForge's existing CUA screen-capture, input and accessibility interfaces.
