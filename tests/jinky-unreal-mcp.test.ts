@@ -271,3 +271,12 @@ test('UE 5.9 import report carries bounded smooth and flat shading metadata', ()
   assert.ok(UNREAL_BLENDER_IMPORT_SCRIPT.includes('"smoothShadingCoverage": round(float(mesh.get("smoothShadingCoverage")), 4)'));
   assert.ok(UNREAL_BLENDER_IMPORT_SCRIPT.includes('"smoothShadingCoverage": metadata.get("smoothShadingCoverage")'));
 });
+
+
+test('UE 5.9 importer validates and reports source transform diagnostics', () => {
+  assert.ok(UNREAL_BLENDER_IMPORT_SCRIPT.includes('\"sourceScale\": [round(float(value), 6)'));
+  assert.ok(UNREAL_BLENDER_IMPORT_SCRIPT.includes('\"sourceRotationEulerDegrees\": [round(float(value), 4)'));
+  assert.ok(UNREAL_BLENDER_IMPORT_SCRIPT.includes('\"hasNegativeScale\": item.get(\"hasNegativeScale\") is True'));
+  assert.ok(UNREAL_BLENDER_IMPORT_SCRIPT.includes('\"hasNonUniformScale\": item.get(\"hasNonUniformScale\") is True'));
+  assert.ok(UNREAL_BLENDER_IMPORT_SCRIPT.includes('\"hasZeroScaleAxis\": item.get(\"hasZeroScaleAxis\") is True'));
+});
