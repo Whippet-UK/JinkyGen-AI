@@ -1,3 +1,11 @@
+## v1.6.505 — 2026-12-30 — Measured local GPU and VRAM reporting
+
+- Added a bounded, read-only `nvidia-smi` probe for System Hub. It requests only GPU name and total/free VRAM, has a 1.5-second timeout and a 4 KB output cap, and never installs drivers, starts models or invokes a shell.
+- Validates the returned CSV and rejects malformed, impossible or out-of-range memory values. Missing utilities and failed probes are reported as unavailable rather than guessed.
+- System Hub now displays measured NVIDIA GPU model, total VRAM and free VRAM when the local driver utility responds.
+- Removed the stale hard-coded example hardware profile from VRAM Guard status. The status now directs users to live measurements instead of implying a particular machine configuration.
+- Added tests for valid and invalid probe output, bounded invocation parameters and fail-closed behaviour.
+
 ## v1.6.504 — 2026-12-30 — Heading-aware Jinky Local Knowledge retrieval
 
 - Local knowledge chunking now detects Markdown headings at or immediately around a chunk boundary and starts the following passage at that heading. This keeps section titles attached to the content they introduce instead of burying them in the preceding passage.
