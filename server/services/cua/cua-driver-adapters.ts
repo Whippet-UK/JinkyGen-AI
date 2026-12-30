@@ -37,8 +37,8 @@ export async function resolveCuaDriverExecutable(): Promise<string | null> {
     ].filter(Boolean);
     try {
       const registry = await execFileAsync('reg.exe', ['query', 'HKCU\\Environment', '/v', 'Path'], { windowsHide: true, timeout: 5_000 });
-      const line = String(registry.stdout).split(/\\r?\\n/).find(value => /\\bPath\\s+REG_/i.test(value));
-      const rawPath = line?.replace(/^.*?\\bPath\\s+REG_\\w+\\s+/i, '') ?? '';
+      const line = String(registry.stdout).split(/\r?\n/).find(value => /\bPath\s+REG_/i.test(value));
+      const rawPath = line?.replace(/^.*?\bPath\s+REG_\w+\s+/i, '') ?? '';
       for (const entry of rawPath.split(';').map(value => value.replace(/^"|"$/g, '').replace(/%([^%]+)%/g, (_match, key: string) => process.env[key] ?? '')).filter(Boolean)) {
         candidates.push(path.join(entry, 'cua-driver.exe'));
       }
