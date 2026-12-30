@@ -177,11 +177,11 @@ test('JinkySpeechQueue reports accepted and rejected speech and exposes bounded 
     assert.equal(status.pendingSentences, 1, 'the active sentence is excluded from pending count');
     assert.equal(status.pendingCharacters, 'Queued sentence.'.length);
     assert.equal(status.synthesizing, true);
-    assert.equal(status.speaking, true);
+    assert.equal(status.processing, true);
     assert.equal(queue.enqueue('x'.repeat(MAX_PENDING_VOICE_CHARACTERS)), false);
     queue.cancelAll();
     assert.equal(activeSignal?.aborted, true);
-    assert.deepEqual(queue.getQueueStatus(), { pendingSentences: 0, pendingCharacters: 0, synthesizing: false, speaking: true });
+    assert.deepEqual(queue.getQueueStatus(), { pendingSentences: 0, pendingCharacters: 0, synthesizing: false, processing: true });
   } finally {
     globalThis.fetch = originalFetch;
   }
