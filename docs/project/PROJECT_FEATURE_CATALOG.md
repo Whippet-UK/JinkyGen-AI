@@ -991,3 +991,8 @@ Blender-to-Unreal 5.9 handoff now records source scale and Euler rotation for st
 
 - Shared inference pre-processing now applies project-aware local RAG excerpts and profile shortcodes to typed and voice-originated turns, including interrupted voice follow-ups. Internal repair/retry prompts opt out to retain their bounded diagnostic-only input.
 - Auto Orchestrate status now accurately describes the existing multi-stage DAG review and explicit-approval flow rather than claiming dispatch is still being integrated.
+
+
+### Jinky model-selection integrity — v1.6.512
+
+- An explicitly selected local GGUF remains the configured target if it disappears. Jinky reports `modelExists: false` and refuses startup rather than silently substituting the default model. Reselecting an available model restores normal launch behavior.
