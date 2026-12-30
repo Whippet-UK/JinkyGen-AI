@@ -261,6 +261,8 @@ export async function probeUnrealMcpEndpoint(endpoint: string): Promise<UnrealMc
   }
 }
 
+export const UNREAL_BLENDER_IMPORT_SCRIPT = "\"\"\"Unreal Editor Python: import FBX game assets exported by Jinky/Blender.\n\nRun inside UE 5.9: Tools > Execute Python Script...\nImports each FBX from Content/Incoming/Blender into Content/GameAssets/<relative folder>.\nNo network access, shell execution, plugin installation, or project-setting changes.\n\"\"\"\nimport os\nimport unreal\n\nPROJECT_DIR = unreal.Paths.project_dir()\nSOURCE_DIR = os.path.join(PROJECT_DIR, \"Content\", \"Incoming\", \"Blender\")\nDEST_ROOT = \"/Game/GameAssets\"\nSUPPORTED_EXTENSIONS = (\".fbx\",)\nMAX_FILES = 500\n\n\ndef log(message):\n    unreal.log(\"[Jinky Blender Import] \" + str(message))\n\n\ndef import_fbx(source_path, destination_path):\n    options = unreal.FbxImportUI()\n    options.automated_import_should_detect_type = False\n    options.mesh_type_to_import = unreal.FBXImportType.FBXIT_STATIC_MESH\n    options.import_as_skeletal = False\n    options.import_mesh = True\n    options.import_materials = True\n    options.import_textures = True\n    options.import_animations = False\n    options.static_mesh_import_data.combine_meshes = False\n    options.static_mesh_import_data.generate_lightmap_u_vs = True\n    options.static_mesh_import_data.auto_generate_collision = False\n\n    task = unreal.AssetImportTask()\n    task.filename = source_path\n    task.destination_path = destination_path\n    task.automated = True\n    task.replace_existing = True\n    task.save = True\n    task.options = options\n    unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])\n    return list(task.imported_object_paths or [])\n\n\ndef main():\n    if not os.path.isdir(SOURCE_DIR):\n        log(\"No incoming folder found: \" + SOURCE_DIR)\n        log(\"Create Content/Incoming/Blender and copy exported FBX files there.\")\n        return\n\n    imported = 0\n    failures = []\n    candidates = []\n    for root, dirs, files in os.walk(SOURCE_DIR):\n        dirs.sort()\n        for filename in sorted(files):\n            if filename.lower().endswith(SUPPORTED_EXTENSIONS):\n                candidates.append((root, filename))\n                if len(candidates) > MAX_FILES:\n                    raise RuntimeError(\"Import stopped: more than %d FBX files.\" % MAX_FILES)\n\n    for root, filename in candidates:\n        source = os.path.join(root, filename)\n        relative = os.path.relpath(root, SOURCE_DIR)\n        folder = DEST_ROOT if relative == \".\" else DEST_ROOT + \"/\" + relative.replace(\"\\\\\", \"/\")\n        folder = folder.replace(\"\\\\\\\\\", \"/\").replace(\"\\\\\", \"/\")\n        try:\n            results = import_fbx(source, folder)\n            if results:\n                imported += len(results)\n                log(\"Imported %s -> %s (%d assets)\" % (filename, folder, len(results)))\n            else:\n                failures.append(filename + \": importer returned no assets\")\n        except Exception as exc:\n            failures.append(filename + \": \" + str(exc))\n            log(\"FAILED \" + filename + \": \" + str(exc))\n\n    log(\"Finished. Imported assets: %d; failures: %d\" % (imported, len(failures)))\n    for failure in failures:\n        log(failure)\n\n\nmain()\n";
+
 export async function scaffoldCouchToCartelUnrealProject(
   projectsBaseDir: string,
   folderSlug = 'couch-to-cartel-ue59',
@@ -278,12 +280,14 @@ export async function scaffoldCouchToCartelUnrealProject(
 
   const uprojectPath = path.join(projectDir, 'CouchToCartel.uproject');
   const dataDir = path.join(projectDir, 'Content', 'Data');
+  const blenderIncomingDir = path.join(projectDir, 'Content', 'Incoming', 'Blender');
   const configDir = path.join(projectDir, 'Config');
   const docsDir = path.join(projectDir, 'Docs');
   const scriptsDir = path.join(projectDir, 'Scripts');
 
   await Promise.all([
     fs.mkdir(dataDir, { recursive: true }),
+    fs.mkdir(blenderIncomingDir, { recursive: true }),
     fs.mkdir(configDir, { recursive: true }),
     fs.mkdir(docsDir, { recursive: true }),
     fs.mkdir(scriptsDir, { recursive: true }),
@@ -316,6 +320,7 @@ export async function scaffoldCouchToCartelUnrealProject(
     '4. Go to `Edit > Editor Preferences > Agentic Workflows > Model Context Protocol`, enable **Auto Start Server**, and verify endpoint `http://127.0.0.1:8000/mcp`.',
     '5. Back in PanelForge/Jinky, click **Check UE 5.9 & MCP** and **Register in MCP Adapter**, then allowlist the tools you want Jinky to run.',
     '6. Run the short step-by-step prompts in `Docs/JINKY_MCP_PROMPTS.md` using your local model (100% free & local).',
+    '7. Blender game-asset handoff: run the repository script `scripts/jinky_blender_game_export.py` to export selected meshes as individual FBX files plus a manifest, copy the FBX files into `Content/Incoming/Blender/`, then run `Scripts/import_blender_game_assets.py` inside the UE editor. Imported assets are organised under `/Game/GameAssets/`; inspect materials, collision, LODs and scale before use.',
     '',
     '## Free Asset Tips',
     '- Ask Jinky to search **Fab** for **free** stylized interior/villa/vehicle packs using `FabToolset`.',
@@ -346,6 +351,7 @@ export async function scaffoldCouchToCartelUnrealProject(
     fs.writeFile(path.join(projectDir, 'README_UNREAL_MCP.md'), readme, 'utf8'),
     fs.writeFile(path.join(docsDir, 'JINKY_MCP_PROMPTS.md'), promptsMd, 'utf8'),
     fs.writeFile(path.join(scriptsDir, 'build_c2c_stage1.py'), stage1ScriptContent, 'utf8'),
+    fs.writeFile(path.join(scriptsDir, 'import_blender_game_assets.py'), UNREAL_BLENDER_IMPORT_SCRIPT, 'utf8'),
   ]);
 
   return {
@@ -358,6 +364,8 @@ export async function scaffoldCouchToCartelUnrealProject(
       'README_UNREAL_MCP.md',
       'Docs/JINKY_MCP_PROMPTS.md',
       'Scripts/build_c2c_stage1.py',
+      'Scripts/import_blender_game_assets.py',
+      'Content/Incoming/Blender/',
     ],
   };
 }
