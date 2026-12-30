@@ -1,4 +1,4 @@
-## v1.6.491 — 2026-12-30 — Observable Jinky voice queue acceptance
+## v1.6.492 — 2026-12-30 — Observable voice queue and opt-in Unreal collision
 
 - JinkySpeechQueue.enqueue now returns whether a cleaned speech segment was actually accepted, rather than silently returning no outcome when input is empty or the bounded backlog is full. Overflow messaging now accurately says that the segment was not queued.
 - Added getQueueStatus() with pending sentence/character counts plus active synthesis and queue-processing indicators, allowing workspace controls to show real backlog state without inspecting internal queue data.
