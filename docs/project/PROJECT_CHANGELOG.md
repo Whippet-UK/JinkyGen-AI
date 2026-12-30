@@ -1,3 +1,10 @@
+## v1.6.480 — 2026-12-30 — Jinky Bounded Voice Synthesis and Blender-to-Unreal Import Hardening
+
+- **Bounded local speech synthesis (src/utils/jinkyVoice.ts):** Queue entries now retain text and voice overrides rather than starting synthesis immediately. The drain loop starts one TTS request only when the preceding sentence has finished playback, bounding local TTS concurrency and avoiding a burst of simultaneous Kokoro/sidecar synthesis work for long responses. Active synthesis remains abortable through cancelAll(); queued items have not yet opened network requests and are discarded on cancellation.
+- **Blender-to-Unreal import hardening (server/services/jinky-unreal-mcp.ts):** UE importer now ignores symlinked folders/files, verifies resolved incoming paths remain inside Content/Incoming/Blender, sanitizes relative destination folder segments, and retains the 500-FBX batch limit. It reads the versioned Blender manifest when valid and writes jinky_unreal_import_report.json with imported asset paths, source object, mesh counts, materials and per-file failures. Manifest data is advisory; FBX import remains the authoritative operation.
+- **Coverage:** voice queue regression checks sequential synthesis and cancellation of the active request; Unreal importer coverage checks containment, symlink filtering, folder sanitization and report generation.
+- **Scope:** static-mesh FBX handoff only. This does not add skeletal mesh/animation, collision authoring, LOD generation or Blueprint integration. No new dependency, cloud service, model download or CAD/3D-printing capability.
+
 ## v1.6.479 — 2026-12-30 — Jinky Microphone Transcription Cancellation
 
 - The local microphone capture lifecycle now tracks the active speech-to-text request with an AbortController. Stopping microphone capture aborts an in-flight `/api/jinky/stt` request instead of merely ignoring its eventual response. Abort errors after an intentional stop remain silent, and the controller is cleared when transcription settles. Existing local transcription, capture limits and audio cleanup are retained.
