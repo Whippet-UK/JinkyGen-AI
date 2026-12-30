@@ -1,3 +1,10 @@
+## v1.6.497 — 2026-12-30 — Game mesh budgets and immediate voice cancellation status
+
+- Blender game export adds optional `--triangle-budget N`. A positive budget records per-mesh `triangleBudget` and `triangleBudgetExceeded` metadata for both static meshes and skeletal character submeshes. Exceeding the budget is a warning only; it never blocks or modifies the export. The manifest summary aggregates warnings across both asset kinds. Default zero leaves budgets disabled.
+- Unreal's Blender manifest parser bounds and validates the optional budget and boolean warning fields, preserving them in per-asset and per-character mesh import reports.
+- Jinky voice queue status now reports processing as idle immediately when cancellation has cleared all queued, synthesizing and playing work, rather than briefly reporting a stale processing state while the async drain loop unwinds. Cancellation regression expectations cover the immediate idle snapshot.
+- The combined `npm run test:jinky-game-pipeline` command remains the single entry point for Blender exporter and Unreal importer contract coverage.
+
 ## v1.6.496 — 2026-12-30 — Character mesh budgets and voice stop control
 
 - Blender skeletal character exports now include per-bound-mesh evaluated geometry metadata: vertex, polygon and triangle counts, dimensions, material names and enabled modifier provenance. Evaluated temporary meshes are always released; an individual metadata collection failure is recorded without discarding the exported character.
