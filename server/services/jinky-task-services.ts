@@ -39,7 +39,6 @@ import {
   listPendingCuaConfirmations,
   resolvePendingCuaConfirmation,
   runCuaDryRunPreview,
-  runLiveCuaSession,
 } from './cua/cua-orchestrator.ts';
 import { clearCuaAuditEntries } from './cua/cua-audit.ts';
 import { registerJinkyGifStoryStatusExecutor } from './jinky-gif-story-status-adapter.ts';
@@ -304,35 +303,8 @@ export function registerJinkyTaskServices(app: Express, deps: JinkyTaskServicesD
     return res.json(result);
   });
 
-  app.post('/api/jinky/cua/run', async (req, res) => {
-    if (!deps.isLocalRequest(req)) return res.status(403).json({ error: 'Live CUA desktop control is available only on this PC.' });
-    res.setHeader('Cache-Control', 'no-store');
-    if (req.body?.confirmLiveControl !== true) {
-      return res.status(400).json({ error: 'Live desktop control requires explicit consent (confirmLiveControl: true).' });
-    }
-    const goal = typeof req.body?.goal === 'string' ? req.body.goal.trim() : '';
-    if (!goal) {
-      return res.status(400).json({ error: 'Live CUA session requires a non-empty goal.' });
-    }
-    if (getActiveCuaSession()) {
-      return res.status(409).json({ error: 'A CUA session is already active. Stop it before starting another.' });
-    }
-    try {
-      const result = await runLiveCuaSession({
-        goal,
-        monitorId: typeof req.body?.monitorId === 'string' ? req.body.monitorId : undefined,
-        maxSteps: typeof req.body?.maxSteps === 'number' ? req.body.maxSteps : undefined,
-        confirmLiveControl: true,
-      });
-      if (result.status === 'unavailable') {
-        return res.status(503).json(result);
-      }
-      return res.json(result);
-    } catch (error) {
-      const message = error instanceof Error ? error.message : 'Unable to start live CUA session.';
-      return res.status(400).json({ error: message });
-    }
-  });
+  // Live desktop sessions are exposed only by registerJinkyCuaServices.
+  // This avoids a second native-only execution path bypassing Cua Driver selection.
 
   app.get('/api/jinky/tasks/jobs', async (req, res) => {
     if (!deps.isLocalRequest(req)) return res.status(403).json({ error: 'Jinky task history is available only on this PC.' });
