@@ -36,14 +36,12 @@ import { registerJinkyCreativeAssetVerifyExecutor } from './jinky-creative-asset
 import { inspectAllStudiosHealth } from './jinky-studio-health.ts';
 import {
   getActiveCuaSession,
-  getCuaRuntimeStatusAsync,
   listPendingCuaConfirmations,
   resolvePendingCuaConfirmation,
   runCuaDryRunPreview,
   runLiveCuaSession,
-  stopActiveCuaSession,
 } from './cua/cua-orchestrator.ts';
-import { clearCuaAuditEntries, listCuaAuditEntries } from './cua/cua-audit.ts';
+import { clearCuaAuditEntries } from './cua/cua-audit.ts';
 import { registerJinkyGifStoryStatusExecutor } from './jinky-gif-story-status-adapter.ts';
 import { registerJinkyGifStoryRunStatusExecutor } from './jinky-gif-story-run-status-adapter.ts';
 import { registerJinkyGifStoryProjectsExecutor } from './jinky-gif-story-projects-adapter.ts';
@@ -260,26 +258,9 @@ export function registerJinkyTaskServices(app: Express, deps: JinkyTaskServicesD
     });
   });
 
-  app.get('/api/jinky/cua/status', async (req, res) => {
-    if (!deps.isLocalRequest(req)) return res.status(403).json({ error: 'CUA status inspection is available only on this PC.' });
-    res.setHeader('Cache-Control', 'no-store');
-    const forceRefresh = req.query.refresh === '1';
-    return res.json(await getCuaRuntimeStatusAsync(forceRefresh));
-  });
-
-  app.get('/api/jinky/cua/audit', (req, res) => {
-    if (!deps.isLocalRequest(req)) return res.status(403).json({ error: 'CUA audit history is available only on this PC.' });
-    const limit = Number(req.query.limit);
-    res.setHeader('Cache-Control', 'no-store');
-    return res.json({ entries: listCuaAuditEntries(Number.isFinite(limit) && limit > 0 ? limit : 50) });
-  });
-
-  app.post('/api/jinky/cua/stop', (req, res) => {
-    if (!deps.isLocalRequest(req)) return res.status(403).json({ error: 'CUA emergency stop is available only on this PC.' });
-    res.setHeader('Cache-Control', 'no-store');
-    return res.json(stopActiveCuaSession());
-  });
-
+  // Status, audit and emergency-stop routes are owned by registerJinkyCuaServices.
+  // Keeping duplicate handlers here would shadow its Cua Driver-aware runtime and
+  // make the workspace report stale native-only readiness.
   app.post('/api/jinky/cua/dry-run', async (req, res) => {
     if (!deps.isLocalRequest(req)) return res.status(403).json({ error: 'CUA dry-run verification is available only on this PC.' });
     res.setHeader('Cache-Control', 'no-store');
