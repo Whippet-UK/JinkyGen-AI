@@ -1,4 +1,4 @@
-import { execFile } from 'node:child_process';
+import { execFile, spawn } from 'node:child_process';
 import { promisify } from 'node:util';
 import { access, mkdtemp, readFile, rm } from 'node:fs/promises';
 import os from 'node:os';
@@ -112,18 +112,21 @@ export async function inspectCuaDriverRuntime(): Promise<CuaDriverRuntimeInfo> {
 }
 
 export async function ensureCuaDriverDaemon(executable: string): Promise<void> {
-  const status = await runCli(executable, ['status'], { timeoutMs: 8_000 }).catch(() => '');
-  if (/running|active|ready/i.test(status) && !/not running|stopped|offline/i.test(status)) return;
-  await runCli(executable, ['autostart', 'kick'], { timeoutMs: 20_000 }).catch(async () => {
-    await runCli(executable, ['serve'], { timeoutMs: 2_000 }).catch(error => {
-      // A long-lived daemon may make execFile time out after successfully starting.
-      if (!(error instanceof Error && /timed out|killed/i.test(error.message))) throw error;
-    });
-  });
-  const after = await runCli(executable, ['status'], { timeoutMs: 8_000 }).catch(() => '');
-  if (!/running|active|ready/i.test(after) || /not running|stopped|offline/i.test(after)) {
-    throw new Error('Cua Driver daemon did not report as running after the start request.');
+  const isRunning = async () => {
+    const output = await runCli(executable, ['status'], { timeoutMs: 8_000 }).catch(() => '');
+    return /running|active|ready/i.test(output) && !/not running|stopped|offline/i.test(output);
+  };
+  if (await isRunning()) return;
+  await runCli(executable, ['autostart', 'kick'], { timeoutMs: 20_000 }).catch(() => '');
+  if (!(await isRunning())) {
+    const child = spawn(executable, ['serve'], { detached: true, stdio: 'ignore', windowsHide: true });
+    child.unref();
   }
+  for (let attempt = 0; attempt < 12; attempt += 1) {
+    await new Promise(resolve => setTimeout(resolve, 750));
+    if (await isRunning()) return;
+  }
+  throw new Error('Cua Driver daemon did not report as running after its auto-start and service-start requests.');
 }
 
 async function callTool(executable: string, name: string, args: Record<string, unknown>, options: { signal?: AbortSignal; screenshotPath?: string; timeoutMs?: number } = {}): Promise<Record<string, unknown>> {
