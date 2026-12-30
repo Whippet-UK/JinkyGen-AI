@@ -203,3 +203,5 @@
 
 - Moved optional native emergency-stop package probing and global hotkey startup inside the CUA orchestrator's cleanup-protected try/finally region. If pre-session setup rejects, the active-session lock is now cleared and the external abort listener is removed instead of leaving computer use permanently marked active.
 - The in-app emergency stop and normal session cleanup paths remain intact; a stop received during setup is checked before the first desktop action.
+
+- Follow-up within v1.6.518: the active session is now registered before asynchronous monitor discovery, allowing Emergency Stop to interrupt startup. An abort is checked before native package probing and before any desktop action.
