@@ -1,3 +1,7 @@
+## v1.6.478 — 2026-12-30 — Jinky Local Knowledge Cache Privacy
+
+- Clear the bounded in-memory embedding cache whenever the local knowledge index is loaded or saved. Cache keys contain complete source text to prevent stale-vector collisions, so clearing on index lifecycle boundaries ensures deleted or edited document text is not retained in the retrieval cache after the index changes.
+
 ## v1.6.477 — 2026-12-30 — Jinky Retrieval and Office Extraction Refinements
 
 - Fixed vector-mode local retrieval so query-concept coverage is calculated independently of BM25 scoring. Vector results now receive the same multi-concept coverage signal as lexical and hybrid retrieval, without enabling BM25 scoring in vector-only mode.
