@@ -349,6 +349,7 @@ def load_manifest():
                 "boneCount": item.get("boneCount") if type(item.get("boneCount")) is int and 0 <= item.get("boneCount") <= 10000 else None,
                 "meshObjects": [name[:160] for name in item.get("meshObjects", [])[:100] if isinstance(name, str)] if isinstance(item.get("meshObjects"), list) else [],
                 "animationActions": [name[:128] for name in item.get("animationActions", [])[:64] if isinstance(name, str)] if isinstance(item.get("animationActions"), list) else [],
+                "animationActionDatablockCount": item.get("animationActionDatablockCount") if type(item.get("animationActionDatablockCount")) is int and 0 <= item.get("animationActionDatablockCount") <= 10000 else None,
                 "animationExportMode": item.get("animationExportMode") if item.get("animationExportMode") in ("all-armature-actions", "none") else "unknown",
             }
         return result
@@ -441,6 +442,7 @@ def main():
                     "boneCount": metadata.get("boneCount"),
                     "meshObjects": metadata.get("meshObjects", []),
                     "animationActions": metadata.get("animationActions", []),
+                    "animationActionDatablockCount": metadata.get("animationActionDatablockCount"),
                     "animationExportMode": metadata.get("animationExportMode", "unknown"),
                 })
                 log("Imported %s -> %s (%d assets)" % (filename, folder, len(results)))
