@@ -126,3 +126,13 @@ test('Blender exporter reports zero-area polygons as non-blocking geometry warni
   assert.match(source, /mesh\.get\("hasDegeneratePolygons"\)/);
   assert.match(source, /asset\.get\("hasDegeneratePolygons"\)/);
 });
+
+
+test('Blender game exporter records smooth and flat shading coverage for static and skeletal meshes', async () => {
+  const source = await fs.readFile(exporterPath, 'utf8');
+  assert.match(source, /smooth_shaded_polygons = sum\(1 for polygon in mesh\.polygons if polygon\.use_smooth\)/);
+  assert.match(source, /"smoothShadedPolygonCount": smooth_shaded_polygons/);
+  assert.match(source, /"flatShadedPolygonCount": polygon_count - smooth_shaded_polygons/);
+  assert.match(source, /"smoothShadingCoverage": round\(smooth_shaded_polygons \/ polygon_count, 4\)/);
+  assert.equal((source.match(/collect_mesh_quality_metadata\(evaluated_mesh, obj\)/g) || []).length, 2);
+});
