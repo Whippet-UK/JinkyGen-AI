@@ -28,3 +28,27 @@ test('Office extraction rejects oversized archives before reading file bytes', a
   } as File;
   await assert.rejects(() => extractOfficeText(file, 200 * 1024), /20 MB source-file limit/);
 });
+
+test('Office extraction rejects multi-disk ZIP archives before parsing entries', async () => {
+  const bytes = new Uint8Array(22);
+  const view = new DataView(bytes.buffer);
+  view.setUint32(0, 0x06054b50, true);
+  view.setUint16(4, 1, true);
+  const file = {
+    name: 'split.docx',
+    size: bytes.byteLength,
+    arrayBuffer: async () => bytes.buffer,
+  } as File;
+  await assert.rejects(() => extractOfficeText(file, 200 * 1024), /Multi-disk Office archives/);
+});
+
+test('Office extraction rejects malformed ZIP end records and trailing data', async () => {
+  const bytes = new Uint8Array(23);
+  new DataView(bytes.buffer).setUint32(0, 0x06054b50, true);
+  const file = {
+    name: 'malformed.docx',
+    size: bytes.byteLength,
+    arrayBuffer: async () => bytes.buffer,
+  } as File;
+  await assert.rejects(() => extractOfficeText(file, 200 * 1024), /ZIP directory not found/);
+});
