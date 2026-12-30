@@ -346,7 +346,7 @@ interface QueuedSpeechItem {
   epoch: number;
   text: string;
   controller: AbortController;
-  audioPromise: Promise<Blob | null>;
+  overrides?: VoiceSynthesisOverrides;
 }
 
 export class JinkySpeechQueue {
@@ -387,15 +387,11 @@ export class JinkySpeechQueue {
 
     const itemEpoch = this.epoch;
     const controller = new AbortController();
-    this.activeSynthesisControllers.add(controller);
-    const audioPromise = this.fetchSentenceAudio(cleaned, controller.signal, itemEpoch, overrides);
-    void audioPromise.finally(() => this.activeSynthesisControllers.delete(controller));
-
     this.queue.push({
       epoch: itemEpoch,
       text: cleaned,
       controller,
-      audioPromise,
+      overrides,
     });
 
     if (!this.draining) {
@@ -476,7 +472,18 @@ export class JinkySpeechQueue {
       while (this.queue.length > 0) {
         const item = this.queue.shift()!;
         if (item.epoch !== this.epoch) continue;
-        const blob = await item.audioPromise;
+        this.activeSynthesisControllers.add(item.controller);
+        let blob: Blob | null = null;
+        try {
+          blob = await this.fetchSentenceAudio(
+            item.text,
+            item.controller.signal,
+            item.epoch,
+            item.overrides,
+          );
+        } finally {
+          this.activeSynthesisControllers.delete(item.controller);
+        }
         if (!blob || item.epoch !== this.epoch) continue;
         await this.playBlob(blob, item.epoch);
       }
