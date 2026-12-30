@@ -292,7 +292,7 @@ def main():
             view_layer.objects.active = None
 
     manifest["triangleBudget"] = args.triangle_budget if args.triangle_budget > 0 else None
-    manifest["triangleBudgetExceededCount"] = sum(1 for asset in manifest["assets"] if asset.get("triangleBudgetExceeded"))
+    manifest["triangleBudgetExceededCount"] = sum(1 for asset in manifest["assets"] if asset.get("triangleBudgetExceeded")) + sum(1 for asset in manifest["assets"] for mesh in asset.get("meshGeometry", []) if mesh.get("triangleBudgetExceeded"))
     manifest["exportedAssetCount"] = len(manifest["assets"])
     manifest["failureCount"] = len(manifest["failures"])
     manifest_path = os.path.join(output_dir, "jinky_asset_manifest.json")
