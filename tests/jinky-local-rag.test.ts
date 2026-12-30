@@ -321,3 +321,27 @@ test('RAG upsert enforces total byte budget after subtracting the source being r
   assert.equal(rejected.reason, 'total-byte-limit');
   assert.equal(rejected.documents.find(doc => doc.id === original.id)?.content, original.content);
 });
+
+
+test('chunkRagDocument starts a fresh chunk at Markdown section headings near a boundary', () => {
+  const doc = makeDoc({
+    name: 'sections.md',
+    content: [
+      'Overview ' + 'a'.repeat(25),
+      'Background ' + 'b'.repeat(25),
+      '## Gameplay',
+      'Gameplay systems include navigation, combat and inventory.',
+      '## Audio',
+      'Audio uses spatial attenuation and mixer buses.',
+    ].join('\n'),
+  });
+  const chunks = chunkRagDocument(doc, 80);
+  const gameplayChunk = chunks.find(chunk => chunk.text.includes('Gameplay systems'));
+  const audioChunk = chunks.find(chunk => chunk.text.includes('spatial attenuation'));
+  assert.ok(gameplayChunk);
+  assert.ok(audioChunk);
+  assert.match(gameplayChunk.text, /^## Gameplay\n/);
+  assert.match(audioChunk.text, /^## Audio\n/);
+  assert.equal(gameplayChunk.lineStart, 3);
+  assert.equal(audioChunk.lineStart, 5);
+});
