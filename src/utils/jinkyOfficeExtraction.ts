@@ -163,14 +163,39 @@ function docxText(source: string): string {
   ).filter(Boolean).join('\n');
 }
 
+export function isOfficeTextPart(name: string, extension: string): boolean {
+  const ext = extension.replace(/^\\./, '').toLowerCase();
+  if (ext === 'docx') {
+    return name === 'word/document.xml' ||
+      /^word\\/(?:header|footer)\\d+\\.xml$/i.test(name) ||
+      /^word\\/(?:footnotes|endnotes|comments)\\.xml$/i.test(name);
+  }
+  if (ext === 'pptx') {
+    return /^ppt\\/(?:slides\\/slide|notesSlides\\/notesSlide)\\d+\\.xml$/i.test(name);
+  }
+  if (ext === 'xlsx') {
+    return name === 'xl/sharedStrings.xml' || /^xl\\/worksheets\\/sheet\\d+\\.xml$/i.test(name);
+  }
+  return false;
+}
+
+function orderedNumberedEntries(entries: Map<string, string>, pattern: RegExp): Array<[string, string]> {
+  return [...entries.entries()].filter(([name]) => pattern.test(name))
+    .sort(([a], [b]) => Number(a.match(/(\\d+)\\.xml$/i)?.[1] ?? 0) - Number(b.match(/(\\d+)\\.xml$/i)?.[1] ?? 0));
+}
+
 function pptxText(entries: Map<string, string>): string {
-  const slides = [...entries.entries()]
-    .filter(([name]) => /^ppt\/slides\/slide\d+\.xml$/i.test(name))
-    .sort(([a], [b]) => Number(a.match(/slide(\d+)/i)?.[1] ?? 0) - Number(b.match(/slide(\d+)/i)?.[1] ?? 0));
-  return slides.map(([name, xml]) => {
-    const number = name.match(/slide(\d+)/i)?.[1] ?? '?';
+  const slides = orderedNumberedEntries(entries, /^ppt\\/slides\\/slide\\d+\\.xml$/i);
+  const notes = orderedNumberedEntries(entries, /^ppt\\/notesSlides\\/notesSlide\\d+\\.xml$/i);
+  const slideText = slides.map(([name, xml]) => {
+    const number = name.match(/slide(\\d+)/i)?.[1] ?? '?';
     return `Slide ${number}\n${textFromXml(xml)}`;
-  }).join('\n\n');
+  });
+  const notesText = notes.map(([name, xml]) => {
+    const number = name.match(/notesSlide(\\d+)/i)?.[1] ?? '?';
+    return `Speaker notes ${number}\n${textFromXml(xml)}`;
+  });
+  return [...slideText, ...notesText].join('\n\n');
 }
 
 export function sortOfficeSheetNames<T extends { 0: string }>(entries: T[]): T[] {
@@ -206,11 +231,7 @@ export async function extractOfficeText(file: File, maxOutputBytes: number): Pro
   if (file.size > MAX_OFFICE_ARCHIVE_BYTES) throw new Error('Office file exceeds the 20 MB source-file limit.');
   const buffer = await file.arrayBuffer();
   const ext = file.name.split('.').pop()?.toLowerCase();
-  const wanted = ext === 'docx'
-    ? (name: string) => name === 'word/document.xml'
-    : ext === 'pptx'
-      ? (name: string) => /^ppt\/slides\/slide\d+\.xml$/i.test(name)
-      : (name: string) => name === 'xl/sharedStrings.xml' || /^xl\/worksheets\/sheet\d+\.xml$/i.test(name);
+  const wanted = (name: string) => isOfficeTextPart(name, ext ?? '');
   const entries = await readZipEntries(buffer, wanted);
   let text = ext === 'docx'
     ? (entries.has('word/document.xml') ? docxText(entries.get('word/document.xml')!) : '')
