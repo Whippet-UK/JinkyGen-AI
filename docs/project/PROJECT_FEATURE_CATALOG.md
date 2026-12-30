@@ -1,3 +1,8 @@
+## Jinky retrieval and Office extraction refinements — v1.6.477 (2026-12-30)
+
+- Vector-only RAG retrieval now receives multi-concept query coverage scoring independently of BM25, improving ranking for passages that cover more of a multi-part question.
+- XLSX text extraction orders worksheets numerically, avoiding lexicographic misordering for workbooks with ten or more sheets.
+
 ## Jinky voice synthesis cancellation — v1.6.476 (2026-12-30)
 
 - Voice queue cancellation aborts all active and pending local TTS fetches, including the currently dequeued sentence, instead of merely discarding its eventual audio response. Controller tracking is cleared on settlement/cancel.
