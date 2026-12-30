@@ -1,3 +1,7 @@
+## CUA screenshot binding invalidation — v1.6.487 (2026-12-30)
+
+- The Cua Driver adapter invalidates the current screenshot capture ID after text or keyboard input, requiring a fresh desktop capture before later pixel-coordinate actions. This prevents coordinates derived from a stale frame being reused after UI state changes.
+
 ## Bounded Jinky speech backlog — v1.6.486 (2026-12-30)
 
 - The speech queue limits pending work to 32 sentences and 12,000 characters. Overflow is held back with a coalesced user-visible warning; queued work remains ordered and cancellation resets pending accounting. Sequential local synthesis/playback remains unchanged.
