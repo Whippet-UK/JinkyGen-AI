@@ -44,12 +44,15 @@ def collect_mesh_quality_metadata(mesh, obj):
         if polygon.material_index >= len(material_slots)
         or material_slots[polygon.material_index].material is None
     )
+    zero_area_polygons = sum(1 for polygon in mesh.polygons if polygon.area <= 1e-12)
     return {
         "uvLayerCount": uv_layer_count,
         "missingUvMap": uv_layer_count == 0,
         "materialSlotCount": len(material_slots),
         "unassignedMaterialPolygonCount": unassigned_material_polygons,
         "missingMaterialAssignments": unassigned_material_polygons > 0,
+        "zeroAreaPolygonCount": zero_area_polygons,
+        "hasDegeneratePolygons": zero_area_polygons > 0,
     }
 
 
@@ -171,7 +174,7 @@ def export_skeletal_character(args, output_dir):
         "triangleBudgetExceeded": any(mesh.get("triangleBudgetExceeded") for mesh in mesh_geometry),
             "fileSizeBytes": os.path.getsize(filepath),
         }],
-        "qualityWarningCount": sum(1 for mesh in mesh_geometry for flag in (mesh.get("missingUvMap"), mesh.get("missingMaterialAssignments")) if flag),
+        "qualityWarningCount": sum(1 for mesh in mesh_geometry for flag in (mesh.get("missingUvMap"), mesh.get("missingMaterialAssignments"), mesh.get("hasDegeneratePolygons")) if flag),
         "failures": [], "exportedAssetCount": 1, "failureCount": 0,
     }
     manifest_path = os.path.join(output_dir, "jinky_asset_manifest.json")
@@ -317,7 +320,7 @@ def main():
     manifest["triangleBudget"] = args.triangle_budget if args.triangle_budget > 0 else None
     manifest["triangleBudgetExceededCount"] = sum(1 for asset in manifest["assets"] if asset.get("kind") != "skeletal-mesh" and asset.get("triangleBudgetExceeded")) + sum(1 for asset in manifest["assets"] for mesh in asset.get("meshGeometry", []) if mesh.get("triangleBudgetExceeded"))
     manifest["qualityWarningCount"] = sum(
-        sum(1 for flag in (asset.get("missingUvMap"), asset.get("missingMaterialAssignments")) if flag)
+        sum(1 for flag in (asset.get("missingUvMap"), asset.get("missingMaterialAssignments"), asset.get("hasDegeneratePolygons")) if flag)
         + sum(1 for mesh in asset.get("meshGeometry", []) for flag in (mesh.get("missingUvMap"), mesh.get("missingMaterialAssignments")) if flag)
         for asset in manifest["assets"]
     )
