@@ -1,3 +1,14 @@
+## 148. CartelLife3D Live Milestone + 5 Plot Buildings, `m_004` Player & `vehicle06` Car (`v1.6.439`, 2026-12-29)
+
+- **Windows milestone**: **CONFIRMED (`CL3D-005` resolved)** — screenshot `image_0716a0bf.png` shows `Cartellife3d.exe` running smoothly at **46 FPS** inside real `Downtown_West` (rain, puddles, brick storefronts, streetlights, dressed `CitySampleCrowd` player & NPCs, clean HUD/minimap, zero checkerboard/exposure/debug warnings).
+- **User feedback**: Missing buildings for the 5 plots (naked colored station cubes sitting on the open plaza); requested **`vehicle06`** and character **`m_004`**.
+- **Implemented (`v1.6.439`, VERIFIED Linux only)**:
+  - `scripts/cartel_life_3d/build_cartel_life_world.py`: added `base_z` to `_spawn_building_shell()`, `_find_downtown_west_materials()` (reuses `Downtown_West`'s real brick/concrete/wood/tile/trim materials at zero extra cook cost), stale `CL_Plot_*` cleanup, **5 hollow walkable plot buildings** (`CL_Plot_Safehouse`, `CL_Plot_Laundromat`, `CL_Plot_GrowHouse`, `CL_Plot_Warehouse`, `CL_Plot_Mansion`) seating their stations flush on the floor (`base_z + 8cm`), and dynamic `CitySampleVehicles/*vehicle06*` entry in `DefaultGame.ini` `+DirectoriesToAlwaysCook`.
+  - `scripts/cartel_life_3d/template/CartelCharacter.cpp`: switched player head to **`m_004`**.
+  - `scripts/cartel_life_3d/template/CartelEntities.cpp`: moved Police NPC off `m_004` → `m_001`, auto-discovered **`vehicle06`** via `AssetRegistry` (fallback `vehicle02_Car`), muted neon station colors to dark wood/steel/slate with softer lights, and stopped spinning furniture cubes (`TurfMarker` light pulses only).
+- **Validation (Linux container)**: `py_compile`, static C++ audit (`13` files, `23/23` markers, `m_004` + `vehicle06`), `16/16` Node tests, `compile_applet`, and `lint_applet` passed. No dependency changes, no `.git` remote.
+- **Exact next action**: Push/sync `v1.6.439` into `C:\PanelForge`, close the game/Unreal Editor, click **Update CartelLife3D → Build PBR Map → Package .exe → Play .exe** (only `vehicle06` is newly cooked!).
+
 ## 147. Fix CL3D-005 — Raise `Package .exe` Timeout to 45 min for 4K Fab Cooks (`v1.6.438`, 2026-12-29)
 
 - **Windows milestone**: **CONFIRMED (`CL3D-004` resolved)** — `Build PBR Map` succeeded cleanly with `Downtown_West/Maps/Demo_Environment`, and `Package .exe` cooked **`2,358 / 2,801` packages (`84%`)** with zero compile/shader/asset errors before hitting the old `900s` (15-min) timeout while encoding 4K `Downtown_West` textures.

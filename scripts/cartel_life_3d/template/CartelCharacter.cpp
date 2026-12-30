@@ -124,13 +124,13 @@ void ACartelCharacter::BuildVisualBody()
 	}
 
 	bUsingSkeletalMesh = false;
-	// Auto-assemble full dressed photorealistic CitySampleCrowd player (m_001 face + streetwear + Idle/Walk/Run anim)
+	// Auto-assemble full dressed photorealistic CitySampleCrowd player (m_004 face + streetwear + Idle/Walk/Run anim)
 	const TArray<const TCHAR*> PlayerOutfit = {
 		TEXT("/Game/CitySampleCrowd/Character/Male/NormalWeight/Meshes/m_tal_nrw_crewneck.m_tal_nrw_crewneck"),
 		TEXT("/Game/CitySampleCrowd/Character/Male/NormalWeight/Meshes/m_tal_nrw_jeans_belt.m_tal_nrw_jeans_belt"),
 		TEXT("/Game/CitySampleCrowd/Character/Male/NormalWeight/Meshes/m_tal_nrw_oxfords.m_tal_nrw_oxfords"),
 	};
-	if (FCartelRealAssets::AssembleCrowdCharacter(GetMesh(), this, CrowdParts, TEXT("m_001"), PlayerOutfit))
+	if (FCartelRealAssets::AssembleCrowdCharacter(GetMesh(), this, CrowdParts, TEXT("m_004"), PlayerOutfit))
 	{
 		IdleAnim = FCartelRealAssets::FindCrowdAnim(TEXT("MTN_N_Idle"));
 		WalkAnim = FCartelRealAssets::FindCrowdAnim(TEXT("MTN_N_Walk_F"));

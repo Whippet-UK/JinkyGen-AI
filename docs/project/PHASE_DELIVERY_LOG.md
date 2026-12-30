@@ -1,3 +1,22 @@
+## v1.6.439 — 2026-12-29 — CartelLife3D: 5 Plot Buildings + `m_004` Player + `vehicle06` Car + Grounded Station Polish (PENDING LOCAL / NOT CONFIRMED UPLOADED)
+
+### Intent
+Put all 5 plot setups inside real hollow walkable buildings using `Downtown_West` materials, switch the player to `m_004`, auto-load/cook `vehicle06`, and replace neon spinning cubes with grounded dark furniture tones.
+
+### Files changed
+- `scripts/cartel_life_3d/build_cartel_life_world.py`
+- `scripts/cartel_life_3d/template/CartelCharacter.cpp`
+- `scripts/cartel_life_3d/template/CartelEntities.cpp`
+- `docs/project/PROJECT_ISSUES_AND_FIXES.md`
+- `docs/project/C2C_UE59_BUILD_STATUS.md`
+- `docs/project/PROJECT_CHANGELOG.md`
+- `docs/project/PHASE_DELIVERY_LOG.md`
+- `docs/history/INDEX.md`
+- `docs/WORK_SESSION_HANDOVER.md`
+
+### Status
+VERIFIED (Linux only) — Windows rebuild/package/playtest pending sync to `C:\PanelForge` (`image_0716a0bf.png` confirmed `v1.6.438` running live at 46 FPS).
+
 ## v1.6.438 — 2026-12-29 — Fix CL3D-005 (45-min `Package .exe` timeout for 4K Fab texture cooks) (PENDING LOCAL / NOT CONFIRMED UPLOADED)
 
 ### Intent

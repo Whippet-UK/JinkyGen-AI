@@ -257,16 +257,17 @@ def _spawn_building_shell(
     trim_mat,
     door_side: str = "east",
     door_width: float = 280.0,
+    base_z: float = 0.0,
 ) -> None:
     """Spawn a clean hollow building shell with doorway on the specified side."""
     wall_t = 36.0
-    z_mid = height * 0.5
+    z_mid = base_z + height * 0.5
     s_h = height / 100.0
     wt = wall_t / 100.0
-    # Floor slightly above road base to avoid z-fighting
-    _spawn_box(actor_sub, cube_mesh, f"{prefix}_Floor", (cx, cy, -6.0), (sx / 100.0, sy / 100.0, 0.24), trim_mat)
+    # Floor slightly above ground to avoid z-fighting
+    _spawn_box(actor_sub, cube_mesh, f"{prefix}_Floor", (cx, cy, base_z - 4.0), (sx / 100.0, sy / 100.0, 0.24), trim_mat)
     # Roof slab
-    _spawn_box(actor_sub, cube_mesh, f"{prefix}_Roof", (cx, cy, height + 14.0), ((sx + 60.0) / 100.0, (sy + 60.0) / 100.0, 0.28), trim_mat)
+    _spawn_box(actor_sub, cube_mesh, f"{prefix}_Roof", (cx, cy, base_z + height + 14.0), ((sx + 60.0) / 100.0, (sy + 60.0) / 100.0, 0.28), trim_mat)
 
     hx = sx * 0.5
     hy = sy * 0.5
@@ -285,16 +286,16 @@ def _spawn_building_shell(
         if side_len > 20.0:
             _spawn_box(actor_sub, cube_mesh, f"{name}_L", (x, cy - (dw * 0.5 + side_len * 0.5), z_mid), (wt, side_len / 100.0, s_h), wall_mat)
             _spawn_box(actor_sub, cube_mesh, f"{name}_R", (x, cy + (dw * 0.5 + side_len * 0.5), z_mid), (wt, side_len / 100.0, s_h), wall_mat)
-        _spawn_box(actor_sub, cube_mesh, f"{name}_Header", (x, cy, door_h + hdr_h * 0.5), (wt + 0.06, dw / 100.0, hdr_h / 100.0), trim_mat)
-        _spawn_box(actor_sub, cube_mesh, f"{name}_Awning", (x + outward_sign * 56.0, cy, door_h + 12.0), (0.95, (dw + 110.0) / 100.0, 0.14), trim_mat)
+        _spawn_box(actor_sub, cube_mesh, f"{name}_Header", (x, cy, base_z + door_h + hdr_h * 0.5), (wt + 0.06, dw / 100.0, hdr_h / 100.0), trim_mat)
+        _spawn_box(actor_sub, cube_mesh, f"{name}_Awning", (x + outward_sign * 56.0, cy, base_z + door_h + 12.0), (0.95, (dw + 110.0) / 100.0, 0.14), trim_mat)
 
     def door_y(name, y, outward_sign):
         side_len = (sx - dw) * 0.5
         if side_len > 20.0:
             _spawn_box(actor_sub, cube_mesh, f"{name}_L", (cx - (dw * 0.5 + side_len * 0.5), y, z_mid), (side_len / 100.0, wt, s_h), wall_mat)
             _spawn_box(actor_sub, cube_mesh, f"{name}_R", (cx + (dw * 0.5 + side_len * 0.5), y, z_mid), (side_len / 100.0, wt, s_h), wall_mat)
-        _spawn_box(actor_sub, cube_mesh, f"{name}_Header", (cx, y, door_h + hdr_h * 0.5), (dw / 100.0, wt + 0.06, hdr_h / 100.0), trim_mat)
-        _spawn_box(actor_sub, cube_mesh, f"{name}_Awning", (cx, y + outward_sign * 56.0, door_h + 12.0), ((dw + 110.0) / 100.0, 0.95, 0.14), trim_mat)
+        _spawn_box(actor_sub, cube_mesh, f"{name}_Header", (cx, y, base_z + door_h + hdr_h * 0.5), (dw / 100.0, wt + 0.06, hdr_h / 100.0), trim_mat)
+        _spawn_box(actor_sub, cube_mesh, f"{name}_Awning", (cx, y + outward_sign * 56.0, base_z + door_h + 12.0), ((dw + 110.0) / 100.0, 0.95, 0.14), trim_mat)
 
     # West wall (-X)
     if door_side == "west":
@@ -334,8 +335,16 @@ def _ensure_always_cook_dirs(project_dir: Path) -> None:
         "/Game/CartelLife",
         "/Game/CitySampleCrowd/Character/Male",
         "/Game/CitySampleCrowd/Character/Anims",
-        "/Game/CitySampleVehicles/vehicle02_Car",
     ]
+    veh_root = project_dir / "Content" / "CitySampleVehicles"
+    found_v06 = False
+    if veh_root.exists():
+        for child in sorted(veh_root.iterdir()):
+            if child.is_dir() and "vehicle06" in child.name.lower():
+                wanted_dirs.append(f"/Game/CitySampleVehicles/{child.name}")
+                found_v06 = True
+    if not found_v06:
+        wanted_dirs.append("/Game/CitySampleVehicles/vehicle02_Car")
     missing_lines = []
     for d in wanted_dirs:
         line = f'+DirectoriesToAlwaysCook=(Path="{d}")'
@@ -349,6 +358,49 @@ def _ensure_always_cook_dirs(project_dir: Path) -> None:
             existing = existing.rstrip() + "\n\n" + section + "\n" + "\n".join(missing_lines) + "\n"
         ini_path.write_text(existing, encoding="utf-8")
         _log(f"Added {len(missing_lines)} AlwaysCook asset folders to DefaultGame.ini")
+
+
+def _find_downtown_west_materials(project_dir: Path) -> Dict[str, object]:
+    """Reuse Downtown_West's real brick/concrete/wood/metal/plaster materials for our 5 plot buildings (zero extra cook!)."""
+    out: Dict[str, object] = {}
+    ar = unreal.AssetRegistryHelpers.get_asset_registry()
+    assets = ar.get_assets_by_path("/Game/Downtown_West", recursive=True)
+    keywords = {
+        "brick": ["brick", "masonry"],
+        "concrete": ["concrete", "stucco", "plaster"],
+        "trim": ["trim", "metal", "iron", "dark", "roof", "asphalt"],
+        "wood": ["wood", "plank", "board"],
+        "tile": ["tile", "marble", "terrazzo"],
+    }
+    for data in assets:
+        cls_name = str(data.asset_class_path.asset_name)
+        if cls_name not in ("Material", "MaterialInstanceConstant"):
+            continue
+        name_l = str(data.asset_name).lower()
+        pkg_l = str(data.package_name).lower()
+        if "glass" in name_l or "decal" in name_l or "foliage" in pkg_l or "leaf" in name_l or "bark" in name_l:
+            continue
+        for slot, words in keywords.items():
+            if slot in out:
+                continue
+            if any(w in name_l for w in words):
+                obj = data.get_asset()
+                if obj is not None:
+                    out[slot] = obj
+    # Fallbacks from existing CartelLife PBR materials or BasicShapeMaterial
+    fallback_mat = unreal.EditorAssetLibrary.load_asset("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial")
+    for slot, fb_name in (
+        ("brick", "M_StreetBrick"),
+        ("concrete", "M_SidewalkConcrete"),
+        ("trim", "M_DarkTrim"),
+        ("wood", "M_ApartmentWood"),
+        ("tile", "M_LaundromatTile"),
+    ):
+        if slot not in out:
+            local = unreal.EditorAssetLibrary.load_asset(f"/Game/CartelLife/Materials/{fb_name}.{fb_name}")
+            out[slot] = local if local is not None else fallback_mat
+    _log(f"Downtown_West plot materials resolved: { {k: str(v.get_name()) if v else None for k, v in out.items()} }")
+    return out
 
 
 def _trace_ground_z(world, x: float, y: float, ref_z: float) -> float:
@@ -420,7 +472,7 @@ def _build_from_downtown_west(project_dir: Path, level_sub, actor_sub) -> bool:
             continue
         label = str(act.get_actor_label())
         tags = [str(t) for t in act.tags]
-        if label.startswith("CL_Spawn_") or label == "CL_PlayerStart" or label == "CL_PostProcess" or label == "CL_NavMeshBounds" or any(t.startswith("CL_Spawn_") for t in tags):
+        if label.startswith(("CL_Spawn_", "CL_Plot_")) or label in ("CL_PlayerStart", "CL_PostProcess", "CL_NavMeshBounds") or any(t.startswith("CL_Spawn_") for t in tags):
             try:
                 actor_sub.destroy_actor(act)
             except Exception:  # noqa: BLE001
@@ -464,43 +516,92 @@ def _build_from_downtown_west(project_dir: Path, level_sub, actor_sub) -> bool:
             _safe_set_prop(settings, "bloom_intensity", 0.14)
             _safe_set_prop(ppv, "settings", settings)
 
-    # Spawn PlayerStart slightly above grounded anchor
+    # Spawn PlayerStart cleanly on the plaza just outside the Safehouse front door
     ax, ay, az = float(anchor.x), float(anchor.y), float(anchor.z)
     gz0 = _trace_ground_z(world, ax, ay, az)
     ps = actor_sub.spawn_actor_from_class(unreal.PlayerStart, unreal.Vector(ax, ay, gz0 + 108.0), unreal.Rotator(0, 0, 0))
     if ps:
         ps.set_actor_label("CL_PlayerStart")
 
-    # 23 gameplay markers spaced cleanly along Downtown West's real plaza & streets (meters -> cm)
+    # Build 5 grounded hollow walkable plot buildings using Downtown_West's own real materials!
+    cube_mesh = unreal.EditorAssetLibrary.load_asset("/Engine/BasicShapes/Cube.Cube")
+    dw_mats = _find_downtown_west_materials(project_dir)
+    plots = [
+        # (prefix, center_dx, center_dy, sx, sy, height, wall_slot, trim_slot, door_side, door_w, light_rgb, light_int)
+        ("CL_Plot_Safehouse",  -620,    60,  780,  820, 380, "brick",    "trim", "east",  280, (1.00, 0.84, 0.58), 900.0),
+        ("CL_Plot_Laundromat", 2520,  -520,  920,  860, 400, "tile",     "trim", "west",  300, (0.46, 0.84, 1.00), 950.0),
+        ("CL_Plot_GrowHouse",  3120,  2650,  900,  820, 380, "brick",    "trim", "west",  280, (0.76, 0.34, 1.00), 950.0),
+        ("CL_Plot_Warehouse", -3120,  2750, 1180,  980, 520, "concrete", "trim", "south", 420, (1.00, 0.78, 0.44), 1250.0),
+        ("CL_Plot_Mansion",   -3320, -2950, 1240, 1060, 460, "concrete", "wood", "east",  380, (1.00, 0.86, 0.42), 1150.0),
+    ]
+    plot_ground_z: Dict[str, float] = {}
+    if cube_mesh:
+        for prefix, dx, dy, sx, sy, h, w_slot, t_slot, d_side, d_w, l_rgb, l_int in plots:
+            cx, cy = ax + dx, ay + dy
+            bz = _trace_ground_z(world, cx, cy, az)
+            plot_ground_z[prefix] = bz
+            _spawn_building_shell(
+                actor_sub,
+                cube_mesh,
+                prefix,
+                cx,
+                cy,
+                sx,
+                sy,
+                h,
+                dw_mats.get(w_slot),
+                dw_mats.get(t_slot),
+                door_side=d_side,
+                door_width=d_w,
+                base_z=bz,
+            )
+            _spawn_point_light(actor_sub, f"{prefix}_Light", (cx, cy, bz + h - 42.0), l_rgb, l_int, 980.0)
+        _log(f"Spawned {len(plots)} hollow Downtown_West plot buildings")
+
+    # 23 gameplay markers seated cleanly INSIDE their matching plot buildings (or roadside/alley spots)!
+    sh_z = plot_ground_z.get("CL_Plot_Safehouse", gz0)
+    lm_z = plot_ground_z.get("CL_Plot_Laundromat", gz0)
+    gh_z = plot_ground_z.get("CL_Plot_GrowHouse", gz0)
+    wh_z = plot_ground_z.get("CL_Plot_Warehouse", gz0)
+    mn_z = plot_ground_z.get("CL_Plot_Mansion", gz0)
+
     offsets = {
-        "CL_Spawn_PackingTable": (-380, -240),
-        "CL_Spawn_MixingTable": (-380, 120),
-        "CL_Spawn_ApartmentBed": (-460, 320),
-        "CL_Spawn_CashPallet_House": (-160, -260),
-        "CL_Spawn_PlayerCar": (380, -320),
-        "CL_Spawn_LaundromatSign": (2100, -450),
-        "CL_Spawn_LaundromatCounter": (2450, -650),
-        "CL_Spawn_CashPallet_Laundromat": (2580, -380),
-        "CL_Spawn_DeadDrop": (1850, -2650),
-        "CL_Spawn_Dumpster_Alley": (1500, -2300),
-        "CL_Spawn_TurfAlley": (2350, -3050),
-        "CL_Spawn_StreetExchange": (-1200, 1950),
-        "CL_Spawn_Dumpster_North": (-950, 2350),
-        "CL_Spawn_TurfNorth": (1450, 2900),
-        "CL_Spawn_GrowHouseSign": (2800, 2400),
-        "CL_Spawn_GrowHouseRack": (3150, 2650),
-        "CL_Spawn_CashPallet_GrowHouse": (2920, 2820),
-        "CL_Spawn_WarehouseSign": (-2750, 2450),
-        "CL_Spawn_WarehouseRack": (-3200, 2750),
-        "CL_Spawn_CashPallet_Warehouse": (-2920, 2920),
-        "CL_Spawn_MansionSign": (-2850, -2650),
-        "CL_Spawn_VaultDesk": (-3350, -2950),
-        "CL_Spawn_CashPallet_Mansion": (-3080, -3120),
+        # Inside T1 Safehouse room (west edge of plaza, door faces east toward player!)
+        "CL_Spawn_PackingTable":       (-780, -160, sh_z),
+        "CL_Spawn_MixingTable":        (-780,  180, sh_z),
+        "CL_Spawn_ApartmentBed":       (-780,  360, sh_z),
+        "CL_Spawn_CashPallet_House":   (-480, -180, sh_z),
+        # Parked right outside Safehouse so player walks out and sees vehicle06 immediately!
+        "CL_Spawn_PlayerCar":          ( 280, -420, None),
+        # T2 Laundromat
+        "CL_Spawn_LaundromatSign":     (1940, -520, None),
+        "CL_Spawn_LaundromatCounter":  (2560, -600, lm_z),
+        "CL_Spawn_CashPallet_Laundromat": (2740, -340, lm_z),
+        # Alley & Turf
+        "CL_Spawn_DeadDrop":           (1850, -2650, None),
+        "CL_Spawn_Dumpster_Alley":     (1500, -2300, None),
+        "CL_Spawn_TurfAlley":          (2350, -3050, None),
+        # North sidewalk & Exchange
+        "CL_Spawn_StreetExchange":     (-1200, 1950, None),
+        "CL_Spawn_Dumpster_North":     ( -950, 2350, None),
+        "CL_Spawn_TurfNorth":          ( 1450, 2900, None),
+        # T3 Grow House
+        "CL_Spawn_GrowHouseSign":      (2560, 2650, None),
+        "CL_Spawn_GrowHouseRack":      (3260, 2650, gh_z),
+        "CL_Spawn_CashPallet_GrowHouse": (2980, 2860, gh_z),
+        # T4 Warehouse
+        "CL_Spawn_WarehouseSign":      (-2480, 2180, None),
+        "CL_Spawn_WarehouseRack":      (-3240, 2900, wh_z),
+        "CL_Spawn_CashPallet_Warehouse": (-2860, 2900, wh_z),
+        # T5 Mansion
+        "CL_Spawn_MansionSign":        (-2580, -2950, None),
+        "CL_Spawn_VaultDesk":          (-3480, -2950, mn_z),
+        "CL_Spawn_CashPallet_Mansion": (-3120, -3180, mn_z),
     }
     placed = {}
-    for tag_name, (dx, dy) in offsets.items():
+    for tag_name, (dx, dy, forced_z) in offsets.items():
         px, py = ax + dx, ay + dy
-        pz = _trace_ground_z(world, px, py, az)
+        pz = float(forced_z) + 8.0 if forced_z is not None else _trace_ground_z(world, px, py, az)
         _spawn_marker(actor_sub, tag_name, (px, py, pz))
         placed[tag_name] = [round(px, 1), round(py, 1), round(pz, 1)]
 

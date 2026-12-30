@@ -9,10 +9,10 @@
 
 ## 0. Active / Interrupted Task (UPDATE THIS FIRST)
 
-- **Last updated:** 2026-12-29 (`v1.6.438` — **Raised `Package .exe` timeout to 45 min (`CL3D-005`)**: `Build PBR Map` confirmed working on Windows with `Downtown_West` (`CL3D-004` resolved!); `Package .exe` cooked `2,358 / 2,801` packages (84%) cleanly with zero errors before hitting the old 15-min cap)
-- **Current build point:** **CONFIRMED (Windows):** `Cartellife3dEditor` DLL compiles cleanly + `Build PBR Map` saves `Downtown_West/Maps/Demo_Environment` into `L_CartelBlock_Main` cleanly + cooks `Downtown_West` 4K textures cleanly! **VERIFIED (Linux only):** `v1.6.438` 45-min backend / 46-min UI timeout passed `16/16` Node tests, `compile_applet`, and `lint_applet`.
+- **Last updated:** 2026-12-29 (`v1.6.439` — **5 Real Plot Buildings + `m_004` Player + `vehicle06` Car + Grounded Station Polish**: after live screenshot `image_0716a0bf.png` confirmed `Cartellife3d.exe` running smoothly at 46 FPS inside `Downtown_West` with real `CitySampleCrowd` humans, added 5 hollow walkable plot buildings reusing `Downtown_West` materials, muted/grounded stations (no spinning boxes), switched player to **`m_004`**, and auto-wired **`vehicle06`** + `DefaultGame.ini` AlwaysCook)
+- **Current build point:** **CONFIRMED (Windows):** `Cartellife3d.exe` packages and runs live at 46 FPS in `Downtown_West` (`image_0716a0bf.png`). **VERIFIED (Linux only):** `v1.6.439` passed `py_compile`, static C++ audit (`13` files, `23/23` markers, `m_004` + `vehicle06`), `16/16` Node tests, `compile_applet`, and `lint_applet`.
 - **In-progress / interrupted work:** None.
-- **Exact next action:** Sync `v1.6.438` into `C:\PanelForge`, restart `Start-PanelForge.bat`, hard-refresh `http://localhost:3000`, and click **Package .exe** → **Play .exe** (the 2,358 already-encoded textures are cached in DDC so the retry should finish fast!).
+- **Exact next action:** Push/sync `v1.6.439` into `C:\PanelForge`, close Unreal Editor/game, click **Update CartelLife3D** → **Build PBR Map** → **Package .exe** → **Play .exe** (only `vehicle06` is newly cooked — everything else is already cached in DDC!).
 
 ---
 

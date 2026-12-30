@@ -7,6 +7,16 @@
 
 ---
 
+## v1.6.439 — 2026-12-29 — CartelLife3D: 5 Real Plot Buildings (`Downtown_West` Materials), `m_004` Player, `vehicle06` Car & Grounded Station Polish
+
+- **Why**: Live Windows screenshot (`image_0716a0bf.png`, 46 FPS) confirmed real `Downtown_West` city + `CitySampleCrowd` player/NPCs working cleanly; user reported missing buildings for the 5 plots (naked colored station cubes on the open plaza) and requested **`vehicle06`** and character **`m_004`**.
+- **What changed**:
+  - `scripts/cartel_life_3d/build_cartel_life_world.py`: added `base_z` to `_spawn_building_shell()`, added `_find_downtown_west_materials()` (reuses real `Downtown_West` brick/concrete/wood/tile/trim materials with zero extra cook cost), strips stale `CL_Plot_*` actors on rebuild, spawns 5 hollow walkable plot buildings (`CL_Plot_Safehouse`, `CL_Plot_Laundromat`, `CL_Plot_GrowHouse`, `CL_Plot_Warehouse`, `CL_Plot_Mansion`) seating their stations flush inside (`base_z + 8cm`), and dynamically adds `CitySampleVehicles/*vehicle06*` to `DefaultGame.ini` `+DirectoriesToAlwaysCook`.
+  - `scripts/cartel_life_3d/template/CartelCharacter.cpp`: switched player head from `m_001` to `m_004`.
+  - `scripts/cartel_life_3d/template/CartelEntities.cpp`: gave Police NPC head `m_001` (player uniquely owns `m_004`), added `AssetRegistry` auto-discovery for **`vehicle06`** (falling back to `vehicle02_Car`), muted neon station colors to gritty dark wood/steel/slate with softer lights, and stopped spinning furniture cubes (`TurfMarker` light pulses only, keeping `PulseAccum` advancing).
+- **Validation (Linux container)**: `py_compile`, static C++ audit (`13` files, `23/23` markers, `m_004` + `vehicle06`), `16/16` Node tests, `compile_applet`, and `lint_applet` passed. Windows rebuild/playtest pending.
+- **Dependencies**: none added, removed, or upgraded.
+
 ## v1.6.438 — 2026-12-29 — Fix CL3D-005 (Raise `Package .exe` timeout to 45 minutes for 4K Fab texture cooks)
 
 - **Why**: Windows confirmed `Build PBR Map` succeeded (`CL3D-004` resolved!), and `Package .exe` cooked `2,358 / 2,801` packages (`84%`) with zero errors before hitting the old `15 minute` (`900_000ms`) timeout while encoding 4K `Downtown_West` textures.

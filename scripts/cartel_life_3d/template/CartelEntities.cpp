@@ -252,28 +252,34 @@ void ACartelStation::BuildVisuals()
 	switch (StationKind)
 	{
 	case ECartelStationKind::PackingTable:
-		BaseColor = FLinearColor(0.28f, 0.19f, 0.12f, 1.f);
-		AccentColor = FLinearColor(0.16f, 0.86f, 0.42f, 1.f);
-		DetailColor = FLinearColor(0.76f, 0.80f, 0.84f, 1.f);
+		BaseColor = FLinearColor(0.18f, 0.12f, 0.08f, 1.f);
+		AccentColor = FLinearColor(0.12f, 0.36f, 0.22f, 1.f);
+		DetailColor = FLinearColor(0.42f, 0.34f, 0.24f, 1.f);
 		BaseScale = FVector(1.8f, 0.9f, 0.85f);
-		DetailScale = FVector(0.42f, 0.34f, 0.08f);
-		DetailLoc = FVector(-35.f, 0.f, 86.f);
-		LightColor = FLinearColor(0.20f, 0.95f, 0.48f, 1.f);
+		AccentScale = FVector(0.38f, 0.26f, 0.16f);
+		AccentLoc = FVector(34.f, 0.f, 92.f);
+		DetailScale = FVector(0.46f, 0.36f, 0.10f);
+		DetailLoc = FVector(-35.f, 0.f, 89.f);
+		BaseRough = 0.68f;
+		BaseMetal = 0.04f;
+		LightColor = FLinearColor(0.95f, 0.82f, 0.56f, 1.f);
+		LightIntensity = 220.f;
 		break;
 	case ECartelStationKind::MixingTable:
-		BaseColor = FLinearColor(0.24f, 0.27f, 0.30f, 1.f);
-		AccentColor = FLinearColor(0.78f, 0.42f, 0.98f, 1.f);
-		DetailColor = FLinearColor(0.92f, 0.88f, 0.80f, 1.f);
+		BaseColor = FLinearColor(0.16f, 0.18f, 0.20f, 1.f);
+		AccentColor = FLinearColor(0.34f, 0.26f, 0.42f, 1.f);
+		DetailColor = FLinearColor(0.68f, 0.66f, 0.60f, 1.f);
 		BaseScale = FVector(1.65f, 0.85f, 0.88f);
 		BaseLoc = FVector(0.f, 0.f, 44.f);
-		AccentLoc = FVector(0.f, 0.f, 98.f);
+		AccentScale = FVector(0.30f, 0.24f, 0.16f);
+		AccentLoc = FVector(-32.f, 0.f, 96.f);
 		if (DetailMesh && Cyl) DetailMesh->SetStaticMesh(Cyl);
-		DetailScale = FVector(0.22f, 0.22f, 0.28f);
-		DetailLoc = FVector(36.f, 0.f, 102.f);
-		BaseRough = 0.32f;
-		BaseMetal = 0.35f;
-		LightColor = FLinearColor(0.76f, 0.42f, 1.0f, 1.f);
-		LightIntensity = 520.f;
+		DetailScale = FVector(0.20f, 0.20f, 0.26f);
+		DetailLoc = FVector(36.f, 0.f, 101.f);
+		BaseRough = 0.40f;
+		BaseMetal = 0.45f;
+		LightColor = FLinearColor(0.82f, 0.72f, 0.92f, 1.f);
+		LightIntensity = 200.f;
 		break;
 	case ECartelStationKind::DeadDrop:
 		BaseColor = FLinearColor(0.10f, 0.22f, 0.16f, 1.f);
@@ -421,30 +427,34 @@ void ACartelStation::BuildVisuals()
 		LightIntensity = 620.f;
 		break;
 	case ECartelStationKind::ApartmentBed:
-		BaseColor = FLinearColor(0.24f, 0.18f, 0.13f, 1.f);
-		AccentColor = FLinearColor(0.20f, 0.34f, 0.54f, 1.f);
-		DetailColor = FLinearColor(0.90f, 0.90f, 0.88f, 1.f);
-		BaseScale = FVector(2.0f, 1.3f, 0.52f);
-		BaseLoc = FVector(0.f, 0.f, 26.f);
+		BaseColor = FLinearColor(0.14f, 0.10f, 0.07f, 1.f);
+		AccentColor = FLinearColor(0.14f, 0.18f, 0.24f, 1.f);
+		DetailColor = FLinearColor(0.58f, 0.56f, 0.52f, 1.f);
+		BaseScale = FVector(2.0f, 1.3f, 0.48f);
+		BaseLoc = FVector(0.f, 0.f, 24.f);
 		AccentScale = FVector(1.92f, 1.24f, 0.22f);
-		AccentLoc = FVector(0.f, 0.f, 56.f);
+		AccentLoc = FVector(0.f, 0.f, 54.f);
 		DetailScale = FVector(0.52f, 0.96f, 0.16f);
-		DetailLoc = FVector(-64.f, 0.f, 70.f);
-		LightColor = FLinearColor(0.45f, 0.68f, 1.0f, 1.f);
-		LightIntensity = 380.f;
+		DetailLoc = FVector(-64.f, 0.f, 68.f);
+		BaseRough = 0.78f;
+		BaseMetal = 0.02f;
+		LightColor = FLinearColor(0.95f, 0.80f, 0.58f, 1.f);
+		LightIntensity = 180.f;
 		break;
 	case ECartelStationKind::CashPallet:
-		BaseColor = FLinearColor(0.32f, 0.24f, 0.14f, 1.f);
-		AccentColor = FLinearColor(0.14f, 0.64f, 0.24f, 1.f);
-		DetailColor = FLinearColor(0.94f, 0.84f, 0.42f, 1.f);
-		BaseScale = FVector(1.2f, 0.9f, 0.18f);
-		BaseLoc = FVector(0.f, 0.f, 9.f);
-		AccentScale = FVector(0.95f, 0.68f, 0.42f);
-		AccentLoc = FVector(0.f, 0.f, 38.f);
-		DetailScale = FVector(0.98f, 0.12f, 0.08f);
-		DetailLoc = FVector(0.f, 0.f, 56.f);
-		LightColor = FLinearColor(0.18f, 0.88f, 0.34f, 1.f);
-		LightIntensity = 320.f;
+		BaseColor = FLinearColor(0.20f, 0.14f, 0.09f, 1.f);
+		AccentColor = FLinearColor(0.11f, 0.34f, 0.16f, 1.f);
+		DetailColor = FLinearColor(0.58f, 0.50f, 0.28f, 1.f);
+		BaseScale = FVector(1.2f, 0.9f, 0.16f);
+		BaseLoc = FVector(0.f, 0.f, 8.f);
+		AccentScale = FVector(0.95f, 0.68f, 0.34f);
+		AccentLoc = FVector(0.f, 0.f, 34.f);
+		DetailScale = FVector(0.98f, 0.12f, 0.06f);
+		DetailLoc = FVector(0.f, 0.f, 50.f);
+		BaseRough = 0.82f;
+		BaseMetal = 0.02f;
+		LightColor = FLinearColor(0.42f, 0.78f, 0.44f, 1.f);
+		LightIntensity = 150.f;
 		break;
 	case ECartelStationKind::HidingSpot:
 		BaseColor = FLinearColor(0.11f, 0.22f, 0.14f, 1.f);
@@ -516,22 +526,12 @@ void ACartelStation::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
 	if (IsHidden() || !AccentMesh) return;
-	PulseAccum += DeltaTime;
-	if (StationKind != ECartelStationKind::ApartmentBed
-		&& StationKind != ECartelStationKind::CashPallet
-		&& StationKind != ECartelStationKind::GrowHouseRack
-		&& StationKind != ECartelStationKind::WarehouseRack
-		&& StationKind != ECartelStationKind::VaultDesk
-		&& StationKind != ECartelStationKind::LaundromatBuySign
-		&& StationKind != ECartelStationKind::GrowHouseSign
-		&& StationKind != ECartelStationKind::WarehouseSign
-		&& StationKind != ECartelStationKind::MansionSign
-		&& StationKind != ECartelStationKind::TurfMarker
-		&& StationKind != ECartelStationKind::HidingSpot)
+	if (StationKind == ECartelStationKind::TurfMarker)
 	{
-		FRotator Rot = AccentMesh->GetRelativeRotation();
-		Rot.Yaw += DeltaTime * 38.f;
-		AccentMesh->SetRelativeRotation(Rot);
+		// Subtle slow pulse only on turf beacons; keep furniture/tables completely still and realistic
+		PulseAccum += DeltaTime;
+		const float Pulse = 520.f + FMath::Sin(PulseAccum * 2.5f) * 140.f;
+		if (BeaconLight) BeaconLight->SetIntensity(Pulse);
 	}
 }
 
@@ -742,7 +742,7 @@ void ACartelNPC::BuildProceduralBody()
 	TArray<const TCHAR*> OutfitPaths;
 	if (Role == ECartelNpcRole::Police)
 	{
-		HeadFolder = TEXT("m_004");
+		HeadFolder = TEXT("m_001");
 		OutfitPaths = {
 			TEXT("/Game/CitySampleCrowd/Character/Male/NormalWeight/Meshes/m_tal_nrw_buttonDown_tie_blazer.m_tal_nrw_buttonDown_tie_blazer"),
 			TEXT("/Game/CitySampleCrowd/Character/Male/NormalWeight/Meshes/m_tal_nrw_slacks_belt.m_tal_nrw_slacks_belt"),
@@ -1216,35 +1216,106 @@ void ACartelVehicle::BuildCarVisuals()
 		}
 	}
 
-	// 2. Auto-load real CitySampleVehicles vehicle02_Car (body + glass + 4 spinning wheels)
+	// 2. Auto-load CitySampleVehicles vehicle06 (any variant folder matching vehicle06), falling back to vehicle02_Car
 	if (CustomCarMesh)
 	{
-		if (UStaticMesh* RealBody = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/CitySampleVehicles/vehicle02_Car/Mesh/SM_vehCar_vehicle02_No_Wheel.SM_vehCar_vehicle02_No_Wheel")))
+		UStaticMesh* RealBody = nullptr;
+		UStaticMesh* RealGlass = nullptr;
+		UStaticMesh* WmFL = nullptr;
+		UStaticMesh* WmFR = nullptr;
+		UStaticMesh* WmRL = nullptr;
+		UStaticMesh* WmRR = nullptr;
+
+		FAssetRegistryModule& ARModule = FModuleManager::LoadModuleChecked<FAssetRegistryModule>(TEXT("AssetRegistry"));
+		IAssetRegistry& AR = ARModule.Get();
+		TArray<FAssetData> VehAssets;
+		AR.GetAssetsByPath(FName(TEXT("/Game/CitySampleVehicles")), VehAssets, true);
+		for (const FAssetData& Data : VehAssets)
+		{
+			if (Data.AssetClassPath.GetAssetName() != FName(TEXT("StaticMesh"))) continue;
+			const FString Pkg = Data.PackageName.ToString();
+			if (!Pkg.Contains(TEXT("vehicle06"), ESearchCase::IgnoreCase)) continue;
+			const FString Name = Data.AssetName.ToString();
+			if (!RealBody && Name.Contains(TEXT("No_Wheel"), ESearchCase::IgnoreCase))
+			{
+				RealBody = Cast<UStaticMesh>(Data.GetAsset());
+			}
+			else if (!RealGlass && (Name.Contains(TEXT("All_Trans"), ESearchCase::IgnoreCase) || Name.Contains(TEXT("Glass"), ESearchCase::IgnoreCase)))
+			{
+				RealGlass = Cast<UStaticMesh>(Data.GetAsset());
+			}
+			else if (!WmFL && Name.Contains(TEXT("Wheel_Front_L"), ESearchCase::IgnoreCase))
+			{
+				WmFL = Cast<UStaticMesh>(Data.GetAsset());
+			}
+			else if (!WmFR && Name.Contains(TEXT("Wheel_Front_R"), ESearchCase::IgnoreCase))
+			{
+				WmFR = Cast<UStaticMesh>(Data.GetAsset());
+			}
+			else if (!WmRL && Name.Contains(TEXT("Wheel_Rear_L"), ESearchCase::IgnoreCase))
+			{
+				WmRL = Cast<UStaticMesh>(Data.GetAsset());
+			}
+			else if (!WmRR && Name.Contains(TEXT("Wheel_Rear_R"), ESearchCase::IgnoreCase))
+			{
+				WmRR = Cast<UStaticMesh>(Data.GetAsset());
+			}
+		}
+
+		// Single-mesh fallback inside vehicle06 if No_Wheel isn't used
+		if (!RealBody)
+		{
+			for (const FAssetData& Data : VehAssets)
+			{
+				if (Data.AssetClassPath.GetAssetName() != FName(TEXT("StaticMesh"))) continue;
+				const FString Pkg = Data.PackageName.ToString();
+				const FString Name = Data.AssetName.ToString();
+				if (Pkg.Contains(TEXT("vehicle06"), ESearchCase::IgnoreCase)
+					&& !Name.Contains(TEXT("Wheel"), ESearchCase::IgnoreCase)
+					&& !Name.Contains(TEXT("Trans"), ESearchCase::IgnoreCase)
+					&& !Name.Contains(TEXT("Glass"), ESearchCase::IgnoreCase)
+					&& !Name.Contains(TEXT("Col"), ESearchCase::IgnoreCase))
+				{
+					RealBody = Cast<UStaticMesh>(Data.GetAsset());
+					break;
+				}
+			}
+		}
+
+		// Fallback to vehicle02_Car if vehicle06 isn't present
+		if (!RealBody)
+		{
+			RealBody = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/CitySampleVehicles/vehicle02_Car/Mesh/SM_vehCar_vehicle02_No_Wheel.SM_vehCar_vehicle02_No_Wheel"));
+			RealGlass = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/CitySampleVehicles/vehicle02_Car/Mesh/SM_All_Trans_vehCar_vehicle02.SM_All_Trans_vehCar_vehicle02"));
+			WmFL = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/CitySampleVehicles/vehicle02_Car/Mesh/SM_Wheel_Front_L_vehCar_vehicle02.SM_Wheel_Front_L_vehCar_vehicle02"));
+			WmFR = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/CitySampleVehicles/vehicle02_Car/Mesh/SM_Wheel_Front_R_vehCar_vehicle02.SM_Wheel_Front_R_vehCar_vehicle02"));
+			WmRL = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/CitySampleVehicles/vehicle02_Car/Mesh/SM_Wheel_Rear_L_vehCar_vehicle02.SM_Wheel_Rear_L_vehCar_vehicle02"));
+			WmRR = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/CitySampleVehicles/vehicle02_Car/Mesh/SM_Wheel_Rear_R_vehCar_vehicle02.SM_Wheel_Rear_R_vehCar_vehicle02"));
+		}
+
+		if (RealBody)
 		{
 			CustomCarMesh->SetStaticMesh(RealBody);
 			CustomCarMesh->SetVisibility(true);
 			bUsingRealMultiMeshCar = true;
 
-			if (UStaticMesh* Glass = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/CitySampleVehicles/vehicle02_Car/Mesh/SM_All_Trans_vehCar_vehicle02.SM_All_Trans_vehCar_vehicle02")))
+			if (RealGlass && RealCarGlass)
 			{
-				RealCarGlass->SetStaticMesh(Glass);
+				RealCarGlass->SetStaticMesh(RealGlass);
 				RealCarGlass->SetVisibility(true);
 			}
 
-			auto SetupRealWheel = [&](UStaticMeshComponent* W, const TCHAR* Path, const FVector& FallbackAxle) {
-				if (!W) return;
-				if (UStaticMesh* Wm = LoadObject<UStaticMesh>(nullptr, Path))
-				{
-					W->SetStaticMesh(Wm);
-					const FVector Origin = Wm->GetBounds().Origin;
-					W->SetRelativeLocation(Origin.Size() < 20.f ? FallbackAxle : FVector::ZeroVector);
-					W->SetVisibility(true);
-				}
+			auto SetupRealWheel = [&](UStaticMeshComponent* W, UStaticMesh* Wm, const FVector& FallbackAxle) {
+				if (!W || !Wm) return;
+				W->SetStaticMesh(Wm);
+				const FVector Origin = Wm->GetBounds().Origin;
+				W->SetRelativeLocation(Origin.Size() < 20.f ? FallbackAxle : FVector::ZeroVector);
+				W->SetVisibility(true);
 			};
-			SetupRealWheel(RealWheelFL, TEXT("/Game/CitySampleVehicles/vehicle02_Car/Mesh/SM_Wheel_Front_L_vehCar_vehicle02.SM_Wheel_Front_L_vehCar_vehicle02"), FVector(138.f, -86.f, 34.f));
-			SetupRealWheel(RealWheelFR, TEXT("/Game/CitySampleVehicles/vehicle02_Car/Mesh/SM_Wheel_Front_R_vehCar_vehicle02.SM_Wheel_Front_R_vehCar_vehicle02"), FVector(138.f, 86.f, 34.f));
-			SetupRealWheel(RealWheelRL, TEXT("/Game/CitySampleVehicles/vehicle02_Car/Mesh/SM_Wheel_Rear_L_vehCar_vehicle02.SM_Wheel_Rear_L_vehCar_vehicle02"), FVector(-138.f, -86.f, 34.f));
-			SetupRealWheel(RealWheelRR, TEXT("/Game/CitySampleVehicles/vehicle02_Car/Mesh/SM_Wheel_Rear_R_vehCar_vehicle02.SM_Wheel_Rear_R_vehCar_vehicle02"), FVector(-138.f, 86.f, 34.f));
+			SetupRealWheel(RealWheelFL, WmFL, FVector(138.f, -86.f, 34.f));
+			SetupRealWheel(RealWheelFR, WmFR, FVector(138.f, 86.f, 34.f));
+			SetupRealWheel(RealWheelRL, WmRL, FVector(-138.f, -86.f, 34.f));
+			SetupRealWheel(RealWheelRR, WmRR, FVector(-138.f, 86.f, 34.f));
 			HidePrimitiveCar();
 			return;
 		}

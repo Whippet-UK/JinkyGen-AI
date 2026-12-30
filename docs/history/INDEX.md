@@ -1,3 +1,7 @@
+## 2026-12-29 — v1.6.439 CartelLife3D (5 Plot Buildings, `m_004` Player, `vehicle06` Car & Grounded Stations)
+
+- Live screenshot `image_0716a0bf.png` confirmed `Cartellife3d.exe` running at 46 FPS in `Downtown_West`; added 5 hollow walkable plot buildings reusing `Downtown_West` materials, muted/grounded stations (no spinning boxes), switched player to `m_004`, and auto-discovered/cooked `vehicle06`.
+
 ## 2026-12-29 — v1.6.438 Fix CL3D-005 (45-min `Package .exe` timeout for 4K Fab cooks)
 
 - Windows confirmed `Build PBR Map` succeeded (`CL3D-004` resolved) and `Package .exe` cooked `2,358 / 2,801` packages cleanly before hitting the 15-min timeout; raised backend timeout to 45 min (`2_700_000ms`) and UI timeout to 46 min (`2_760_000ms`).

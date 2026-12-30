@@ -4,13 +4,22 @@
 
 ---
 
+## CL3D-006 — Live `Downtown_West` screenshot (`image_0716a0bf.png`): bare stations on open plaza without plot buildings + user requested `vehicle06` & `m_004` (2026-12-29)
+
+- **Symptom (user live Windows screenshot `image_0716a0bf.png`, 46 FPS):** Real `Downtown_West` city, puddles, rain, streetlights, dressed `CitySampleCrowd` player/NPCs, and minimap all look awesome — only the previous placeholder stations (`PackingTable`, `MixingTable`, `ApartmentBed`, `CashPallet`) sat out in the open brick plaza as bare colored/spinning cubes without plot buildings. User also requested **`vehicle06`** and character **`m_004`**.
+- **Attempted fix (`v1.6.439`):**
+  - `scripts/cartel_life_3d/build_cartel_life_world.py`: added `base_z` support to `_spawn_building_shell()`, added `_find_downtown_west_materials()` (reusing `Downtown_West`'s real brick/concrete/wood/tile/trim materials at zero extra texture cook cost), removed stale `CL_Plot_*` actors on rebuild, spawned **all 5 grounded hollow walkable plot buildings** (`CL_Plot_Safehouse`, `CL_Plot_Laundromat`, `CL_Plot_GrowHouse`, `CL_Plot_Warehouse`, `CL_Plot_Mansion`) with open doorways/awnings and interior lighting seating their matching `CL_Spawn_*` stations flush on the floor (`base_z + 8cm`), and dynamically added `CitySampleVehicles/*vehicle06*` to `Config/DefaultGame.ini` `+DirectoriesToAlwaysCook`.
+  - `scripts/cartel_life_3d/template/CartelCharacter.cpp`: switched player head from `m_001` to **`m_004`**.
+  - `scripts/cartel_life_3d/template/CartelEntities.cpp`: switched Police NPC head from `m_004` to `m_001` (keeping `m_004` unique to the player), auto-discovered **`vehicle06`** via `AssetRegistry` inside `/Game/CitySampleVehicles` (falling back to `vehicle02_Car`), muted neon station colors to gritty dark wood/steel/slate with softer lights, and stopped spinning furniture cubes (`TurfMarker` light pulses only).
+- **Validation status:** Attempted fix verified in Linux (`py_compile`, static C++ audit, `23/23` markers, `16/16` Node tests, `compile_applet`, `lint_applet`); Windows rebuild/playtest pending.
+
 ## CL3D-005 — `Package .exe` timed out at `900s` (15 min) at `2,358 / 2,801` packages cooked (2026-12-29)
 
 - **Symptom (user Windows log, `Cartellife3d`, `HTTP 207`, `900.02s`):** `Build PBR Map` succeeded (confirming `CL3D-004` resolved!), and `Package .exe` cooked `2,358` / `2,801` packages (`84%`) with zero compile/shader/asset errors before hitting the hardcoded `15 minute` (`900_000ms`) timeout while encoding 4K (`4096x4096`) `Downtown_West` textures.
 - **Attempted fix (`v1.6.438`):**
   - `server/services/jinky-game-projects.ts`: raised `PACKAGE_EXE_TIMEOUT_MS` from `900_000` (15 min) to `2_700_000` (45 min).
   - `src/components/jinky/JinkyGameProjectsSection.tsx`: raised `package-exe` fetch timeout from `960_000` (16 min) to `2_760_000` (46 min).
-- **Validation status:** Attempted fix verified in Linux (`16/16` Node tests, `compile_applet`, `lint_applet`); Windows **Package .exe → Play .exe** re-test pending (UE DDC caches the first 2,358 cooked textures so the next run finishes much faster!).
+- **Validation status:** **CONFIRMED (Windows)** — `Cartellife3d.exe` packaged cleanly and ran live at 46 FPS inside `Downtown_West` (`image_0716a0bf.png`)!
 
 ## CL3D-004 — `Build PBR Map`: `Could not duplicate /Game/Downtown_West/Maps/Demo_Environment to /Game/Maps/L_CartelBlock_Main` (2026-12-29)
 
