@@ -1,5 +1,6 @@
 ## Blender Game Export Recovery and Scene Preservation — v1.6.481 (2026-12-30)
 
+- **Context guard:** The exporter now refuses to run outside Blender Object Mode, avoiding accidental edits to component selection or an invalid export-operator context.
 - Blender FBX exports are now staged to temporary files and promoted only after successful non-empty output validation. Individual object failures are recorded and do not abort the remaining batch.
 - The exporter preserves the original Blender selection and active object, caps runs at 500 meshes, and records per-asset file sizes plus aggregate success/failure counts in its manifest.
 - Static-mesh FBX export only; skeletal/animation workflows are not included. Focused regression coverage and a dedicated package test command were added.
