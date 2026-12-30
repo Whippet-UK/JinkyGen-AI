@@ -342,6 +342,9 @@ export function normalizeVoiceCommand(rawText: string): 'stop_voice' | 'clear_me
   return null;
 }
 
+export const MAX_PENDING_VOICE_SENTENCES = 32;
+export const MAX_PENDING_VOICE_CHARACTERS = 12_000;
+
 interface QueuedSpeechItem {
   epoch: number;
   text: string;
@@ -354,6 +357,8 @@ export class JinkySpeechQueue {
   private queue: QueuedSpeechItem[] = [];
   private activeSynthesisControllers = new Set<AbortController>();
   private draining = false;
+  private pendingCharacters = 0;
+  private overflowNotified = false;
   private volume = 1;
   private activeAudio: HTMLAudioElement | null = null;
   private activeObjectUrl: string | null = null;
@@ -385,6 +390,15 @@ export class JinkySpeechQueue {
     const cleaned = cleanForSpeech(rawSentence);
     if (!cleaned || !/[A-Za-z0-9]/.test(cleaned)) return;
 
+    if (this.queue.length >= MAX_PENDING_VOICE_SENTENCES ||
+        this.pendingCharacters + cleaned.length > MAX_PENDING_VOICE_CHARACTERS) {
+      if (!this.overflowNotified) {
+        this.onError?.('Jinky voice queue is full; additional speech is being held back. Shorten the response or let playback catch up.');
+        this.overflowNotified = true;
+      }
+      return;
+    }
+    this.overflowNotified = false;
     const itemEpoch = this.epoch;
     const controller = new AbortController();
     this.queue.push({
@@ -393,6 +407,7 @@ export class JinkySpeechQueue {
       controller,
       overrides,
     });
+    this.pendingCharacters += cleaned.length;
 
     if (!this.draining) {
       void this.drain();
@@ -404,6 +419,8 @@ export class JinkySpeechQueue {
     for (const controller of this.activeSynthesisControllers) controller.abort();
     this.activeSynthesisControllers.clear();
     this.queue = [];
+    this.pendingCharacters = 0;
+    this.overflowNotified = false;
     this.stopCurrentAudio();
     this.onSpeakingChange?.(false);
   }
@@ -471,6 +488,8 @@ export class JinkySpeechQueue {
     try {
       while (this.queue.length > 0) {
         const item = this.queue.shift()!;
+        this.pendingCharacters = Math.max(0, this.pendingCharacters - item.text.length);
+        this.overflowNotified = false;
         if (item.epoch !== this.epoch) continue;
         this.activeSynthesisControllers.add(item.controller);
         let blob: Blob | null = null;
