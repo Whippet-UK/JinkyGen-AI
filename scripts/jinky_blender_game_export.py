@@ -59,8 +59,6 @@ def collect_skeletal_mesh_metadata(meshes, triangle_budget=0):
                     "triangleCount": len(evaluated_mesh.loop_triangles),
                     "triangleBudget": triangle_budget if triangle_budget > 0 else None,
                     "triangleBudgetExceeded": bool(triangle_budget > 0 and len(evaluated_mesh.loop_triangles) > triangle_budget),
-                    "triangleBudget": triangle_budget if triangle_budget > 0 else None,
-                    "triangleBudgetExceeded": bool(triangle_budget > 0 and len(evaluated_mesh.loop_triangles) > triangle_budget),
                     "dimensions": [round(float(value), 6) for value in evaluated.dimensions],
                 })
             finally:
