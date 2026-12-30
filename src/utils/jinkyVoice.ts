@@ -386,17 +386,17 @@ export class JinkySpeechQueue {
     }
   }
 
-  enqueue(rawSentence: string, overrides?: VoiceSynthesisOverrides): void {
+  enqueue(rawSentence: string, overrides?: VoiceSynthesisOverrides): boolean {
     const cleaned = cleanForSpeech(rawSentence);
-    if (!cleaned || !/[A-Za-z0-9]/.test(cleaned)) return;
+    if (!cleaned || !/[A-Za-z0-9]/.test(cleaned)) return false;
 
     if (this.queue.length >= MAX_PENDING_VOICE_SENTENCES ||
         this.pendingCharacters + cleaned.length > MAX_PENDING_VOICE_CHARACTERS) {
       if (!this.overflowNotified) {
-        this.onError?.('Jinky voice queue is full; additional speech is being held back. Shorten the response or let playback catch up.');
+        this.onError?.('Jinky voice queue is full; this speech segment was not queued. Shorten the response or let playback catch up.');
         this.overflowNotified = true;
       }
-      return;
+      return false;
     }
     this.overflowNotified = false;
     const itemEpoch = this.epoch;
@@ -412,6 +412,16 @@ export class JinkySpeechQueue {
     if (!this.draining) {
       void this.drain();
     }
+    return true;
+  }
+
+  getQueueStatus(): { pendingSentences: number; pendingCharacters: number; synthesizing: boolean; speaking: boolean } {
+    return {
+      pendingSentences: this.queue.length,
+      pendingCharacters: this.pendingCharacters,
+      synthesizing: this.activeSynthesisControllers.size > 0,
+      speaking: this.draining,
+    };
   }
 
   cancelAll(): void {
