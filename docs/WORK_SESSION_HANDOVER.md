@@ -1,3 +1,9 @@
+## 212. Jinky Local Knowledge heading-aware chunking (v1.6.504, 2026-12-30)
+
+- `chunkRagDocument` now detects Markdown headings at the calculated boundary or within the final four lines of a chunk. When found, it ends the current passage before the heading and starts the next passage at the heading.
+- This avoids splitting section labels away from the passages they describe. Heading boundaries skip overlap only for that transition; other chunks retain the existing overlap and source line ranges.
+- Added a regression test asserting heading text and exact 1-based line starts for subsequent section passages.
+
 ## 211. Jinky non-disruptive voice queue management (v1.6.503, 2026-12-30)
 
 - Added `JinkySpeechQueue.clearPending()`, which aborts and removes only queued items and returns the number removed. It does not advance the queue epoch or abort the active synthesis/playback item.
