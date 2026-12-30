@@ -129,6 +129,7 @@ export async function ensureCuaDriverDaemon(executable: string): Promise<void> {
   await runCli(executable, ['autostart', 'kick'], { timeoutMs: 20_000 }).catch(() => '');
   if (!(await isRunning())) {
     const child = spawn(executable, ['serve'], { detached: true, stdio: 'ignore', windowsHide: true });
+    child.on('error', () => undefined);
     child.unref();
   }
   for (let attempt = 0; attempt < 12; attempt += 1) {
