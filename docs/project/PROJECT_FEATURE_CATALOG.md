@@ -1,3 +1,9 @@
+## Blender surface shading diagnostics — v1.6.501 (2026-12-30)
+
+- Blender static-mesh and skeletal-submesh export now records smooth-shaded polygon count, flat-shaded polygon count and smooth-shading coverage from evaluated export geometry. This makes smoothing/normal presentation visible in the handoff without changing shading or geometry.
+- Unreal 5.9 manifest ingestion validates bounded polygon counts and finite coverage values, then carries the diagnostics into the per-asset/per-character import report.
+- Added Blender exporter and Unreal importer regression coverage for shading metadata and propagation.
+
 ## v1.6.500 — 2026-12-30 — Blender degenerate geometry diagnostics
 
 - Blender game export now counts near-zero-area polygons (area at or below 1e-12) on evaluated static meshes and skeletal submeshes. Each affected mesh receives a bounded `zeroAreaPolygonCount` and `hasDegeneratePolygons` warning flag.
