@@ -241,6 +241,7 @@ export function createCuaDriverAdapters(executable: string): CuaDriverAdapters {
       let tool = '';
       let args: Record<string, unknown> = {};
       const captureBinding = latestCaptureId ? { capture_id: latestCaptureId } : {};
+      if (requiresFreshCaptureAfterAction(action.type)) latestCaptureId = null;
       switch (action.type) {
         case 'click':
         case 'double_click':
@@ -259,12 +260,10 @@ export function createCuaDriverAdapters(executable: string): CuaDriverAdapters {
           break;
         }
         case 'type':
-          latestCaptureId = null;
           tool = 'type_text';
           args = { text: action.text, scope: 'desktop' };
           break;
         case 'press_key': {
-          latestCaptureId = null;
           tool = 'press_key';
           const keys = [...action.keys];
           const modifiers = keys.filter(key => /^(?:Ctrl|Control|Alt|Shift|Meta|Win|Cmd|Super)$/i.test(key))
