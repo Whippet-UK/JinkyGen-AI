@@ -1,3 +1,7 @@
+## 2026-12-30 — v1.6.469 Jinky Visual Local Knowledge Graph
+
+- Added a bounded SVG graph view for up to 24 concepts and 48 evidence-backed co-occurrence links, while retaining the textual source-line evidence list. Deterministic, local-only and dependency-free; not a semantic ontology.
+
 ## 2026-12-30 — v1.6.468 Jinky Office ZIP Structure Validation
 
 - Validated ZIP EOCD and central-directory bounds, single-disk metadata and unsupported ZIP64 markers; rejects malformed, encrypted, duplicate and mismatched selected entries before XML parsing.
