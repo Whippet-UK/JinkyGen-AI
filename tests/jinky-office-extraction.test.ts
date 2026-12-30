@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { extractOfficeText, isSupportedOfficeFileName, MAX_OFFICE_ARCHIVE_BYTES, sortOfficeSheetNames } from '../src/utils/jinkyOfficeExtraction.ts';
+import { extractOfficeText, isOfficeTextPart, isSupportedOfficeFileName, MAX_OFFICE_ARCHIVE_BYTES, sortOfficeSheetNames } from '../src/utils/jinkyOfficeExtraction.ts';
 
 test('Office extraction recognises only supported Open XML formats', () => {
   assert.equal(isSupportedOfficeFileName('brief.docx'), true);
@@ -65,4 +65,18 @@ test('spreadsheet sheet ordering is numeric rather than lexicographic', () => {
     'xl/worksheets/sheet2.xml',
     'xl/worksheets/sheet10.xml',
   ]);
+});
+
+test('Office extraction selects Word headers, footers, footnotes and endnotes', () => {
+  for (const name of ['word/document.xml', 'word/header1.xml', 'word/footer2.xml', 'word/footnotes.xml', 'word/endnotes.xml', 'word/comments.xml']) {
+    assert.equal(isOfficeTextPart(name, 'docx'), true, name);
+  }
+  assert.equal(isOfficeTextPart('word/styles.xml', 'docx'), false);
+});
+
+test('PowerPoint extraction selects slide text and speaker notes without slide masters', () => {
+  assert.equal(isOfficeTextPart('ppt/slides/slide12.xml', 'pptx'), true);
+  assert.equal(isOfficeTextPart('ppt/notesSlides/notesSlide12.xml', 'pptx'), true);
+  assert.equal(isOfficeTextPart('ppt/slideMasters/slideMaster1.xml', 'pptx'), false);
+  assert.equal(isOfficeTextPart('ppt/notesMasters/notesMaster1.xml', 'pptx'), false);
 });
