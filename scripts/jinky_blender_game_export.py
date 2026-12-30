@@ -24,12 +24,103 @@ def arguments():
     parser.add_argument("--format", choices=("fbx",), default="fbx")
     parser.add_argument("--selected-only", action="store_true")
     parser.add_argument("--generate-collision", action="store_true", help="Request simple collision generation in Unreal for exported static meshes.")
+    parser.add_argument("--skeletal", action="store_true", help="Export one selected armature and its bound meshes as a skeletal character.")
     return parser.parse_args(values)
 
 
 def safe_name(value):
     name = re.sub(r"[^A-Za-z0-9_-]+", "_", value).strip("_")
     return (name[:72] or "GameAsset")
+
+
+def export_skeletal_character(args, output_dir):
+    armatures = [obj for obj in bpy.context.selected_objects if obj.type == "ARMATURE"]
+    if len(armatures) != 1:
+        raise RuntimeError("Skeletal export requires exactly one selected armature.")
+    if args.generate_collision:
+        raise RuntimeError("--generate-collision applies only to static meshes; author skeletal collision separately.")
+    armature = armatures[0]
+    meshes = [
+        obj for obj in bpy.context.scene.objects
+        if obj.type == "MESH" and not obj.hide_get()
+        and (obj.parent == armature or any(
+            modifier.type == "ARMATURE" and modifier.object == armature
+            for modifier in obj.modifiers
+        ))
+    ]
+    if not meshes:
+        raise RuntimeError("No visible mesh objects are bound or parented to the selected armature.")
+    if len(meshes) > 100:
+        raise RuntimeError("Skeletal character export exceeds the 100-mesh character limit.")
+    name = safe_name(armature.name)
+    filepath = os.path.join(output_dir, name + ".fbx")
+    temporary_path = os.path.join(output_dir, "." + name + ".jinky-tmp.fbx")
+    view_layer = bpy.context.view_layer
+    original_selection = list(bpy.context.selected_objects)
+    original_active = view_layer.objects.active
+    try:
+        if os.path.exists(temporary_path):
+            os.remove(temporary_path)
+        bpy.ops.object.select_all(action="DESELECT")
+        armature.select_set(True)
+        for mesh in meshes:
+            mesh.select_set(True)
+        view_layer.objects.active = armature
+        bpy.ops.export_scene.fbx(
+            filepath=temporary_path, use_selection=True,
+            object_types={"ARMATURE", "MESH"}, use_mesh_modifiers=True,
+            mesh_smooth_type="FACE", use_tspace=True,
+            apply_scale_options="FBX_SCALE_ALL", axis_forward="-Z", axis_up="Y",
+            path_mode="COPY", embed_textures=True,
+            bake_anim=bool(armature.animation_data and armature.animation_data.action),
+            bake_anim_use_all_actions=False, add_leaf_bones=False, use_custom_props=True,
+        )
+        if not os.path.isfile(temporary_path) or os.path.getsize(temporary_path) <= 0:
+            raise RuntimeError("Blender did not produce a non-empty skeletal FBX file.")
+        os.replace(temporary_path, filepath)
+    except Exception:
+        try:
+            if os.path.exists(temporary_path):
+                os.remove(temporary_path)
+        except OSError:
+            pass
+        raise
+    finally:
+        bpy.ops.object.select_all(action="DESELECT")
+        for selected in original_selection:
+            try:
+                selected.select_set(True)
+            except (ReferenceError, RuntimeError):
+                pass
+        try:
+            view_layer.objects.active = original_active
+        except (ReferenceError, RuntimeError):
+            view_layer.objects.active = None
+    actions = []
+    if armature.animation_data and armature.animation_data.action:
+        actions.append(armature.animation_data.action.name[:128])
+    manifest = {
+        "schemaVersion": 1,
+        "createdAt": datetime.now(timezone.utc).isoformat(),
+        "sourceBlendName": os.path.basename(bpy.data.filepath) if bpy.data.filepath else None,
+        "engineTarget": "Unreal Engine 5.9",
+        "format": "FBX",
+        "assets": [{
+            "name": name, "sourceObject": armature.name[:160],
+            "file": os.path.basename(filepath), "kind": "skeletal-mesh",
+            "armature": armature.name[:160], "boneCount": len(armature.data.bones),
+            "meshObjects": [mesh.name[:160] for mesh in meshes[:100]],
+            "animationActions": actions, "generateCollision": False,
+            "fileSizeBytes": os.path.getsize(filepath),
+        }],
+        "failures": [], "exportedAssetCount": 1, "failureCount": 0,
+    }
+    manifest_path = os.path.join(output_dir, "jinky_asset_manifest.json")
+    temporary_manifest = manifest_path + ".tmp"
+    with open(temporary_manifest, "w", encoding="utf-8") as handle:
+        json.dump(manifest, handle, indent=2, ensure_ascii=False)
+    os.replace(temporary_manifest, manifest_path)
+    print("[Jinky FBX] Exported skeletal character %s" % filepath)
 
 
 def main():
@@ -39,6 +130,9 @@ def main():
     args = arguments()
     output_dir = os.path.abspath(args.output)
     os.makedirs(output_dir, exist_ok=True)
+    if args.skeletal:
+        export_skeletal_character(args, output_dir)
+        return
 
     selected_meshes = [obj for obj in bpy.context.selected_objects if obj.type == "MESH"]
     if args.selected_only or selected_meshes:
