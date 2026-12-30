@@ -996,3 +996,8 @@ Blender-to-Unreal 5.9 handoff now records source scale and Euler rotation for st
 ### Jinky model-selection integrity — v1.6.512
 
 - An explicitly selected local GGUF remains the configured target if it disappears. Jinky reports `modelExists: false` and refuses startup rather than silently substituting the default model. Reselecting an available model restores normal launch behavior.
+
+
+### Jinky conversation-context boundary — v1.6.513
+
+- The current model request receives shortcode-expanded, project-scoped local knowledge context, but visible user messages, prompt history, project event records and subsequent conversation history preserve the original user-authored text. Intent and creative routing are based on the user's wording, not retrieved document contents.
