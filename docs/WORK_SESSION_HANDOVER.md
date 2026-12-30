@@ -1,3 +1,11 @@
+## 176. Jinky Knowledge Graph Evidence Citations (`v1.6.467`, 2026-12-30)
+
+- **Implemented on `main`:** graph relationship edges now preserve source-document names and exact 1-based line ranges for chunks in which both concepts appeared. The relationship panel surfaces these evidence references.
+- Node evidence citations remain intact. Graph relationships are still co-occurrence signals, not semantic validation or causal claims. Existing enabled-document and global/active-project scope rules remain unchanged.
+- Added regression coverage for line-level evidence on nodes and edges.
+- All build phases remain complete; this is general refinement. CAD/3D printing excluded.
+- **Remaining Jinky capabilities:** live Windows CUA acceptance and planner/pointer-interruption refinement; richer memory curation and semantic/visual knowledge galaxy; PDF extraction; full-duplex voice/wake word; improved vision; model/context continuity; supported personal integrations; simulation lab; Blender-to-Unreal 5.9 game-asset workflow.
+
 ## 175. Jinky Office Extraction Safety Refinement (`v1.6.466`, 2026-12-30)
 
 - **Implemented on `main`:** DOCX/PPTX/XLSX ZIP deflate extraction now streams decompressed data in bounded chunks and cancels immediately when per-entry or aggregate expansion budgets are exceeded. This prevents an archive with misleading size metadata from forcing an unbounded decompression buffer.
