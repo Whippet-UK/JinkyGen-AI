@@ -2137,13 +2137,13 @@ export const JinkyServiceWorkspace: React.FC = () => {
       setUseMic(false);
       if (options.clearInput) setPrompt('');
       setNotice('Voice mode stopped.');
-      recordActivity('Voice command: stop voice', promptText);
+      recordActivity('Voice command: stop voice', rawPromptText);
       return;
     }
     if (voiceCommand === 'clear_memory') {
       clearConversation();
       if (options.clearInput) setPrompt('');
-      recordActivity('Voice command: clear memory', promptText);
+      recordActivity('Voice command: clear memory', rawPromptText);
       return;
     }
     // Apply the same local knowledge and reusable prompt context to typed, voice,
@@ -2160,7 +2160,7 @@ export const JinkyServiceWorkspace: React.FC = () => {
         );
       }
       if (ragEnabled && ragDocuments.length > 0) {
-        const ragResult = retrieveLocalRagContext(rawPromptText, ragDocuments, activeProject?.id ?? null, { topK: ragTopK, charBudget: ragCharBudget });
+        const ragResult = retrieveLocalRagContext(promptText, ragDocuments, activeProject?.id ?? null, { topK: ragTopK, charBudget: ragCharBudget });
         if (ragResult.hits.length > 0) {
           promptText = ragResult.contextBlock + '\n\n---\n\nUser request:\n' + promptText;
           const citeSummary = ragResult.hits.map((hit) => hit.docName + ':' + hit.lineStart + '-' + hit.lineEnd).join(', ');
