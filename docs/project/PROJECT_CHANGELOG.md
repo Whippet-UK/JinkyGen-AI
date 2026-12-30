@@ -1,3 +1,11 @@
+## v1.6.464 — 2026-12-30 — Jinky Local Knowledge Storage Hardening
+
+- Hardened the existing local knowledge persistence boundary: loaded and saved collections are revalidated, duplicate document IDs are discarded, and both the 30-document and 2 MB total limits are enforced even for legacy or externally edited browser-storage data.
+- The same normalization helper is reusable by future import paths; individual documents remain capped at 200 KB. No document content leaves the browser through this change.
+- Added regression coverage for duplicate IDs and aggregate-size enforcement.
+- **Project status:** general maintenance/update to the completed build; no phase reopened. CAD and 3D printing remain excluded.
+- **Remaining Jinky capabilities:** live Windows CUA acceptance and planner/pointer-interruption refinement; richer memory curation and semantic/visual knowledge galaxy; PDF/Office extraction; full-duplex voice/wake word; improved vision; model/context continuity; supported personal integrations; conversational simulation lab; and Blender-to-Unreal 5.9 game-asset pipeline.
+
 ## v1.6.463 — 2026-12-30 — Jinky Curated Persistent Memory
 
 - Added a dedicated persistent-memory editor to the existing Local Knowledge panel. Users can create, edit and delete named memory notes, with global or active-project scope.
