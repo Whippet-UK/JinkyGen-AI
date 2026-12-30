@@ -1,3 +1,7 @@
+## 187. Jinky Local Knowledge Cache Privacy (v1.6.478, 2026-12-30)
+
+- The 256-entry local embedding LRU uses complete text as keys to prevent stale-vector reuse and hash-collision ambiguity. Those keys therefore retain source text in memory. `loadLocalRagDocuments()` and `saveLocalRagDocuments()` now clear the cache at index lifecycle boundaries, so replacing, deleting, or reloading the curated index releases previously cached source strings. The cache remains bounded and local; this change does not alter retrieval scores or persisted document data.
+
 ## 186. Jinky Retrieval and Office Extraction Refinements (v1.6.477, 2026-12-30)
 
 - Fixed a vector-only retrieval scoring defect: `matchedTerms` was previously incremented only inside the non-vector BM25 branch, leaving the concept-coverage bonus at zero in vector mode. Query coverage is now computed for all modes while BM25 contributions remain disabled for vector-only retrieval. Regression coverage checks both lexical-score coverage metadata and final ranking.
