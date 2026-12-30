@@ -69,7 +69,7 @@ test('Blender game exporter supports opt-in Unreal collision generation', async 
   assert.match(source, /--generate-collision/);
   assert.match(source, /--triangle-budget/);
   assert.match(source, /"triangleBudgetExceeded": bool\(args\.triangle_budget > 0 and len\(evaluated_mesh\.loop_triangles\) > args\.triangle_budget\)/);
-  assert.match(source, /"triangleBudgetExceededCount": sum\(1 for asset in manifest\["assets"\] if asset\.get\("triangleBudgetExceeded"\)\)/);
+  assert.match(source, /"triangleBudgetExceededCount": sum\(1 for asset in manifest\["assets"\] if asset\.get\("triangleBudgetExceeded"\)\) \+ sum\(1 for asset in manifest\["assets"\] for mesh in asset\.get\("meshGeometry", \[\]\) if mesh\.get\("triangleBudgetExceeded"\)\)/);
   assert.match(source, /"generateCollision": bool\(args\.generate_collision\)/);
 });
 
