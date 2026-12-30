@@ -15,6 +15,7 @@ import {
   type RagDocumentScope,
   type RagRetrievalMode,
 } from '../../utils/jinkyLocalRag';
+import { extractOfficeText, isSupportedOfficeFileName, MAX_OFFICE_ARCHIVE_BYTES } from '../../utils/jinkyOfficeExtraction';
 import { InfoTooltip } from '../help/InfoTooltip';
 import { useInlineConfirm } from '../common/InlineConfirmDialog';
 
@@ -189,23 +190,26 @@ export const JinkyLocalRagPanel: React.FC<JinkyLocalRagPanelProps> = ({
         skipped += 1;
         continue;
       }
-      if (!isAllowedRagFileName(file.name)) {
-        warnings.push(`${file.name}: unsupported file type (text/Markdown/code only).`);
+      const officeFile = isSupportedOfficeFileName(file.name);
+      if (!isAllowedRagFileName(file.name) && !officeFile) {
+        warnings.push(`${file.name}: unsupported file type (text/code or DOCX/PPTX/XLSX only).`);
         skipped += 1;
         continue;
       }
-      if (file.size > MAX_RAG_DOC_BYTES) {
+      if (officeFile && file.size > MAX_OFFICE_ARCHIVE_BYTES) {
+        warnings.push(`${file.name}: exceeds ${formatBytes(MAX_OFFICE_ARCHIVE_BYTES)} Office source-file limit.`);
+        skipped += 1;
+        continue;
+      }
+      if (!officeFile && file.size > MAX_RAG_DOC_BYTES) {
         warnings.push(`${file.name}: exceeds ${formatBytes(MAX_RAG_DOC_BYTES)} per-file limit.`);
         skipped += 1;
         continue;
       }
-      if (currentBytes + file.size > MAX_RAG_TOTAL_BYTES) {
-        warnings.push(`${file.name}: exceeds ${formatBytes(MAX_RAG_TOTAL_BYTES)} total index limit.`);
-        skipped += 1;
-        continue;
-      }
       try {
-        const content = await file.text();
+        const content = officeFile
+          ? await extractOfficeText(file, MAX_RAG_DOC_BYTES)
+          : await file.text();
         const doc = sanitizeRagDocument({
           name: file.webkitRelativePath || file.name,
           content,
@@ -465,7 +469,7 @@ export const JinkyLocalRagPanel: React.FC<JinkyLocalRagPanelProps> = ({
           }}
           type="file"
           multiple
-          accept=".txt,.md,.markdown,.json,.csv,.ts,.tsx,.js,.jsx,.mjs,.cjs,.py,.css,.html,.yml,.yaml,.toml,.ini,.log,.sql"
+          accept=".txt,.md,.markdown,.json,.csv,.ts,.tsx,.js,.jsx,.mjs,.cjs,.py,.css,.html,.yml,.yaml,.toml,.ini,.log,.sql,.docx,.pptx,.xlsx"
           className="hidden"
           onChange={(e) => void handleUploadFiles(e)}
         />
