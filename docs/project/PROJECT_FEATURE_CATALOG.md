@@ -1,3 +1,4 @@
+- **Jinky local knowledge relationship map (v1.6.462):** enabled, in-scope indexed documents now produce a bounded local concept/co-occurrence view with source filenames. This is a navigation aid, not semantic validation or a full 3D knowledge galaxy. No external services or new dependencies.
 ## Jinky Computer Use — Cua Driver action integration (`v1.6.461`)
 
 - **Automatic provider selection:** when the standalone Cua Driver is installed, Jinky starts/checks its local daemon on demand when the user explicitly starts a Computer Use session. Existing native Node drivers remain the fallback when Cua Driver is absent.
