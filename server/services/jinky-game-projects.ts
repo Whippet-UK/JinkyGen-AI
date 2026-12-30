@@ -20,6 +20,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { DEFAULT_UNREAL_DIR, validateUnrealProjectPath } from './jinky-unreal-mcp.ts';
+import { resolveBlenderExecutablePath } from './jinky-blender-presets.ts';
 
 export type GameProjectRecipeId = 'couch_to_cartel_ue59' | 'cartel_life_3d' | 'blank_ue59_game';
 export type PackageClientConfig = 'Development' | 'Shipping';
@@ -1184,6 +1185,15 @@ export interface InstallCartelLifeResult extends InstallCppModuleResult {
   hasCartelMap?: boolean;
 }
 
+export interface PlotModelsExportSummary {
+  ok: boolean;
+  skipped: boolean;
+  exportedCount: number;
+  totalExpected: number;
+  blenderPath: string | null;
+  warning: string | null;
+}
+
 export interface BuildCartelLifeMapResult {
   ok: boolean;
   uprojectPath: string;
@@ -1192,11 +1202,129 @@ export interface BuildCartelLifeMapResult {
   editorBuilt?: boolean;
   logPath?: string | null;
   pbr: PbrFetchSummary;
+  plotModels?: PlotModelsExportSummary;
   exitCode: number | null;
   durationMs: number;
   output: string;
   warnings: string[];
   error: string | null;
+}
+
+export const CARTEL_EXPECTED_PLOT_GLBS = [
+  'SM_CL_RoomMotel.glb',
+  'SM_CL_ApartmentFlat.glb',
+  'SM_CL_SuburbanHouse.glb',
+  'SM_CL_LaundromatBiz.glb',
+  'SM_CL_NightclubFront.glb',
+  'SM_CL_WarehouseHall.glb',
+  'SM_CL_VehicleLot.glb',
+  'SM_CL_WeaponsShop.glb',
+  'SM_CL_MansionEstate.glb',
+  'SM_CL_AirportHangar.glb',
+] as const;
+
+export async function exportCartelLifePlotModels(
+  projectDir: string,
+  repoRoot: string = process.cwd(),
+  opts?: {
+    force?: boolean;
+    resolveBlender?: typeof resolveBlenderExecutablePath;
+    runBlender?: (exePath: string, args: string[], env: NodeJS.ProcessEnv) => Promise<{ exitCode: number | null; output: string }>;
+  },
+): Promise<PlotModelsExportSummary> {
+  const modelsDir = path.join(projectDir, 'Content', 'Models');
+  const totalExpected = CARTEL_EXPECTED_PLOT_GLBS.length;
+  const countExisting = async () => {
+    let count = 0;
+    for (const file of CARTEL_EXPECTED_PLOT_GLBS) {
+      if ((await statIfExists(path.join(modelsDir, file))).isFile) count += 1;
+    }
+    return count;
+  };
+
+  const beforeCount = await countExisting();
+  if (!opts?.force && beforeCount >= totalExpected) {
+    return {
+      ok: true,
+      skipped: true,
+      exportedCount: beforeCount,
+      totalExpected,
+      blenderPath: null,
+      warning: null,
+    };
+  }
+
+  const bundleScript = path.join(repoRoot, 'scripts', 'blender_cartel_plots', 'build_all_cartel_plots.py');
+  if (!(await statIfExists(bundleScript)).isFile) {
+    return {
+      ok: false,
+      skipped: true,
+      exportedCount: beforeCount,
+      totalExpected,
+      blenderPath: null,
+      warning: `Blender plot bundle missing at ${bundleScript}; using Downtown_West hollow shells.`,
+    };
+  }
+
+  const resolveBlender = opts?.resolveBlender ?? resolveBlenderExecutablePath;
+  const resolved = await resolveBlender();
+  if (!resolved.ok) {
+    return {
+      ok: false,
+      skipped: true,
+      exportedCount: beforeCount,
+      totalExpected,
+      blenderPath: null,
+      warning: `Blender not configured (${resolved.reason}); using Downtown_West hollow shells.`,
+    };
+  }
+
+  await fs.mkdir(modelsDir, { recursive: true });
+  const env: NodeJS.ProcessEnv = { ...process.env, CL_MODELS_OUT_DIR: modelsDir };
+  const args = ['--background', '--python', bundleScript];
+  try {
+    const res = opts?.runBlender
+      ? await opts.runBlender(resolved.executablePath, args, env)
+      : await runProcessStreaming(
+          resolved.executablePath,
+          args,
+          180_000,
+          'Exporting 10 Blender plot buildings to Content/Models/…',
+          { env },
+        );
+    const afterCount = await countExisting();
+    if (res.exitCode !== 0 && afterCount < totalExpected) {
+      return {
+        ok: false,
+        skipped: false,
+        exportedCount: afterCount,
+        totalExpected,
+        blenderPath: resolved.executablePath,
+        warning: `Blender plot export exited with code ${res.exitCode ?? 'unknown'} (${afterCount}/${totalExpected} GLBs ready); missing plots fall back to Downtown_West hollow shells.`,
+      };
+    }
+    return {
+      ok: true,
+      skipped: false,
+      exportedCount: afterCount,
+      totalExpected,
+      blenderPath: resolved.executablePath,
+      warning: afterCount < totalExpected
+        ? `Blender exported ${afterCount}/${totalExpected} plot GLBs; missing plots fall back to Downtown_West hollow shells.`
+        : null,
+    };
+  } catch (err) {
+    const afterCount = await countExisting();
+    const detail = err instanceof Error ? err.message : String(err);
+    return {
+      ok: false,
+      skipped: false,
+      exportedCount: afterCount,
+      totalExpected,
+      blenderPath: resolved.executablePath,
+      warning: `Blender plot export skipped (${detail}); using Downtown_West hollow shells.`,
+    };
+  }
 }
 
 export function resolveUnrealPythonCandidates(installDirOrExe?: string): string[] {
@@ -1660,6 +1788,9 @@ export async function buildCartelLifePbrMap(opts: {
   runPython?: (exePath: string, args: string[]) => Promise<{ exitCode: number | null; output: string }>;
   runBuildBat?: (exePath: string, args: string[]) => Promise<{ exitCode: number | null; output: string }>;
   runEditorCmd?: (exePath: string, args: string[]) => Promise<{ exitCode: number | null; output: string }>;
+  resolveBlender?: typeof resolveBlenderExecutablePath;
+  runBlender?: (exePath: string, args: string[], env: NodeJS.ProcessEnv) => Promise<{ exitCode: number | null; output: string }>;
+  skipBlenderPlotExport?: boolean;
 }): Promise<BuildCartelLifeMapResult> {
   const started = Date.now();
   const repoRoot = opts.repoRoot ?? process.cwd();
@@ -1685,6 +1816,16 @@ export async function buildCartelLifePbrMap(opts: {
     await fs.rm(resultJsonPath, { force: true }).catch(() => undefined);
 
     const pbr = await fetchCartelLifePbrTextures(projectDir, repoRoot, opts.unrealDir, opts.runPython);
+
+    // Automatically export the 10 Blender plot building GLBs into Content/Models/ before UE builds the map
+    let plotModels: PlotModelsExportSummary | undefined;
+    if (!opts.skipBlenderPlotExport && (Boolean(opts.runBlender) || !opts.runEditorCmd)) {
+      updateLiveJob('Checking Blender 5.3.1 plot buildings (Content/Models/SM_CL_*.glb)…');
+      plotModels = await exportCartelLifePlotModels(projectDir, repoRoot, {
+        resolveBlender: opts.resolveBlender,
+        runBlender: opts.runBlender,
+      });
+    }
 
     // Ensure the C++ Editor DLL exists and is up to date before running UnrealEditor-Cmd.exe.
     // Skipping only when runEditorCmd is mocked without runBuildBat so unit tests stay fast.
@@ -1808,6 +1949,9 @@ export async function buildCartelLifePbrMap(opts: {
       res.output ? `[stdout/stderr tail]\n${res.output}` : '',
     ].filter(Boolean).join('\n\n').slice(-9000);
 
+    const baseWarnings = extractPackageWarnings(ok ? res.output : combinedOutput);
+    const warnings = plotModels?.warning ? [plotModels.warning, ...baseWarnings] : baseWarnings;
+
     return {
       ok,
       uprojectPath: safeUproject,
@@ -1816,10 +1960,11 @@ export async function buildCartelLifePbrMap(opts: {
       editorBuilt,
       logPath: (await statIfExists(absLogPath)).isFile ? absLogPath : null,
       pbr,
+      plotModels,
       exitCode: res.exitCode,
       durationMs: Date.now() - started,
       output: ok ? res.output : combinedOutput,
-      warnings: extractPackageWarnings(ok ? res.output : combinedOutput),
+      warnings,
       error: ok
         ? null
         : scriptResult?.error

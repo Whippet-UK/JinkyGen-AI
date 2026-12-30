@@ -471,6 +471,37 @@ void ACartelStation::BuildVisuals()
 		LightColor = FLinearColor(0.30f, 0.76f, 0.96f, 1.f);
 		LightIntensity = 240.f;
 		break;
+	case ECartelStationKind::ErrandBoard:
+		BaseColor = FLinearColor(0.24f, 0.16f, 0.10f, 1.f);
+		AccentColor = FLinearColor(0.95f, 0.78f, 0.22f, 1.f);
+		DetailColor = FLinearColor(0.88f, 0.90f, 0.92f, 1.f);
+		BaseScale = FVector(1.5f, 0.16f, 1.45f);
+		BaseLoc = FVector(0.f, 0.f, 108.f);
+		AccentScale = FVector(1.36f, 0.20f, 0.20f);
+		AccentLoc = FVector(0.f, 0.f, 178.f);
+		DetailScale = FVector(0.62f, 0.22f, 0.42f);
+		DetailLoc = FVector(-22.f, 0.f, 114.f);
+		BaseRough = 0.72f;
+		BaseMetal = 0.08f;
+		LightColor = FLinearColor(1.0f, 0.80f, 0.26f, 1.f);
+		LightIntensity = 360.f;
+		break;
+	case ECartelStationKind::FastTravelSign:
+		BaseMesh->SetStaticMesh(Cyl ? Cyl : Cube);
+		BaseColor = FLinearColor(0.14f, 0.18f, 0.24f, 1.f);
+		AccentColor = FLinearColor(0.18f, 0.82f, 0.96f, 1.f);
+		DetailColor = FLinearColor(0.08f, 0.28f, 0.46f, 1.f);
+		BaseScale = FVector(0.20f, 0.20f, 1.65f);
+		BaseLoc = FVector(0.f, 0.f, 82.f);
+		AccentScale = FVector(0.88f, 0.12f, 0.44f);
+		AccentLoc = FVector(0.f, 0.f, 162.f);
+		DetailScale = FVector(0.96f, 0.08f, 0.50f);
+		DetailLoc = FVector(0.f, 0.f, 162.f);
+		BaseRough = 0.35f;
+		BaseMetal = 0.60f;
+		LightColor = FLinearColor(0.20f, 0.85f, 1.0f, 1.f);
+		LightIntensity = 420.f;
+		break;
 	}
 
 	BaseMesh->SetRelativeLocation(BaseLoc);
@@ -602,6 +633,10 @@ FString ACartelStation::GetPromptText(UCartelGameSubsystem* Sub) const
 		return FString::Printf(TEXT("Cash Stash (%s Dirty | Visible in owned hubs & houses)"), *UCartelGameSubsystem::FormatMoney(St.CashDirty));
 	case ECartelStationKind::HidingSpot:
 		return TEXT("[E] Hide inside Dumpster (evade Police patrols & cool Suspicion)");
+	case ECartelStationKind::ErrandBoard:
+		return FString::Printf(TEXT("[E] Street Errands Board (%d/3 done today | Low-heat Clean Cash)"), St.ErrandsCompletedToday);
+	case ECartelStationKind::FastTravelSign:
+		return FString::Printf(TEXT("[E] Fast Travel Signpost (From %s -> City/Warehouses/Mansion/Airport)"), *St.CurrentZoneName);
 	default:
 		return DisplayLabel;
 	}
@@ -773,11 +808,13 @@ void ACartelNPC::BuildProceduralBody()
 			TEXT("/Game/CitySampleCrowd/Character/Male/NormalWeight/Meshes/m_tal_nrw_loafers.m_tal_nrw_loafers"),
 		};
 	}
-	else if (Role == ECartelNpcRole::Dealer)
+	else if (Role == ECartelNpcRole::Dealer || Role == ECartelNpcRole::CorruptCop)
 	{
-		HeadFolder = TEXT("m_003");
+		HeadFolder = (Role == ECartelNpcRole::CorruptCop) ? TEXT("m_005") : TEXT("m_003");
 		OutfitPaths = {
-			TEXT("/Game/CitySampleCrowd/Character/Male/NormalWeight/Meshes/m_tal_nrw_turtleneck_blazer.m_tal_nrw_turtleneck_blazer"),
+			(Role == ECartelNpcRole::CorruptCop)
+				? TEXT("/Game/CitySampleCrowd/Character/Male/NormalWeight/Meshes/m_tal_nrw_buttonDown_tie_blazer.m_tal_nrw_buttonDown_tie_blazer")
+				: TEXT("/Game/CitySampleCrowd/Character/Male/NormalWeight/Meshes/m_tal_nrw_turtleneck_blazer.m_tal_nrw_turtleneck_blazer"),
 			TEXT("/Game/CitySampleCrowd/Character/Male/NormalWeight/Meshes/m_tal_nrw_jeans_belt.m_tal_nrw_jeans_belt"),
 			TEXT("/Game/CitySampleCrowd/Character/Male/NormalWeight/Meshes/m_tal_nrw_oxfords.m_tal_nrw_oxfords"),
 		};
@@ -1003,24 +1040,32 @@ void ACartelNPC::UpdatePoliceBehavior(float DeltaTime)
 		const bool bCurfew = (St.TimeOfDayHours >= 21.0 || St.TimeOfDayHours < 5.0);
 		const FVector PlayerLoc = Player->GetActorLocation();
 		const bool bHiddenInDumpster = Player->IsHiddenInSpot();
+		const int32 Stars = Sub->GetWantedStars();
 		const bool bPlayerInsideSafeZone = Sub->IsPointInsideSafeZone(PlayerLoc, false) || (bHiddenInDumpster && Dist > 150.f);
-		const float BaseDetect = Player->IsDrivingCar() ? 480.f : (Player->IsCrouchingNow() ? 380.f : (bCurfew ? 980.f : 680.f));
-		const bool bCarryingContraband = (St.BaggedUnits > 0 || St.RawUnits > 0 || St.Heat >= 45.0 || bCurfew);
+		const float StarDetectBonus = static_cast<float>(Stars) * 75.f;
+		const float BaseDetect = (Player->IsDrivingCar() ? 480.f : (Player->IsCrouchingNow() ? 380.f : (bCurfew ? 960.f : 650.f))) + StarDetectBonus;
+		const bool bCarryingContraband = (St.BaggedUnits > 0 || St.RawUnits > 0 || Stars >= 2 || bCurfew);
 
 		if (!bPlayerInsideSafeZone && Dist < BaseDetect && bCarryingContraband)
 		{
 			const FVector Fwd = GetActorForwardVector().GetSafeNormal2D();
 			const float Dot = FVector::DotProduct(Fwd, ToPlayer.GetSafeNormal2D());
-			if (Dot > 0.25f || Dist < 260.f || bChasingPlayer)
+			if (Dot > 0.25f || Dist < (250.f + Stars * 35.f) || bChasingPlayer)
 			{
-				const double LookoutMult = St.bCrewLookoutHired ? 0.72 : 1.0;
-				const double Rate = ((bCurfew ? 34.0 : 22.0) + (St.Heat * 0.35)) * LookoutMult;
+				const double LookoutMult = (St.bCrewLookoutHired && !St.bCrewLookoutBusted) ? 0.72 : 1.0;
+				const double EventMult = St.ActiveEventTitle.Contains(TEXT("Crackdown")) ? 1.20 : 1.0;
+				const double StarRateMult = 1.0 + static_cast<double>(Stars) * 0.22;
+				const double Rate = ((bCurfew ? 30.0 : 20.0) + (St.Heat * 0.25)) * LookoutMult * EventMult * StarRateMult;
 				Sub->AddSuspicion(Rate * DeltaTime);
 				if (Sub->GetState().Suspicion >= 100.0 && !bChasingPlayer)
 				{
 					bChasingPlayer = true;
-					GetCharacterMovement()->MaxWalkSpeed = 335.f;
-					Sub->PushToast(TEXT("POLICE CHASE!"), TEXT("A patrol officer spotted you! Sprint inside a Safe Hub or Dumpster to escape!"), ECartelToastTone::Error, 5.0);
+					GetCharacterMovement()->MaxWalkSpeed = 325.f + static_cast<float>(Stars) * 18.f;
+					Sub->PushToast(
+						FString::Printf(TEXT("POLICE CHASE! (%s)"), *Sub->GetWantedStarsString()),
+						TEXT("Officer Bell spotted you! Sprint inside a Safe Hub, Dumpster, or bribe Sgt. Morales!"),
+						ECartelToastTone::Error,
+						5.0);
 				}
 			}
 		}
@@ -1147,6 +1192,13 @@ FString ACartelNPC::GetPromptText(UCartelGameSubsystem* Sub) const
 	{
 		return FString::Printf(TEXT("[E] %s — Buy 2 Raw Stash ($60 Clean/Dirty)"), *NpcName);
 	}
+	if (Role == ECartelNpcRole::CorruptCop)
+	{
+		const int32 Cost = Sub->GetHeatBribeCost();
+		return Sub->GetState().Heat > 0.5
+			? FString::Printf(TEXT("[E] %s — Wipe %d★ Wanted Heat (%s Clean)"), *NpcName, Sub->GetWantedStars(), *UCartelGameSubsystem::FormatMoney(Cost))
+			: FString::Printf(TEXT("[E] %s — Clean Record (Use Phone [Tab] -> Jobs & Ops for Bailouts)"), *NpcName);
+	}
 	if (Role == ECartelNpcRole::Pedestrian)
 	{
 		const FCartelGameState& St = Sub->GetState();
@@ -1169,7 +1221,7 @@ FString ACartelNPC::GetPromptText(UCartelGameSubsystem* Sub) const
 
 ACartelVehicle::ACartelVehicle()
 {
-	PrimaryActorTick.bCanEverTick = false;
+	PrimaryActorTick.bCanEverTick = true;
 
 	Root = CreateDefaultSubobject<USceneComponent>(TEXT("Root"));
 	SetRootComponent(Root);
@@ -1181,6 +1233,11 @@ ACartelVehicle::ACartelVehicle()
 	CabinMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("CabinMesh"));
 	CabinMesh->SetupAttachment(Root);
 	CabinMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+
+	LightbarMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("LightbarMesh"));
+	LightbarMesh->SetupAttachment(Root);
+	LightbarMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	LightbarMesh->SetVisibility(false);
 
 	WheelFL = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("WheelFL"));
 	WheelFL->SetupAttachment(Root);
@@ -1234,16 +1291,53 @@ ACartelVehicle::ACartelVehicle()
 	HeadlightGlow->SetAttenuationRadius(1350.f);
 	HeadlightGlow->SetIntensity(0.f);
 	HeadlightGlow->SetLightColor(FLinearColor(1.0f, 0.94f, 0.78f));
+
+	PoliceBeaconRed = CreateDefaultSubobject<UPointLightComponent>(TEXT("PoliceBeaconRed"));
+	PoliceBeaconRed->SetupAttachment(Root);
+	PoliceBeaconRed->SetRelativeLocation(FVector(0.f, -34.f, 185.f));
+	PoliceBeaconRed->SetAttenuationRadius(900.f);
+	PoliceBeaconRed->SetIntensity(0.f);
+	PoliceBeaconRed->SetCastShadows(false);
+	PoliceBeaconRed->SetLightColor(FLinearColor(1.0f, 0.12f, 0.10f));
+
+	PoliceBeaconBlue = CreateDefaultSubobject<UPointLightComponent>(TEXT("PoliceBeaconBlue"));
+	PoliceBeaconBlue->SetupAttachment(Root);
+	PoliceBeaconBlue->SetRelativeLocation(FVector(0.f, 34.f, 185.f));
+	PoliceBeaconBlue->SetAttenuationRadius(900.f);
+	PoliceBeaconBlue->SetIntensity(0.f);
+	PoliceBeaconBlue->SetCastShadows(false);
+	PoliceBeaconBlue->SetLightColor(FLinearColor(0.10f, 0.42f, 1.0f));
 }
 
 void ACartelVehicle::BeginPlay()
 {
 	Super::BeginPlay();
+	if (!bVisualsBuilt)
+	{
+		BuildCarVisuals();
+	}
+}
+
+void ACartelVehicle::ConfigureVehicle(
+	ECartelVehicleKind InKind,
+	const FString& InFolderHint,
+	const FString& InDisplayLabel,
+	const TArray<FVector>& InRoutePoints,
+	float InCruiseSpeed)
+{
+	VehicleKind = InKind;
+	FolderHint = InFolderHint;
+	DisplayLabel = InDisplayLabel;
+	RoutePoints = InRoutePoints;
+	CurrentRouteIdx = RoutePoints.Num() > 1 ? 1 : 0;
+	CruiseSpeed = InCruiseSpeed;
+	bTrafficActive = (RoutePoints.Num() >= 2);
 	BuildCarVisuals();
 }
 
 void ACartelVehicle::BuildCarVisuals()
 {
+	bVisualsBuilt = true;
 	auto HidePrimitiveCar = [&]() {
 		ChassisMesh->SetVisibility(false);
 		CabinMesh->SetVisibility(false);
@@ -1253,8 +1347,28 @@ void ACartelVehicle::BuildCarVisuals()
 		WheelRR->SetVisibility(false);
 	};
 
-	// 1. Custom override drop-in if user saved /Game/CartelLife/Vehicles/SM_PlayerCar
-	if (CustomCarMesh)
+	// Police cruiser roof lightbar stays visible regardless of mesh source
+	if (LightbarMesh)
+	{
+		if (VehicleKind == ECartelVehicleKind::PoliceCruiser)
+		{
+			if (UStaticMesh* Cube = LoadBasicShape(TEXT("/Engine/BasicShapes/Cube.Cube")))
+			{
+				LightbarMesh->SetStaticMesh(Cube);
+				LightbarMesh->SetRelativeLocation(FVector(10.f, 0.f, 166.f));
+				LightbarMesh->SetRelativeScale3D(FVector(0.28f, 1.18f, 0.14f));
+				MakeSolidDynamicMat(LightbarMesh, FLinearColor(0.12f, 0.16f, 0.24f, 1.f), 0.22f, 0.65f);
+				LightbarMesh->SetVisibility(true);
+			}
+		}
+		else
+		{
+			LightbarMesh->SetVisibility(false);
+		}
+	}
+
+	// 1. Custom player override drop-in if user saved /Game/CartelLife/Vehicles/SM_PlayerCar
+	if (CustomCarMesh && VehicleKind == ECartelVehicleKind::PlayerSedan)
 	{
 		if (UStaticMesh* OverrideCar = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/CartelLife/Vehicles/SM_PlayerCar.SM_PlayerCar")))
 		{
@@ -1266,7 +1380,8 @@ void ACartelVehicle::BuildCarVisuals()
 		}
 	}
 
-	// 2. Auto-load CitySampleVehicles vehicle06 (any variant folder matching vehicle06), falling back to vehicle02_Car
+	// 2. Auto-load confirmed CitySampleVehicles folder (vehicle06_Car, vehicle01_Van, vehicle04_Truck,
+	//    vehicle08_Truck, vehicle10_Bus, vehicle11_Truck, vehicle05_Car, vehicle02_Car)
 	if (CustomCarMesh)
 	{
 		UStaticMesh* RealBody = nullptr;
@@ -1279,12 +1394,23 @@ void ACartelVehicle::BuildCarVisuals()
 		FAssetRegistryModule& ARModule = FModuleManager::LoadModuleChecked<FAssetRegistryModule>(TEXT("AssetRegistry"));
 		IAssetRegistry& AR = ARModule.Get();
 		TArray<FAssetData> VehAssets;
-		AR.GetAssetsByPath(FName(TEXT("/Game/CitySampleVehicles")), VehAssets, true);
+		const FString DirectPath = FString::Printf(TEXT("/Game/CitySampleVehicles/%s"), *FolderHint);
+		AR.GetAssetsByPath(FName(*DirectPath), VehAssets, true);
+		if (VehAssets.Num() == 0)
+		{
+			AR.GetAssetsByPath(FName(TEXT("/Game/CitySampleVehicles")), VehAssets, true);
+		}
+
+		auto MatchFolder = [&](const FString& Pkg) -> bool {
+			return Pkg.Contains(FolderHint, ESearchCase::IgnoreCase)
+				|| (FolderHint.Contains(TEXT("_")) && Pkg.Contains(FolderHint.Left(9), ESearchCase::IgnoreCase));
+		};
+
 		for (const FAssetData& Data : VehAssets)
 		{
 			if (Data.AssetClassPath.GetAssetName() != FName(TEXT("StaticMesh"))) continue;
 			const FString Pkg = Data.PackageName.ToString();
-			if (!Pkg.Contains(TEXT("vehicle06"), ESearchCase::IgnoreCase)) continue;
+			if (!MatchFolder(Pkg)) continue;
 			const FString Name = Data.AssetName.ToString();
 			if (!RealBody && Name.Contains(TEXT("No_Wheel"), ESearchCase::IgnoreCase))
 			{
@@ -1312,7 +1438,7 @@ void ACartelVehicle::BuildCarVisuals()
 			}
 		}
 
-		// Single-mesh fallback inside vehicle06 if No_Wheel isn't used
+		// Single-mesh fallback inside requested folder
 		if (!RealBody)
 		{
 			for (const FAssetData& Data : VehAssets)
@@ -1320,7 +1446,7 @@ void ACartelVehicle::BuildCarVisuals()
 				if (Data.AssetClassPath.GetAssetName() != FName(TEXT("StaticMesh"))) continue;
 				const FString Pkg = Data.PackageName.ToString();
 				const FString Name = Data.AssetName.ToString();
-				if (Pkg.Contains(TEXT("vehicle06"), ESearchCase::IgnoreCase)
+				if (MatchFolder(Pkg)
 					&& !Name.Contains(TEXT("Wheel"), ESearchCase::IgnoreCase)
 					&& !Name.Contains(TEXT("Trans"), ESearchCase::IgnoreCase)
 					&& !Name.Contains(TEXT("Glass"), ESearchCase::IgnoreCase)
@@ -1332,8 +1458,8 @@ void ACartelVehicle::BuildCarVisuals()
 			}
 		}
 
-		// Fallback to vehicle02_Car if vehicle06 isn't present
-		if (!RealBody)
+		// Ultimate fallback to vehicle02_Car when a folder isn't cooked
+		if (!RealBody && !FolderHint.Contains(TEXT("vehicle02"), ESearchCase::IgnoreCase))
 		{
 			RealBody = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/CitySampleVehicles/vehicle02_Car/Mesh/SM_vehCar_vehicle02_No_Wheel.SM_vehCar_vehicle02_No_Wheel"));
 			RealGlass = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/CitySampleVehicles/vehicle02_Car/Mesh/SM_All_Trans_vehCar_vehicle02.SM_All_Trans_vehCar_vehicle02"));
@@ -1355,6 +1481,18 @@ void ACartelVehicle::BuildCarVisuals()
 				RealCarGlass->SetVisibility(true);
 			}
 
+			const FVector BodyExtent = RealBody->GetBounds().BoxExtent;
+			if (LightbarMesh && VehicleKind == ECartelVehicleKind::PoliceCruiser)
+			{
+				LightbarMesh->SetRelativeLocation(FVector(8.f, 0.f, FMath::Max(148.f, BodyExtent.Z * 1.92f)));
+			}
+			if (PoliceBeaconRed && PoliceBeaconBlue && VehicleKind == ECartelVehicleKind::PoliceCruiser)
+			{
+				const float BeaconZ = FMath::Max(168.f, BodyExtent.Z * 2.08f);
+				PoliceBeaconRed->SetRelativeLocation(FVector(8.f, -34.f, BeaconZ));
+				PoliceBeaconBlue->SetRelativeLocation(FVector(8.f, 34.f, BeaconZ));
+			}
+
 			auto SetupRealWheel = [&](UStaticMeshComponent* W, UStaticMesh* Wm, const FVector& FallbackAxle) {
 				if (!W || !Wm) return;
 				W->SetStaticMesh(Wm);
@@ -1371,32 +1509,128 @@ void ACartelVehicle::BuildCarVisuals()
 		}
 	}
 
+	// Class-sized primitive fallback
 	UStaticMesh* Cube = LoadBasicShape(TEXT("/Engine/BasicShapes/Cube.Cube"));
 	UStaticMesh* Cyl = LoadBasicShape(TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
 	if (!Cube) return;
 
+	FVector BodyScale(4.1f, 1.85f, 0.68f);
+	FVector CabinScale(2.25f, 1.62f, 0.56f);
+	FLinearColor BodyColor(0.08f, 0.10f, 0.15f, 1.f);
+	if (VehicleKind == ECartelVehicleKind::CityCoach)
+	{
+		BodyScale = FVector(9.6f, 2.45f, 2.25f);
+		CabinScale = FVector(8.8f, 2.2f, 0.65f);
+		BodyColor = FLinearColor(0.14f, 0.24f, 0.44f, 1.f);
+	}
+	else if (VehicleKind == ECartelVehicleKind::FreightLorry || VehicleKind == ECartelVehicleKind::TrashTruck)
+	{
+		BodyScale = FVector(7.2f, 2.35f, 1.85f);
+		CabinScale = FVector(2.2f, 2.1f, 1.15f);
+		BodyColor = (VehicleKind == ECartelVehicleKind::TrashTruck)
+			? FLinearColor(0.14f, 0.30f, 0.18f, 1.f)
+			: FLinearColor(0.58f, 0.56f, 0.52f, 1.f);
+	}
+	else if (VehicleKind == ECartelVehicleKind::CargoVan)
+	{
+		BodyScale = FVector(4.8f, 1.98f, 1.42f);
+		CabinScale = FVector(2.6f, 1.82f, 0.72f);
+		BodyColor = FLinearColor(0.66f, 0.66f, 0.64f, 1.f);
+	}
+	else if (VehicleKind == ECartelVehicleKind::PoliceCruiser)
+	{
+		BodyColor = FLinearColor(0.06f, 0.08f, 0.12f, 1.f);
+	}
+
 	ChassisMesh->SetStaticMesh(Cube);
-	ChassisMesh->SetRelativeLocation(FVector(0.f, 0.f, 52.f));
-	ChassisMesh->SetRelativeScale3D(FVector(4.1f, 1.85f, 0.68f));
-	MakeSolidDynamicMat(ChassisMesh, FLinearColor(0.08f, 0.10f, 0.15f, 1.f), 0.24f, 0.65f);
+	ChassisMesh->SetRelativeLocation(FVector(0.f, 0.f, 34.f + BodyScale.Z * 34.f));
+	ChassisMesh->SetRelativeScale3D(BodyScale);
+	MakeSolidDynamicMat(ChassisMesh, BodyColor, 0.28f, 0.58f);
 
 	CabinMesh->SetStaticMesh(Cube);
-	CabinMesh->SetRelativeLocation(FVector(-18.f, 0.f, 106.f));
-	CabinMesh->SetRelativeScale3D(FVector(2.25f, 1.62f, 0.56f));
-	MakeSolidDynamicMat(CabinMesh, FLinearColor(0.04f, 0.06f, 0.09f, 1.f), 0.16f, 0.45f);
+	CabinMesh->SetRelativeLocation(FVector(BodyScale.X > 5.f ? BodyScale.X * 26.f : -18.f, 0.f, 70.f + BodyScale.Z * 58.f));
+	CabinMesh->SetRelativeScale3D(CabinScale);
+	MakeSolidDynamicMat(CabinMesh, FLinearColor(0.05f, 0.07f, 0.10f, 1.f), 0.18f, 0.42f);
 
+	const float AxleX = FMath::Max(128.f, BodyScale.X * 32.f);
+	const float AxleY = FMath::Max(88.f, BodyScale.Y * 46.f);
 	auto SetupWheel = [&](UStaticMeshComponent* W, const FVector& Loc) {
 		if (!W) return;
 		W->SetStaticMesh(Cyl ? Cyl : Cube);
 		W->SetRelativeLocation(Loc);
 		W->SetRelativeRotation(FRotator(0.f, 0.f, 90.f));
-		W->SetRelativeScale3D(FVector(0.62f, 0.62f, 0.24f));
+		W->SetRelativeScale3D(FVector(0.68f, 0.68f, 0.26f));
 		MakeSolidDynamicMat(W, FLinearColor(0.04f, 0.04f, 0.05f, 1.f), 0.85f, 0.05f);
 	};
-	SetupWheel(WheelFL, FVector(128.f, -88.f, 30.f));
-	SetupWheel(WheelFR, FVector(128.f, 88.f, 30.f));
-	SetupWheel(WheelRL, FVector(-128.f, -88.f, 30.f));
-	SetupWheel(WheelRR, FVector(-128.f, 88.f, 30.f));
+	SetupWheel(WheelFL, FVector(AxleX, -AxleY, 34.f));
+	SetupWheel(WheelFR, FVector(AxleX, AxleY, 34.f));
+	SetupWheel(WheelRL, FVector(-AxleX, -AxleY, 34.f));
+	SetupWheel(WheelRR, FVector(-AxleX, AxleY, 34.f));
+}
+
+void ACartelVehicle::Tick(float DeltaTime)
+{
+	Super::Tick(DeltaTime);
+
+	if (VehicleKind == ECartelVehicleKind::PoliceCruiser && PoliceBeaconRed && PoliceBeaconBlue)
+	{
+		SirenPhase += DeltaTime * 6.5;
+		const bool bFlashRed = FMath::Sin(SirenPhase) >= 0.0;
+		PoliceBeaconRed->SetIntensity(bFlashRed ? 2600.f : 0.f);
+		PoliceBeaconBlue->SetIntensity(bFlashRed ? 0.f : 2600.f);
+	}
+
+	if (bTrafficActive && !bDriverInside && RoutePoints.Num() >= 2)
+	{
+		UpdateTrafficCruise(DeltaTime);
+	}
+}
+
+void ACartelVehicle::UpdateTrafficCruise(float DeltaTime)
+{
+	const FVector MyLoc = GetActorLocation();
+	float TargetSpeed = CruiseSpeed;
+
+	// Gently brake if the player walks directly into the lane
+	if (APawn* Player = UGameplayStatics::GetPlayerPawn(GetWorld(), 0))
+	{
+		const FVector ToPlayer = Player->GetActorLocation() - MyLoc;
+		const float Dist = ToPlayer.Size2D();
+		if (Dist < 420.f && FVector::DotProduct(GetActorForwardVector(), ToPlayer.GetSafeNormal2D()) > 0.55f)
+		{
+			TargetSpeed = 0.f;
+		}
+	}
+
+	CurrentSpeed = FMath::FInterpTo(CurrentSpeed, TargetSpeed, DeltaTime, 2.4f);
+
+	const FVector Goal = RoutePoints[CurrentRouteIdx];
+	FVector ToGoal = Goal - MyLoc;
+	ToGoal.Z = 0.f;
+	if (ToGoal.Size() < 260.f)
+	{
+		CurrentRouteIdx = (CurrentRouteIdx + 1) % RoutePoints.Num();
+	}
+	else if (CurrentSpeed > 5.f)
+	{
+		const FRotator DesiredRot = ToGoal.Rotation();
+		const FRotator CurRot = GetActorRotation();
+		const FRotator SmoothRot = FMath::RInterpTo(CurRot, FRotator(0.f, DesiredRot.Yaw, 0.f), DeltaTime, 2.6f);
+		SetActorRotation(SmoothRot);
+
+		FVector NextLoc = MyLoc + GetActorForwardVector() * CurrentSpeed * DeltaTime;
+		NextLoc.Z = FCartelRealAssets::SnapPointToGround(GetWorld(), NextLoc, MyLoc.Z).Z + 2.f;
+		SetActorLocation(NextLoc);
+
+		if (bUsingRealMultiMeshCar && RealWheelFL && RealWheelFL->GetRelativeLocation().Size() > 5.f)
+		{
+			WheelSpinPitch = FMath::Fmod(WheelSpinPitch - CurrentSpeed * DeltaTime * 0.95f, 360.f);
+			RealWheelFL->SetRelativeRotation(FRotator(WheelSpinPitch, 0.f, 0.f));
+			RealWheelFR->SetRelativeRotation(FRotator(WheelSpinPitch, 0.f, 0.f));
+			RealWheelRL->SetRelativeRotation(FRotator(WheelSpinPitch, 0.f, 0.f));
+			RealWheelRR->SetRelativeRotation(FRotator(WheelSpinPitch, 0.f, 0.f));
+		}
+	}
 }
 
 void ACartelVehicle::SetHeadlightsActive(bool bActive)
@@ -1410,14 +1644,26 @@ void ACartelVehicle::SetHeadlightsActive(bool bActive)
 void ACartelVehicle::SetDriverOccupied(bool bOccupied)
 {
 	bDriverInside = bOccupied;
-	if (!bOccupied) CurrentSpeed = 0.f;
+	if (bOccupied)
+	{
+		bTrafficActive = false;
+	}
+	else
+	{
+		CurrentSpeed = 0.f;
+	}
 	SetActorEnableCollision(!bOccupied);
 	SetHeadlightsActive(bOccupied);
 }
 
 void ACartelVehicle::ApplyDriveInput(float Throttle, float Steering, float DeltaTime)
 {
-	const float MaxFwd = 1480.f;
+	float MaxFwd = 1480.f;
+	if (VehicleKind == ECartelVehicleKind::CityCoach) MaxFwd = 1120.f;
+	else if (VehicleKind == ECartelVehicleKind::FreightLorry || VehicleKind == ECartelVehicleKind::TrashTruck) MaxFwd = 1180.f;
+	else if (VehicleKind == ECartelVehicleKind::CargoVan) MaxFwd = 1320.f;
+	else if (VehicleKind == ECartelVehicleKind::PoliceCruiser) MaxFwd = 1650.f;
+
 	const float MaxRev = -520.f;
 	if (FMath::Abs(Throttle) > 0.05f)
 	{
@@ -1469,5 +1715,7 @@ void ACartelVehicle::ApplyDriveInput(float Throttle, float Steering, float Delta
 
 FString ACartelVehicle::GetPromptText() const
 {
-	return bDriverInside ? TEXT("[F] Exit Street Sedan") : TEXT("[F] Drive Street Sedan (WASD steer, F exit)");
+	return bDriverInside
+		? FString::Printf(TEXT("[F] Exit %s"), *DisplayLabel)
+		: FString::Printf(TEXT("[F] Drive %s (WASD steer, F exit)"), *DisplayLabel);
 }

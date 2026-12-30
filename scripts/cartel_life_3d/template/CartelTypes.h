@@ -20,7 +20,8 @@ enum class ECartelNpcRole : uint8
 	Crew,
 	Rival,
 	Pedestrian,
-	Dealer
+	Dealer,
+	CorruptCop
 };
 
 UENUM(BlueprintType)
@@ -29,6 +30,18 @@ enum class ECartelStrain : uint8
 	Standard,
 	SilverHaze,
 	MidnightGold
+};
+
+UENUM(BlueprintType)
+enum class ECartelVehicleKind : uint8
+{
+	PlayerSedan,
+	TrafficCar,
+	CargoVan,
+	FreightLorry,
+	CityCoach,
+	TrashTruck,
+	PoliceCruiser
 };
 
 UENUM(BlueprintType)
@@ -49,7 +62,9 @@ enum class ECartelStationKind : uint8
 	MansionSign,
 	VaultDesk,
 	TurfMarker,
-	HidingSpot
+	HidingSpot,
+	ErrandBoard,
+	FastTravelSign
 };
 
 USTRUCT()
@@ -97,7 +112,7 @@ struct FCartelGameState
 
 	int32 Day = 1;
 	double TimeOfDayHours = 9.5; // 0..24 (21:00 - 05:00 = Police Curfew!)
-	// Start from NOTHING on the streets: rob pedestrians -> buy from local dealer -> sell -> launder!
+	// Start from NOTHING on the streets: rob pedestrians or run clean errands -> buy from local dealer -> sell -> launder!
 	int32 CashDirty = 0;
 	int32 CashClean = 0;
 	int32 RawUnits = 0;
@@ -107,7 +122,7 @@ struct FCartelGameState
 	ECartelStrain ActiveStrain = ECartelStrain::Standard;
 	int32 DeadDropReadyUnits = 0;
 	int32 Reputation = 0;
-	double Heat = 0.0; // 0..100
+	double Heat = 0.0; // 0..100 (maps smoothly to Wanted Stars 0..5)
 	double Suspicion = 0.0; // 0..100 while cop sees you
 
 	// Tier 2 - Tier 5 Empire Properties
@@ -117,14 +132,22 @@ struct FCartelGameState
 	bool bOwnsMansion = false;
 	bool bVictoryAchieved = false;
 
-	// Active Crew Delegation
+	// Active Crew Delegation + Bailout / Morale
 	bool bCrewLookoutHired = false;
 	bool bCrewPackerHired = false;
 	bool bCrewRunnerHired = false;
+	bool bCrewLookoutBusted = false;
+	bool bCrewPackerBusted = false;
+	bool bCrewRunnerBusted = false;
+	int32 CrewMorale = 80; // 0..100 (>=70 gives +1 overnight bonus output!)
 
-	// Rival Turf Control
+	// Rival Turf Control & Cartel Diplomacy
 	bool bTurfAlleyOwned = false;
 	bool bTurfNorthOwned = false;
+	int32 RedlineStanding = 40; // 0..100 (70+ friendly discount & goodwill)
+	int32 JackalsStanding = 40; // 0..100
+	int32 RedlineTruceDays = 0; // >0 prevents rival skirmishes overnight
+	int32 JackalsTruceDays = 0;
 
 	// Black Market Upgrades
 	int32 BackpackLevel = 1;   // 1->12, 2->24, 3->48 total raw+bags carry cap
@@ -151,13 +174,29 @@ struct FCartelGameState
 	int32 VehicleTier = 0;       // 0=Foot, 1=Sedan, 2=Van, 3=SUV, 4=Lorry, 5=Coach
 	int32 WeaponTier = 0;        // 0=Fists, 1=Knife, 2=Bat, 3=Pistol, 4=SMG, 5=Rifle
 	int32 CombatStat = 10;       // Increases through fights & weapons
-	int32 StealthStat = 10;      // Increases through successful robberies
+	int32 StealthStat = 10;      // Increases through successful robberies & lookouts
 	int32 CharismaStat = 10;     // Increases payouts & loyalty
 	bool bHasBodyguard = false;
 	bool bOwnsAirport = false;
 	bool bOwnsPlane = false;
+	bool bSmugglingRunDoneToday = false;
 	int32 PedestriansRobbed = 0;
 	FString ActiveEventTitle = TEXT("Quiet Streets");
+
+	// Dynamic Market Demand Spikes (+35% payout on daily target neighborhood/strain)
+	ECartelStrain DemandSpikeStrain = ECartelStrain::SilverHaze;
+	FString DemandSpikeNeighborhood = TEXT("Main Corner");
+	double DemandSpikeMultiplier = 1.35;
+	FString MarketEventTitle = TEXT("Shortage: Silver Haze +35% @ Main Corner");
+
+	// Street Errands / Odd Jobs (low-heat clean cash start)
+	int32 ErrandsCompletedToday = 0; // max 3 per day
+	int32 TotalErrandsCompleted = 0;
+	int32 BribesPaidCount = 0;
+
+	// Persistent Auto-Save & Fast Travel location
+	FString CurrentZoneName = TEXT("MainCity");
+	FString LastAutoSaveLabel = TEXT("Pending");
 
 	TArray<FCartelBuyerOrder> Orders;
 	TArray<FCartelActivityEntry> ActivityLog;

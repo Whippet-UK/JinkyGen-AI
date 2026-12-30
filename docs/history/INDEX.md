@@ -1,3 +1,7 @@
+## 2026-12-29 — v1.6.441 CartelLife3D v2 (Blender 5.3.1 Plot Buildings Pack & `CitySampleVehicles` Fleet Traffic)
+
+- Added 1-shot Blender 5.3.1 pack `scripts/blender_cartel_plots/` (10 furnished plots + bundle + manifest + README), wired confirmed `CitySampleVehicles` folders into live cruising/drivable traffic (`vehicle06_Car`, `vehicle10_Bus`, `vehicle01_Van`, `vehicle04_Truck`, `vehicle08_Truck`, `vehicle11_Truck`, `vehicle05_Car`, `vehicle02_Car` w/ police lightbar), and added auto-import hook for `Content/Models/SM_CL_*.glb`.
+
 ## 2026-12-29 — v1.6.440 CartelLife3D v2 Foundation (Settings `[O]`, Rooftop Fix, 1 Cop & Broke-Start Loop)
 
 - Added persistent `UGameUserSettings` **`Settings [O]`** drawer + perf cvars, fixed rooftop-spawning plots via `_find_street_level_spot()`, removed `Officer Diaz` (1 patrol cop `Officer Bell`), implemented broke start (rob 6 pedestrians → buy from `Trey (Dealer)` → sell → wash), and saved `CITY_AND_EMPIRE_DESIGN.md`.
@@ -1008,3 +1012,4 @@ Exact historical snapshots previously stored in the repository root are retained
 - **v1.6.403 (2026-12-23):** Added the one-click **2D: Nightfall Survivor** (Vampire Survivors-style) Godot 4.8 game pipeline (`jinky-godot-survivor.ts`) generating 8 transparent pixel-art PNG sprites (swappable with Pixelorama/Krita), infinite tiling floor, auto-aimed bolts, orbiting orbs, XP gems, 3-choice level-up cards, wave scaling, headless Godot import, and direct **Play game (no editor)** launch.
 
 - **v1.6.404 (2026-12-23):** Hardened **Nightfall Survivor** `main.gd` against Godot 4.8 strict GDScript type-inference/`Variant` grey-window hazards (explicit types, `maxf`/`minf`/`clampf`/`roundf`/`floorf`/`floori`, dark clear color, `_load_sprite` fallback), added `--log-file` + `--check-only --script res://main.gd` validation in `runSurvivorPipeline`, and styled error summary text in rose.
+- **v1.6.442 (2026-12-29):** Added CartelLife3D v2 gameplay systems inside the existing 16 template files: Wanted Stars (1–5), Corrupt Cop/Crew Bailout, Daily Market Demand Spikes (+35%) & District Events, Cartel Diplomacy truces/skirmishes, Street Errands, Crew Morale, Airfield Overseas Smuggling, Persistent Auto-Save, Fast Travel Signposts (`OpenLevel`-ready), and redesigned the Burner Phone into a realistic bottom-right **handheld smartphone** with Dynamic Island, Home Screen app icons/badges, rounded buttons, dock, and Home bar. Static C++ audit (`13` files, `0` issues) and `12/12` `jinky-game-projects` tests passed; Windows compile/playtest pending.

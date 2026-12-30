@@ -9,10 +9,10 @@
 
 ## 0. Active / Interrupted Task (UPDATE THIS FIRST)
 
-- **Last updated:** 2026-12-29 (`v1.6.440` — **CartelLife3D v2 Foundation (Option 2)**: added **`Settings [O]`** Graphics & Display menu (`UGameUserSettings`) + perf defaults, fixed **rooftop-spawning plots** (`_find_street_level_spot`), kept **1 patrol cop (`Officer Bell`)**, added **start-from-nothing loop** (rob 6 roaming pedestrians → buy from `Trey (Dealer)` → sell → wash), and saved `scripts/cartel_life_3d/CITY_AND_EMPIRE_DESIGN.md`)
-- **Current build point:** **CONFIRMED (Windows):** `Cartellife3d.exe` packages and runs live at 46 FPS in `Downtown_West` (`image_0716a0bf.png`). **VERIFIED (Linux only):** `v1.6.440` passed `py_compile`, static C++ audit (`16` template files, `23/23` markers, `CPP_ISSUES: NONE`, `Officer Diaz` removed), `16/16` Node tests, `compile_applet`, and `lint_applet`.
-- **In-progress / interrupted work:** None (`v1.6.440` complete; **`v1.6.441`** Blender 5.3.1 1-shot plot buildings & furnished interiors pack queued next).
-- **Exact next action:** Sync `v1.6.440` into `C:\PanelForge`, close Unreal Editor/game, click **Update CartelLife3D → Build PBR Map → Package .exe → Play .exe**, and share the folder list inside `Content\CitySampleVehicles` so `v1.6.442` can wire coaches, lorries, trash collectors, and police cruisers.
+- **Last updated:** 2026-12-29 (`v1.6.442` — **CartelLife3D v2 Gameplay Systems + Handheld Smartphone UI**: Wanted Stars 1–5, Corrupt Cop/Bribe & Crew Bailout, Dynamic Market Demand Spikes +35%, Cartel Diplomacy Truces/Wars, Street Errands, Crew Morale, Daily District Events, Airfield/Overseas Smuggling, Persistent Auto-Save, Fast Travel Signposts, and realistic bottom-right mobile smartphone with Dynamic Island, Home Screen app icons, badges, rounded buttons, dock, and Home bar)
+- **Current build point:** **CONFIRMED (Windows):** `Cartellife3d.exe` packages and runs live at 46 FPS in `Downtown_West` (`image_0716a0bf.png`); exact `Content\CitySampleVehicles` folders confirmed (`vehicle01_Van`–`vehicle13_Car`). **VERIFIED (Linux only):** `v1.6.442` + smartphone UI passed static C++ audit (`CPP_FILES=13, ISSUES=0`) and `12/12` `jinky-game-projects` tests; `v1.6.441` plot auto-export remains verified.
+- **In-progress / interrupted work:** None (`v1.6.442` complete; **`v1.6.443`** dedicated spacious multi-map world builder queued next: `L_CartelCity_Main`, `L_Cartel_Warehouses`, `L_Cartel_Mansion`, `L_Cartel_Airport`).
+- **Exact next action:** Ready to build **`v1.6.443`** multi-map world builder whenever requested before the user's final Windows build test. `FastTravelToZone()` already checks `FPackageName::DoesPackageExist()` so it works seamlessly on the single current map today and switches to `OpenLevel()` automatically once the 4 dedicated maps are built.
 
 ---
 

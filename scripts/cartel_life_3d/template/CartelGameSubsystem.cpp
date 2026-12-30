@@ -24,6 +24,7 @@
 #include "Kismet/GameplayStatics.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Misc/FileHelper.h"
+#include "Misc/PackageName.h"
 #include "Misc/Paths.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
@@ -96,12 +97,17 @@ void UCartelGameSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 	Super::Initialize(Collection);
 
 	State = FCartelGameState();
-	SpawnDailyOrders();
-	LogActivity(TEXT("CartelLife3D started. Press F1 for Help, Tab for Burner Phone, V for 1st/3rd camera."), ECartelToastTone::Info);
-
-	if (DoesSlotExist(1))
+	if (DoesSlotExist(1) && LoadSlot(1, false))
 	{
-		LastSaveStatus = TEXT("Slot 1 found — press F9 or open DEV (F2) to load");
+		bPendingRestoreZoneOnSpawn = true;
+		LastSaveStatus = FString::Printf(TEXT("Auto-loaded Slot 1 (Day %d, %s)"), State.Day, *State.CurrentZoneName);
+		LogActivity(LastSaveStatus, ECartelToastTone::Info);
+	}
+	else
+	{
+		RollDailyMarketAndEvent();
+		SpawnDailyOrders();
+		LogActivity(TEXT("CartelLife3D started. Rob pedestrians OR run clean errands (Board / Phone Tab)."), ECartelToastTone::Info);
 	}
 
 	PostLoadMapHandle = FCoreUObjectDelegates::PostLoadMapWithWorld.AddUObject(this, &UCartelGameSubsystem::OnPostLoadMap);
@@ -148,11 +154,15 @@ void UCartelGameSubsystem::EnsureWorldAndHudReady(UWorld* World)
 		PopulateWorldEntities(World);
 		UpdateSunLighting(World);
 
-		// Place player nicely inside or at the Apartment front step if default spawn is off
+		// Restore player to last saved zone (or Apartment step if fresh start)
 		if (ACartelCharacter* Player = Cast<ACartelCharacter>(UGameplayStatics::GetPlayerCharacter(World, 0)))
 		{
-			const FVector Loc = Player->GetActorLocation();
-			if (Loc.Size2D() < 50.f)
+			if (bPendingRestoreZoneOnSpawn && !State.CurrentZoneName.IsEmpty())
+			{
+				bPendingRestoreZoneOnSpawn = false;
+				Player->SetActorLocation(GetZoneLocation(State.CurrentZoneName));
+			}
+			else if (Player->GetActorLocation().Size2D() < 50.f)
 			{
 				Player->SetActorLocation(FVector(-520.f, 0.f, 110.f));
 			}
@@ -160,7 +170,7 @@ void UCartelGameSubsystem::EnsureWorldAndHudReady(UWorld* World)
 
 		PushToast(
 			TEXT("Welcome to CartelLife3D"),
-			TEXT("Start broke! Rob pedestrians [E] -> buy Raw from Trey (Dealer) -> sell -> wash. Settings [O] | Phone [Tab] | Help [F1]."),
+			FString::Printf(TEXT("Day %d • %s | %s"), State.Day, *State.MarketEventTitle, TEXT("Phone [Tab] • Errands • Fast Travel")),
 			ECartelToastTone::Info,
 			8.0);
 	}
@@ -276,19 +286,57 @@ void UCartelGameSubsystem::PopulateWorldEntities(UWorld* World)
 	// Stealth hiding dumpsters (Alley & North Block)
 	SpawnStationAt(ECartelStationKind::HidingSpot, TEXT("Alley Dumpster"), FindMarkerPos(TEXT("CL_Spawn_Dumpster_Alley"), FVector(1450.f, -6100.f, 0.f)), 90.f);
 	SpawnStationAt(ECartelStationKind::HidingSpot, TEXT("North Block Dumpster"), FindMarkerPos(TEXT("CL_Spawn_Dumpster_North"), FVector(-1380.f, 4150.f, 0.f)), 90.f);
+	// Street Errands board (low-heat clean cash odd jobs) + Fast Travel Signposts (Main City / Warehouses / Mansion / Airport)
+	SpawnStationAt(ECartelStationKind::ErrandBoard, TEXT("Street Errands Board"), FindMarkerPos(TEXT("CL_Spawn_ErrandBoard"), FVector(-1920.f, 420.f, 0.f)), 0.f);
+	SpawnStationAt(ECartelStationKind::FastTravelSign, TEXT("Fast Travel — Main City"), FindMarkerPos(TEXT("CL_Spawn_TravelMain"), FVector(-1820.f, -260.f, 0.f)), 0.f, FName(TEXT("CL_Travel_MainCity")));
+	SpawnStationAt(ECartelStationKind::FastTravelSign, TEXT("Fast Travel — Warehouses"), FindMarkerPos(TEXT("CL_Spawn_TravelWarehouse"), FVector(-2260.f, 6900.f, 0.f)), 0.f, FName(TEXT("CL_Travel_Warehouses")));
+	SpawnStationAt(ECartelStationKind::FastTravelSign, TEXT("Fast Travel — Mansion"), FindMarkerPos(TEXT("CL_Spawn_TravelMansion"), FVector(-2620.f, -7250.f, 0.f)), 0.f, FName(TEXT("CL_Travel_Mansion")));
+	SpawnStationAt(ECartelStationKind::FastTravelSign, TEXT("Fast Travel — Airport"), FindMarkerPos(TEXT("CL_Spawn_TravelAirport"), FVector(5200.f, 1200.f, 0.f)), 0.f, FName(TEXT("CL_Travel_Airport")));
 
-	// Drivable player street sedan on the Main Avenue
-	{
-		FActorSpawnParameters CarParams;
-		CarParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
-		const FVector RawCarPos = FindMarkerPos(TEXT("CL_Spawn_PlayerCar"), FVector(-340.f, -450.f, 2.f));
-		const FVector CarPos = FCartelRealAssets::SnapPointToGround(World, RawCarPos, RawCarPos.Z) + FVector(0.f, 0.f, 2.f);
-		World->SpawnActor<ACartelVehicle>(CarPos, FRotator(0.f, 90.f, 0.f), CarParams);
-	}
-
-	// Derive world bounds from actual spawned stations so driving & minimap adapt to ANY map (incl. Downtown West!)
+	// Derive world bounds from actual spawned stations so driving, traffic & minimap adapt to ANY map (incl. Downtown West!)
 	RecomputeWorldBounds(World);
 	ApplyMoodyExposureSettings(World);
+
+	const FVector FleetCenter = (WorldMinBounds + WorldMaxBounds) * 0.5f;
+	auto SpawnFleetVehicle = [&](ECartelVehicleKind Kind, const TCHAR* Folder, const TCHAR* Label, const FVector& SpawnPos, float Yaw, const TArray<FVector>& Route, float Speed) {
+		FActorSpawnParameters CarParams;
+		CarParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+		const FVector GroundPos = FCartelRealAssets::SnapPointToGround(World, SpawnPos, SpawnPos.Z) + FVector(0.f, 0.f, 2.f);
+		if (ACartelVehicle* Veh = World->SpawnActor<ACartelVehicle>(GroundPos, FRotator(0.f, Yaw, 0.f), CarParams))
+		{
+			Veh->ConfigureVehicle(Kind, Folder, Label, Route, Speed);
+		}
+	};
+
+	// Player starter vehicle (exact user-confirmed vehicle06_Car)
+	const FVector RawCarPos = FindMarkerPos(TEXT("CL_Spawn_PlayerCar"), FVector(-340.f, -450.f, 2.f));
+	SpawnFleetVehicle(ECartelVehicleKind::PlayerSedan, TEXT("vehicle06_Car"), TEXT("Street Sedan"), RawCarPos, 90.f, {}, 0.f);
+
+	// Ambient cruising city fleet using exact user-confirmed Content/CitySampleVehicles folders
+	const TArray<FVector> OuterLoop = {
+		FleetCenter + FVector(-1400.f, -2400.f, 0.f),
+		FleetCenter + FVector(-1400.f,  2400.f, 0.f),
+		FleetCenter + FVector( 1400.f,  2400.f, 0.f),
+		FleetCenter + FVector( 1400.f, -2400.f, 0.f),
+	};
+	const TArray<FVector> CrossLoop = {
+		FleetCenter + FVector( 1250.f, -2200.f, 0.f),
+		FleetCenter + FVector(-1250.f, -2200.f, 0.f),
+		FleetCenter + FVector(-1250.f,  2200.f, 0.f),
+		FleetCenter + FVector( 1250.f,  2200.f, 0.f),
+	};
+	const TArray<FVector> AvePatrol = {
+		FleetCenter + FVector(-380.f,  2600.f, 0.f),
+		FleetCenter + FVector(-380.f, -2600.f, 0.f),
+		FleetCenter + FVector( 380.f, -2600.f, 0.f),
+		FleetCenter + FVector( 380.f,  2600.f, 0.f),
+	};
+	SpawnFleetVehicle(ECartelVehicleKind::CityCoach,     TEXT("vehicle10_Bus"),   TEXT("City Coach"),     OuterLoop[0], 90.f,  OuterLoop, 280.f);
+	SpawnFleetVehicle(ECartelVehicleKind::CargoVan,      TEXT("vehicle01_Van"),   TEXT("Cargo Van"),      OuterLoop[2], -90.f, { OuterLoop[2], OuterLoop[3], OuterLoop[0], OuterLoop[1] }, 370.f);
+	SpawnFleetVehicle(ECartelVehicleKind::FreightLorry,  TEXT("vehicle04_Truck"), TEXT("Freight Lorry"),  CrossLoop[0], 180.f, CrossLoop, 260.f);
+	SpawnFleetVehicle(ECartelVehicleKind::TrashTruck,    TEXT("vehicle11_Truck"), TEXT("Trash Truck"),    CrossLoop[2], 0.f,   { CrossLoop[2], CrossLoop[3], CrossLoop[0], CrossLoop[1] }, 240.f);
+	SpawnFleetVehicle(ECartelVehicleKind::TrafficCar,    TEXT("vehicle05_Car"),   TEXT("City Sedan"),     OuterLoop[1], 0.f,   { OuterLoop[1], OuterLoop[2], OuterLoop[3], OuterLoop[0] }, 430.f);
+	SpawnFleetVehicle(ECartelVehicleKind::PoliceCruiser, TEXT("vehicle02_Car"),   TEXT("Police Cruiser"), AvePatrol[0], -90.f, AvePatrol, 410.f);
 
 	const FVector AptPos = FindMarkerPos(TEXT("CL_Spawn_ApartmentBed"), FVector(-2720.f, 360.f, 0.f));
 	const FVector DeadDropPos = FindMarkerPos(TEXT("CL_Spawn_DeadDrop"), FVector(1800.f, -6400.f, 0.f));
@@ -321,6 +369,8 @@ void UCartelGameSubsystem::PopulateWorldEntities(UWorld* World)
 
 	// Local Street Dealer (buy starter Raw with clean or dirty cash)
 	SpawnNpcAt(ECartelNpcRole::Dealer, TEXT("Trey (Dealer)"), { FMath::Lerp(AptPos, LaundroPos, 0.22) + FVector(160.f, -240.f, 0.f) }, -1);
+	// Corrupt Cop / Bribe Contact (wipe Heat or bail out busted crew)
+	SpawnNpcAt(ECartelNpcRole::CorruptCop, TEXT("Sgt. Morales"), { FMath::Lerp(ExchangePos, LaundroPos, 0.45) + FVector(-260.f, 140.f, 0.f) }, -1);
 
 	// Roaming Pedestrians (rob for starter clean cash or sell bags to)
 	const TArray<FString> PedNames = { TEXT("Marcus"), TEXT("Elena"), TEXT("Samir"), TEXT("Tina"), TEXT("Owen"), TEXT("Priya") };
@@ -475,12 +525,29 @@ FVector UCartelGameSubsystem::GetZoneLocation(const FString& ZoneName) const
 	UWorld* World = CachedWorld.Get();
 	ECartelStationKind TargetKind = ECartelStationKind::ApartmentBed;
 	FVector Fallback(-2250.f, 0.f, 110.f);
-	if (ZoneName == TEXT("Alley")) { TargetKind = ECartelStationKind::DeadDrop; Fallback = FVector(1800.f, -6400.f, 110.f); }
+	if (ZoneName == TEXT("MainCity") || ZoneName == TEXT("Apartment")) { TargetKind = ECartelStationKind::ApartmentBed; Fallback = FVector(-2250.f, 0.f, 110.f); }
+	else if (ZoneName == TEXT("Alley")) { TargetKind = ECartelStationKind::DeadDrop; Fallback = FVector(1800.f, -6400.f, 110.f); }
 	else if (ZoneName == TEXT("Exchange")) { TargetKind = ECartelStationKind::StreetExchange; Fallback = FVector(-1450.f, 3200.f, 110.f); }
 	else if (ZoneName == TEXT("Laundromat")) { TargetKind = ECartelStationKind::LaundromatBuySign; Fallback = FVector(1920.f, -1120.f, 110.f); }
 	else if (ZoneName == TEXT("GrowHouse")) { TargetKind = ECartelStationKind::GrowHouseSign; Fallback = FVector(2960.f, 6560.f, 110.f); }
-	else if (ZoneName == TEXT("Warehouse")) { TargetKind = ECartelStationKind::WarehouseSign; Fallback = FVector(-2460.f, 7120.f, 110.f); }
+	else if (ZoneName == TEXT("Warehouse") || ZoneName == TEXT("Warehouses")) { TargetKind = ECartelStationKind::WarehouseSign; Fallback = FVector(-2460.f, 7120.f, 110.f); }
 	else if (ZoneName == TEXT("Mansion")) { TargetKind = ECartelStationKind::MansionSign; Fallback = FVector(-2860.f, -7520.f, 110.f); }
+	else if (ZoneName == TEXT("Airport"))
+	{
+		if (World)
+		{
+			TArray<AActor*> Stations;
+			UGameplayStatics::GetAllActorsOfClass(World, ACartelStation::StaticClass(), Stations);
+			for (AActor* A : Stations)
+			{
+				if (A && A->Tags.Contains(FName(TEXT("CL_Travel_Airport"))))
+				{
+					return A->GetActorLocation() + FVector(180.f, 0.f, 108.f);
+				}
+			}
+		}
+		return FVector(5200.f, 1200.f, 110.f);
+	}
 
 	if (World)
 	{
@@ -527,12 +594,24 @@ bool UCartelGameSubsystem::HandleTick(float DeltaTime)
 			BumpRevision();
 		}
 
-		// Passive auto-save every 60s
+		// Gentle passive Heat cooling when laying low inside safe zone or dumpster
+		if (State.Heat > 0.0 && CachedWorld.IsValid())
+		{
+			if (ACartelCharacter* Player = Cast<ACartelCharacter>(UGameplayStatics::GetPlayerCharacter(CachedWorld.Get(), 0)))
+			{
+				if (Player->IsHiddenInSpot() || IsPointInsideSafeZone(Player->GetActorLocation(), false))
+				{
+					State.Heat = FMath::Max(0.0, State.Heat - DeltaTime * (Player->IsHiddenInSpot() ? 0.55 : 0.25));
+				}
+			}
+		}
+
+		// Persistent silent auto-save every 45s
 		AutoSaveTimerSeconds += DeltaTime;
-		if (AutoSaveTimerSeconds >= 60.0)
+		if (AutoSaveTimerSeconds >= 45.0)
 		{
 			AutoSaveTimerSeconds = 0.0;
-			SaveSlot(State.ActiveSaveSlot);
+			SaveSlot(State.ActiveSaveSlot, true);
 		}
 	}
 
@@ -626,9 +705,9 @@ void UCartelGameSubsystem::ApplyCrewVisibility()
 		if (Npc->GetRole() == ECartelNpcRole::Crew)
 		{
 			bool bShow = false;
-			if (Npc->GetDisplayName().Contains(TEXT("Kieran"))) bShow = State.bCrewLookoutHired || State.bOwnsLaundromat;
-			else if (Npc->GetDisplayName().Contains(TEXT("Dante"))) bShow = State.bCrewPackerHired;
-			else if (Npc->GetDisplayName().Contains(TEXT("Sasha"))) bShow = State.bCrewRunnerHired;
+			if (Npc->GetDisplayName().Contains(TEXT("Kieran"))) bShow = (State.bCrewLookoutHired || State.bOwnsLaundromat) && !State.bCrewLookoutBusted;
+			else if (Npc->GetDisplayName().Contains(TEXT("Dante"))) bShow = State.bCrewPackerHired && !State.bCrewPackerBusted;
+			else if (Npc->GetDisplayName().Contains(TEXT("Sasha"))) bShow = State.bCrewRunnerHired && !State.bCrewRunnerBusted;
 			Npc->SetActorHiddenInGame(!bShow);
 			Npc->SetActorEnableCollision(bShow);
 		}
@@ -968,6 +1047,18 @@ void UCartelGameSubsystem::InteractWithStation(ACartelStation* Station)
 			}
 		}
 		break;
+
+	case ECartelStationKind::ErrandBoard:
+	case ECartelStationKind::FastTravelSign:
+		PhoneTabIndex = 3;
+		bPhoneOpen = true;
+		bHelpOpen = false;
+		bDevOpen = false;
+		bSettingsOpen = false;
+		bDealOpen = false;
+		bVictoryOpen = false;
+		SyncPlayerInputMode();
+		break;
 	}
 	BumpRevision();
 }
@@ -1048,14 +1139,21 @@ void UCartelGameSubsystem::InteractWithNpc(ACartelNPC* Npc)
 		PushToast(TEXT("Stash Bought!"), FString::Printf(TEXT("+%d Raw from %s! Pack it at your table [E] or sell to pedestrians."), Got, *Npc->GetDisplayName()), ECartelToastTone::Success, 4.5);
 		BumpRevision();
 	}
+	else if (Npc->GetRole() == ECartelNpcRole::CorruptCop)
+	{
+		BribeCorruptCop();
+		return;
+	}
 	else if (Npc->GetRole() == ECartelNpcRole::Pedestrian)
 	{
 		if (State.BaggedUnits >= 1)
 		{
-			// Street sale to any pedestrian
+			// Street sale to any pedestrian (benefits from Market Demand Spikes & Night Market event!)
 			const double PurityMult = (State.MixPurity >= 85.0) ? 1.15 : (State.MixPurity >= 72.0 ? 1.0 : 0.85);
 			const double CharismaMult = 1.0 + FMath::Min(State.CharismaStat - 10, 40) * 0.015;
-			const int32 FinalPayout = static_cast<int32>(FMath::RoundToInt(FMath::FRandRange(125.0, 175.0) * PurityMult * CharismaMult));
+			const double MarketMult = GetMarketMultiplierForSale(TEXT("Street Corner"), State.ActiveStrain);
+			const double EventMult = State.ActiveEventTitle.Contains(TEXT("Market Rush")) ? 1.20 : 1.0;
+			const int32 FinalPayout = static_cast<int32>(FMath::RoundToInt(FMath::FRandRange(125.0, 175.0) * PurityMult * CharismaMult * MarketMult * EventMult));
 			State.BaggedUnits -= 1;
 			State.CashDirty += FinalPayout;
 			State.TotalDirtyEarned += FinalPayout;
@@ -1066,8 +1164,9 @@ void UCartelGameSubsystem::InteractWithNpc(ACartelNPC* Npc)
 			Npc->TriggerDealAnimation();
 			PlayCartelSfx(TEXT("deal"));
 			ApplyCashPalletVisibility();
-			LogActivity(FString::Printf(TEXT("Sold 1 bag to %s for %s Dirty."), *Npc->GetDisplayName(), *FormatMoney(FinalPayout)), ECartelToastTone::Success);
-			PushToast(TEXT("Street Sale!"), FString::Printf(TEXT("Sold 1 bag to %s for +%s Dirty (Charisma %d)."), *Npc->GetDisplayName(), *FormatMoney(FinalPayout), State.CharismaStat), ECartelToastTone::Success, 4.0);
+			const FString BonusTag = MarketMult > 1.01 ? TEXT(" [+35% SPIKE!]") : (EventMult > 1.01 ? TEXT(" [Rush +20%]") : TEXT(""));
+			LogActivity(FString::Printf(TEXT("Sold 1 bag to %s for %s Dirty%s."), *Npc->GetDisplayName(), *FormatMoney(FinalPayout), *BonusTag), ECartelToastTone::Success);
+			PushToast(TEXT("Street Sale!"), FString::Printf(TEXT("Sold 1 bag to %s for +%s Dirty%s (Charisma %d)."), *Npc->GetDisplayName(), *FormatMoney(FinalPayout), *BonusTag, State.CharismaStat), ECartelToastTone::Success, 4.0);
 		}
 		else
 		{
@@ -1198,6 +1297,7 @@ void UCartelGameSubsystem::ResolveDealOffer(int32 OfferTier)
 	const double PrefMult = bMatchedStrain ? 1.15 : 1.0;
 	const double LoyaltyMult = 1.0 + FMath::Min(Loyalty, 8) * 0.04;
 	const double PurityMult = (State.MixPurity >= 85.0) ? 1.15 : (State.MixPurity >= 72.0 ? 1.0 : 0.85);
+	const double MarketMult = GetMarketMultiplierForSale(O.SpotHint, State.ActiveStrain);
 	const double OfferMult = (OfferTier == 2) ? 1.30 : (OfferTier == 1 ? 1.15 : 1.0);
 
 	// Acceptance probability rises with Loyalty, Purity, and matching preferred strain
@@ -1208,7 +1308,7 @@ void UCartelGameSubsystem::ResolveDealOffer(int32 OfferTier)
 
 	if (Roll <= AcceptChance)
 	{
-		const int32 FinalPayout = static_cast<int32>(FMath::RoundToInt(static_cast<double>(O.PayoutDirty) * StrainMult * PrefMult * LoyaltyMult * PurityMult * OfferMult));
+		const int32 FinalPayout = static_cast<int32>(FMath::RoundToInt(static_cast<double>(O.PayoutDirty) * StrainMult * PrefMult * LoyaltyMult * PurityMult * MarketMult * OfferMult));
 		const double HeatGain = ((State.MixPurity < 72.0) ? 8.0 : 5.5) * GetHeatMultiplier();
 		State.BaggedUnits -= O.BagsWanted;
 		State.CashDirty += FinalPayout;
@@ -1224,8 +1324,9 @@ void UCartelGameSubsystem::ResolveDealOffer(int32 OfferTier)
 		if (PendingDealNpc.IsValid()) PendingDealNpc->TriggerDealAnimation();
 		PlayCartelSfx(TEXT("deal"));
 		ApplyCashPalletVisibility();
-		LogActivity(FString::Printf(TEXT("Sold %d %s bag(s) to %s for %s Dirty (%d%% purity%s)."), O.BagsWanted, *GetStrainLabel(State.ActiveStrain), *O.BuyerName, *FormatMoney(FinalPayout), PurityPct, bMatchedStrain ? TEXT(", PREFERRED!") : TEXT("")), ECartelToastTone::Success);
-		PushToast(TEXT("Deal Accepted!"), FString::Printf(TEXT("+%s Dirty from %s! Loyalty Lv%d%s"), *FormatMoney(FinalPayout), *O.BuyerName, GetBuyerLoyalty(O.BuyerName), bMatchedStrain ? TEXT(" (Strain Bonus +15%!)") : TEXT("")), ECartelToastTone::Success, 4.5);
+		const FString SpikeNote = MarketMult > 1.01 ? TEXT(" [+35% DEMAND SPIKE!]") : TEXT("");
+		LogActivity(FString::Printf(TEXT("Sold %d %s bag(s) to %s for %s Dirty (%d%% purity%s%s)."), O.BagsWanted, *GetStrainLabel(State.ActiveStrain), *O.BuyerName, *FormatMoney(FinalPayout), PurityPct, bMatchedStrain ? TEXT(", PREFERRED!") : TEXT(""), *SpikeNote), ECartelToastTone::Success);
+		PushToast(TEXT("Deal Accepted!"), FString::Printf(TEXT("+%s Dirty from %s! Loyalty Lv%d%s%s"), *FormatMoney(FinalPayout), *O.BuyerName, GetBuyerLoyalty(O.BuyerName), bMatchedStrain ? TEXT(" (Strain +15%)") : TEXT(""), *SpikeNote), ECartelToastTone::Success, 4.5);
 	}
 	else
 	{
@@ -1334,8 +1435,9 @@ void UCartelGameSubsystem::ClaimTurf(const FString& TurfKey, bool bBribe)
 {
 	const bool bAlley = (TurfKey == TEXT("Alley"));
 	bool& bOwned = bAlley ? State.bTurfAlleyOwned : State.bTurfNorthOwned;
+	int32& Standing = bAlley ? State.RedlineStanding : State.JackalsStanding;
 	const FString Name = bAlley ? TEXT("Alley Turf (Redline)") : TEXT("North Block (Iron Jackals)");
-	const int32 BribeCost = bAlley ? 2000 : 3500;
+	const int32 BribeCost = GetTurfBribeCost(TurfKey);
 
 	if (bOwned)
 	{
@@ -1352,17 +1454,20 @@ void UCartelGameSubsystem::ClaimTurf(const FString& TurfKey, bool bBribe)
 		}
 		State.CashDirty -= BribeCost;
 		bOwned = true;
+		Standing = FMath::Clamp(Standing + 20, 0, 100);
 		State.Reputation += 2;
 		ApplyCashPalletVisibility();
 		ApplyCrewVisibility();
 		ApplyTurfVisuals();
-		LogActivity(FString::Printf(TEXT("Bought out %s for %s Dirty (+$350/day tribute)."), *Name, *FormatMoney(BribeCost)), ECartelToastTone::Success);
+		SaveSlot(State.ActiveSaveSlot, true);
+		LogActivity(FString::Printf(TEXT("Bought out %s for %s Dirty (+20 Standing, +$350/day tribute)."), *Name, *FormatMoney(BribeCost)), ECartelToastTone::Success);
 		PushToast(TEXT("Turf Claimed!"), FString::Printf(TEXT("%s is now yours! +$350 Dirty every morning."), *Name), ECartelToastTone::Success, 5.0);
 	}
 	else
 	{
-		const int32 Power = State.Reputation + State.SecurityLevel * 3 + (State.bCrewLookoutHired ? 2 : 0) + (State.bCrewRunnerHired ? 2 : 0);
+		const int32 Power = State.Reputation + State.SecurityLevel * 3 + (State.bCrewLookoutHired && !State.bCrewLookoutBusted ? 2 : 0) + (State.bCrewRunnerHired && !State.bCrewRunnerBusted ? 2 : 0);
 		const int32 Needed = bAlley ? 8 : 13;
+		Standing = FMath::Clamp(Standing - 25, 0, 100);
 		if (Power >= Needed)
 		{
 			bOwned = true;
@@ -1370,17 +1475,281 @@ void UCartelGameSubsystem::ClaimTurf(const FString& TurfKey, bool bBribe)
 			State.Heat = FMath::Min(100.0, State.Heat + 14.0 * GetHeatMultiplier());
 			ApplyCrewVisibility();
 			ApplyTurfVisuals();
-			LogActivity(FString::Printf(TEXT("Won Turf War for %s! Rival crew pushed off the block."), *Name), ECartelToastTone::Success);
+			SaveSlot(State.ActiveSaveSlot, true);
+			LogActivity(FString::Printf(TEXT("Won Turf War for %s! Standing -25, Heat rising."), *Name), ECartelToastTone::Success);
 			PushToast(TEXT("TURF WON!"), FString::Printf(TEXT("Rivals fled %s! +$350 Dirty tribute every morning."), *Name), ECartelToastTone::Success, 5.5);
 		}
 		else
 		{
 			State.Heat = FMath::Min(100.0, State.Heat + 10.0 * GetHeatMultiplier());
 			State.CashDirty = FMath::Max(0, State.CashDirty - 250);
-			PushToast(TEXT("Turf Push Repelled!"), FString::Printf(TEXT("Need higher power (%d/%d). Upgrade Security or hire Crew in Phone [Tab], or bribe for %s."), Power, Needed, *FormatMoney(BribeCost)), ECartelToastTone::Error, 5.5);
+			PushToast(TEXT("Turf Push Repelled!"), FString::Printf(TEXT("Need higher power (%d/%d). Upgrade Security, hire Crew, negotiate a Truce, or bribe for %s."), Power, Needed, *FormatMoney(BribeCost)), ECartelToastTone::Error, 5.5);
 		}
 	}
 	BumpRevision();
+}
+
+void UCartelGameSubsystem::NegotiateTruce(const FString& FactionKey)
+{
+	const bool bRedline = (FactionKey == TEXT("Alley") || FactionKey == TEXT("Redline"));
+	const FString Name = bRedline ? TEXT("Redline Syndicate") : TEXT("Iron Jackals");
+	int32& Standing = bRedline ? State.RedlineStanding : State.JackalsStanding;
+	int32& TruceDays = bRedline ? State.RedlineTruceDays : State.JackalsTruceDays;
+	const int32 Cost = 500;
+
+	if (State.CashClean < Cost && State.CashDirty < Cost)
+	{
+		PushToast(TEXT("Need $500 Cash"), FString::Printf(TEXT("A 3-day truce with %s costs $500 Clean or Dirty."), *Name), ECartelToastTone::Warning, 4.0);
+		return;
+	}
+	if (State.CashClean >= Cost) State.CashClean -= Cost;
+	else State.CashDirty -= Cost;
+
+	TruceDays = 3;
+	Standing = FMath::Clamp(Standing + 15, 0, 100);
+	State.Heat = FMath::Max(0.0, State.Heat - 8.0);
+	State.BribesPaidCount += 1;
+	PlayCartelSfx(TEXT("deal"));
+	LogActivity(FString::Printf(TEXT("Signed 3-day truce with %s ($500, Standing now %d/100)."), *Name, Standing), ECartelToastTone::Success);
+	PushToast(TEXT("Truce Signed!"), FString::Printf(TEXT("%s truce active for 3 days! Standing %d/100 (-8%% Heat). Reach 70 for 25%% buyout discount."), *Name, Standing), ECartelToastTone::Success, 4.5);
+	BumpRevision();
+}
+
+void UCartelGameSubsystem::BribeCorruptCop()
+{
+	if (State.Heat <= 0.5 && State.Suspicion <= 0.5)
+	{
+		PushToast(TEXT("Sgt. Morales"), TEXT("Your sheet is clean! No Wanted Stars to wipe right now."), ECartelToastTone::Info, 3.5);
+		return;
+	}
+	const int32 Cost = GetHeatBribeCost();
+	if (State.CashClean < Cost)
+	{
+		PushToast(TEXT("Sgt. Morales"), FString::Printf(TEXT("Wiping %s takes %s Clean Cash (you have %s). Run errands or launder cash!"), *GetWantedStarsString(), *FormatMoney(Cost), *FormatMoney(State.CashClean)), ECartelToastTone::Warning, 4.5);
+		return;
+	}
+	State.CashClean -= Cost;
+	State.Heat = 0.0;
+	State.Suspicion = 0.0;
+	State.BribesPaidCount += 1;
+
+	if (CachedWorld.IsValid())
+	{
+		TArray<AActor*> Npcs;
+		UGameplayStatics::GetAllActorsOfClass(CachedWorld.Get(), ACartelNPC::StaticClass(), Npcs);
+		for (AActor* A : Npcs)
+		{
+			if (ACartelNPC* Npc = Cast<ACartelNPC>(A))
+			{
+				if (Npc->GetRole() == ECartelNpcRole::Police) Npc->ResetToPatrol();
+			}
+		}
+	}
+
+	PlayCartelSfx(TEXT("wash"));
+	SaveSlot(State.ActiveSaveSlot, true);
+	LogActivity(FString::Printf(TEXT("Bribed Sgt. Morales (%s Clean) — Wanted Stars & Heat wiped to 0."), *FormatMoney(Cost)), ECartelToastTone::Success);
+	PushToast(TEXT("Records Erased!"), FString::Printf(TEXT("Paid Sgt. Morales %s Clean. Heat & Wanted Stars cleared!"), *FormatMoney(Cost)), ECartelToastTone::Success, 4.5);
+	BumpRevision();
+}
+
+void UCartelGameSubsystem::BailOutCrewMember(const FString& RoleKey)
+{
+	bool* BustedFlag = nullptr;
+	FString Label;
+	if (RoleKey == TEXT("Lookout") && State.bCrewLookoutBusted) { BustedFlag = &State.bCrewLookoutBusted; Label = TEXT("Kieran (Lookout)"); }
+	else if (RoleKey == TEXT("Packer") && State.bCrewPackerBusted) { BustedFlag = &State.bCrewPackerBusted; Label = TEXT("Dante (Packer)"); }
+	else if (RoleKey == TEXT("Runner") && State.bCrewRunnerBusted) { BustedFlag = &State.bCrewRunnerBusted; Label = TEXT("Sasha (Runner)"); }
+	else if (RoleKey == TEXT("Any"))
+	{
+		if (State.bCrewLookoutBusted) { BustedFlag = &State.bCrewLookoutBusted; Label = TEXT("Kieran (Lookout)"); }
+		else if (State.bCrewPackerBusted) { BustedFlag = &State.bCrewPackerBusted; Label = TEXT("Dante (Packer)"); }
+		else if (State.bCrewRunnerBusted) { BustedFlag = &State.bCrewRunnerBusted; Label = TEXT("Sasha (Runner)"); }
+	}
+	if (!BustedFlag)
+	{
+		PushToast(TEXT("All Crew Free"), TEXT("No crew members are currently busted!"), ECartelToastTone::Info, 3.0);
+		return;
+	}
+	const int32 Cost = GetCrewBailCost();
+	if (State.CashClean < Cost)
+	{
+		PushToast(TEXT("Need Clean Cash"), FString::Printf(TEXT("Bailing out %s costs %s Clean Cash."), *Label, *FormatMoney(Cost)), ECartelToastTone::Warning, 4.0);
+		return;
+	}
+	State.CashClean -= Cost;
+	*BustedFlag = false;
+	State.CrewMorale = FMath::Clamp(State.CrewMorale + 15, 0, 100);
+	State.BribesPaidCount += 1;
+	ApplyCrewVisibility();
+	SaveSlot(State.ActiveSaveSlot, true);
+	LogActivity(FString::Printf(TEXT("Bailed out %s for %s Clean Cash (+15 Morale)."), *Label, *FormatMoney(Cost)), ECartelToastTone::Success);
+	PushToast(TEXT("Crew Released!"), FString::Printf(TEXT("%s is back on the streets!"), *Label), ECartelToastTone::Success, 4.5);
+	BumpRevision();
+}
+
+void UCartelGameSubsystem::BoostCrewMorale()
+{
+	const int32 Cost = 200;
+	if (State.CashClean < Cost)
+	{
+		PushToast(TEXT("Need $200 Clean"), TEXT("Team bonuses require $200 Clean Cash."), ECartelToastTone::Warning, 3.0);
+		return;
+	}
+	State.CashClean -= Cost;
+	State.CrewMorale = FMath::Clamp(State.CrewMorale + 25, 0, 100);
+	LogActivity(FString::Printf(TEXT("Paid crew bonus ($200 Clean) — Morale now %d%%."), State.CrewMorale), ECartelToastTone::Success);
+	PushToast(TEXT("Crew Morale Boosted!"), FString::Printf(TEXT("Morale is now %d%% (70%+ grants +1 overnight bonus output!)."), State.CrewMorale), ECartelToastTone::Success, 4.0);
+	BumpRevision();
+}
+
+void UCartelGameSubsystem::RunStreetErrand(const FString& ErrandKey)
+{
+	if (State.ErrandsCompletedToday >= 3)
+	{
+		PushToast(TEXT("Errands Done Today"), TEXT("3/3 odd jobs completed! Sleep at your Apartment Bed for fresh jobs tomorrow."), ECartelToastTone::Info, 4.0);
+		return;
+	}
+	int32 PayClean = 85;
+	double HeatDelta = 0.0;
+	FString Label = TEXT("Corner Lookout");
+	if (ErrandKey == TEXT("Courier"))
+	{
+		PayClean = 120;
+		HeatDelta = 1.0;
+		Label = TEXT("Bodega Courier Run");
+		State.CharismaStat = FMath::Min(100, State.CharismaStat + 1);
+	}
+	else if (ErrandKey == TEXT("Repair"))
+	{
+		PayClean = 160;
+		HeatDelta = 0.0;
+		Label = TEXT("Washer Repair Gig");
+		if ((State.TotalErrandsCompleted % 2) == 1) State.Reputation += 1;
+	}
+	else
+	{
+		State.StealthStat = FMath::Min(100, State.StealthStat + 1);
+	}
+
+	State.CashClean += PayClean;
+	State.ErrandsCompletedToday += 1;
+	State.TotalErrandsCompleted += 1;
+	State.Heat = FMath::Clamp(State.Heat + HeatDelta, 0.0, 100.0);
+	State.Suspicion = FMath::Max(0.0, State.Suspicion - 15.0);
+	PlayCartelSfx(TEXT("deal"));
+	LogActivity(FString::Printf(TEXT("Errand '%s' done -> +%s Clean (%d/3 today)."), *Label, *FormatMoney(PayClean), State.ErrandsCompletedToday), ECartelToastTone::Success);
+	PushToast(TEXT("Odd Job Complete!"), FString::Printf(TEXT("+%s Clean from %s (%d/3 today). Buy Raw from Trey at $60+!"), *FormatMoney(PayClean), *Label, State.ErrandsCompletedToday), ECartelToastTone::Success, 4.5);
+	BumpRevision();
+}
+
+void UCartelGameSubsystem::BuyAirportAsset(const FString& AssetKey)
+{
+	if (AssetKey == TEXT("Hangar"))
+	{
+		if (State.bOwnsAirport) { PushToast(TEXT("Airport Owned"), TEXT("You already own the Regional Airfield Hangar!"), ECartelToastTone::Info, 3.0); return; }
+		const int32 Cost = 45000;
+		if (State.CashClean < Cost) { PushToast(TEXT("Need $45,000 Clean"), TEXT("Save Clean Cash to buy the Regional Airfield Hangar."), ECartelToastTone::Warning, 4.0); return; }
+		State.CashClean -= Cost;
+		State.bOwnsAirport = true;
+		State.Reputation += 8;
+		SaveSlot(State.ActiveSaveSlot, true);
+		LogActivity(TEXT("Purchased Regional Airfield Hangar ($45,000 Clean)!"), ECartelToastTone::Success);
+		PushToast(TEXT("Airfield Acquired!"), TEXT("Now buy a Bush Plane ($25k Clean) to unlock overseas bulk runs!"), ECartelToastTone::Success, 5.0);
+	}
+	else if (AssetKey == TEXT("Plane"))
+	{
+		if (!State.bOwnsAirport) { PushToast(TEXT("Buy Hangar First"), TEXT("Own the Airfield Hangar ($45k Clean) before buying a plane."), ECartelToastTone::Warning, 3.5); return; }
+		if (State.bOwnsPlane) { PushToast(TEXT("Plane Ready"), TEXT("Your Bush Plane is fueled and ready in the hangar!"), ECartelToastTone::Info, 3.0); return; }
+		const int32 Cost = 25000;
+		if (State.CashClean < Cost) { PushToast(TEXT("Need $25,000 Clean"), TEXT("The Bush Plane costs $25,000 Clean Cash."), ECartelToastTone::Warning, 4.0); return; }
+		State.CashClean -= Cost;
+		State.bOwnsPlane = true;
+		State.Reputation += 6;
+		SaveSlot(State.ActiveSaveSlot, true);
+		LogActivity(TEXT("Purchased Bush Plane ($25,000 Clean)! Overseas bulk smuggling unlocked."), ECartelToastTone::Success);
+		PushToast(TEXT("Plane Ready!"), TEXT("Launch Overseas Run (5 Bags -> $1,850 Dirty) once per day!"), ECartelToastTone::Success, 5.0);
+	}
+	BumpRevision();
+}
+
+void UCartelGameSubsystem::RunOverseasSmuggling()
+{
+	if (!State.bOwnsAirport || !State.bOwnsPlane)
+	{
+		PushToast(TEXT("Plane Locked"), TEXT("Buy both the Airfield Hangar ($45k) and Bush Plane ($25k) in Phone [Tab]."), ECartelToastTone::Warning, 4.0);
+		return;
+	}
+	if (State.bSmugglingRunDoneToday)
+	{
+		PushToast(TEXT("Flight On Cooldown"), TEXT("Already flew today! Sleep until tomorrow for the next overseas run."), ECartelToastTone::Info, 3.5);
+		return;
+	}
+	if (State.BaggedUnits < 5)
+	{
+		PushToast(TEXT("Need 5 Bags"), TEXT("Pack at least 5 Bags to load onto the overseas cargo flight."), ECartelToastTone::Warning, 3.5);
+		return;
+	}
+	State.BaggedUnits -= 5;
+	State.bSmugglingRunDoneToday = true;
+	const int32 Payout = 1850 + FMath::Min(State.Reputation * 20, 600);
+	State.CashDirty += Payout;
+	State.TotalDirtyEarned += Payout;
+	State.CompletedDeals += 1;
+	State.Heat = FMath::Min(100.0, State.Heat + 16.0 * GetHeatMultiplier());
+	ApplyCashPalletVisibility();
+	SaveSlot(State.ActiveSaveSlot, true);
+	LogActivity(FString::Printf(TEXT("Overseas flight cleared! Delivered 5 Bags for %s Dirty."), *FormatMoney(Payout)), ECartelToastTone::Success);
+	PushToast(TEXT("Overseas Delivery!"), FString::Printf(TEXT("+%s Dirty wired from abroad! Watch your Wanted Stars."), *FormatMoney(Payout)), ECartelToastTone::Success, 5.0);
+	BumpRevision();
+}
+
+void UCartelGameSubsystem::FastTravelToZone(const FString& ZoneName)
+{
+	FString Normalized = ZoneName;
+	FString TargetMap;
+	if (ZoneName == TEXT("MainCity") || ZoneName == TEXT("Apartment")) { Normalized = TEXT("MainCity"); TargetMap = TEXT("L_CartelCity_Main"); }
+	else if (ZoneName == TEXT("Warehouses") || ZoneName == TEXT("Warehouse")) { Normalized = TEXT("Warehouses"); TargetMap = TEXT("L_Cartel_Warehouses"); }
+	else if (ZoneName == TEXT("Mansion")) { Normalized = TEXT("Mansion"); TargetMap = TEXT("L_Cartel_Mansion"); }
+	else if (ZoneName == TEXT("Airport")) { Normalized = TEXT("Airport"); TargetMap = TEXT("L_Cartel_Airport"); }
+
+	State.CurrentZoneName = Normalized;
+	SaveSlot(State.ActiveSaveSlot, true);
+
+	if (!CachedWorld.IsValid()) return;
+	const FString FullMapPkg = FString::Printf(TEXT("/Game/Maps/%s"), *TargetMap);
+	const FString CurrentMapName = CachedWorld->GetMapName();
+	if (!TargetMap.IsEmpty() && !CurrentMapName.Contains(TargetMap) && FPackageName::DoesPackageExist(FullMapPkg))
+	{
+		CloseAllDrawers();
+		UGameplayStatics::OpenLevel(CachedWorld.Get(), FName(*FullMapPkg));
+		return;
+	}
+
+	if (ACartelCharacter* Player = Cast<ACartelCharacter>(UGameplayStatics::GetPlayerCharacter(CachedWorld.Get(), 0)))
+	{
+		Player->SetActorLocation(GetZoneLocation(Normalized));
+	}
+	CloseAllDrawers();
+	PushToast(TEXT("Fast Traveled"), FString::Printf(TEXT("Arrived at %s (auto-saved)."), *Normalized), ECartelToastTone::Info, 3.0);
+	BumpRevision();
+}
+
+void UCartelGameSubsystem::RollDailyMarketAndEvent()
+{
+	const TArray<FString> Spots = { TEXT("Main Corner"), TEXT("North Sidewalk"), TEXT("Alley Entrance"), TEXT("All Streets") };
+	const int32 StrainIdx = (State.Day * 2 + State.CompletedDeals) % 3;
+	const int32 SpotIdx = (State.Day + State.Reputation) % Spots.Num();
+	State.DemandSpikeStrain = static_cast<ECartelStrain>(StrainIdx);
+	State.DemandSpikeNeighborhood = Spots[SpotIdx];
+	State.DemandSpikeMultiplier = 1.35;
+	State.MarketEventTitle = FString::Printf(TEXT("Shortage: %s +35%% @ %s"), *GetStrainLabel(State.DemandSpikeStrain), *State.DemandSpikeNeighborhood);
+
+	const int32 EvIdx = State.Day % 4;
+	if (EvIdx == 1) State.ActiveEventTitle = TEXT("Police Crackdown (+20% Susp)");
+	else if (EvIdx == 2) State.ActiveEventTitle = TEXT("Night Market Rush (+20% Ped Sales)");
+	else if (EvIdx == 3) State.ActiveEventTitle = TEXT("Supplier Surplus (+1 Free Drop)");
+	else State.ActiveEventTitle = TEXT("Quiet Streets");
 }
 
 void UCartelGameSubsystem::AcceptOrder(int32 OrderIndex)
@@ -1396,8 +1765,42 @@ void UCartelGameSubsystem::SleepNextDay()
 	State.Day += 1;
 	State.TimeOfDayHours = 8.0;
 	State.Suspicion = 0.0;
+	const int32 StarsBeforeSleep = GetWantedStars();
 	State.Heat = FMath::Max(0.0, State.Heat - 18.0);
-	State.DeadDropReadyUnits += 2; // Daily supplier starter sample so player never soft-locks
+	State.ErrandsCompletedToday = 0;
+	State.bSmugglingRunDoneToday = false;
+	if (State.RedlineTruceDays > 0) State.RedlineTruceDays -= 1;
+	if (State.JackalsTruceDays > 0) State.JackalsTruceDays -= 1;
+
+	RollDailyMarketAndEvent();
+	const int32 BonusDrop = State.ActiveEventTitle.Contains(TEXT("Surplus")) ? 1 : 0;
+	State.DeadDropReadyUnits += 2 + BonusDrop; // Daily supplier starter sample so player never soft-locks
+
+	// High Wanted Stars (4★+) risk arresting one active crew member overnight (bail out via Sgt. Morales!)
+	FString BustNotice;
+	if (StarsBeforeSleep >= 4 && !HasAnyBustedCrew())
+	{
+		if (State.bCrewRunnerHired) { State.bCrewRunnerBusted = true; BustNotice = TEXT(" Sasha BUSTED! Bail out in Phone."); }
+		else if (State.bCrewPackerHired) { State.bCrewPackerBusted = true; BustNotice = TEXT(" Dante BUSTED! Bail out in Phone."); }
+		else if (State.bCrewLookoutHired) { State.bCrewLookoutBusted = true; BustNotice = TEXT(" Kieran BUSTED! Bail out in Phone."); }
+		if (!BustNotice.IsEmpty())
+		{
+			State.CrewMorale = FMath::Max(20, State.CrewMorale - 15);
+			ApplyCrewVisibility();
+		}
+	}
+
+	// Hostile rival skirmish if standing <= 20 and no truce active
+	FString RivalNote;
+	if ((!State.bTurfAlleyOwned && State.RedlineStanding <= 20 && State.RedlineTruceDays == 0) ||
+		(!State.bTurfNorthOwned && State.JackalsStanding <= 20 && State.JackalsTruceDays == 0))
+	{
+		if (State.SecurityLevel < 2 && !State.bHasBodyguard && State.CashDirty >= 200)
+		{
+			State.CashDirty -= 200;
+			RivalNote = TEXT(" Rival skirmish -$200!");
+		}
+	}
 
 	// Automatic overnight wash at owned Laundromat / Mansion (5% elite fee!)
 	int32 AutoWashed = 0;
@@ -1432,18 +1835,19 @@ void UCartelGameSubsystem::SleepNextDay()
 		State.RawUnits += 8;
 	}
 
-	// Active Crew overnight automation
+	// Active Crew overnight automation (+1 bonus output when Morale >= 70%!)
+	const int32 MoraleBonus = State.CrewMorale >= 70 ? 1 : 0;
 	int32 CrewPacked = 0;
-	if (State.bCrewPackerHired && State.RawUnits > 0)
+	if (State.bCrewPackerHired && !State.bCrewPackerBusted && State.RawUnits > 0)
 	{
-		CrewPacked = FMath::Min(4, State.RawUnits);
+		CrewPacked = FMath::Min(4 + MoraleBonus, State.RawUnits);
 		State.RawUnits -= CrewPacked;
 		State.BaggedUnits += CrewPacked;
 	}
 	int32 CrewSoldDirty = 0;
-	if (State.bCrewRunnerHired && State.BaggedUnits > 0)
+	if (State.bCrewRunnerHired && !State.bCrewRunnerBusted && State.BaggedUnits > 0)
 	{
-		const int32 Sold = FMath::Min(3, State.BaggedUnits);
+		const int32 Sold = FMath::Min(3 + MoraleBonus, State.BaggedUnits);
 		State.BaggedUnits -= Sold;
 		CrewSoldDirty = Sold * 165;
 		State.CashDirty += CrewSoldDirty;
@@ -1451,26 +1855,27 @@ void UCartelGameSubsystem::SleepNextDay()
 		State.CompletedDeals += Sold;
 	}
 
-	// Turf daily tribute
+	// Turf daily tribute + goodwill bonus when faction standing >= 70
 	int32 TurfIncome = 0;
-	if (State.bTurfAlleyOwned) TurfIncome += 350;
-	if (State.bTurfNorthOwned) TurfIncome += 350;
+	if (State.bTurfAlleyOwned) TurfIncome += 350 + (State.RedlineStanding >= 70 ? 100 : 0);
+	if (State.bTurfNorthOwned) TurfIncome += 350 + (State.JackalsStanding >= 70 ? 100 : 0);
 	State.CashDirty += TurfIncome;
 	State.TotalDirtyEarned += TurfIncome;
 
 	SpawnDailyOrders();
 	ApplyCashPalletVisibility();
 	if (CachedWorld.IsValid()) UpdateSunLighting(CachedWorld.Get());
-	SaveSlot(State.ActiveSaveSlot);
+	SaveSlot(State.ActiveSaveSlot, true);
 
-	FString Msg = FString::Printf(TEXT("Day %d! Heat cooled, +2 Drop raw."), State.Day);
+	FString Msg = FString::Printf(TEXT("Day %d! %s | +%d Drop raw."), State.Day, *State.MarketEventTitle, 2 + BonusDrop);
 	if (AutoWashed > 0) Msg += FString::Printf(TEXT(" Washed %s."), *FormatMoney(AutoWashed));
-	if (GrowHarvest > 0) Msg += FString::Printf(TEXT(" Harvest +%d Raw."), GrowHarvest);
+	if (GrowHarvest > 0) Msg += FString::Printf(TEXT(" Harvest +%d."), GrowHarvest);
 	if (CrewPacked > 0) Msg += FString::Printf(TEXT(" Dante packed %d."), CrewPacked);
 	if (CrewSoldDirty > 0) Msg += FString::Printf(TEXT(" Sasha earned %s."), *FormatMoney(CrewSoldDirty));
 	if (TurfIncome > 0) Msg += FString::Printf(TEXT(" Turf +%s."), *FormatMoney(TurfIncome));
-	LogActivity(Msg, ECartelToastTone::Success);
-	PushToast(FString::Printf(TEXT("Day %d — 08:00"), State.Day), Msg, ECartelToastTone::Success, 6.0);
+	Msg += BustNotice + RivalNote;
+	LogActivity(Msg, BustNotice.IsEmpty() && RivalNote.IsEmpty() ? ECartelToastTone::Success : ECartelToastTone::Warning);
+	PushToast(FString::Printf(TEXT("Day %d — 08:00 (%s)"), State.Day, *State.ActiveEventTitle), Msg, BustNotice.IsEmpty() ? ECartelToastTone::Success : ECartelToastTone::Warning, 7.0);
 	BumpRevision();
 }
 
@@ -1543,7 +1948,15 @@ void UCartelGameSubsystem::TogglePhone()
 {
 	const bool bNext = !bPhoneOpen;
 	bPhoneOpen = bNext;
-	if (bNext) { bHelpOpen = false; bDevOpen = false; bSettingsOpen = false; bDealOpen = false; bVictoryOpen = false; }
+	if (bNext)
+	{
+		PhoneTabIndex = -1;
+		bHelpOpen = false;
+		bDevOpen = false;
+		bSettingsOpen = false;
+		bDealOpen = false;
+		bVictoryOpen = false;
+	}
 	SyncPlayerInputMode();
 	BumpRevision();
 }
@@ -1579,7 +1992,7 @@ void UCartelGameSubsystem::ContinueSandbox()
 
 void UCartelGameSubsystem::SetPhoneTab(int32 TabIndex)
 {
-	PhoneTabIndex = FMath::Clamp(TabIndex, 0, 2);
+	PhoneTabIndex = FMath::Clamp(TabIndex, -1, 3);
 	BumpRevision();
 }
 
@@ -1756,7 +2169,7 @@ bool UCartelGameSubsystem::DoesSlotExist(int32 SlotIndex) const
 	return FPaths::FileExists(GetSlotPath(SlotIndex));
 }
 
-bool UCartelGameSubsystem::SaveSlot(int32 SlotIndex)
+bool UCartelGameSubsystem::SaveSlot(int32 SlotIndex, bool bSilent)
 {
 	const int32 SafeSlot = FMath::Clamp(SlotIndex, 1, 3);
 	State.ActiveSaveSlot = SafeSlot;
@@ -1783,8 +2196,16 @@ bool UCartelGameSubsystem::SaveSlot(int32 SlotIndex)
 	Obj->SetBoolField(TEXT("bCrewLookoutHired"), State.bCrewLookoutHired);
 	Obj->SetBoolField(TEXT("bCrewPackerHired"), State.bCrewPackerHired);
 	Obj->SetBoolField(TEXT("bCrewRunnerHired"), State.bCrewRunnerHired);
+	Obj->SetBoolField(TEXT("bCrewLookoutBusted"), State.bCrewLookoutBusted);
+	Obj->SetBoolField(TEXT("bCrewPackerBusted"), State.bCrewPackerBusted);
+	Obj->SetBoolField(TEXT("bCrewRunnerBusted"), State.bCrewRunnerBusted);
+	Obj->SetNumberField(TEXT("crewMorale"), State.CrewMorale);
 	Obj->SetBoolField(TEXT("bTurfAlleyOwned"), State.bTurfAlleyOwned);
 	Obj->SetBoolField(TEXT("bTurfNorthOwned"), State.bTurfNorthOwned);
+	Obj->SetNumberField(TEXT("redlineStanding"), State.RedlineStanding);
+	Obj->SetNumberField(TEXT("jackalsStanding"), State.JackalsStanding);
+	Obj->SetNumberField(TEXT("redlineTruceDays"), State.RedlineTruceDays);
+	Obj->SetNumberField(TEXT("jackalsTruceDays"), State.JackalsTruceDays);
 	Obj->SetNumberField(TEXT("backpackLevel"), State.BackpackLevel);
 	Obj->SetNumberField(TEXT("shoeLevel"), State.ShoeLevel);
 	Obj->SetNumberField(TEXT("scramblerLevel"), State.ScramblerLevel);
@@ -1808,8 +2229,16 @@ bool UCartelGameSubsystem::SaveSlot(int32 SlotIndex)
 	Obj->SetBoolField(TEXT("bHasBodyguard"), State.bHasBodyguard);
 	Obj->SetBoolField(TEXT("bOwnsAirport"), State.bOwnsAirport);
 	Obj->SetBoolField(TEXT("bOwnsPlane"), State.bOwnsPlane);
+	Obj->SetBoolField(TEXT("bSmugglingRunDoneToday"), State.bSmugglingRunDoneToday);
 	Obj->SetNumberField(TEXT("pedestriansRobbed"), State.PedestriansRobbed);
 	Obj->SetStringField(TEXT("activeEventTitle"), State.ActiveEventTitle);
+	Obj->SetNumberField(TEXT("demandSpikeStrain"), static_cast<int32>(State.DemandSpikeStrain));
+	Obj->SetStringField(TEXT("demandSpikeNeighborhood"), State.DemandSpikeNeighborhood);
+	Obj->SetStringField(TEXT("marketEventTitle"), State.MarketEventTitle);
+	Obj->SetNumberField(TEXT("errandsCompletedToday"), State.ErrandsCompletedToday);
+	Obj->SetNumberField(TEXT("totalErrandsCompleted"), State.TotalErrandsCompleted);
+	Obj->SetNumberField(TEXT("bribesPaidCount"), State.BribesPaidCount);
+	Obj->SetStringField(TEXT("currentZoneName"), State.CurrentZoneName);
 
 	FString Output;
 	TSharedRef<TJsonWriter<>> Writer = TJsonWriterFactory<>::Create(&Output);
@@ -1818,14 +2247,15 @@ bool UCartelGameSubsystem::SaveSlot(int32 SlotIndex)
 	const bool bOk = FFileHelper::SaveStringToFile(Output, *Path, FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
 	if (bOk)
 	{
-		LastSaveStatus = FString::Printf(TEXT("Saved Slot %d (Day %d, %s Dirty, %s Clean)"), SafeSlot, State.Day, *FormatMoney(State.CashDirty), *FormatMoney(State.CashClean));
-		PushToast(TEXT("Game Saved"), LastSaveStatus, ECartelToastTone::Success, 3.0);
+		State.LastAutoSaveLabel = FString::Printf(TEXT("D%d %s"), State.Day, *FormatClock());
+		LastSaveStatus = FString::Printf(TEXT("Saved Slot %d (Day %d, %s Dirty, %s Clean @ %s)"), SafeSlot, State.Day, *FormatMoney(State.CashDirty), *FormatMoney(State.CashClean), *State.CurrentZoneName);
+		if (!bSilent) PushToast(TEXT("Game Saved"), LastSaveStatus, ECartelToastTone::Success, 3.0);
 	}
 	BumpRevision();
 	return bOk;
 }
 
-bool UCartelGameSubsystem::LoadSlot(int32 SlotIndex)
+bool UCartelGameSubsystem::LoadSlot(int32 SlotIndex, bool bRestorePosition)
 {
 	const int32 SafeSlot = FMath::Clamp(SlotIndex, 1, 3);
 	const FString Path = GetSlotPath(SafeSlot);
@@ -1890,9 +2320,25 @@ bool UCartelGameSubsystem::LoadSlot(int32 SlotIndex)
 	if (Obj->TryGetBoolField(TEXT("bHasBodyguard"), bBool)) State.bHasBodyguard = bBool;
 	if (Obj->TryGetBoolField(TEXT("bOwnsAirport"), bBool)) State.bOwnsAirport = bBool;
 	if (Obj->TryGetBoolField(TEXT("bOwnsPlane"), bBool)) State.bOwnsPlane = bBool;
+	if (Obj->TryGetBoolField(TEXT("bCrewLookoutBusted"), bBool)) State.bCrewLookoutBusted = bBool;
+	if (Obj->TryGetBoolField(TEXT("bCrewPackerBusted"), bBool)) State.bCrewPackerBusted = bBool;
+	if (Obj->TryGetBoolField(TEXT("bCrewRunnerBusted"), bBool)) State.bCrewRunnerBusted = bBool;
+	if (Obj->TryGetNumberField(TEXT("crewMorale"), Num)) State.CrewMorale = FMath::Clamp(static_cast<int32>(FMath::RoundToInt(Num)), 0, 100);
+	if (Obj->TryGetNumberField(TEXT("redlineStanding"), Num)) State.RedlineStanding = FMath::Clamp(static_cast<int32>(FMath::RoundToInt(Num)), 0, 100);
+	if (Obj->TryGetNumberField(TEXT("jackalsStanding"), Num)) State.JackalsStanding = FMath::Clamp(static_cast<int32>(FMath::RoundToInt(Num)), 0, 100);
+	if (Obj->TryGetNumberField(TEXT("redlineTruceDays"), Num)) State.RedlineTruceDays = FMath::Max(0, static_cast<int32>(FMath::RoundToInt(Num)));
+	if (Obj->TryGetNumberField(TEXT("jackalsTruceDays"), Num)) State.JackalsTruceDays = FMath::Max(0, static_cast<int32>(FMath::RoundToInt(Num)));
+	if (Obj->TryGetBoolField(TEXT("bSmugglingRunDoneToday"), bBool)) State.bSmugglingRunDoneToday = bBool;
 	if (Obj->TryGetNumberField(TEXT("pedestriansRobbed"), Num)) State.PedestriansRobbed = FMath::Max(0, static_cast<int32>(FMath::RoundToInt(Num)));
 	FString EvStr;
 	if (Obj->TryGetStringField(TEXT("activeEventTitle"), EvStr)) State.ActiveEventTitle = EvStr;
+	if (Obj->TryGetNumberField(TEXT("demandSpikeStrain"), Num)) State.DemandSpikeStrain = static_cast<ECartelStrain>(FMath::Clamp(static_cast<int32>(FMath::RoundToInt(Num)), 0, 2));
+	if (Obj->TryGetStringField(TEXT("demandSpikeNeighborhood"), EvStr)) State.DemandSpikeNeighborhood = EvStr;
+	if (Obj->TryGetStringField(TEXT("marketEventTitle"), EvStr)) State.MarketEventTitle = EvStr;
+	if (Obj->TryGetNumberField(TEXT("errandsCompletedToday"), Num)) State.ErrandsCompletedToday = FMath::Clamp(static_cast<int32>(FMath::RoundToInt(Num)), 0, 3);
+	if (Obj->TryGetNumberField(TEXT("totalErrandsCompleted"), Num)) State.TotalErrandsCompleted = FMath::Max(0, static_cast<int32>(FMath::RoundToInt(Num)));
+	if (Obj->TryGetNumberField(TEXT("bribesPaidCount"), Num)) State.BribesPaidCount = FMath::Max(0, static_cast<int32>(FMath::RoundToInt(Num)));
+	if (Obj->TryGetStringField(TEXT("currentZoneName"), EvStr)) State.CurrentZoneName = EvStr;
 
 	State.ActiveSaveSlot = SafeSlot;
 	State.Suspicion = 0.0;
@@ -1901,10 +2347,20 @@ bool UCartelGameSubsystem::LoadSlot(int32 SlotIndex)
 	ApplyCrewVisibility();
 	ApplyTurfVisuals();
 	ApplyUpgradeEffectsToPlayer();
-	if (CachedWorld.IsValid()) UpdateSunLighting(CachedWorld.Get());
+	if (CachedWorld.IsValid())
+	{
+		UpdateSunLighting(CachedWorld.Get());
+		if (bRestorePosition)
+		{
+			if (ACartelCharacter* Player = Cast<ACartelCharacter>(UGameplayStatics::GetPlayerCharacter(CachedWorld.Get(), 0)))
+			{
+				Player->SetActorLocation(GetZoneLocation(State.CurrentZoneName));
+			}
+		}
+	}
 
-	LastSaveStatus = FString::Printf(TEXT("Loaded Slot %d (Day %d, %s Dirty, %s Clean)"), SafeSlot, State.Day, *FormatMoney(State.CashDirty), *FormatMoney(State.CashClean));
-	PushToast(TEXT("Save Loaded!"), LastSaveStatus, ECartelToastTone::Success, 4.0);
+	LastSaveStatus = FString::Printf(TEXT("Loaded Slot %d (Day %d, %s Dirty, %s Clean @ %s)"), SafeSlot, State.Day, *FormatMoney(State.CashDirty), *FormatMoney(State.CashClean), *State.CurrentZoneName);
+	if (CachedWorld.IsValid()) PushToast(TEXT("Save Loaded!"), LastSaveStatus, ECartelToastTone::Success, 4.0);
 	BumpRevision();
 	return true;
 }
@@ -1919,6 +2375,7 @@ void UCartelGameSubsystem::ResetNewGame()
 	const int32 KeptSlot = State.ActiveSaveSlot;
 	State = FCartelGameState();
 	State.ActiveSaveSlot = KeptSlot;
+	RollDailyMarketAndEvent();
 	SpawnDailyOrders();
 	ApplyCashPalletVisibility();
 	ApplyCrewVisibility();
@@ -2099,6 +2556,78 @@ FString UCartelGameSubsystem::GetStrainLabel(ECartelStrain Strain)
 	}
 }
 
+int32 UCartelGameSubsystem::GetWantedStars() const
+{
+	if (State.Heat >= 90.0) return 5;
+	if (State.Heat >= 70.0) return 4;
+	if (State.Heat >= 50.0) return 3;
+	if (State.Heat >= 30.0) return 2;
+	if (State.Heat >= 12.0) return 1;
+	return 0;
+}
+
+FString UCartelGameSubsystem::GetWantedStarsString() const
+{
+	const int32 Stars = GetWantedStars();
+	FString Out;
+	for (int32 i = 0; i < 5; ++i)
+	{
+		Out += (i < Stars) ? TEXT("★") : TEXT("☆");
+	}
+	return FString::Printf(TEXT("%s (%d★)"), *Out, Stars);
+}
+
+int32 UCartelGameSubsystem::GetHeatBribeCost() const
+{
+	const int32 Stars = GetWantedStars();
+	return FMath::Max(250, Stars * 350);
+}
+
+int32 UCartelGameSubsystem::GetCrewBailCost() const
+{
+	return State.bOwnsMansion ? 400 : 600;
+}
+
+int32 UCartelGameSubsystem::GetTurfBribeCost(const FString& TurfKey) const
+{
+	const bool bAlley = (TurfKey == TEXT("Alley"));
+	const int32 Base = bAlley ? 2000 : 3500;
+	const int32 Standing = bAlley ? State.RedlineStanding : State.JackalsStanding;
+	return (Standing >= 70) ? static_cast<int32>(FMath::RoundToInt(Base * 0.75)) : Base;
+}
+
+double UCartelGameSubsystem::GetMarketMultiplierForSale(const FString& SpotHint, ECartelStrain Strain) const
+{
+	const bool bStrainMatches = (Strain == State.DemandSpikeStrain);
+	const bool bSpotMatches = (State.DemandSpikeNeighborhood == TEXT("All Streets")) || SpotHint.Contains(State.DemandSpikeNeighborhood) || (SpotHint == TEXT("Street Corner"));
+	return (bStrainMatches && bSpotMatches) ? State.DemandSpikeMultiplier : 1.0;
+}
+
+bool UCartelGameSubsystem::HasAnyBustedCrew() const
+{
+	return State.bCrewLookoutBusted || State.bCrewPackerBusted || State.bCrewRunnerBusted;
+}
+
+FString UCartelGameSubsystem::GetOpsAndTravelSummary() const
+{
+	FString BustedLabel = TEXT("None");
+	if (State.bCrewLookoutBusted) BustedLabel = TEXT("Kieran (Lookout)");
+	else if (State.bCrewPackerBusted) BustedLabel = TEXT("Dante (Packer)");
+	else if (State.bCrewRunnerBusted) BustedLabel = TEXT("Sasha (Runner)");
+
+	return FString::Printf(
+		TEXT("Wanted: %s  |  Morale: %d%%  |  Busted: %s\nErrands Today: %d/3  |  Event: %s\nZone: %s  |  Auto-Save: %s  |  Airfield: %s  |  Plane: %s"),
+		*GetWantedStarsString(),
+		State.CrewMorale,
+		*BustedLabel,
+		State.ErrandsCompletedToday,
+		*State.ActiveEventTitle,
+		*State.CurrentZoneName,
+		*State.LastAutoSaveLabel,
+		State.bOwnsAirport ? TEXT("OWNED") : TEXT("$45k"),
+		State.bOwnsPlane ? (State.bSmugglingRunDoneToday ? TEXT("FLOWN") : TEXT("READY")) : TEXT("$25k"));
+}
+
 int32 UCartelGameSubsystem::GetBuyerLoyalty(const FString& BuyerName) const
 {
 	if (BuyerName.Contains(TEXT("Nadia"))) return State.LoyaltyNadia;
@@ -2123,18 +2652,20 @@ FString UCartelGameSubsystem::GetPendingDealSummary() const
 	const double PrefMult = bMatch ? 1.15 : 1.0;
 	const double LoyaltyMult = 1.0 + FMath::Min(Loyalty, 8) * 0.04;
 	const double PurityMult = (State.MixPurity >= 85.0) ? 1.15 : (State.MixPurity >= 72.0 ? 1.0 : 0.85);
-	const int32 FairPay = static_cast<int32>(FMath::RoundToInt(static_cast<double>(O.PayoutDirty) * StrainMult * PrefMult * LoyaltyMult * PurityMult));
+	const double MarketMult = GetMarketMultiplierForSale(O.SpotHint, State.ActiveStrain);
+	const int32 FairPay = static_cast<int32>(FMath::RoundToInt(static_cast<double>(O.PayoutDirty) * StrainMult * PrefMult * LoyaltyMult * PurityMult * MarketMult));
 	const int32 MidChance = FMath::Clamp(58 + Loyalty * 6 + (bMatch ? 18 : 0) + (State.MixPurity >= 85.0 ? 12 : 0), 30, 96);
 	const int32 HighChance = FMath::Clamp(32 + Loyalty * 6 + (bMatch ? 20 : 0) + (State.MixPurity >= 85.0 ? 10 : 0), 15, 86);
 	return FString::Printf(
-		TEXT("Buyer: %s  (Loyalty Lv%d)   |   Order: %d Bag(s)\nPreferred Strain: %s   |   Your Batch: %s (%d%%)%s\nFair Offer: %s (100%%)   |   +15%% Chance: %d%%   |   +30%% Chance: %d%%"),
+		TEXT("Buyer: %s  (Loyalty Lv%d)   |   Order: %d Bag(s)\nPreferred Strain: %s   |   Your Batch: %s (%d%%)%s%s\nFair Offer: %s (100%%)   |   +15%% Chance: %d%%   |   +30%% Chance: %d%%"),
 		*O.BuyerName,
 		Loyalty,
 		O.BagsWanted,
 		*GetStrainLabel(O.PreferredStrain),
 		*GetStrainLabel(State.ActiveStrain),
 		static_cast<int32>(FMath::RoundToInt(State.MixPurity)),
-		bMatch ? TEXT("  [MATCH +15%!]") : TEXT(""),
+		bMatch ? TEXT("  [MATCH +15%]") : TEXT(""),
+		MarketMult > 1.01 ? TEXT("  [SPIKE +35%!]") : TEXT(""),
 		*FormatMoney(FairPay),
 		MidChance,
 		HighChance);
@@ -2316,7 +2847,7 @@ FString UCartelGameSubsystem::GetNextStepHint() const
 {
 	if (State.RawUnits == 0 && State.BaggedUnits == 0 && State.DeadDropReadyUnits == 0 && State.CashClean < 60 && State.CashDirty < 60)
 	{
-		return TEXT("NEXT: You start broke! Walk up to a pedestrian and press [E] to rob clean starter cash ($20-$165)");
+		return TEXT("NEXT: Rob a pedestrian [E] OR run a clean Street Errand (Errands Board / Phone [Tab] -> Jobs & Travel) for $60+!");
 	}
 	if (State.RawUnits == 0 && State.BaggedUnits == 0 && State.DeadDropReadyUnits == 0 && (State.CashClean >= 60 || State.CashDirty >= 60))
 	{

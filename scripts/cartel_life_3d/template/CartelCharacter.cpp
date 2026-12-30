@@ -317,10 +317,12 @@ void ACartelCharacter::ToggleDriveCar()
 		bDrivingCar = false;
 		DriveThrottle = 0.f;
 		DriveSteer = 0.f;
+		FString ExitedLabel = TEXT("Vehicle");
 		if (ActiveCar.IsValid())
 		{
+			ExitedLabel = ActiveCar->GetVehicleLabel();
 			ActiveCar->SetDriverOccupied(false);
-			const FVector ExitLoc = ActiveCar->GetActorLocation() + ActiveCar->GetActorRightVector() * -145.f + FVector(0.f, 0.f, 96.f);
+			const FVector ExitLoc = ActiveCar->GetActorLocation() + ActiveCar->GetActorRightVector() * -165.f + FVector(0.f, 0.f, 96.f);
 			SetActorLocation(ExitLoc);
 		}
 		ActiveCar.Reset();
@@ -330,7 +332,11 @@ void ACartelCharacter::ToggleDriveCar()
 		{
 			if (UCartelGameSubsystem* Sub = GI->GetSubsystem<UCartelGameSubsystem>())
 			{
-				Sub->PushToast(TEXT("Exited Car"), TEXT("On foot — press [F] near the sedan anytime to drive."), ECartelToastTone::Info, 2.5);
+				Sub->PushToast(
+					FString::Printf(TEXT("Exited %s"), *ExitedLabel),
+					TEXT("On foot — press [F] near any vehicle to drive."),
+					ECartelToastTone::Info,
+					2.5);
 			}
 		}
 		return;
@@ -344,7 +350,7 @@ void ACartelCharacter::ToggleDriveCar()
 		{
 			if (ACartelVehicle* Car = Cast<ACartelVehicle>(A))
 			{
-				if (FVector::Dist(GetActorLocation(), Car->GetActorLocation()) < 340.f)
+				if (FVector::Dist(GetActorLocation(), Car->GetActorLocation()) < 360.f)
 				{
 					bHiddenInSpot = false;
 					bDrivingCar = true;
@@ -356,7 +362,11 @@ void ACartelCharacter::ToggleDriveCar()
 					{
 						if (UCartelGameSubsystem* Sub = GI->GetSubsystem<UCartelGameSubsystem>())
 						{
-							Sub->PushToast(TEXT("Driving Street Sedan"), TEXT("WASD to drive between T1–T5 hubs. Press [F] to exit."), ECartelToastTone::Success, 3.0);
+							Sub->PushToast(
+								FString::Printf(TEXT("Driving %s"), *Car->GetVehicleLabel()),
+								TEXT("WASD to drive across the city. Press [F] to exit."),
+								ECartelToastTone::Success,
+								3.0);
 						}
 					}
 					return;

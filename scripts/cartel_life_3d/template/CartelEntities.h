@@ -181,7 +181,8 @@ private:
 };
 
 /**
- * Drivable street sedan spawned on the main wet road. Press [F] near it to enter/exit.
+ * Drivable & ambient-traffic CitySampleVehicles actor (sedan, van, lorry, coach, trash truck, police cruiser).
+ * Press [F] near any vehicle to drive/hijack it and [F] again to exit.
  */
 UCLASS()
 class __CL_API__ ACartelVehicle : public AActor
@@ -191,17 +192,28 @@ class __CL_API__ ACartelVehicle : public AActor
 public:
 	ACartelVehicle();
 
+	void ConfigureVehicle(
+		ECartelVehicleKind InKind,
+		const FString& InFolderHint,
+		const FString& InDisplayLabel,
+		const TArray<FVector>& InRoutePoints = {},
+		float InCruiseSpeed = 380.f);
 	void ApplyDriveInput(float Throttle, float Steering, float DeltaTime);
 	void SetHeadlightsActive(bool bActive);
 	void SetDriverOccupied(bool bOccupied);
 	bool IsOccupied() const { return bDriverInside; }
+	bool IsTrafficActive() const { return bTrafficActive && !bDriverInside; }
+	ECartelVehicleKind GetVehicleKind() const { return VehicleKind; }
+	FString GetVehicleLabel() const { return DisplayLabel; }
 	FString GetPromptText() const;
 
 protected:
 	virtual void BeginPlay() override;
+	virtual void Tick(float DeltaTime) override;
 
 private:
 	void BuildCarVisuals();
+	void UpdateTrafficCruise(float DeltaTime);
 
 	UPROPERTY()
 	TObjectPtr<USceneComponent> Root;
@@ -211,6 +223,9 @@ private:
 
 	UPROPERTY()
 	TObjectPtr<UStaticMeshComponent> CabinMesh;
+
+	UPROPERTY()
+	TObjectPtr<UStaticMeshComponent> LightbarMesh;
 
 	UPROPERTY()
 	TObjectPtr<UStaticMeshComponent> WheelFL;
@@ -244,6 +259,22 @@ private:
 
 	UPROPERTY()
 	TObjectPtr<UPointLightComponent> HeadlightGlow;
+
+	UPROPERTY()
+	TObjectPtr<UPointLightComponent> PoliceBeaconRed;
+
+	UPROPERTY()
+	TObjectPtr<UPointLightComponent> PoliceBeaconBlue;
+
+	ECartelVehicleKind VehicleKind = ECartelVehicleKind::PlayerSedan;
+	FString FolderHint = TEXT("vehicle06_Car");
+	FString DisplayLabel = TEXT("Street Sedan");
+	TArray<FVector> RoutePoints;
+	int32 CurrentRouteIdx = 0;
+	float CruiseSpeed = 380.f;
+	bool bTrafficActive = false;
+	bool bVisualsBuilt = false;
+	double SirenPhase = 0.0;
 
 	float CurrentSpeed = 0.f;
 	float WheelSpinPitch = 0.f;

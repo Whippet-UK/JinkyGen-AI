@@ -1,0 +1,116 @@
+{
+  "pack": "cartel_plots_blender",
+  "version": "1.0.0",
+  "blender_version": "5.x",
+  "export_dir": "C:\\PanelForge\\storage\\jinky-projects\\cartellife3d\\Content\\Models",
+  "bundles": {
+    "all": {
+      "py": "scripts/blender_cartel_plots/build_all_cartel_plots.py",
+      "json": "scripts/blender_cartel_plots/all_cartel_plots.json",
+      "props": [
+        "01_room_motel",
+        "02_apartment_flat",
+        "03_suburban_house",
+        "04_laundromat_business",
+        "05_nightclub_front",
+        "06_warehouse_hall",
+        "07_vehicle_lot",
+        "08_weapons_shop",
+        "09_mansion_estate",
+        "10_airport_hangar"
+      ]
+    }
+  },
+  "props": [
+    {
+      "id": "01_room_motel",
+      "name": "Motel Room (Home T1)",
+      "collection": "CL_Plot_RoomMotel",
+      "glb": "SM_CL_RoomMotel.glb",
+      "ue5_slot": "plot_home_room",
+      "py": "scripts/blender_cartel_plots/01_room_motel.py",
+      "json": "scripts/blender_cartel_plots/01_room_motel.json"
+    },
+    {
+      "id": "02_apartment_flat",
+      "name": "Apartment Flat (Home T2)",
+      "collection": "CL_Plot_ApartmentFlat",
+      "glb": "SM_CL_ApartmentFlat.glb",
+      "ue5_slot": "plot_home_apartment",
+      "py": "scripts/blender_cartel_plots/02_apartment_flat.py",
+      "json": "scripts/blender_cartel_plots/02_apartment_flat.json"
+    },
+    {
+      "id": "03_suburban_house",
+      "name": "Suburban House & Garage (Home T3)",
+      "collection": "CL_Plot_SuburbanHouse",
+      "glb": "SM_CL_SuburbanHouse.glb",
+      "ue5_slot": "plot_home_house",
+      "py": "scripts/blender_cartel_plots/03_suburban_house.py",
+      "json": "scripts/blender_cartel_plots/03_suburban_house.json"
+    },
+    {
+      "id": "04_laundromat_business",
+      "name": "Corner Laundromat (Business)",
+      "collection": "CL_Plot_LaundromatBiz",
+      "glb": "SM_CL_LaundromatBiz.glb",
+      "ue5_slot": "plot_biz_laundromat",
+      "py": "scripts/blender_cartel_plots/04_laundromat_business.py",
+      "json": "scripts/blender_cartel_plots/04_laundromat_business.json"
+    },
+    {
+      "id": "05_nightclub_front",
+      "name": "Nightclub / Car Wash Front (Business High)",
+      "collection": "CL_Plot_NightclubFront",
+      "glb": "SM_CL_NightclubFront.glb",
+      "ue5_slot": "plot_biz_nightclub",
+      "py": "scripts/blender_cartel_plots/05_nightclub_front.py",
+      "json": "scripts/blender_cartel_plots/05_nightclub_front.json"
+    },
+    {
+      "id": "06_warehouse_hall",
+      "name": "Distribution Warehouse (S/M/L Base)",
+      "collection": "CL_Plot_WarehouseHall",
+      "glb": "SM_CL_WarehouseHall.glb",
+      "ue5_slot": "plot_warehouse_hall",
+      "py": "scripts/blender_cartel_plots/06_warehouse_hall.py",
+      "json": "scripts/blender_cartel_plots/06_warehouse_hall.json"
+    },
+    {
+      "id": "07_vehicle_lot",
+      "name": "Car & Truck Dealership Lot",
+      "collection": "CL_Plot_VehicleLot",
+      "glb": "SM_CL_VehicleLot.glb",
+      "ue5_slot": "plot_vehicle_lot",
+      "py": "scripts/blender_cartel_plots/07_vehicle_lot.py",
+      "json": "scripts/blender_cartel_plots/07_vehicle_lot.json"
+    },
+    {
+      "id": "08_weapons_shop",
+      "name": "Pawn & Arms Shop",
+      "collection": "CL_Plot_WeaponsShop",
+      "glb": "SM_CL_WeaponsShop.glb",
+      "ue5_slot": "plot_weapons_shop",
+      "py": "scripts/blender_cartel_plots/08_weapons_shop.py",
+      "json": "scripts/blender_cartel_plots/08_weapons_shop.json"
+    },
+    {
+      "id": "09_mansion_estate",
+      "name": "Fortified Hillside Mansion (Home T4)",
+      "collection": "CL_Plot_MansionEstate",
+      "glb": "SM_CL_MansionEstate.glb",
+      "ue5_slot": "plot_home_mansion",
+      "py": "scripts/blender_cartel_plots/09_mansion_estate.py",
+      "json": "scripts/blender_cartel_plots/09_mansion_estate.json"
+    },
+    {
+      "id": "10_airport_hangar",
+      "name": "Regional Airport Hangar & Plane",
+      "collection": "CL_Plot_AirportHangar",
+      "glb": "SM_CL_AirportHangar.glb",
+      "ue5_slot": "plot_airport_hangar",
+      "py": "scripts/blender_cartel_plots/10_airport_hangar.py",
+      "json": "scripts/blender_cartel_plots/10_airport_hangar.json"
+    }
+  ]
+}

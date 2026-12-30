@@ -7,10 +7,12 @@ import {
   buildCartelLifePbrMap,
   buildPackageExeArgs,
   buildRunUatSpawnSpec,
+  CARTEL_EXPECTED_PLOT_GLBS,
   createGameProject,
   deleteGameProject,
   diagnoseMapBuildFailure,
   diagnosePackageFailure,
+  exportCartelLifePlotModels,
   extractPackageWarnings,
   getLiveGameBuilderStatus,
   installC2cCppModule,
@@ -411,6 +413,60 @@ test('diagnoseMapBuildFailure explains missing editor DLL, Python errors, and su
     assert.equal(failed.ok, false);
     assert.ok(failed.error?.includes('RuntimeError: LevelEditorSubsystem missing'));
     assert.ok(failed.output.includes('CartelLife_MapBuild.log'));
+  } finally {
+    await fs.rm(baseDir, { recursive: true, force: true });
+  }
+});
+
+test('exportCartelLifePlotModels auto-runs Blender with CL_MODELS_OUT_DIR, skips when complete, and warns softly when unavailable', async () => {
+  const baseDir = await fs.mkdtemp(path.join(os.tmpdir(), 'pf-cl-plots-'));
+  try {
+    const modelsDir = path.join(baseDir, 'Content', 'Models');
+    let calls = 0;
+    let capturedEnv: string | undefined;
+    let capturedArgs: string[] = [];
+
+    // 1. Missing Blender -> soft non-blocking warning
+    const missingBlender = await exportCartelLifePlotModels(baseDir, process.cwd(), {
+      resolveBlender: async () => ({ ok: false, reason: 'BLENDER_PATH unset' }),
+    });
+    assert.equal(missingBlender.ok, false);
+    assert.equal(missingBlender.skipped, true);
+    assert.ok(missingBlender.warning?.includes('BLENDER_PATH unset'));
+
+    // 2. Missing GLBs + Blender ready -> runs bundle with CL_MODELS_OUT_DIR
+    const exported = await exportCartelLifePlotModels(baseDir, process.cwd(), {
+      resolveBlender: async () => ({ ok: true, executablePath: 'C:\\Blender\\blender.exe', source: 'env' }),
+      runBlender: async (_exe, args, env) => {
+        calls += 1;
+        capturedArgs = args;
+        capturedEnv = env.CL_MODELS_OUT_DIR;
+        await fs.mkdir(modelsDir, { recursive: true });
+        for (const f of CARTEL_EXPECTED_PLOT_GLBS) {
+          await fs.writeFile(path.join(modelsDir, f), 'glb', 'utf8');
+        }
+        return { exitCode: 0, output: 'DONE' };
+      },
+    });
+    assert.equal(exported.ok, true);
+    assert.equal(exported.skipped, false);
+    assert.equal(exported.exportedCount, CARTEL_EXPECTED_PLOT_GLBS.length);
+    assert.equal(calls, 1);
+    assert.equal(capturedEnv, modelsDir);
+    assert.ok(capturedArgs.includes('--background'));
+    assert.ok(capturedArgs.some((a) => a.endsWith('build_all_cartel_plots.py')));
+
+    // 3. Second call with all 10 GLBs present -> skips Blender cleanly
+    const skipped = await exportCartelLifePlotModels(baseDir, process.cwd(), {
+      resolveBlender: async () => ({ ok: true, executablePath: 'C:\\Blender\\blender.exe', source: 'env' }),
+      runBlender: async () => {
+        calls += 1;
+        return { exitCode: 0, output: 'SHOULD NOT RUN' };
+      },
+    });
+    assert.equal(skipped.ok, true);
+    assert.equal(skipped.skipped, true);
+    assert.equal(calls, 1);
   } finally {
     await fs.rm(baseDir, { recursive: true, force: true });
   }

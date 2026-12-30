@@ -62,6 +62,14 @@ public:
 	void HireCrewMember(const FString& RoleKey);
 	void BuyUpgrade(const FString& UpgradeKey);
 	void ClaimTurf(const FString& TurfKey, bool bBribe);
+	void NegotiateTruce(const FString& FactionKey);
+	void BribeCorruptCop();
+	void BailOutCrewMember(const FString& RoleKey);
+	void BoostCrewMorale();
+	void RunStreetErrand(const FString& ErrandKey);
+	void BuyAirportAsset(const FString& AssetKey);
+	void RunOverseasSmuggling();
+	void FastTravelToZone(const FString& ZoneName);
 	void AcceptOrder(int32 OrderIndex);
 	void SleepNextDay();
 	void AddSuspicion(double Delta);
@@ -69,8 +77,8 @@ public:
 	void PlayCartelSfx(const FString& HookName);
 
 	// Save / Load (3 slots)
-	bool SaveSlot(int32 SlotIndex);
-	bool LoadSlot(int32 SlotIndex);
+	bool SaveSlot(int32 SlotIndex, bool bSilent = false);
+	bool LoadSlot(int32 SlotIndex, bool bRestorePosition = false);
 	bool DoesSlotExist(int32 SlotIndex) const;
 	FString GetSlotPath(int32 SlotIndex) const;
 	FString GetActiveSaveSummary() const;
@@ -94,10 +102,18 @@ public:
 	// Formatting & HUD helpers
 	static FString FormatMoney(int32 Amount);
 	static FString GetStrainLabel(ECartelStrain Strain);
+	int32 GetWantedStars() const;
+	FString GetWantedStarsString() const;
+	int32 GetHeatBribeCost() const;
+	int32 GetCrewBailCost() const;
+	int32 GetTurfBribeCost(const FString& TurfKey) const;
+	double GetMarketMultiplierForSale(const FString& SpotHint, ECartelStrain Strain) const;
+	bool HasAnyBustedCrew() const;
 	int32 GetBuyerLoyalty(const FString& BuyerName) const;
 	void AddBuyerLoyalty(const FString& BuyerName, int32 Delta);
 	FString GetPendingDealSummary() const;
 	FString GetVictoryStatsText() const;
+	FString GetOpsAndTravelSummary() const;
 	FString FormatClock() const;
 	bool IsCurfewActive() const;
 	int32 GetCarryCapacity() const;
@@ -124,6 +140,7 @@ private:
 	void RecomputeWorldBounds(UWorld* World);
 	void ApplyMoodyExposureSettings(UWorld* World);
 	void SpawnDailyOrders();
+	void RollDailyMarketAndEvent();
 	void ApplyCashPalletVisibility();
 	void ApplyCrewVisibility();
 	void ApplyTurfVisuals();
@@ -148,11 +165,12 @@ private:
 	bool bSettingsOpen = false;
 	bool bDealOpen = false;
 	bool bVictoryOpen = false;
-	int32 PhoneTabIndex = 0;
+	int32 PhoneTabIndex = -1; // -1 = Home Screen, 0..3 = Apps
 	int32 PendingDealOrderIndex = -1;
 	FString PendingDealBuyerName;
 	TWeakObjectPtr<ACartelNPC> PendingDealNpc;
 	bool bWorldPopulatedForCurrentMap = false;
+	bool bPendingRestoreZoneOnSpawn = false;
 	int32 UiRevision = 1;
 	double TimeAccumSeconds = 0.0;
 	double AutoSaveTimerSeconds = 0.0;

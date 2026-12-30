@@ -327,7 +327,7 @@ def _spawn_streetlamp(actor_sub, cube_mesh, label: str, x: float, y: float, arm_
 
 
 def _ensure_always_cook_dirs(project_dir: Path) -> None:
-    """Ensure dynamic C++ loaded CitySampleCrowd/Vehicles assets are cooked into Cartellife3d.exe!"""
+    """Ensure dynamic C++ loaded CitySampleCrowd/Vehicles & Blender plot assets are cooked into Cartellife3d.exe!"""
     ini_path = project_dir / "Config" / "DefaultGame.ini"
     ini_path.parent.mkdir(parents=True, exist_ok=True)
     existing = ini_path.read_text(encoding="utf-8", errors="replace") if ini_path.exists() else ""
@@ -336,14 +336,26 @@ def _ensure_always_cook_dirs(project_dir: Path) -> None:
         "/Game/CitySampleCrowd/Character/Male",
         "/Game/CitySampleCrowd/Character/Anims",
     ]
+    if (project_dir / "Content" / "Models").exists():
+        wanted_dirs.append("/Game/Models")
     veh_root = project_dir / "Content" / "CitySampleVehicles"
-    found_v06 = False
+    preferred_fleet = [
+        "vehicle06_Car",    # Player starter sedan
+        "vehicle01_Van",    # Cargo / supply van
+        "vehicle02_Car",    # Police cruiser & sedan fallback
+        "vehicle04_Truck",  # Freight lorry
+        "vehicle05_Car",    # Civilian traffic sedan
+        "vehicle08_Truck",  # Warehouse box truck
+        "vehicle10_Bus",    # City coach / bus
+        "vehicle11_Truck",  # Trash collector truck
+    ]
+    added_any_veh = False
     if veh_root.exists():
-        for child in sorted(veh_root.iterdir()):
-            if child.is_dir() and "vehicle06" in child.name.lower():
-                wanted_dirs.append(f"/Game/CitySampleVehicles/{child.name}")
-                found_v06 = True
-    if not found_v06:
+        for folder in preferred_fleet:
+            if (veh_root / folder).is_dir():
+                wanted_dirs.append(f"/Game/CitySampleVehicles/{folder}")
+                added_any_veh = True
+    if not added_any_veh:
         wanted_dirs.append("/Game/CitySampleVehicles/vehicle02_Car")
     missing_lines = []
     for d in wanted_dirs:
@@ -358,6 +370,33 @@ def _ensure_always_cook_dirs(project_dir: Path) -> None:
             existing = existing.rstrip() + "\n\n" + section + "\n" + "\n".join(missing_lines) + "\n"
         ini_path.write_text(existing, encoding="utf-8")
         _log(f"Added {len(missing_lines)} AlwaysCook asset folders to DefaultGame.ini")
+
+
+def _try_import_blender_plot_glb(project_dir: Path, glb_filename: str, dest_folder: str = "/Game/Models"):
+    """Auto-import an exported Blender plot .glb from Content/Models/ if present (returns StaticMesh or None)."""
+    glb_path = project_dir / "Content" / "Models" / glb_filename
+    if not glb_path.exists() or unreal is None:
+        return None
+    asset_name = glb_path.stem
+    full_path = f"{dest_folder}/{asset_name}"
+    if unreal.EditorAssetLibrary.does_asset_exist(full_path):
+        obj = unreal.EditorAssetLibrary.load_asset(full_path)
+        if obj is not None:
+            return obj
+    try:
+        unreal.EditorAssetLibrary.make_directory(dest_folder)
+        task = unreal.AssetImportTask()
+        task.filename = str(glb_path)
+        task.destination_path = dest_folder
+        task.destination_name = asset_name
+        task.replace_existing = True
+        task.automated = True
+        task.save = True
+        unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
+        return unreal.EditorAssetLibrary.load_asset(full_path)
+    except Exception as exc:  # noqa: BLE001
+        _log(f"Optional Blender plot import skipped for {glb_filename}: {exc}")
+        return None
 
 
 def _find_downtown_west_materials(project_dir: Path) -> Dict[str, object]:
@@ -557,28 +596,45 @@ def _build_from_downtown_west(project_dir: Path, level_sub, actor_sub) -> bool:
         ("CL_Plot_Warehouse", -1920,  1750, 1180,  980, 520, "concrete", "trim", "south", 420, (1.00, 0.78, 0.44), 1250.0),
         ("CL_Plot_Mansion",   -2020, -1850, 1240, 1060, 460, "concrete", "wood", "east",  380, (1.00, 0.86, 0.42), 1150.0),
     ]
+    plot_glbs = {
+        "CL_Plot_Safehouse": "SM_CL_ApartmentFlat.glb",
+        "CL_Plot_Laundromat": "SM_CL_LaundromatBiz.glb",
+        "CL_Plot_GrowHouse": "SM_CL_SuburbanHouse.glb",
+        "CL_Plot_Warehouse": "SM_CL_WarehouseHall.glb",
+        "CL_Plot_Mansion": "SM_CL_MansionEstate.glb",
+    }
     plot_centers: Dict[str, tuple] = {}
+    imported_glb_count = 0
     if cube_mesh:
         for prefix, dx, dy, sx, sy, h, w_slot, t_slot, d_side, d_w, l_rgb, l_int in plots:
             cx, cy, bz = _find_street_level_spot(world, ax + dx, ay + dy, gz0, prefix)
             plot_centers[prefix] = (cx, cy, bz)
-            _spawn_building_shell(
-                actor_sub,
-                cube_mesh,
-                prefix,
-                cx,
-                cy,
-                sx,
-                sy,
-                h,
-                dw_mats.get(w_slot),
-                dw_mats.get(t_slot),
-                door_side=d_side,
-                door_width=d_w,
-                base_z=bz,
-            )
+            glb_mesh = _try_import_blender_plot_glb(project_dir, plot_glbs.get(prefix, ""))
+            if glb_mesh is not None:
+                glb_actor = actor_sub.spawn_actor_from_class(unreal.StaticMeshActor, unreal.Vector(cx, cy, bz), unreal.Rotator(roll=0.0, pitch=0.0, yaw=0.0))
+                if glb_actor:
+                    glb_actor.set_actor_label(f"{prefix}_BlenderMesh")
+                    glb_actor.static_mesh_component.set_mobility(unreal.ComponentMobility.MOVABLE)
+                    glb_actor.static_mesh_component.set_static_mesh(glb_mesh)
+                    imported_glb_count += 1
+            else:
+                _spawn_building_shell(
+                    actor_sub,
+                    cube_mesh,
+                    prefix,
+                    cx,
+                    cy,
+                    sx,
+                    sy,
+                    h,
+                    dw_mats.get(w_slot),
+                    dw_mats.get(t_slot),
+                    door_side=d_side,
+                    door_width=d_w,
+                    base_z=bz,
+                )
             _spawn_point_light(actor_sub, f"{prefix}_Light", (cx, cy, bz + h - 42.0), l_rgb, l_int, 980.0)
-        _log(f"Spawned {len(plots)} street-level hollow Downtown_West plot buildings")
+        _log(f"Spawned {len(plots)} street-level plot buildings ({imported_glb_count} Blender GLB, {len(plots) - imported_glb_count} Downtown_West shell)")
 
     # 23 gameplay markers seated cleanly relative to each resolved plot center (zero rooftop orphans!)
     sh_x, sh_y, sh_z = plot_centers.get("CL_Plot_Safehouse", (ax - 620, ay + 60, gz0))
