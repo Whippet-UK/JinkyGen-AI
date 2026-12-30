@@ -1,3 +1,11 @@
+## Jinky Computer Use — Cua Driver action integration (`v1.6.461`)
+
+- **Automatic provider selection:** when the standalone Cua Driver is installed, Jinky starts/checks its local daemon on demand when the user explicitly starts a Computer Use session. Existing native Node drivers remain the fallback when Cua Driver is absent.
+- **Desktop observation:** uses Cua Driver's screenshot capture and one-use `capture_id` binding, active-window context and UI Automation accessibility tree. Pixel actions are tied to the exact screenshot they were planned against.
+- **Desktop actions:** Jinky's independently validated click, double-click, right-click, type, key and scroll actions are sent through Cua Driver's documented local `call` interface.
+- **Safety:** existing PanelForge consent, redaction, high-impact approval, audit, bounded step count, stuck-loop and Emergency Stop controls remain. Cua Driver also enforces its own runtime permission policy.
+- **Limitations:** CLI-backed integration rather than a direct MCP stdio transport; live Windows acceptance for capture IDs, coordinate scaling, accessibility read-back and user interruption remains required. Local vision must still be explicitly configured; no cloud inference is added.
+
 ## Jinky Computer Use — Cua Driver setup (`v1.6.460`)
 
 - **Runtime detection:** the Computer Use panel checks for the standalone `cua-driver` executable, its version, daemon state and Windows logon auto-start task.
