@@ -629,6 +629,7 @@ export async function startMicSilenceMonitor(options: {
 
   let stopped = false;
   let transcribing = false;
+  let activeTranscription: AbortController | null = null;
   let speechStarted = false;
   let speechBlocks = 0;
   let silentBlocks = 0;
@@ -659,10 +660,13 @@ export async function startMicSilenceMonitor(options: {
       }
       const resampled = downsampleTo16kMono(merged, sampleRate);
       const audioBase64 = encodeMono16kWavBase64(resampled);
+      const controller = new AbortController();
+      activeTranscription = controller;
       const resp = await fetch('/api/jinky/stt', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ audioBase64, mimeType: 'audio/wav' }),
+        signal: controller.signal,
       });
       if (stopped) return;
       const data = await resp.json().catch(() => null) as { text?: string; error?: string } | null;
@@ -677,6 +681,7 @@ export async function startMicSilenceMonitor(options: {
         options.onError(err instanceof Error ? err.message : 'Speech transcription failed.');
       }
     } finally {
+      activeTranscription = null;
       transcribing = false;
       if (!stopped) options.onSpeechStateChange('listening');
     }
@@ -740,6 +745,8 @@ export async function startMicSilenceMonitor(options: {
     stop: () => {
       if (stopped) return;
       stopped = true;
+      activeTranscription?.abort();
+      activeTranscription = null;
       try {
         processor.disconnect();
         source.disconnect();
