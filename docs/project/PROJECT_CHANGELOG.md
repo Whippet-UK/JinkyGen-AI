@@ -1,3 +1,9 @@
+## v1.6.490 — 2026-12-30 — Spreadsheet formula retention and stricter game metadata
+
+- XLSX local knowledge extraction now preserves formulas alongside cached cell values, and retains formulas when workbooks do not contain cached results. Shared strings, inline strings and ordinary values keep their existing handling.
+- Unreal's Blender import manifest validation now rejects boolean values masquerading as triangle counts or dimensions, and continues to reject non-finite/out-of-range dimensions.
+- Added focused regression coverage. Extraction remains local and bounded; no dependency, cloud processing or CAD/3D-printing functionality was added.
+
 ## v1.6.489 — 2026-12-30 — Richer local Office and game-asset handoff metadata
 
 - Local DOCX extraction now includes document body, headers, footers, footnotes, endnotes and comments. PPTX extraction now includes speaker notes as well as slide text. All selected XML parts continue through the existing ZIP validation, decompression and output-size budgets; processing remains browser-local.
