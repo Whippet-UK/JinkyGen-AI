@@ -32,8 +32,17 @@ export async function resolveCuaDriverExecutable(): Promise<string | null> {
     } catch { /* Try known per-user install paths below. */ }
     const candidates = [
       process.env.LOCALAPPDATA ? path.join(process.env.LOCALAPPDATA, 'Programs', 'Cua', 'cua-driver', 'bin', 'cua-driver.exe') : '',
+      process.env.LOCALAPPDATA ? path.join(process.env.LOCALAPPDATA, 'Programs', 'cua-driver', 'cua-driver.exe') : '',
       process.env.USERPROFILE ? path.join(process.env.USERPROFILE, '.local', 'bin', 'cua-driver.exe') : '',
     ].filter(Boolean);
+    try {
+      const registry = await execFileAsync('reg.exe', ['query', 'HKCU\\Environment', '/v', 'Path'], { windowsHide: true, timeout: 5_000 });
+      const line = String(registry.stdout).split(/\\r?\\n/).find(value => /\\bPath\\s+REG_/i.test(value));
+      const rawPath = line?.replace(/^.*?\\bPath\\s+REG_\\w+\\s+/i, '') ?? '';
+      for (const entry of rawPath.split(';').map(value => value.replace(/^"|"$/g, '').replace(/%([^%]+)%/g, (_match, key: string) => process.env[key] ?? '')).filter(Boolean)) {
+        candidates.push(path.join(entry, 'cua-driver.exe'));
+      }
+    } catch { /* User PATH may not be stored in the registry. */ }
     for (const candidate of candidates) {
       try { await access(candidate); return candidate; }
       catch { /* Keep searching. */ }
