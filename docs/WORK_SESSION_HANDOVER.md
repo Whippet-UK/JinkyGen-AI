@@ -1,3 +1,12 @@
+## 157. CartelLife3D v2 — Automatic Unique Crowd Variety & Mixamo/Fab Pool Scanner (`v1.6.448`, 2026-12-30)
+
+- **Why**: User asked to avoid identical-looking pedestrians automatically; Mixamo has no public download API and forbids automated scraping, so we shipped automatic variety locally inside `CartelEntities.cpp`.
+- **Implemented (`v1.6.448`, VERIFIED Linux only)**:
+  - Activated `OptionalTint` on outfit meshes in `AssembleCrowdCharacter()`.
+  - `ACartelNPC::BuildProceduralBody()` now generates **800+ unique `CitySampleCrowd` combinations** (5 heads excluding player `m_004`, 4 tops, 2 pants, 2 shoes, 10 street fabric tints), **wealth-matched dressing** (`Poor/Destitute` casual vs `Wealthy+` tailored blazers/slacks), faction jacket tints (`crimson` Rivals, `emerald` Crew/PlotGuards), and **automatic `AssetRegistry` pool scanning** of `/Game/CartelLife/Characters/` so any dropped-in Mixamo/Fab SkeletalMeshes auto-distribute uniquely with zero renaming.
+- **Validation (Linux container)**: static C++ audit, `12/12` `tests/jinky-game-projects.test.ts`, `compile_applet`, `lint_applet`.
+- **Exact next action**: Push **`v1.6.448`** to GitHub, pull to `C:\PanelForge`, rebuild maps/compile/package/playtest.
+
 ## 156. CartelLife3D v2 — Sync Refresh & Remaining MSVC Ternary Cleanup (`v1.6.447`, 2026-12-29)
 
 - **Why**: Concurrent GitHub push landed at `v1.6.445` and panel reported nothing to sync; fixed the last `*FString::Printf` ternary (`CapLabel` in `CartelGameSubsystem.cpp`) and remaining positional `unreal.Rotator(0, 0, 0)` calls inside `_setup_district_atmosphere`/`_spawn_plot_or_shell` (`build_cartel_life_world.py`), carrying forward all `v1.6.446` fixes cleanly.

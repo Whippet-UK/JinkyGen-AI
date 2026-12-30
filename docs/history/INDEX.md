@@ -1,3 +1,7 @@
+## 2026-12-30 — v1.6.448 CartelLife3D v2 (Automatic Unique Crowd Variety & Mixamo/Fab Pool Scanner)
+
+- Activated per-person outfit fabric tinting in `CartelEntities.cpp`, added wealth-matched dressing across 800+ unique `CitySampleCrowd` combinations (5 heads, 4 tops, 2 pants, 2 shoes, 10 tints, crimson Rivals, emerald Crew/PlotGuards), and added automatic `AssetRegistry` pool scanning of `/Game/CartelLife/Characters/` so dropped-in Mixamo/Fab characters distribute uniquely without renaming.
+
 ## 2026-12-29 — v1.6.447 CartelLife3D v2 (Sync Refresh & Last MSVC Ternary Cleanup)
 
 - Extracted `CapLabel` local `FString` in `CartelGameSubsystem.cpp` (zero `*FString::Printf` ternaries remaining across all C++ template files) and converted remaining positional `unreal.Rotator(0, 0, 0)` calls in `_setup_district_atmosphere`/`_spawn_plot_or_shell` to explicit keyword arguments.

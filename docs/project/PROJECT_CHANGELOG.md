@@ -7,6 +7,17 @@
 
 ---
 
+## v1.6.448 — 2026-12-30 — CartelLife3D v2: Automatic Unique Crowd Variety & Custom Mixamo/Fab Pool Auto-Scanner
+
+- **Why**: User asked for automated character/pedestrian diversity so citizens don't all look or dress the same without violating Mixamo's lack of a public download API or scraping Adobe accounts.
+- **What changed**:
+  - `scripts/cartel_life_3d/template/CartelEntities.cpp`:
+    - Activated `OptionalTint` inside `FCartelRealAssets::AssembleCrowdCharacter()` via dynamic material parameters (`Color`, `BaseColor`, `TintColor`, `ShirtColor`, `JacketColor`) so tops vary visually without altering MetaHuman faces.
+    - Upgraded `ACartelNPC::BuildProceduralBody()` to deterministically randomize **5 heads** (keeping `m_004` player-exclusive), **4 tops**, **2 pants**, **2 shoes**, and **10 street fabric tints** — giving **800+ unique looks** out of the box using your already-installed `CitySampleCrowd`, with **wealth-matched dressing** (`Poor/Destitute` casual open shirts/jeans vs `Wealthy/Elite/Tycoon` tailored tie/turtleneck blazers/slacks) and faction-tinted jackets (`crimson` Rivals, `emerald` Crew/PlotGuards).
+    - Added **automatic `/Game/CartelLife/Characters/` SkeletalMesh pool scanning** via `AssetRegistry`: drop any number of Mixamo/Fab characters into that folder (no renaming required!) and each Pedestrian/Buyer/Crew member automatically picks a distinct mesh by name hash.
+- **Validation (Linux container)**: static C++ audit, `12/12` `tests/jinky-game-projects.test.ts`, `compile_applet`, and `lint_applet` executed. **VERIFIED (Linux only)**.
+- **Dependencies**: none added, removed, or upgraded.
+
 ## v1.6.447 — 2026-12-29 — CartelLife3D v2 Sync Refresh: Full Explicit `Rotator` Keyword Args & Remaining MSVC Ternary Cleanup
 
 - **Why**: User reported GitHub sync showed nothing to sync after a concurrent push stopped at `v1.6.445`; completed a genuine follow-up cleanup covering the last `*FString::Printf` ternary and remaining positional `Rotator(0, 0, 0)` calls inside `_setup_district_atmosphere`/`_spawn_plot_or_shell` so all `v1.6.446` + `v1.6.447` changes queue cleanly for GitHub sync.

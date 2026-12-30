@@ -154,16 +154,31 @@ bool FCartelRealAssets::AssembleCrowdCharacter(
 		}
 	}
 
-	// Attach shirt/blazer, pants/belt, shoes
+	// Attach shirt/blazer, pants/belt, shoes (apply subtle per-person fabric tint so crowds never look cloned)
+	const bool bApplyTint = (OptionalTint.A > 0.01f);
 	for (int32 i = 0; i < OutfitMeshPaths.Num(); ++i)
 	{
 		if (USkeletalMesh* OutfitSk = LoadObject<USkeletalMesh>(nullptr, OutfitMeshPaths[i]))
 		{
 			AttachFollower(OutfitSk, FString::Printf(TEXT("CrowdOutfit_%d"), i));
+			if (bApplyTint && i == 0 && OutParts.Num() > 0 && OutParts.Last())
+			{
+				const int32 MatCount = OutParts.Last()->GetNumMaterials();
+				for (int32 m = 0; m < MatCount; ++m)
+				{
+					if (UMaterialInstanceDynamic* Mid = OutParts.Last()->CreateAndSetMaterialInstanceDynamic(m))
+					{
+						Mid->SetVectorParameterValue(TEXT("Color"), OptionalTint);
+						Mid->SetVectorParameterValue(TEXT("BaseColor"), OptionalTint);
+						Mid->SetVectorParameterValue(TEXT("TintColor"), OptionalTint);
+						Mid->SetVectorParameterValue(TEXT("ShirtColor"), OptionalTint);
+						Mid->SetVectorParameterValue(TEXT("JacketColor"), OptionalTint);
+					}
+				}
+			}
 		}
 	}
 
-	(void)OptionalTint;
 	return true;
 }
 
@@ -737,7 +752,10 @@ void ACartelNPC::ConfigureNpc(ECartelNpcRole InRole, const FString& InName, cons
 
 void ACartelNPC::BuildProceduralBody()
 {
-	// Auto-load role-specific real skeletal mesh if user dropped one into /Game/CartelLife/Characters/
+	const uint32 PersonHash = GetTypeHash(CitizenId.IsEmpty() ? NpcName : CitizenId);
+	const int32 Hash = FMath::Abs(static_cast<int32>(PersonHash));
+
+	// Auto-load role-specific real skeletal mesh OR pick uniquely from a custom Mixamo/Fab pool in /Game/CartelLife/Characters/
 	const TCHAR* RoleMeshPath = TEXT("/Game/CartelLife/Characters/SK_Buyer.SK_Buyer");
 	if (Role == ECartelNpcRole::Police) RoleMeshPath = TEXT("/Game/CartelLife/Characters/SK_Police.SK_Police");
 	else if (Role == ECartelNpcRole::Crew) RoleMeshPath = TEXT("/Game/CartelLife/Characters/SK_Crew.SK_Crew");
@@ -745,29 +763,55 @@ void ACartelNPC::BuildProceduralBody()
 	else if (Role == ECartelNpcRole::Dealer) RoleMeshPath = TEXT("/Game/CartelLife/Characters/SK_Dealer.SK_Dealer");
 	else if (Role == ECartelNpcRole::Pedestrian) RoleMeshPath = TEXT("/Game/CartelLife/Characters/SK_Pedestrian.SK_Pedestrian");
 
-	const TCHAR* CandidatePaths[] = {
-		RoleMeshPath,
-		TEXT("/Game/CartelLife/Characters/SK_NPC.SK_NPC"),
-		TEXT("/Game/CartelLife/Characters/SK_Player.SK_Player"),
-	};
-	for (const TCHAR* MeshPath : CandidatePaths)
+	USkeletalMesh* ChosenCustomMesh = LoadObject<USkeletalMesh>(nullptr, RoleMeshPath);
+	// If no exact single-role mesh exists, scan /Game/CartelLife/Characters/ so dropping SK_Ped_01, SK_Ped_02, etc. auto-assigns distinct models!
+	if (!ChosenCustomMesh && (Role == ECartelNpcRole::Pedestrian || Role == ECartelNpcRole::Buyer || Role == ECartelNpcRole::Crew))
 	{
-		if (USkeletalMesh* SkMesh = LoadObject<USkeletalMesh>(nullptr, MeshPath))
+		FAssetRegistryModule& ARModule = FModuleManager::LoadModuleChecked<FAssetRegistryModule>(TEXT("AssetRegistry"));
+		IAssetRegistry& AR = ARModule.Get();
+		TArray<FAssetData> CustomAssets;
+		AR.GetAssetsByPath(FName(TEXT("/Game/CartelLife/Characters")), CustomAssets, true);
+		TArray<FAssetData> Pool;
+		for (const FAssetData& Data : CustomAssets)
 		{
-			if (USkeletalMeshComponent* SkComp = GetMesh())
+			if (Data.AssetClassPath.GetAssetName() != FName(TEXT("SkeletalMesh"))) continue;
+			const FString AName = Data.AssetName.ToString();
+			if (AName == TEXT("SK_Player") || AName == TEXT("SK_Police") || AName == TEXT("SK_Dealer") || AName == TEXT("SK_Rival")) continue;
+			if (Role == ECartelNpcRole::Pedestrian && AName.StartsWith(TEXT("SK_Crew"))) continue;
+			Pool.Add(Data);
+		}
+		if (Pool.Num() > 0)
+		{
+			Pool.Sort([](const FAssetData& A, const FAssetData& B) { return A.AssetName.LexicalLess(B.AssetName); });
+			ChosenCustomMesh = Cast<USkeletalMesh>(Pool[Hash % Pool.Num()].GetAsset());
+		}
+	}
+	if (!ChosenCustomMesh)
+	{
+		const TCHAR* FallbackPaths[] = {
+			TEXT("/Game/CartelLife/Characters/SK_NPC.SK_NPC"),
+			TEXT("/Game/CartelLife/Characters/SK_Player.SK_Player"),
+		};
+		for (const TCHAR* MeshPath : FallbackPaths)
+		{
+			if ((ChosenCustomMesh = LoadObject<USkeletalMesh>(nullptr, MeshPath)) != nullptr) break;
+		}
+	}
+	if (ChosenCustomMesh)
+	{
+		if (USkeletalMeshComponent* SkComp = GetMesh())
+		{
+			SkComp->SetSkeletalMeshAsset(ChosenCustomMesh);
+			SkComp->SetRelativeLocation(FVector(0.f, 0.f, -88.f));
+			SkComp->SetRelativeRotation(FRotator(0.f, -90.f, 0.f));
+			SkComp->SetVisibility(true, true);
+			if (UClass* AnimCls = LoadClass<UAnimInstance>(nullptr, TEXT("/Game/CartelLife/Characters/ABP_CartelHuman.ABP_CartelHuman_C")))
 			{
-				SkComp->SetSkeletalMeshAsset(SkMesh);
-				SkComp->SetRelativeLocation(FVector(0.f, 0.f, -88.f));
-				SkComp->SetRelativeRotation(FRotator(0.f, -90.f, 0.f));
-				SkComp->SetVisibility(true, true);
-				if (UClass* AnimCls = LoadClass<UAnimInstance>(nullptr, TEXT("/Game/CartelLife/Characters/ABP_CartelHuman.ABP_CartelHuman_C")))
-				{
-					SkComp->SetAnimInstanceClass(AnimCls);
-				}
-				bUsingSkeletalMesh = true;
-				if (BodyPivot) BodyPivot->SetVisibility(false, true);
-				return;
+				SkComp->SetAnimInstanceClass(AnimCls);
 			}
+			bUsingSkeletalMesh = true;
+			if (BodyPivot) BodyPivot->SetVisibility(false, true);
+			return;
 		}
 	}
 
@@ -778,80 +822,87 @@ void ACartelNPC::BuildProceduralBody()
 	}
 	CrowdParts.Empty();
 
-	// Auto-assemble full dressed photorealistic CitySampleCrowd human (body + face + clothes + shoes + Idle/Walk/Run anim)
+	// Auto-assemble unique CitySampleCrowd human (all heads except player m_004 + varied tops/pants/shoes + fabric tint!)
 	FString HeadFolder = TEXT("m_002");
 	TArray<const TCHAR*> OutfitPaths;
+	FLinearColor FabricTint(0.f, 0.f, 0.f, 0.f);
+
+	const TCHAR* AllTops[] = {
+		TEXT("/Game/CitySampleCrowd/Character/Male/NormalWeight/Meshes/m_tal_nrw_buttonOpen.m_tal_nrw_buttonOpen"),
+		TEXT("/Game/CitySampleCrowd/Character/Male/NormalWeight/Meshes/m_tal_nrw_crewneck_blazer.m_tal_nrw_crewneck_blazer"),
+		TEXT("/Game/CitySampleCrowd/Character/Male/NormalWeight/Meshes/m_tal_nrw_turtleneck_blazer.m_tal_nrw_turtleneck_blazer"),
+		TEXT("/Game/CitySampleCrowd/Character/Male/NormalWeight/Meshes/m_tal_nrw_buttonDown_tie_blazer.m_tal_nrw_buttonDown_tie_blazer"),
+	};
+	const TCHAR* AllPants[] = {
+		TEXT("/Game/CitySampleCrowd/Character/Male/NormalWeight/Meshes/m_tal_nrw_jeans_belt.m_tal_nrw_jeans_belt"),
+		TEXT("/Game/CitySampleCrowd/Character/Male/NormalWeight/Meshes/m_tal_nrw_slacks_belt.m_tal_nrw_slacks_belt"),
+	};
+	const TCHAR* AllShoes[] = {
+		TEXT("/Game/CitySampleCrowd/Character/Male/NormalWeight/Meshes/m_tal_nrw_loafers.m_tal_nrw_loafers"),
+		TEXT("/Game/CitySampleCrowd/Character/Male/NormalWeight/Meshes/m_tal_nrw_oxfords.m_tal_nrw_oxfords"),
+	};
+	const FLinearColor StreetPalette[] = {
+		FLinearColor(0.24f, 0.30f, 0.38f, 1.f), // Slate blue
+		FLinearColor(0.32f, 0.26f, 0.22f, 1.f), // Warm brown
+		FLinearColor(0.22f, 0.34f, 0.28f, 1.f), // Olive green
+		FLinearColor(0.40f, 0.20f, 0.22f, 1.f), // Burgundy
+		FLinearColor(0.28f, 0.28f, 0.32f, 1.f), // Charcoal
+		FLinearColor(0.50f, 0.44f, 0.36f, 1.f), // Sand khaki
+		FLinearColor(0.18f, 0.24f, 0.36f, 1.f), // Navy
+		FLinearColor(0.44f, 0.32f, 0.20f, 1.f), // Rust tan
+		FLinearColor(0.36f, 0.34f, 0.42f, 1.f), // Muted plum
+		FLinearColor(0.26f, 0.36f, 0.38f, 1.f), // Teal slate
+	};
+	const TCHAR* PedHeads[] = { TEXT("m_001"), TEXT("m_002"), TEXT("m_003"), TEXT("m_005"), TEXT("m_006") };
+
 	if (Role == ECartelNpcRole::Police)
 	{
 		HeadFolder = TEXT("m_001");
-		OutfitPaths = {
-			TEXT("/Game/CitySampleCrowd/Character/Male/NormalWeight/Meshes/m_tal_nrw_buttonDown_tie_blazer.m_tal_nrw_buttonDown_tie_blazer"),
-			TEXT("/Game/CitySampleCrowd/Character/Male/NormalWeight/Meshes/m_tal_nrw_slacks_belt.m_tal_nrw_slacks_belt"),
-			TEXT("/Game/CitySampleCrowd/Character/Male/NormalWeight/Meshes/m_tal_nrw_oxfords.m_tal_nrw_oxfords"),
-		};
+		OutfitPaths = { AllTops[3], AllPants[1], AllShoes[1] };
 	}
 	else if (Role == ECartelNpcRole::Rival)
 	{
-		HeadFolder = TEXT("m_005");
-		OutfitPaths = {
-			TEXT("/Game/CitySampleCrowd/Character/Male/NormalWeight/Meshes/m_tal_nrw_turtleneck_blazer.m_tal_nrw_turtleneck_blazer"),
-			TEXT("/Game/CitySampleCrowd/Character/Male/NormalWeight/Meshes/m_tal_nrw_slacks_belt.m_tal_nrw_slacks_belt"),
-			TEXT("/Game/CitySampleCrowd/Character/Male/NormalWeight/Meshes/m_tal_nrw_oxfords.m_tal_nrw_oxfords"),
-		};
+		HeadFolder = PedHeads[(Hash + 3) % 5];
+		OutfitPaths = { AllTops[2], AllPants[Hash % 2], AllShoes[1] };
+		FabricTint = FLinearColor(0.56f, 0.14f, 0.14f, 1.f); // Distinct crimson rival jacket
 	}
 	else if (Role == ECartelNpcRole::Crew)
 	{
-		HeadFolder = TEXT("m_006");
-		OutfitPaths = {
-			TEXT("/Game/CitySampleCrowd/Character/Male/NormalWeight/Meshes/m_tal_nrw_crewneck_blazer.m_tal_nrw_crewneck_blazer"),
-			TEXT("/Game/CitySampleCrowd/Character/Male/NormalWeight/Meshes/m_tal_nrw_jeans_belt.m_tal_nrw_jeans_belt"),
-			TEXT("/Game/CitySampleCrowd/Character/Male/NormalWeight/Meshes/m_tal_nrw_loafers.m_tal_nrw_loafers"),
-		};
+		HeadFolder = PedHeads[Hash % 5];
+		OutfitPaths = { AllTops[(Hash % 2) + 1], AllPants[(Hash / 2) % 2], AllShoes[Hash % 2] };
+		FabricTint = FLinearColor(0.14f, 0.42f, 0.26f, 1.f); // Distinct emerald crew/guard accent
 	}
 	else if (Role == ECartelNpcRole::Dealer || Role == ECartelNpcRole::CorruptCop)
 	{
 		HeadFolder = (Role == ECartelNpcRole::CorruptCop) ? TEXT("m_005") : TEXT("m_003");
-		OutfitPaths = {
-			(Role == ECartelNpcRole::CorruptCop)
-				? TEXT("/Game/CitySampleCrowd/Character/Male/NormalWeight/Meshes/m_tal_nrw_buttonDown_tie_blazer.m_tal_nrw_buttonDown_tie_blazer")
-				: TEXT("/Game/CitySampleCrowd/Character/Male/NormalWeight/Meshes/m_tal_nrw_turtleneck_blazer.m_tal_nrw_turtleneck_blazer"),
-			TEXT("/Game/CitySampleCrowd/Character/Male/NormalWeight/Meshes/m_tal_nrw_jeans_belt.m_tal_nrw_jeans_belt"),
-			TEXT("/Game/CitySampleCrowd/Character/Male/NormalWeight/Meshes/m_tal_nrw_oxfords.m_tal_nrw_oxfords"),
-		};
+		OutfitPaths = { (Role == ECartelNpcRole::CorruptCop) ? AllTops[3] : AllTops[2], AllPants[0], AllShoes[1] };
 	}
 	else if (Role == ECartelNpcRole::Pedestrian)
 	{
-		const int32 Hash = FMath::Abs(static_cast<int32>(GetTypeHash(NpcName)));
-		const TCHAR* PedHeads[] = { TEXT("m_001"), TEXT("m_002"), TEXT("m_003"), TEXT("m_005"), TEXT("m_006") };
 		HeadFolder = PedHeads[Hash % 5]; // Keep m_004 exclusive to the player
-		if ((Hash % 2) == 0)
+		int32 TopIdx = Hash % 4;
+		int32 PantIdx = (Hash / 3) % 2;
+		if (UCartelGameSubsystem* Sub = GetGameInstance() ? GetGameInstance()->GetSubsystem<UCartelGameSubsystem>() : nullptr)
 		{
-			OutfitPaths = {
-				TEXT("/Game/CitySampleCrowd/Character/Male/NormalWeight/Meshes/m_tal_nrw_buttonOpen.m_tal_nrw_buttonOpen"),
-				TEXT("/Game/CitySampleCrowd/Character/Male/NormalWeight/Meshes/m_tal_nrw_slacks_belt.m_tal_nrw_slacks_belt"),
-				TEXT("/Game/CitySampleCrowd/Character/Male/NormalWeight/Meshes/m_tal_nrw_loafers.m_tal_nrw_loafers"),
-			};
+			FCartelCitizenProfile Profile;
+			if (Sub->GetCitizenProfileByName(NpcName, Profile))
+			{
+				// Wealth-matched dressing: broke/working wear casual shirts; Wealthy+ wear tailored blazers & slacks
+				if (Profile.WealthTier >= ECartelWealthTier::Wealthy) { TopIdx = 2 + (Hash % 2); PantIdx = 1; }
+				else if (Profile.WealthTier <= ECartelWealthTier::Poor) { TopIdx = 0; PantIdx = 0; }
+			}
 		}
-		else
-		{
-			OutfitPaths = {
-				TEXT("/Game/CitySampleCrowd/Character/Male/NormalWeight/Meshes/m_tal_nrw_crewneck_blazer.m_tal_nrw_crewneck_blazer"),
-				TEXT("/Game/CitySampleCrowd/Character/Male/NormalWeight/Meshes/m_tal_nrw_jeans_belt.m_tal_nrw_jeans_belt"),
-				TEXT("/Game/CitySampleCrowd/Character/Male/NormalWeight/Meshes/m_tal_nrw_oxfords.m_tal_nrw_oxfords"),
-			};
-		}
+		OutfitPaths = { AllTops[TopIdx], AllPants[PantIdx], AllShoes[(Hash / 7) % 2] };
+		FabricTint = StreetPalette[(Hash / 5) % 10];
 	}
 	else
 	{
 		HeadFolder = NpcName.Contains(TEXT("Trev")) ? TEXT("m_003") : (NpcName.Contains(TEXT("Nadia")) ? TEXT("m_006") : TEXT("m_002"));
-		OutfitPaths = {
-			TEXT("/Game/CitySampleCrowd/Character/Male/NormalWeight/Meshes/m_tal_nrw_buttonOpen.m_tal_nrw_buttonOpen"),
-			TEXT("/Game/CitySampleCrowd/Character/Male/NormalWeight/Meshes/m_tal_nrw_jeans_belt.m_tal_nrw_jeans_belt"),
-			TEXT("/Game/CitySampleCrowd/Character/Male/NormalWeight/Meshes/m_tal_nrw_loafers.m_tal_nrw_loafers"),
-		};
+		OutfitPaths = { AllTops[Hash % 3], AllPants[(Hash / 2) % 2], AllShoes[Hash % 2] };
+		FabricTint = StreetPalette[Hash % 10];
 	}
 
-	if (FCartelRealAssets::AssembleCrowdCharacter(GetMesh(), this, CrowdParts, HeadFolder, OutfitPaths))
+	if (FCartelRealAssets::AssembleCrowdCharacter(GetMesh(), this, CrowdParts, HeadFolder, OutfitPaths, FabricTint))
 	{
 		IdleAnim = FCartelRealAssets::FindCrowdAnim(TEXT("MTN_N_Idle"));
 		WalkAnim = FCartelRealAssets::FindCrowdAnim(TEXT("MTN_N_Walk_F"));
