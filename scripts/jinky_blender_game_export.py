@@ -2,9 +2,10 @@
 
 Usage:
   blender --background project.blend --python jinky_blender_game_export.py -- --output ./ue_import --format fbx
-  blender --background character.blend --python jinky_blender_game_export.py -- --output ./ue_import --skeletal
+  blender --background character.blend --python jinky_blender_game_export.py -- --output ./ue_import --skeletal --triangle-budget 12000
+  blender --background project.blend --python jinky_blender_game_export.py -- --output ./ue_import --triangle-budget 8000
 
-Skeletal mode requires exactly one selected armature and exports its bound/parented meshes plus all compatible armature actions. Otherwise, selected mesh objects are exported when a selection exists; otherwise all
+A positive --triangle-budget records non-blocking per-mesh warnings in the manifest; it does not decimate or reject geometry. Skeletal mode requires exactly one selected armature and exports its bound/parented meshes plus all compatible armature actions. Otherwise, selected mesh objects are exported when a selection exists; otherwise all
 visible mesh objects in the active scene are exported. Source objects are not
 modified. Apply modifiers/transforms in the exported FBX only.
 """
