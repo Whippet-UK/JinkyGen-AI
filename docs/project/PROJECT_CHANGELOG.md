@@ -1,3 +1,12 @@
+## v1.6.467 — 2026-12-30 — Jinky Knowledge Graph Evidence Citations
+
+- Knowledge relationship edges now retain the source document and exact 1-based line range for each observed co-occurrence, rather than only a filename.
+- The Local Knowledge relationship panel displays those line-level evidence references, making graph links easier to trace back to their source.
+- Added regression coverage for node and edge evidence citations.
+- Graph links remain deterministic co-occurrence hints, not model-verified semantic claims. Existing scope and enabled-document filtering is unchanged.
+- **Project status:** general update to the completed build; no phase reopened. CAD and 3D printing remain excluded.
+- **Remaining Jinky capabilities:** live Windows CUA acceptance and planner/pointer-interruption refinement; richer memory curation and semantic/visual knowledge galaxy; PDF extraction; full-duplex voice/wake word; improved vision; model/context continuity; supported personal integrations; conversational simulation lab; and Blender-to-Unreal 5.9 game-asset pipeline.
+
 ## v1.6.466 — 2026-12-30 — Jinky Office Extraction Safety Refinement
 
 - Hardened DOCX/PPTX/XLSX ZIP decompression: deflate streams are consumed incrementally and cancelled as soon as per-entry or aggregate expansion limits are exceeded, rather than buffering untrusted expanded content first.
