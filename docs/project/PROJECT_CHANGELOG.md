@@ -1,3 +1,9 @@
+## v1.6.474 — 2026-12-30 — Blender-to-Unreal 5.9 Game Asset Handoff
+
+- Added `scripts/jinky_blender_game_export.py`: exports selected mesh objects (or visible scene meshes when none are selected) as individual FBX files, with a JSON asset manifest containing source object names, polygon/vertex counts and material names. Source Blender objects are not modified; modifier application is confined to exported output.
+- Unreal 5.9 project scaffolding now creates `Content/Incoming/Blender/` and `Scripts/import_blender_game_assets.py`. The editor-side importer recursively discovers local FBX files, applies bounded import settings, imports static meshes and available materials/textures into `/Game/GameAssets/`, and reports per-file outcomes. It rejects batches above 500 FBX files and performs no network, shell or plugin installation actions.
+- This is a practical first handoff for static game assets, not a claim of automatic skeletal rig, animation, collision authoring or LOD generation. Those remain explicit review/refinement tasks in Unreal. CAD and 3D printing remain excluded. No new runtime dependency or model download.
+
 ## v1.6.473 — 2026-12-30 — Bounded Local Embedding Cache
 
 - Added a 256-entry least-recently-used cache for deterministic local query/chunk vectors. Repeated searches can reuse previously computed vectors rather than re-tokenising and re-hashing every unchanged passage on each query.
