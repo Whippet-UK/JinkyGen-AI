@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { cleanForSpeech, JinkySpeechQueue, StreamingThoughtFilter } from '../src/utils/jinkyVoice.ts';
+import { cleanForSpeech, JinkySpeechQueue, StreamingThoughtFilter, MAX_PENDING_VOICE_SENTENCES, MAX_PENDING_VOICE_CHARACTERS } from '../src/utils/jinkyVoice.ts';
 
 test('StreamingThoughtFilter skips fenced HTML code blocks split across SSE chunks and emits a short cue', () => {
   const filter = new StreamingThoughtFilter();
@@ -112,5 +112,48 @@ test('JinkySpeechQueue synthesizes queued sentences one at a time', async () => 
   } finally {
     globalThis.fetch = originalFetch;
     globalThis.Audio = originalAudio;
+  }
+});
+
+
+test('JinkySpeechQueue bounds pending speech by sentence count and total characters', async () => {
+  const originalFetch = globalThis.fetch;
+  const errors: string[] = [];
+  let activeSignal: AbortSignal | undefined;
+  globalThis.fetch = ((_input: RequestInfo | URL, init?: RequestInit) => {
+    activeSignal = init?.signal ?? undefined;
+    return new Promise<Response>((_resolve, reject) => {
+      init?.signal?.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')), { once: true });
+    });
+  }) as typeof fetch;
+  try {
+    const queue = new JinkySpeechQueue({ onError: message => errors.push(message) });
+    queue.enqueue('Active sentence.');
+    for (let index = 0; index < MAX_PENDING_VOICE_SENTENCES + 5; index += 1) {
+      queue.enqueue('Queued sentence ' + index + '.');
+    }
+    assert.equal(errors.length, 1, 'overflow warning is coalesced while queue remains full');
+    assert.match(errors[0], /queue is full/i);
+    assert.ok(activeSignal);
+    queue.cancelAll();
+    assert.equal(activeSignal?.aborted, true);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+
+  const longQueueErrors: string[] = [];
+  const originalFetch2 = globalThis.fetch;
+  globalThis.fetch = ((_input: RequestInfo | URL, init?: RequestInit) => new Promise<Response>((_resolve, reject) => {
+    init?.signal?.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')), { once: true });
+  })) as typeof fetch;
+  try {
+    const queue = new JinkySpeechQueue({ onError: message => longQueueErrors.push(message) });
+    queue.enqueue('Active sentence.');
+    queue.enqueue('x'.repeat(MAX_PENDING_VOICE_CHARACTERS));
+    assert.equal(longQueueErrors.length, 1);
+    assert.match(longQueueErrors[0], /queue is full/i);
+    queue.cancelAll();
+  } finally {
+    globalThis.fetch = originalFetch2;
   }
 });
