@@ -1,3 +1,8 @@
+## Jinky unified live desktop control — v1.6.507 (2026-12-30)
+
+- Both the Computer Use panel and Creative Route Planner use one local-only live-session endpoint. It chooses the managed Cua Driver when installed and otherwise uses the guarded native adapters.
+- Removed the legacy native-only live route so callers cannot silently bypass the selected driver path. Explicit live-session consent, per-action high-impact approval, redaction, audit and emergency stop remain enforced.
+
 ## System Hub measured NVIDIA GPU reporting — v1.6.505 (2026-12-30)
 
 - System Hub probes `nvidia-smi` locally for GPU name and total/free VRAM, with a short timeout and strict output validation. Missing or malformed results remain explicitly unavailable. No driver installation, model loading or cloud service is involved.
