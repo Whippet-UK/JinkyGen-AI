@@ -415,12 +415,12 @@ export class JinkySpeechQueue {
     return true;
   }
 
-  getQueueStatus(): { pendingSentences: number; pendingCharacters: number; synthesizing: boolean; speaking: boolean } {
+  getQueueStatus(): { pendingSentences: number; pendingCharacters: number; synthesizing: boolean; processing: boolean } {
     return {
       pendingSentences: this.queue.length,
       pendingCharacters: this.pendingCharacters,
       synthesizing: this.activeSynthesisControllers.size > 0,
-      speaking: this.draining,
+      processing: this.draining,
     };
   }
 
