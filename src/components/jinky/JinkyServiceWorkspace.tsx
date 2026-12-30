@@ -2178,15 +2178,15 @@ export const JinkyServiceWorkspace: React.FC = () => {
       ((firstToken === '/lhm' || firstToken === '/fps' || firstToken === '/forge') &&
         !/(?:^|\s)--ask(?:\s|$)/i.test(rawPromptText));
     const photosForTurn = options.clearInput ? [...attachedPhotos] : [];
-    const routeToPhotoEdit = !options.patchRequestedOverride && shouldOpenPhotoEditCard(photosForTurn.length, promptText, jobMode);
+    const routeToPhotoEdit = !options.patchRequestedOverride && shouldOpenPhotoEditCard(photosForTurn.length, rawPromptText, jobMode);
     if (routeToPhotoEdit && !generating && !pendingPatch) {
       cancelVoiceOutput();
-      const suggestedStrength = inferDefaultEditStrength(promptText);
+      const suggestedStrength = inferDefaultEditStrength(rawPromptText);
       const hasFaceRef = photosForTurn.some((p) => p.role === 'face-ref');
       const userMessage: ChatMessage = {
         id: makeMessageId(),
         role: 'user',
-        content: promptText,
+        content: rawPromptText,
         attachedPhotos: photosForTurn,
       };
       const assistantMessage: ChatMessage = {
@@ -2197,7 +2197,7 @@ export const JinkyServiceWorkspace: React.FC = () => {
           : 'Ready to edit your photo. Adjust the edit strength or role labels below, then click Edit photo (Approve & run) to run it through local ComfyUI Image Studio.',
         photoEdit: {
           photos: photosForTurn,
-          prompt: promptText,
+          prompt: rawPromptText,
           strength: suggestedStrength,
         },
       };
@@ -2210,7 +2210,7 @@ export const JinkyServiceWorkspace: React.FC = () => {
       if (options.clearInput) {
         setPrompt('');
         setAttachedPhotos([]);
-        setPromptHistory((current) => [promptText, ...current.filter((item) => item !== promptText)].slice(0, 20));
+        setPromptHistory((current) => [rawPromptText, ...current.filter((item) => item !== rawPromptText)].slice(0, 20));
       }
       setAutocompleteDismissed(false); setShowCommandsCard(false); setPatchRequestArmed(false);
       setPendingPatch(null); setMetrics(null); setError(null);
@@ -2218,7 +2218,7 @@ export const JinkyServiceWorkspace: React.FC = () => {
       recordActivity('Photo edit card prepared', `${photosForTurn.length} photo(s) · strength ${suggestedStrength.toFixed(2)}${hasFaceRef ? ' · FaceSwap' : ''}`, 'success');
       return;
     }
-    const autonomousRoute = !options.patchRequestedOverride ? resolveJinkyAutonomousRoute(jobMode, promptText) : null;
+    const autonomousRoute = !options.patchRequestedOverride ? resolveJinkyAutonomousRoute(jobMode, rawPromptText) : null;
     const directCreativeJob = autonomousRoute?.directJob ?? null;
     if (autonomousRoute?.kind === 'multi-stage-dag' && !generating && !pendingPatch) {
       cancelVoiceOutput();
@@ -2238,7 +2238,7 @@ export const JinkyServiceWorkspace: React.FC = () => {
       ].slice(-MAX_SAVED_MESSAGES));
       if (options.clearInput) {
         setPrompt('');
-        setPromptHistory((current) => [promptText, ...current.filter((item) => item !== promptText)].slice(0, 20));
+        setPromptHistory((current) => [rawPromptText, ...current.filter((item) => item !== rawPromptText)].slice(0, 20));
       }
       setAutocompleteDismissed(false); setShowCommandsCard(false); setPatchRequestArmed(false);
       setPendingPatch(null); setMetrics(null); setError(null);
@@ -2246,7 +2246,7 @@ export const JinkyServiceWorkspace: React.FC = () => {
       recordActivity('Multi-stage DAG routed before inference', `${autonomousRoute.reason} · awaiting review & explicit approval.`, 'success');
       if (activeProject && activeProjectSessionId) {
         try {
-          await persistProjectEvent('user.prompt', { prompt: promptText, jobMode, routedKind: 'multi-stage-dag' });
+          await persistProjectEvent('user.prompt', { prompt: rawPromptText, jobMode, routedKind: 'multi-stage-dag' });
           await persistProjectEvent('assistant.response', { content: assistantMessage.content, routedKind: 'multi-stage-dag', approvalRequired: true });
           await persistProjectEvent('turn.completed', { jobMode, routedKind: 'multi-stage-dag', executionStarted: false });
         } catch (historyError) {
@@ -2294,7 +2294,7 @@ export const JinkyServiceWorkspace: React.FC = () => {
       ].slice(-MAX_SAVED_MESSAGES));
       if (options.clearInput) {
         setPrompt('');
-        setPromptHistory((current) => [promptText, ...current.filter((item) => item !== promptText)].slice(0, 20));
+        setPromptHistory((current) => [rawPromptText, ...current.filter((item) => item !== rawPromptText)].slice(0, 20));
       }
       setAutocompleteDismissed(false); setShowCommandsCard(false); setPatchRequestArmed(false);
       setPendingPatch(null); setMetrics(null); setError(null);
@@ -2302,7 +2302,7 @@ export const JinkyServiceWorkspace: React.FC = () => {
       recordActivity('Creative request routed before inference', `${meta.studio} · no unrelated tools selected · awaiting explicit task approval.`, 'success');
       if (activeProject && activeProjectSessionId) {
         try {
-          await persistProjectEvent('user.prompt', { prompt: promptText, jobMode, routedTask: directCreativeJob });
+          await persistProjectEvent('user.prompt', { prompt: rawPromptText, jobMode, routedTask: directCreativeJob });
           await persistProjectEvent('assistant.response', { content: assistantMessage.content, routedTask: directCreativeJob, approvalRequired: true });
           await persistProjectEvent('turn.completed', { jobMode, routedTask: directCreativeJob, executionStarted: false });
         } catch (historyError) {
@@ -2314,14 +2314,14 @@ export const JinkyServiceWorkspace: React.FC = () => {
     if ((!status?.ready && !isDirectHelp) || generating) return;
     cancelVoiceOutput();
 
-    const detectedRoute = resolveIntent(intentSetting, promptText);
+    const detectedRoute = resolveIntent(intentSetting, rawPromptText);
     const route = options.intentOverride
       ? { intent: options.intentOverride, reason: 'Requested for patch diff correction.' }
       : intentSetting === 'auto' && includeHistory && !options.excludeHistory && awaitingBuildClarification
         ? { intent: 'build' as const, reason: 'Continuing the pending build clarification.' }
         : detectedRoute;
     const attachedFiles = options.attachedFilesOverride ?? (attachWorkspaceFiles ? workspaceFiles : []);
-    const profile = options.profileOverride ?? resolveProfile(profileSetting, route.intent, promptText, attachedFiles.length > 0);
+    const profile = options.profileOverride ?? resolveProfile(profileSetting, route.intent, rawPromptText, attachedFiles.length > 0);
     const patchRequested = options.patchRequestedOverride ?? (
       patchRequestArmed &&
       route.intent === 'build' &&
@@ -2346,7 +2346,7 @@ export const JinkyServiceWorkspace: React.FC = () => {
     const userMessage: ChatMessage = {
       id: makeMessageId(),
       role: 'user',
-      content: promptText,
+      content: rawPromptText,
       ...(photosForTurn.length > 0 ? { attachedPhotos: photosForTurn } : {}),
     };
     const assistantMessage: ChatMessage = continuationTarget
@@ -2434,7 +2434,7 @@ export const JinkyServiceWorkspace: React.FC = () => {
     if (options.clearInput) {
       setPrompt('');
       if (photosForTurn.length > 0) setAttachedPhotos([]);
-      setPromptHistory((current) => [promptText, ...current.filter((item) => item !== promptText)].slice(0, 20));
+      setPromptHistory((current) => [rawPromptText, ...current.filter((item) => item !== rawPromptText)].slice(0, 20));
     }
     setAutocompleteDismissed(false);
     setShowCommandsCard(false);
@@ -2499,7 +2499,7 @@ export const JinkyServiceWorkspace: React.FC = () => {
     try {
       if (activeProject && activeProjectSessionId) {
         await persistProjectEvent('user.prompt', {
-          prompt: promptText,
+          prompt: rawPromptText,
           intent: route.intent,
           profile,
           jobMode,
@@ -2871,7 +2871,7 @@ export const JinkyServiceWorkspace: React.FC = () => {
         if (gdBlocks.length > 0) {
           const primaryBlock = gdBlocks.reduce((best, cur) => (cur.code.length >= best.code.length ? cur : best), gdBlocks[0]);
           const blockKey = `${assistantMessage.id}:${primaryBlock.index}`;
-          const sketchTitle = inferGodotSketchTitle(primaryBlock.code, promptText);
+          const sketchTitle = inferGodotSketchTitle(primaryBlock.code, rawPromptText);
           void runGodotQuickRunBlock(blockKey, primaryBlock.code, sketchTitle, true);
         }
       }
@@ -2896,7 +2896,7 @@ export const JinkyServiceWorkspace: React.FC = () => {
       cancelVoiceOutput();
       if (activeProject && activeProjectSessionId) {
         const eventType = controller.signal.aborted ? 'turn.interrupted' : 'turn.failed';
-        void persistProjectEvent(eventType, { prompt: promptText, partialResponse: result.slice(0, 50000), error: cause instanceof Error ? cause.message : String(cause) })
+        void persistProjectEvent(eventType, { prompt: rawPromptText, partialResponse: result.slice(0, 50000), error: cause instanceof Error ? cause.message : String(cause) })
           .catch(historyError => recordActivity('Project failure history save failed', historyError instanceof Error ? historyError.message : 'History save failed.', 'error'));
       }
       const failedAt = performance.now();
