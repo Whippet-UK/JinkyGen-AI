@@ -2127,9 +2127,9 @@ export const JinkyServiceWorkspace: React.FC = () => {
     attachedFilesOverride?: WorkspaceFile[];
     continueMessageId?: string;
   }) => {
-    const promptText = options.promptText.trim();
-    if (!promptText) return;
-    const voiceCommand = normalizeVoiceCommand(promptText);
+    const rawPromptText = options.promptText.trim();
+    if (!rawPromptText) return;
+    const voiceCommand = normalizeVoiceCommand(rawPromptText);
     if (voiceCommand === 'stop_voice') {
       cancelVoiceOutput();
       abortRef.current?.abort();
@@ -2145,6 +2145,31 @@ export const JinkyServiceWorkspace: React.FC = () => {
       if (options.clearInput) setPrompt('');
       recordActivity('Voice command: clear memory', promptText);
       return;
+    }
+    // Apply the same local knowledge and reusable prompt context to typed, voice,
+    // and interrupted turns. Internal repair/retry prompts opt out via excludeHistory.
+    let promptText = rawPromptText;
+    if (!options.excludeHistory) {
+      const expanded = expandProfileShortcodes(rawPromptText, profileShortcodes, activeProject?.id ?? null);
+      promptText = expanded.text;
+      if (expanded.matches.length > 0) {
+        const summary = expanded.matches.map((m) => m.token + ' (' + m.scope + ')').join(', ');
+        recordActivity(
+          'Expanded ' + expanded.matches.length + ' profile shortcode' + (expanded.matches.length === 1 ? '' : 's'),
+          expanded.truncated ? summary + ' · truncated to output limit' : summary,
+        );
+      }
+      if (ragEnabled && ragDocuments.length > 0) {
+        const ragResult = retrieveLocalRagContext(rawPromptText, ragDocuments, activeProject?.id ?? null, { topK: ragTopK, charBudget: ragCharBudget });
+        if (ragResult.hits.length > 0) {
+          promptText = ragResult.contextBlock + '\n\n---\n\nUser request:\n' + promptText;
+          const citeSummary = ragResult.hits.map((hit) => hit.docName + ':' + hit.lineStart + '-' + hit.lineEnd).join(', ');
+          recordActivity(
+            'Attached ' + ragResult.hits.length + ' local RAG excerpt' + (ragResult.hits.length === 1 ? '' : 's'),
+            citeSummary + ' (' + ragResult.totalChars.toLocaleString() + ' chars' + (ragResult.truncated ? ', budget-capped' : '') + ')',
+          );
+        }
+      }
     }
     const firstToken = promptText.split(/\s+/)[0]?.toLowerCase() ?? '';
     const isDirectHelp =
@@ -2942,32 +2967,7 @@ export const JinkyServiceWorkspace: React.FC = () => {
       setError('Review or discard the current patch before starting another request.');
       return;
     }
-    const expanded = expandProfileShortcodes(prompt, profileShortcodes, activeProject?.id ?? null);
-    if (expanded.matches.length > 0) {
-      const summary = expanded.matches.map((m) => `${m.token} (${m.scope})`).join(', ');
-      recordActivity(
-        `Expanded ${expanded.matches.length} profile shortcode${expanded.matches.length === 1 ? '' : 's'}`,
-        expanded.truncated ? `${summary} · truncated to output limit` : summary,
-      );
-    }
-    let outboundPrompt = expanded.text;
-    if (ragEnabled && ragDocuments.length > 0) {
-      const ragResult = retrieveLocalRagContext(expanded.text, ragDocuments, activeProject?.id ?? null, {
-        topK: ragTopK,
-        charBudget: ragCharBudget,
-      });
-      if (ragResult.hits.length > 0) {
-        outboundPrompt = `${ragResult.contextBlock}\n\n---\n\nUser request:\n${expanded.text}`;
-        const citeSummary = ragResult.hits
-          .map((hit) => `${hit.docName}:${hit.lineStart}-${hit.lineEnd}`)
-          .join(', ');
-        recordActivity(
-          `Attached ${ragResult.hits.length} local RAG excerpt${ragResult.hits.length === 1 ? '' : 's'}`,
-          `${citeSummary} (${ragResult.totalChars.toLocaleString()} chars${ragResult.truncated ? ', budget-capped' : ''})`,
-        );
-      }
-    }
-    await runInferenceTurn({ promptText: outboundPrompt, clearInput: true });
+    await runInferenceTurn({ promptText: prompt, clearInput: true });
   };
 
   const retryDiffFormatting = async () => {
@@ -4505,7 +4505,7 @@ export const JinkyServiceWorkspace: React.FC = () => {
                   if (jobMode === 'general-chat') return <span className="text-[10px] text-slate-400">No creative tools will be started.</span>;
                   if (jobMode === 'project-builder') return <span className="text-[10px] text-slate-400">Uses the separate reviewed project patch workflow.</span>;
                   if (jobMode === 'research') return <span className="text-[10px] text-slate-400">Uses the chat research route, not the creative task dispatcher.</span>;
-                  if (jobMode === 'auto-orchestrate') return <span className="text-[10px] text-slate-400">{routeCatalogue.registeredExecutorCount} exact task operations registered · multi-stage dispatch still being integrated.</span>;
+                  if (jobMode === 'auto-orchestrate') return <span className="text-[10px] text-slate-400">{routeCatalogue.registeredExecutorCount} exact task operations registered · multi-stage plans are reviewed and explicitly approved before execution.</span>;
                   const target = requiredRoute[jobMode];
                   if (!target) return null;
                   const capability = routeCatalogue.capabilities.find(item => item.id === target[0]);
