@@ -77,7 +77,11 @@ test('Blender exporter provides a separate bounded skeletal character and all-ac
   assert.match(source, /exactly one selected armature/);
   assert.match(source, /modifier\.type == "ARMATURE"/);
   assert.match(source, /object_types=\{"ARMATURE", "MESH"\}/);
-  assert.match(source, /bake_anim=bool\(armature\.animation_data and armature\.animation_data\.action\)/);\n  assert.match(source, /bake_anim_use_all_actions=True/);\n  assert.match(source, /\"animationExportMode\": \"all-armature-actions\" if actions else \"none\"/);\n  assert.match(source, /bake_anim_use_all_actions=True/);\n  assert.match(source, /\"animationExportMode\": \"all-armature-actions\" if actions else \"none\"/);
+  assert.match(source, /bake_anim=bool\(armature\.animation_data and armature\.animation_data\.action\)/);
+  assert.match(source, /bake_anim_use_all_actions=True/);
+  assert.match(source, /\"animationExportMode\": \"all-armature-actions\" if actions else \"none\"/);
+  assert.match(source, /bake_anim_use_all_actions=True/);
+  assert.match(source, /\"animationExportMode\": \"all-armature-actions\" if actions else \"none\"/);
   assert.match(source, /"kind": "skeletal-mesh"/);
   assert.match(source, /"boneCount": len\(armature\.data\.bones\)/);
   assert.match(source, /len\(meshes\) > 100/);
