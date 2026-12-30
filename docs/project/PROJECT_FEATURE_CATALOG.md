@@ -1,3 +1,4 @@
+- **Jinky curated persistent memory (v1.6.463):** editable global/project-scoped memory notes stored in the existing local knowledge index; enabled notes are available through existing retrieval and citations and included in backup/export. Explicit user control; no automatic conversation capture or cloud storage.
 - **Jinky local knowledge relationship map (v1.6.462):** enabled, in-scope indexed documents now produce a bounded local concept/co-occurrence view with source filenames. This is a navigation aid, not semantic validation or a full 3D knowledge galaxy. No external services or new dependencies.
 ## Jinky Computer Use — Cua Driver action integration (`v1.6.461`)
 
