@@ -47,6 +47,8 @@ def main():
 
     if not objects:
         raise RuntimeError("No eligible mesh objects found. Select meshes or unhide scene meshes.")
+    if len(objects) > 500:
+        raise RuntimeError("Export stopped: %d eligible meshes exceeds the 500-object batch limit." % len(objects))
 
     manifest = {
         "schemaVersion": 1,
@@ -55,56 +57,94 @@ def main():
         "engineTarget": "Unreal Engine 5.9",
         "format": "FBX",
         "assets": [],
+        "failures": [],
     }
     used_names = set()
     view_layer = bpy.context.view_layer
+    original_selection = list(bpy.context.selected_objects)
+    original_active = view_layer.objects.active
 
-    for obj in objects:
-        base = safe_name(obj.name)
-        name = base
-        suffix = 2
-        while name.lower() in used_names:
-            name = "%s_%d" % (base, suffix)
-            suffix += 1
-        used_names.add(name.lower())
+    try:
+        for obj in objects:
+            base = safe_name(obj.name)
+            name = base
+            suffix = 2
+            while name.lower() in used_names:
+                name = "%s_%d" % (base, suffix)
+                suffix += 1
+            used_names.add(name.lower())
 
-        filepath = os.path.join(output_dir, name + ".fbx")
+            filepath = os.path.join(output_dir, name + ".fbx")
+            temporary_path = os.path.join(output_dir, "." + name + ".jinky-tmp.fbx")
+            try:
+                if os.path.exists(temporary_path):
+                    os.remove(temporary_path)
+                bpy.ops.object.select_all(action="DESELECT")
+                obj.select_set(True)
+                view_layer.objects.active = obj
+
+                bpy.ops.export_scene.fbx(
+                    filepath=temporary_path,
+                    use_selection=True,
+                    object_types={"MESH"},
+                    use_mesh_modifiers=True,
+                    mesh_smooth_type="FACE",
+                    use_tspace=True,
+                    apply_scale_options="FBX_SCALE_ALL",
+                    axis_forward="-Z",
+                    axis_up="Y",
+                    path_mode="COPY",
+                    embed_textures=True,
+                    bake_anim=False,
+                    add_leaf_bones=False,
+                    use_custom_props=True,
+                )
+                if not os.path.isfile(temporary_path) or os.path.getsize(temporary_path) <= 0:
+                    raise RuntimeError("Blender did not produce a non-empty FBX file.")
+                os.replace(temporary_path, filepath)
+
+                manifest["assets"].append({
+                    "name": name,
+                    "sourceObject": obj.name,
+                    "file": os.path.basename(filepath),
+                    "kind": "static-mesh",
+                    "vertexCount": len(obj.data.vertices),
+                    "polygonCount": len(obj.data.polygons),
+                    "materials": [slot.material.name for slot in obj.material_slots if slot.material],
+                    "fileSizeBytes": os.path.getsize(filepath),
+                })
+                print("[Jinky FBX] Exported %s" % filepath)
+            except Exception as exc:
+                try:
+                    if os.path.exists(temporary_path):
+                        os.remove(temporary_path)
+                except OSError:
+                    pass
+                failure = {"sourceObject": obj.name, "file": os.path.basename(filepath), "error": str(exc)}
+                manifest["failures"].append(failure)
+                print("[Jinky FBX] FAILED %s: %s" % (obj.name, exc))
+    finally:
         bpy.ops.object.select_all(action="DESELECT")
-        obj.select_set(True)
-        view_layer.objects.active = obj
+        for selected in original_selection:
+            try:
+                selected.select_set(True)
+            except (ReferenceError, RuntimeError):
+                pass
+        try:
+            view_layer.objects.active = original_active
+        except (ReferenceError, RuntimeError):
+            view_layer.objects.active = None
 
-        bpy.ops.export_scene.fbx(
-            filepath=filepath,
-            use_selection=True,
-            object_types={"MESH", "ARMATURE"},
-            use_mesh_modifiers=True,
-            mesh_smooth_type="FACE",
-            use_tspace=True,
-            apply_scale_options="FBX_SCALE_ALL",
-            axis_forward="-Z",
-            axis_up="Y",
-            path_mode="COPY",
-            embed_textures=True,
-            bake_anim=False,
-            add_leaf_bones=False,
-            use_custom_props=True,
-        )
-
-        manifest["assets"].append({
-            "name": name,
-            "sourceObject": obj.name,
-            "file": os.path.basename(filepath),
-            "kind": "static-mesh",
-            "vertexCount": len(obj.data.vertices),
-            "polygonCount": len(obj.data.polygons),
-            "materials": [slot.material.name for slot in obj.material_slots if slot.material],
-        })
-        print("[Jinky FBX] Exported %s" % filepath)
-
-    bpy.ops.object.select_all(action="DESELECT")
-    with open(os.path.join(output_dir, "jinky_asset_manifest.json"), "w", encoding="utf-8") as handle:
+    manifest["exportedAssetCount"] = len(manifest["assets"])
+    manifest["failureCount"] = len(manifest["failures"])
+    manifest_path = os.path.join(output_dir, "jinky_asset_manifest.json")
+    temporary_manifest = manifest_path + ".tmp"
+    with open(temporary_manifest, "w", encoding="utf-8") as handle:
         json.dump(manifest, handle, indent=2, ensure_ascii=False)
-    print("[Jinky FBX] Exported %d assets to %s" % (len(manifest["assets"]), output_dir))
+    os.replace(temporary_manifest, manifest_path)
+    print("[Jinky FBX] Finished: %d exported, %d failed. Manifest: %s" % (
+        manifest["exportedAssetCount"], manifest["failureCount"], manifest_path
+    ))
 
 
 if __name__ == "__main__":
