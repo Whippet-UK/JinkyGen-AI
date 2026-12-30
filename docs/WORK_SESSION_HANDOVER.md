@@ -1,3 +1,11 @@
+## 202. Skeletal character handoff and observable voice queue (v1.6.493, 2026-12-30)
+
+- Blender's game exporter now has a separate `--skeletal` mode. It requires exactly one selected armature, finds visible meshes parented to or deformed by that armature, exports them together as one FBX, and includes the active armature action when present. The character batch is bounded to 100 meshes, uses a temporary output promoted atomically, and restores the original Blender selection and active object.
+- The skeletal manifest records asset kind, armature, bone count, associated mesh names and active animation action. Static mesh export remains the default, and the existing `--generate-collision` option is rejected in skeletal mode rather than silently applying an inappropriate static-mesh setting.
+- Unreal Engine 5.9's importer now routes manifest entries marked `skeletal-mesh` through skeletal FBX import with animation import enabled. Static-mesh import settings and opt-in simple collision remain on the existing static path. Import reports carry bounded skeletal identity metadata.
+- The voice queue now publishes status snapshots whenever pending work, synthesis or processing state changes. Jinky's voice card displays pending sentence and character counts plus synthesis/preparation state, making backlog and active work visible instead of only showing a generic speaking indicator.
+- Added focused source-contract regression coverage for Blender skeletal export, Unreal skeletal import routing and live voice queue status notifications. This is an initial character handoff: multiple animation actions, retargeting, skeleton reuse, custom UCX collision, LOD generation and Blueprint setup are not automated by this change.
+
 ## 201. Observable voice queue and opt-in Unreal collision (v1.6.492, 2026-12-30)
 
 - Speech queue enqueue returns a boolean acceptance result for cleaned speech segments; empty content and overflow return false. Overflow wording explicitly states that the segment was not queued.
