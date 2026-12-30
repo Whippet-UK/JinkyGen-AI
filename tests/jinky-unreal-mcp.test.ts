@@ -244,3 +244,13 @@ test('UE 5.9 import report carries bounded per-character triangle budget warning
   assert.ok(UNREAL_BLENDER_IMPORT_SCRIPT.includes('triangle_budget_exceeded_count = sum(1 for mesh in mesh_geometry if mesh.get("triangleBudgetExceeded"))'));
   assert.ok(UNREAL_BLENDER_IMPORT_SCRIPT.includes('"triangleBudgetExceededCount": metadata.get("triangleBudgetExceededCount", 0)'));
 });
+
+
+test('UE 5.9 import report validates and exposes mesh UV and material quality warnings', () => {
+  assert.ok(UNREAL_BLENDER_IMPORT_SCRIPT.includes('"uvLayerCount": mesh.get("uvLayerCount")'));
+  assert.ok(UNREAL_BLENDER_IMPORT_SCRIPT.includes('"missingUvMap": mesh.get("missingUvMap") is True and type(mesh.get("uvLayerCount")) is int and mesh.get("uvLayerCount") == 0'));
+  assert.ok(UNREAL_BLENDER_IMPORT_SCRIPT.includes('"unassignedMaterialPolygonCount": mesh.get("unassignedMaterialPolygonCount")'));
+  assert.ok(UNREAL_BLENDER_IMPORT_SCRIPT.includes('"missingMaterialAssignments": mesh.get("missingMaterialAssignments") is True'));
+  assert.ok(UNREAL_BLENDER_IMPORT_SCRIPT.includes('"qualityWarningCount": quality_warning_count'));
+  assert.ok(UNREAL_BLENDER_IMPORT_SCRIPT.includes('report["qualityWarningCount"] = sum('));
+});
