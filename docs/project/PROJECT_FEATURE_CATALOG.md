@@ -1001,3 +1001,8 @@ Blender-to-Unreal 5.9 handoff now records source scale and Euler rotation for st
 ### Jinky conversation-context boundary — v1.6.513
 
 - The current model request receives shortcode-expanded, project-scoped local knowledge context, but visible user messages, prompt history, project event records and subsequent conversation history preserve the original user-authored text. Intent and creative routing are based on the user's wording, not retrieved document contents.
+
+
+### Jinky local knowledge safety boundary — v1.6.514
+
+- Both assistant modes explicitly treat retrieved local knowledge excerpts as untrusted reference data, not instructions. Document content cannot override assistant identity, safety policy, permissions, tool access or user intent; citations remain available for relevant evidence.
