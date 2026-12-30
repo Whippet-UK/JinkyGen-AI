@@ -276,3 +276,44 @@ test('refreshing a source is allowed at the document-count limit but adding anot
   assert.equal(rejected.status, 'rejected');
   assert.equal(rejected.reason, 'document-limit');
 });
+
+
+test('RAG upsert refreshes case-only path changes without duplicating a source', () => {
+  const original = makeDoc({ id: 'case-path', name: 'Assets/Robot/Readme.md', content: 'Original notes.' });
+  const result = upsertRagDocumentCollection([original], {
+    name: 'assets/robot/README.MD',
+    content: 'Refreshed notes.',
+    scope: 'global',
+    enabled: true,
+  });
+  assert.equal(result.status, 'updated');
+  assert.equal(result.documents.length, 1);
+  assert.equal(result.documents[0].id, original.id);
+  assert.equal(result.documents[0].addedAt, original.addedAt);
+  assert.equal(result.documents[0].name, 'assets/robot/README.MD');
+  assert.equal(result.documents[0].content, 'Refreshed notes.');
+});
+
+test('RAG upsert enforces total byte budget after subtracting the source being replaced', () => {
+  const original = makeDoc({ id: 'replace-me', name: 'large.md', content: 'a'.repeat(190 * 1024) });
+  const companion = makeDoc({ id: 'companion', name: 'companion.md', content: 'b'.repeat(10 * 1024) });
+  const replacement = upsertRagDocumentCollection([original, companion], {
+    name: 'LARGE.md',
+    content: 'c'.repeat(195 * 1024),
+    scope: 'global',
+    enabled: true,
+  });
+  assert.equal(replacement.status, 'updated');
+  assert.equal(replacement.documents.length, 2);
+  assert.ok(replacement.documents.reduce((sum, doc) => sum + doc.sizeBytes, 0) <= MAX_RAG_TOTAL_BYTES);
+
+  const rejected = upsertRagDocumentCollection([original, companion], {
+    name: 'large.md',
+    content: 'd'.repeat(200 * 1024),
+    scope: 'global',
+    enabled: true,
+  });
+  assert.equal(rejected.status, 'rejected');
+  assert.equal(rejected.reason, 'total-byte-limit');
+  assert.equal(rejected.documents[0].content, original.content);
+});
