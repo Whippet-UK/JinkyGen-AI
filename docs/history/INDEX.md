@@ -1,3 +1,7 @@
+## 2026-12-30 — v1.6.461 Jinky Cua Driver Action & Accessibility Integration
+
+Connected the existing CUA orchestrator to Cua Driver's documented local CLI-call surface for desktop screenshots (with one-use capture IDs), UI Automation window-tree inspection, and click/type/key/scroll actions. Jinky starts the daemon on demand for explicitly consented sessions; existing native drivers remain the fallback. Existing schema validation, redaction, high-impact approval, audit and stop safeguards remain. Live Windows coordinate and accessibility acceptance remains outstanding.
+
 ## 2026-12-30 — v1.6.460 Jinky Cua Driver Install & Lifecycle
 
 Added local-only, consent-gated Windows Cua Driver installation/status/start endpoints and a Jinky panel section for driver version, daemon state and logon auto-start. Uses the official standalone `/driver/install.ps1` installer; scheduled-task registration may require one-time UAC approval. This manages the driver but does not yet route PanelForge's existing CUA action loop through its MCP tools.
