@@ -69,3 +69,17 @@ test('Blender game exporter supports opt-in Unreal collision generation', async 
   assert.match(source, /--generate-collision/);
   assert.match(source, /"generateCollision": bool\(args\.generate_collision\)/);
 });
+
+
+test('Blender exporter provides a separate bounded skeletal character and active-action FBX path', async () => {
+  const source = await fs.readFile(exporterPath, 'utf8');
+  assert.match(source, /--skeletal/);
+  assert.match(source, /exactly one selected armature/);
+  assert.match(source, /modifier\.type == "ARMATURE"/);
+  assert.match(source, /object_types=\{"ARMATURE", "MESH"\}/);
+  assert.match(source, /bake_anim=bool\(armature\.animation_data and armature\.animation_data\.action\)/);
+  assert.match(source, /"kind": "skeletal-mesh"/);
+  assert.match(source, /"boneCount": len\(armature\.data\.bones\)/);
+  assert.match(source, /len\(meshes\) > 100/);
+  assert.match(source, /original_selection = list\(bpy\.context\.selected_objects\)/);
+});
