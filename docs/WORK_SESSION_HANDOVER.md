@@ -1681,3 +1681,9 @@ Blender-to-Unreal 5.9 game-asset exports now include source object scale and Eul
 
 - Hardened local model selection: if a chosen GGUF disappears after selection, status continues to identify that exact path as the target and startup fails closed. Jinky no longer silently switches back to the base model. The user can select another discovered GGUF to recover.
 - No model downloads, model-file changes, or llama.cpp installation changes.
+
+
+## Latest Jinky update — v1.6.513
+
+- Tightened the boundary between current-turn retrieval context and persistent conversation state. RAG excerpts and expanded profile snippets are included in the live inference request, but the chat transcript, prompt history and project events store the original user message only.
+- Intent/profile selection, creative routing and photo-edit decisions now inspect the original wording, avoiding route changes caused by incidental phrases in retrieved documents. This also prevents retrieved passages from being re-injected through later conversation history.
