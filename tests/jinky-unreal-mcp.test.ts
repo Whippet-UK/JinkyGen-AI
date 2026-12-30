@@ -263,3 +263,11 @@ test('UE 5.9 importer validates and reports degenerate polygon diagnostics', () 
   assert.ok(UNREAL_BLENDER_IMPORT_SCRIPT.includes('"hasDegeneratePolygons": metadata.get("hasDegeneratePolygons", False)'));
   assert.ok(UNREAL_BLENDER_IMPORT_SCRIPT.includes('mesh.get("hasDegeneratePolygons")'));
 });
+
+
+test('UE 5.9 import report carries bounded smooth and flat shading metadata', () => {
+  assert.ok(UNREAL_BLENDER_IMPORT_SCRIPT.includes('"smoothShadedPolygonCount": mesh.get("smoothShadedPolygonCount")'));
+  assert.ok(UNREAL_BLENDER_IMPORT_SCRIPT.includes('"flatShadedPolygonCount": mesh.get("flatShadedPolygonCount")'));
+  assert.ok(UNREAL_BLENDER_IMPORT_SCRIPT.includes('"smoothShadingCoverage": round(float(mesh.get("smoothShadingCoverage")), 4)'));
+  assert.ok(UNREAL_BLENDER_IMPORT_SCRIPT.includes('"smoothShadingCoverage": metadata.get("smoothShadingCoverage")'));
+});
