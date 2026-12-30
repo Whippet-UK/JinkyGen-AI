@@ -1,3 +1,7 @@
+## 2026-12-30 — v1.6.450 Fix UE 5.9 MSVC `C7595` & `C4883` (`CL3D-009`)
+
+- Escaped `70%%+` and `+14%%` in `CartelGameSubsystem.cpp` (0 remaining `Printf` mismatches across all 16 template files) and split `SCartelHudWidget::Construct()` from 1,908 to 548 lines via `BuildPhoneOverlay()`, `BuildModalsOverlay()`, and `BuildEmpireDrawersOverlay()` (`v1.6.449` confirmed on Windows).
+
 ## 2026-12-30 — v1.6.449 Fix UTF-16LE/BE BOM `.uproject` HTTP 400 (`CL3D-008`)
 
 - Added `readTextAutoBomWithInfo()` / `readTextAutoBom()` in `server/services/jinky-game-projects.ts` to decode UTF-8, UTF-8 BOM, UTF-16LE BOM, and UTF-16BE BOM across `.uproject` and JSON metadata reads, automatically normalizing UTF-16 `.uproject` files back to UTF-8 (plus regression test in `tests/jinky-game-projects.test.ts`).

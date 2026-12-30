@@ -9,10 +9,10 @@
 
 ## 0. Active / Interrupted Task (UPDATE THIS FIRST)
 
-- **Last updated:** 2026-12-30 (`v1.6.449` — **Fix UTF-16LE/BE BOM `.uproject` HTTP 400 (`CL3D-008`)**: auto-detect UTF-8/UTF-8 BOM/UTF-16LE/UTF-16BE when reading `.uproject` and JSON metadata files, and normalize UTF-16 `.uproject` files back to UTF-8 on write)
-- **Current build point:** **CONFIRMED (Windows):** `Cartellife3d.exe` packages and runs live at 46 FPS in `Downtown_West` (`image_0716a0bf.png`); exact `Content\CitySampleVehicles` folders confirmed (`vehicle01_Van`–`vehicle13_Car`). **VERIFIED (Linux only):** `v1.6.449` UTF-16 BOM fix + regression test (`tests/jinky-game-projects.test.ts`), `compile_applet`, and `lint_applet`.
-- **In-progress / interrupted work:** None (`CL3D-008` attempted fix ready to push & confirm on Windows).
-- **Exact next action:** Push **`v1.6.449`** to GitHub, pull into `C:\PanelForge`, click **Install / Update CartelLife3D** (no manual `.uproject` edit needed), rebuild maps/compile/package `.exe`, and playtest.
+- **Last updated:** 2026-12-30 (`v1.6.450` — **Fix MSVC `C7595`/`C4883` (`CL3D-009`)**: escaped `70%%+` & `+14%%` in `CartelGameSubsystem.cpp`, split `SCartelHudWidget::Construct` from 1,908 → 548 lines)
+- **Current build point:** **CONFIRMED (Windows):** `v1.6.449` UTF-16 `.uproject` fix resolved `CL3D-008`; 5/7 C++ files compile cleanly (`Cartellife3d.cpp`, `CartelGameMode.cpp`, `Module.Cartellife3d.gen.cpp`, `CartelCharacter.cpp`, `CartelEntities.cpp`); `Cartellife3d.exe` v1 runs at 46 FPS in `Downtown_West`. **VERIFIED (Linux only):** `v1.6.450` passed brace/format/font-scope audits, `13/13` `tests/jinky-game-projects.test.ts`, `compile_applet`, and `lint_applet`.
+- **In-progress / interrupted work:** None (`CL3D-009` attempted fix ready to push & confirm on Windows).
+- **Exact next action:** Push **`v1.6.450`** to GitHub, pull into `C:\PanelForge`, click **Install / Update CartelLife3D**, then **Build PBR Map** → **Package .exe** → playtest.
 
 ---
 

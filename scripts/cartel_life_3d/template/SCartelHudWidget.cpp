@@ -22,6 +22,69 @@
 
 SCartelHudWidget::~SCartelHudWidget() = default;
 
+const FSlateBrush* SCartelHudWidget::MakeRoundBrush(const FLinearColor& Fill, float Radius, const FLinearColor& Outline, float OutlineWidth)
+{
+	TSharedPtr<FSlateRoundedBoxBrush> Brush = (OutlineWidth > 0.f)
+		? MakeShared<FSlateRoundedBoxBrush>(Fill, Radius, Outline, OutlineWidth)
+		: MakeShared<FSlateRoundedBoxBrush>(Fill, Radius);
+	PhoneBrushes.Add(Brush);
+	return Brush.Get();
+}
+
+const FButtonStyle* SCartelHudWidget::MakePhoneBtnStyle(const FLinearColor& Fill, float Radius, const FLinearColor& Outline, float OutlineWidth)
+{
+	const FLinearColor HoverFill(
+		FMath::Min(Fill.R + 0.08f, 1.f),
+		FMath::Min(Fill.G + 0.08f, 1.f),
+		FMath::Min(Fill.B + 0.08f, 1.f),
+		Fill.A);
+	const FLinearColor PressFill(
+		FMath::Max(Fill.R - 0.06f, 0.f),
+		FMath::Max(Fill.G - 0.06f, 0.f),
+		FMath::Max(Fill.B - 0.06f, 0.f),
+		Fill.A);
+	TSharedPtr<FButtonStyle> Style = MakeShared<FButtonStyle>();
+	Style->SetNormal(*MakeRoundBrush(Fill, Radius, Outline, OutlineWidth));
+	Style->SetHovered(*MakeRoundBrush(HoverFill, Radius, FLinearColor(1.f, 1.f, 1.f, 0.28f), OutlineWidth));
+	Style->SetPressed(*MakeRoundBrush(PressFill, Radius, Outline, OutlineWidth));
+	Style->SetNormalPadding(FMargin(8.f, 5.f));
+	Style->SetPressedPadding(FMargin(8.f, 6.f, 8.f, 4.f));
+	PhoneButtonStyles.Add(Style);
+	return Style.Get();
+}
+
+TSharedRef<SWidget> SCartelHudWidget::MakePhoneBtn(const FString& Label, FOnClicked OnClick, const FLinearColor& Tint, float Radius)
+{
+	const FSlateFontInfo FontMicro = FCoreStyle::GetDefaultFontStyle("Bold", 8);
+	return SNew(SButton)
+		.ButtonStyle(MakePhoneBtnStyle(Tint, Radius))
+		.OnClicked(OnClick)
+		.HAlign(HAlign_Center)
+		.VAlign(VAlign_Center)
+		[
+			SNew(STextBlock)
+			.Text(FText::FromString(Label))
+			.Font(FontMicro)
+			.ColorAndOpacity(FLinearColor::White)
+			.Justification(ETextJustify::Center)
+		];
+}
+
+TSharedRef<SWidget> SCartelHudWidget::MakeBtn(const FString& Label, FOnClicked OnClick, const FLinearColor& Tint)
+{
+	const FSlateFontInfo FontTiny = FCoreStyle::GetDefaultFontStyle("Regular", 9);
+	return SNew(SButton)
+		.ButtonColorAndOpacity(Tint)
+		.OnClicked(OnClick)
+		.ContentPadding(FMargin(10.f, 5.f))
+		[
+			SNew(STextBlock)
+			.Text(FText::FromString(Label))
+			.Font(FontTiny)
+			.ColorAndOpacity(FLinearColor::White)
+		];
+}
+
 void SCartelHudWidget::Construct(const FArguments& InArgs)
 {
 	Sub = InArgs._Subsystem;
@@ -33,116 +96,6 @@ void SCartelHudWidget::Construct(const FArguments& InArgs)
 	const FSlateFontInfo FontSmall = FCoreStyle::GetDefaultFontStyle("Regular", 10);
 	const FSlateFontInfo FontTiny = FCoreStyle::GetDefaultFontStyle("Regular", 9);
 	const FSlateFontInfo FontMicro = FCoreStyle::GetDefaultFontStyle("Bold", 8);
-
-	auto MakeRoundBrush = [&](const FLinearColor& Fill, float Radius, const FLinearColor& Outline = FLinearColor::Transparent, float OutlineWidth = 0.f) -> const FSlateBrush*
-	{
-		TSharedPtr<FSlateRoundedBoxBrush> Brush = (OutlineWidth > 0.f)
-			? MakeShared<FSlateRoundedBoxBrush>(Fill, Radius, Outline, OutlineWidth)
-			: MakeShared<FSlateRoundedBoxBrush>(Fill, Radius);
-		PhoneBrushes.Add(Brush);
-		return Brush.Get();
-	};
-
-	auto MakePhoneBtnStyle = [&](const FLinearColor& Fill, float Radius = 10.f, const FLinearColor& Outline = FLinearColor(1.f, 1.f, 1.f, 0.12f), float OutlineWidth = 1.f) -> const FButtonStyle*
-	{
-		const FLinearColor HoverFill(
-			FMath::Min(Fill.R + 0.08f, 1.f),
-			FMath::Min(Fill.G + 0.08f, 1.f),
-			FMath::Min(Fill.B + 0.08f, 1.f),
-			Fill.A);
-		const FLinearColor PressFill(
-			FMath::Max(Fill.R - 0.06f, 0.f),
-			FMath::Max(Fill.G - 0.06f, 0.f),
-			FMath::Max(Fill.B - 0.06f, 0.f),
-			Fill.A);
-		TSharedPtr<FButtonStyle> Style = MakeShared<FButtonStyle>();
-		Style->SetNormal(*MakeRoundBrush(Fill, Radius, Outline, OutlineWidth));
-		Style->SetHovered(*MakeRoundBrush(HoverFill, Radius, FLinearColor(1.f, 1.f, 1.f, 0.28f), OutlineWidth));
-		Style->SetPressed(*MakeRoundBrush(PressFill, Radius, Outline, OutlineWidth));
-		Style->SetNormalPadding(FMargin(8.f, 5.f));
-		Style->SetPressedPadding(FMargin(8.f, 6.f, 8.f, 4.f));
-		PhoneButtonStyles.Add(Style);
-		return Style.Get();
-	};
-
-	auto MakePhoneBtn = [&](const FString& Label, FOnClicked OnClick, const FLinearColor& Tint = FLinearColor(0.14f, 0.19f, 0.27f, 1.f), float Radius = 10.f) {
-		return SNew(SButton)
-			.ButtonStyle(MakePhoneBtnStyle(Tint, Radius))
-			.OnClicked(OnClick)
-			.HAlign(HAlign_Center)
-			.VAlign(VAlign_Center)
-			[
-				SNew(STextBlock)
-				.Text(FText::FromString(Label))
-				.Font(FontMicro)
-				.ColorAndOpacity(FLinearColor::White)
-				.Justification(ETextJustify::Center)
-			];
-	};
-
-	auto MakeAppTile = [&](const FString& Glyph, const FString& AppName, const FLinearColor& TileColor, int32 TabIdx, TAttribute<FText> BadgeAttr) {
-		return SNew(SVerticalBox)
-			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)
-			[
-				SNew(SOverlay)
-				+ SOverlay::Slot()
-				[
-					SNew(SBox).WidthOverride(64.f).HeightOverride(64.f)
-					[
-						SNew(SButton)
-						.ButtonStyle(MakePhoneBtnStyle(TileColor, 16.f, FLinearColor(1.f, 1.f, 1.f, 0.22f), 1.2f))
-						.OnClicked(FOnClicked::CreateLambda([this, TabIdx]() { if (Sub.IsValid()) Sub->SetPhoneTab(TabIdx); return FReply::Handled(); }))
-						.HAlign(HAlign_Center)
-						.VAlign(VAlign_Center)
-						[
-							SNew(STextBlock)
-							.Text(FText::FromString(Glyph))
-							.Font(FontPhoneIcon)
-							.ColorAndOpacity(FLinearColor::White)
-							.Justification(ETextJustify::Center)
-						]
-					]
-				]
-				+ SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Top).Padding(FMargin(0.f, -3.f, -4.f, 0.f))
-				[
-					SNew(SBorder)
-					.Visibility(BadgeAttr.IsBound() ? EVisibility::HitTestInvisible : EVisibility::Collapsed)
-					.BorderImage(MakeRoundBrush(FLinearColor(0.92f, 0.18f, 0.20f, 1.f), 8.f, FLinearColor(0.03f, 0.04f, 0.06f, 1.f), 1.2f))
-					.Padding(FMargin(5.f, 1.f))
-					[
-						SNew(STextBlock)
-						.Text(BadgeAttr)
-						.Font(FontMicro)
-						.ColorAndOpacity(FLinearColor::White)
-					]
-				]
-			]
-			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(FMargin(0.f, 4.f, 0.f, 0.f))
-			[
-				SNew(STextBlock)
-				.Text(FText::FromString(AppName))
-				.Font(FontTiny)
-				.ColorAndOpacity(FLinearColor(0.92f, 0.95f, 0.99f, 1.f))
-			];
-	};
-
-	auto MakeDockIcon = [&](const FString& Label, int32 TabIdx, const FLinearColor& Bg) {
-		return SNew(SBox).WidthOverride(44.f).HeightOverride(34.f)
-			[
-				SNew(SButton)
-				.ButtonStyle(MakePhoneBtnStyle(Bg, 10.f, FLinearColor(1.f, 1.f, 1.f, 0.14f), 1.f))
-				.OnClicked(FOnClicked::CreateLambda([this, TabIdx]() { if (Sub.IsValid()) Sub->SetPhoneTab(TabIdx); return FReply::Handled(); }))
-				.HAlign(HAlign_Center)
-				.VAlign(VAlign_Center)
-				[
-					SNew(STextBlock)
-					.Text(FText::FromString(Label))
-					.Font(FontMicro)
-					.ColorAndOpacity(FLinearColor::White)
-					.Justification(ETextJustify::Center)
-				]
-			];
-	};
 
 	// Allocate reusable rounded brushes once (zero per-frame / per-rebuild allocation!)
 	HudPanelBrush = MakeShared<FSlateRoundedBoxBrush>(FLinearColor(0.045f, 0.06f, 0.088f, 0.96f), 14.f, FLinearColor(0.92f, 0.72f, 0.24f, 0.35f), 1.4f);
@@ -225,19 +178,6 @@ void SCartelHudWidget::Construct(const FArguments& InArgs)
 						.Justification(ETextJustify::Center)
 					]
 				]
-			];
-	};
-
-	auto MakeBtn = [&](const FString& Label, FOnClicked OnClick, const FLinearColor& Tint = FLinearColor(0.16f, 0.20f, 0.26f, 1.f)) {
-		return SNew(SButton)
-			.ButtonColorAndOpacity(Tint)
-			.OnClicked(OnClick)
-			.ContentPadding(FMargin(10.f, 5.f))
-			[
-				SNew(STextBlock)
-				.Text(FText::FromString(Label))
-				.Font(FontTiny)
-				.ColorAndOpacity(FLinearColor::White)
 			];
 	};
 
@@ -610,7 +550,162 @@ void SCartelHudWidget::Construct(const FArguments& InArgs)
 		.HAlign(HAlign_Right)
 		.VAlign(VAlign_Bottom)
 		.Padding(FMargin(0.f, 0.f, 24.f, 20.f))
+		[ BuildPhoneOverlay() ]
+
+		+ SOverlay::Slot()
+		[ BuildModalsOverlay() ]
+
+		+ SOverlay::Slot()
+		[ BuildEmpireDrawersOverlay() ]
+
+		// =====================================================================
+		// Bottom-Right Quick Action Tiles (next to Minimap, reference-inspired)
+		// =====================================================================
+		+ SOverlay::Slot()
+		.HAlign(HAlign_Right)
+		.VAlign(VAlign_Bottom)
+		.Padding(FMargin(0.f, 0.f, 160.f, 14.f))
 		[
+			SNew(SHorizontalBox)
+			.Visibility(this, &SCartelHudWidget::GetHudOverlayChipsVisibility)
+			+ SHorizontalBox::Slot().AutoWidth().Padding(FMargin(0.f, 0.f, 8.f, 0.f))
+			[
+				MakeQuickTile(TEXT("MAP"), TEXT("WORLD MAP"), FLinearColor(0.06f, 0.11f, 0.18f, 0.92f), FLinearColor(0.40f, 0.78f, 1.0f, 0.75f),
+					FOnClicked::CreateLambda([this]() { if (Sub.IsValid()) { if (!Sub->IsPhoneOpen()) Sub->TogglePhone(); Sub->SetPhoneTab(3); } return FReply::Handled(); }))
+			]
+			+ SHorizontalBox::Slot().AutoWidth().Padding(FMargin(0.f, 0.f, 8.f, 0.f))
+			[
+				MakeQuickTile(TEXT("OPS"), TEXT("FRONTS"), FLinearColor(0.12f, 0.11f, 0.06f, 0.92f), FLinearColor(0.98f, 0.78f, 0.24f, 0.75f),
+					FOnClicked::CreateLambda([this]() { if (Sub.IsValid()) Sub->ToggleProperties(); return FReply::Handled(); }))
+			]
+			+ SHorizontalBox::Slot().AutoWidth()
+			[
+				MakeQuickTile(TEXT("CREW"), TEXT("MANAGE CREW"), FLinearColor(0.06f, 0.14f, 0.11f, 0.92f), FLinearColor(0.36f, 0.92f, 0.62f, 0.75f),
+					FOnClicked::CreateLambda([this]() { if (Sub.IsValid()) Sub->ToggleRecruits(); return FReply::Handled(); }))
+			]
+		]
+
+		// =====================================================================
+		// Corner Minimap / Radar (bottom-right)
+		// =====================================================================
+		+ SOverlay::Slot()
+		.HAlign(HAlign_Right)
+		.VAlign(VAlign_Bottom)
+		.Padding(FMargin(16.f, 14.f))
+		[
+			SNew(SBox)
+			.WidthOverride(132.f)
+			.HeightOverride(132.f)
+			.Visibility(this, &SCartelHudWidget::GetMinimapVisibility)
+			[
+				SNew(SBorder)
+				.BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush"))
+				.BorderBackgroundColor(FLinearColor(0.04f, 0.06f, 0.09f, 0.84f))
+				.Padding(FMargin(2.f))
+				[
+					SNew(SOverlay)
+					// Wet vertical road strip down the middle
+					+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Fill)
+					[
+						SNew(SBox).WidthOverride(16.f)
+						[
+							SNew(SBorder)
+							.BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush"))
+							.BorderBackgroundColor(FLinearColor(0.16f, 0.18f, 0.22f, 0.72f))
+						]
+					]
+					// Hub dots (static references around center)
+					+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
+					[ SAssignNew(MapCarDot, SBorder).BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush")).BorderBackgroundColor(FLinearColor(0.26f, 0.88f, 1.0f, 1.f)).Padding(FMargin(3.f)) ]
+					+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
+					[ SAssignNew(MapCopDot0, SBorder).BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush")).BorderBackgroundColor(FLinearColor(0.98f, 0.22f, 0.22f, 1.f)).Padding(FMargin(3.f)) ]
+					+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
+					[ SAssignNew(MapCopDot1, SBorder).BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush")).BorderBackgroundColor(FLinearColor(0.98f, 0.22f, 0.22f, 1.f)).Padding(FMargin(3.f)) ]
+					+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
+					[ SAssignNew(MapPlayerDot, SBorder).BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush")).BorderBackgroundColor(FLinearColor(1.0f, 0.86f, 0.22f, 1.f)).Padding(FMargin(4.f)) ]
+					+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(FMargin(4.f, 2.f))
+					[ SNew(STextBlock).Text(FText::FromString(TEXT("N"))).Font(FontTiny).ColorAndOpacity(FLinearColor(0.75f, 0.82f, 0.90f, 0.85f)) ]
+				]
+			]
+		]
+	];
+
+	RebuildDynamicPanels();
+}
+
+TSharedRef<SWidget> SCartelHudWidget::BuildPhoneOverlay()
+{
+	const FSlateFontInfo FontPhoneClock = FCoreStyle::GetDefaultFontStyle("Bold", 30);
+	const FSlateFontInfo FontPhoneIcon = FCoreStyle::GetDefaultFontStyle("Bold", 16);
+	const FSlateFontInfo FontBold = FCoreStyle::GetDefaultFontStyle("Bold", 11);
+	const FSlateFontInfo FontTiny = FCoreStyle::GetDefaultFontStyle("Regular", 9);
+	const FSlateFontInfo FontMicro = FCoreStyle::GetDefaultFontStyle("Bold", 8);
+
+	auto MakeAppTile = [&](const FString& Glyph, const FString& AppName, const FLinearColor& TileColor, int32 TabIdx, TAttribute<FText> BadgeAttr) {
+		return SNew(SVerticalBox)
+			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)
+			[
+				SNew(SOverlay)
+				+ SOverlay::Slot()
+				[
+					SNew(SBox).WidthOverride(64.f).HeightOverride(64.f)
+					[
+						SNew(SButton)
+						.ButtonStyle(MakePhoneBtnStyle(TileColor, 16.f, FLinearColor(1.f, 1.f, 1.f, 0.22f), 1.2f))
+						.OnClicked(FOnClicked::CreateLambda([this, TabIdx]() { if (Sub.IsValid()) Sub->SetPhoneTab(TabIdx); return FReply::Handled(); }))
+						.HAlign(HAlign_Center)
+						.VAlign(VAlign_Center)
+						[
+							SNew(STextBlock)
+							.Text(FText::FromString(Glyph))
+							.Font(FontPhoneIcon)
+							.ColorAndOpacity(FLinearColor::White)
+							.Justification(ETextJustify::Center)
+						]
+					]
+				]
+				+ SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Top).Padding(FMargin(0.f, -3.f, -4.f, 0.f))
+				[
+					SNew(SBorder)
+					.Visibility(BadgeAttr.IsBound() ? EVisibility::HitTestInvisible : EVisibility::Collapsed)
+					.BorderImage(MakeRoundBrush(FLinearColor(0.92f, 0.18f, 0.20f, 1.f), 8.f, FLinearColor(0.03f, 0.04f, 0.06f, 1.f), 1.2f))
+					.Padding(FMargin(5.f, 1.f))
+					[
+						SNew(STextBlock)
+						.Text(BadgeAttr)
+						.Font(FontMicro)
+						.ColorAndOpacity(FLinearColor::White)
+					]
+				]
+			]
+			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(FMargin(0.f, 4.f, 0.f, 0.f))
+			[
+				SNew(STextBlock)
+				.Text(FText::FromString(AppName))
+				.Font(FontTiny)
+				.ColorAndOpacity(FLinearColor(0.92f, 0.95f, 0.99f, 1.f))
+			];
+	};
+
+	auto MakeDockIcon = [&](const FString& Label, int32 TabIdx, const FLinearColor& Bg) {
+		return SNew(SBox).WidthOverride(44.f).HeightOverride(34.f)
+			[
+				SNew(SButton)
+				.ButtonStyle(MakePhoneBtnStyle(Bg, 10.f, FLinearColor(1.f, 1.f, 1.f, 0.14f), 1.f))
+				.OnClicked(FOnClicked::CreateLambda([this, TabIdx]() { if (Sub.IsValid()) Sub->SetPhoneTab(TabIdx); return FReply::Handled(); }))
+				.HAlign(HAlign_Center)
+				.VAlign(VAlign_Center)
+				[
+					SNew(STextBlock)
+					.Text(FText::FromString(Label))
+					.Font(FontMicro)
+					.ColorAndOpacity(FLinearColor::White)
+					.Justification(ETextJustify::Center)
+				]
+			];
+	};
+
+	return
 			SNew(SHorizontalBox)
 			.Visibility(this, &SCartelHudWidget::GetPhoneVisibility)
 			// Left hardware buttons (mute + volume up/down)
@@ -1121,8 +1216,18 @@ void SCartelHudWidget::Construct(const FArguments& InArgs)
 					.OnClicked(FOnClicked::CreateLambda([this]() { if (Sub.IsValid()) Sub->CloseAllDrawers(); return FReply::Handled(); }))
 				]
 			]
-		]
+	;
+}
 
+TSharedRef<SWidget> SCartelHudWidget::BuildModalsOverlay()
+{
+	const FSlateFontInfo FontTitle = FCoreStyle::GetDefaultFontStyle("Bold", 15);
+	const FSlateFontInfo FontBold = FCoreStyle::GetDefaultFontStyle("Bold", 11);
+	const FSlateFontInfo FontSmall = FCoreStyle::GetDefaultFontStyle("Regular", 10);
+	const FSlateFontInfo FontTiny = FCoreStyle::GetDefaultFontStyle("Regular", 9);
+
+	return SNew(SOverlay)
+		.Visibility(EVisibility::SelfHitTestInvisible)
 		// =====================================================================
 		// ? Help Drawer [F1]
 		// =====================================================================
@@ -1530,7 +1635,18 @@ void SCartelHudWidget::Construct(const FArguments& InArgs)
 				]
 			]
 		]
+	;
+}
 
+TSharedRef<SWidget> SCartelHudWidget::BuildEmpireDrawersOverlay()
+{
+	const FSlateFontInfo FontTitle = FCoreStyle::GetDefaultFontStyle("Bold", 15);
+	const FSlateFontInfo FontSmall = FCoreStyle::GetDefaultFontStyle("Regular", 10);
+	const FSlateFontInfo FontTiny = FCoreStyle::GetDefaultFontStyle("Regular", 9);
+	const FSlateFontInfo FontMicro = FCoreStyle::GetDefaultFontStyle("Bold", 8);
+
+	return SNew(SOverlay)
+		.Visibility(EVisibility::SelfHitTestInvisible)
 		// =====================================================================
 		// RECRUITS / MANAGE CREW Drawer (Full Roster + Rich Citizen Market)
 		// =====================================================================
@@ -1854,81 +1970,9 @@ void SCartelHudWidget::Construct(const FArguments& InArgs)
 				]
 			]
 		]
-
-		// =====================================================================
-		// Bottom-Right Quick Action Tiles (next to Minimap, reference-inspired)
-		// =====================================================================
-		+ SOverlay::Slot()
-		.HAlign(HAlign_Right)
-		.VAlign(VAlign_Bottom)
-		.Padding(FMargin(0.f, 0.f, 160.f, 14.f))
-		[
-			SNew(SHorizontalBox)
-			.Visibility(this, &SCartelHudWidget::GetHudOverlayChipsVisibility)
-			+ SHorizontalBox::Slot().AutoWidth().Padding(FMargin(0.f, 0.f, 8.f, 0.f))
-			[
-				MakeQuickTile(TEXT("MAP"), TEXT("WORLD MAP"), FLinearColor(0.06f, 0.11f, 0.18f, 0.92f), FLinearColor(0.40f, 0.78f, 1.0f, 0.75f),
-					FOnClicked::CreateLambda([this]() { if (Sub.IsValid()) { if (!Sub->IsPhoneOpen()) Sub->TogglePhone(); Sub->SetPhoneTab(3); } return FReply::Handled(); }))
-			]
-			+ SHorizontalBox::Slot().AutoWidth().Padding(FMargin(0.f, 0.f, 8.f, 0.f))
-			[
-				MakeQuickTile(TEXT("OPS"), TEXT("FRONTS"), FLinearColor(0.12f, 0.11f, 0.06f, 0.92f), FLinearColor(0.98f, 0.78f, 0.24f, 0.75f),
-					FOnClicked::CreateLambda([this]() { if (Sub.IsValid()) Sub->ToggleProperties(); return FReply::Handled(); }))
-			]
-			+ SHorizontalBox::Slot().AutoWidth()
-			[
-				MakeQuickTile(TEXT("CREW"), TEXT("MANAGE CREW"), FLinearColor(0.06f, 0.14f, 0.11f, 0.92f), FLinearColor(0.36f, 0.92f, 0.62f, 0.75f),
-					FOnClicked::CreateLambda([this]() { if (Sub.IsValid()) Sub->ToggleRecruits(); return FReply::Handled(); }))
-			]
-		]
-
-		// =====================================================================
-		// Corner Minimap / Radar (bottom-right)
-		// =====================================================================
-		+ SOverlay::Slot()
-		.HAlign(HAlign_Right)
-		.VAlign(VAlign_Bottom)
-		.Padding(FMargin(16.f, 14.f))
-		[
-			SNew(SBox)
-			.WidthOverride(132.f)
-			.HeightOverride(132.f)
-			.Visibility(this, &SCartelHudWidget::GetMinimapVisibility)
-			[
-				SNew(SBorder)
-				.BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush"))
-				.BorderBackgroundColor(FLinearColor(0.04f, 0.06f, 0.09f, 0.84f))
-				.Padding(FMargin(2.f))
-				[
-					SNew(SOverlay)
-					// Wet vertical road strip down the middle
-					+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Fill)
-					[
-						SNew(SBox).WidthOverride(16.f)
-						[
-							SNew(SBorder)
-							.BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush"))
-							.BorderBackgroundColor(FLinearColor(0.16f, 0.18f, 0.22f, 0.72f))
-						]
-					]
-					// Hub dots (static references around center)
-					+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
-					[ SAssignNew(MapCarDot, SBorder).BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush")).BorderBackgroundColor(FLinearColor(0.26f, 0.88f, 1.0f, 1.f)).Padding(FMargin(3.f)) ]
-					+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
-					[ SAssignNew(MapCopDot0, SBorder).BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush")).BorderBackgroundColor(FLinearColor(0.98f, 0.22f, 0.22f, 1.f)).Padding(FMargin(3.f)) ]
-					+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
-					[ SAssignNew(MapCopDot1, SBorder).BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush")).BorderBackgroundColor(FLinearColor(0.98f, 0.22f, 0.22f, 1.f)).Padding(FMargin(3.f)) ]
-					+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
-					[ SAssignNew(MapPlayerDot, SBorder).BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush")).BorderBackgroundColor(FLinearColor(1.0f, 0.86f, 0.22f, 1.f)).Padding(FMargin(4.f)) ]
-					+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(FMargin(4.f, 2.f))
-					[ SNew(STextBlock).Text(FText::FromString(TEXT("N"))).Font(FontTiny).ColorAndOpacity(FLinearColor(0.75f, 0.82f, 0.90f, 0.85f)) ]
-				]
-			]
-		]
-	];
-
-	RebuildDynamicPanels();
+	;
 }
+
 
 void SCartelHudWidget::Tick(const FGeometry& AllottedGeometry, const double InCurrentTime, const float InDeltaTime)
 {

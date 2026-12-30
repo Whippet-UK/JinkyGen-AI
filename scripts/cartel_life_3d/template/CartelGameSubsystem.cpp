@@ -1650,7 +1650,7 @@ void UCartelGameSubsystem::BoostCrewMorale()
 	State.CashClean -= Cost;
 	State.CrewMorale = FMath::Clamp(State.CrewMorale + 25, 0, 100);
 	LogActivity(FString::Printf(TEXT("Paid crew bonus ($200 Clean) — Morale now %d%%."), State.CrewMorale), ECartelToastTone::Success);
-	PushToast(TEXT("Crew Morale Boosted!"), FString::Printf(TEXT("Morale is now %d%% (70%+ grants +1 overnight bonus output!)."), State.CrewMorale), ECartelToastTone::Success, 4.0);
+	PushToast(TEXT("Crew Morale Boosted!"), FString::Printf(TEXT("Morale is now %d%% (70%%+ grants +1 overnight bonus output!)."), State.CrewMorale), ECartelToastTone::Success, 4.0);
 	BumpRevision();
 }
 
@@ -1940,7 +1940,7 @@ void UCartelGameSubsystem::SleepNextDay()
 		{
 			State.BetrayalEventsCount += 1;
 			AddDistrictHeat(State.CurrentZoneName, 14.0);
-			LogActivity(FString::Printf(TEXT("INFORMANT LEAK! Ignored %s's Trust Quest (+14% district heat)."), *R.Name), ECartelToastTone::Error);
+			LogActivity(FString::Printf(TEXT("INFORMANT LEAK! Ignored %s's Trust Quest (+14%% district heat)."), *R.Name), ECartelToastTone::Error);
 		}
 		if (R.bCapturedFromRival && R.Loyalty < 35 && FMath::RandRange(1, 100) <= 25)
 		{

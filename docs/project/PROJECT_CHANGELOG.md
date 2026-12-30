@@ -7,6 +7,15 @@
 
 ---
 
+## v1.6.450 — 2026-12-30 — Fix UE 5.9 MSVC `C7595` Unescaped `%` & `C4883` `SCartelHudWidget::Construct` Size Error (`CL3D-009`)
+
+- **Why**: After confirming **`v1.6.449`** fixed the Windows UTF-16LE `.uproject` HTTP 400 (`CL3D-008`), `Build PBR Map` compiled 5 of 7 C++ files cleanly and failed only on 2 unescaped literal `%` characters in `CartelGameSubsystem.cpp` (`C7595`) and `SCartelHudWidget::Construct` exceeding MSVC 14.52's function-size optimization limit (`C4883`).
+- **What changed**:
+  - `scripts/cartel_life_3d/template/CartelGameSubsystem.cpp`: escaped `70%+` → `70%%+` (line 1653) and `+14%` → `+14%%` (line 1943). Audited every `FString::Printf` across all 16 template files: zero remaining mismatches or stray `%`.
+  - `scripts/cartel_life_3d/template/SCartelHudWidget.{h,cpp}`: extracted `MakeRoundBrush`, `MakePhoneBtnStyle`, `MakePhoneBtn`, `MakeBtn`, `BuildPhoneOverlay()`, `BuildModalsOverlay()`, and `BuildEmpireDrawersOverlay()` so `SCartelHudWidget::Construct()` drops from **1,908 lines to 548 lines** (every extracted builder stays under 600 lines; no `#pragma warning(disable)` hack).
+- **Validation (Linux container)**: brace/paren/bracket balance across all 16 template files, zero `Printf` arg mismatches or stray `%`, font-scope check on every extracted method, `13/13` `tests/jinky-game-projects.test.ts`, `compile_applet`, and `lint_applet` executed. **Attempted fix — VERIFIED (Linux only); Windows re-compile confirmation pending.**
+- **Dependencies**: none added, removed, or upgraded.
+
 ## v1.6.449 — 2026-12-30 — Fix HTTP 400 on UTF-16LE/BE BOM `.uproject` Files (`installCartelLifeModule` / `installC2cCppModule`)
 
 - **Why**: User on Windows hit `POST /api/jinky/game-builder/projects/install-cartel-life` HTTP 400 (`Unexpected token '', "{\u0000\r\u0000\n\u0000\t\u0000"... is not valid JSON`) immediately after updating because `Cartellife3d.uproject` was encoded as UTF-16LE with BOM (`0xFF 0xFE`).

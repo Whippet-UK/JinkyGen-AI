@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Framework/SlateDelegates.h"
 #include "Widgets/SCompoundWidget.h"
 
 class UCartelGameSubsystem;
@@ -90,6 +91,13 @@ private:
 	FText GetRecruitsBadgeText() const;
 	FText GetTurfBadgeText() const;
 	void RebuildDynamicPanels();
+	const struct FSlateBrush* MakeRoundBrush(const FLinearColor& Fill, float Radius, const FLinearColor& Outline = FLinearColor::Transparent, float OutlineWidth = 0.f);
+	const struct FButtonStyle* MakePhoneBtnStyle(const FLinearColor& Fill, float Radius = 10.f, const FLinearColor& Outline = FLinearColor(1.f, 1.f, 1.f, 0.12f), float OutlineWidth = 1.f);
+	TSharedRef<SWidget> MakePhoneBtn(const FString& Label, FOnClicked OnClick, const FLinearColor& Tint = FLinearColor(0.14f, 0.19f, 0.27f, 1.f), float Radius = 10.f);
+	TSharedRef<SWidget> MakeBtn(const FString& Label, FOnClicked OnClick, const FLinearColor& Tint = FLinearColor(0.16f, 0.20f, 0.26f, 1.f));
+	TSharedRef<SWidget> BuildPhoneOverlay();
+	TSharedRef<SWidget> BuildModalsOverlay();
+	TSharedRef<SWidget> BuildEmpireDrawersOverlay();
 
 	void UpdateMinimapDots();
 	FReply OnQuitClicked();

@@ -4,6 +4,16 @@
 
 ---
 
+## CL3D-009 — `Build PBR Map` compile error: `C7595` unescaped `%` in `CartelGameSubsystem.cpp` & `C4883` `SCartelHudWidget::Construct` function size (2026-12-30)
+
+- **Symptom (user Windows log, `ExitCode=6`):** `Cartellife3d.cpp`, `CartelGameMode.cpp`, `Module.Cartellife3d.gen.cpp`, `CartelCharacter.cpp`, and `CartelEntities.cpp` compiled cleanly. Two files failed under MSVC 14.52:
+  1. `CartelGameSubsystem.cpp(1653,58)` & `(1943,32)`: `error C7595` — unescaped literal `%` in `70%+` and `+14%` inside `FString::Printf(TEXT(...))`.
+  2. `SCartelHudWidget.cpp(26)`: `error C4883` — `'SCartelHudWidget::Construct': function size suppresses optimizations` (`1,908` lines).
+- **Attempted fix (`v1.6.450`):**
+  - `scripts/cartel_life_3d/template/CartelGameSubsystem.cpp`: escaped `70%+` → `70%%+` and `+14%` → `+14%%`. Audited all `Printf` format strings across all 16 template files (0 mismatches, 0 stray `%`).
+  - `scripts/cartel_life_3d/template/SCartelHudWidget.{h,cpp}`: promoted `MakeRoundBrush`, `MakePhoneBtnStyle`, `MakePhoneBtn`, `MakeBtn` and split `Construct()` into `BuildPhoneOverlay()` (586 lines), `BuildModalsOverlay()` (419 lines), and `BuildEmpireDrawersOverlay()` (336 lines), reducing `Construct()` to **548 lines**.
+- **Validation status:** Attempted fix **VERIFIED (Linux only)**; Windows `Build PBR Map` re-run pending.
+
 ## CL3D-008 — `Install CartelLife3D` HTTP 400 on UTF-16LE BOM `.uproject` (`Unexpected token '', "{\u0000\r\u0000\n\u0000\t\u0000"...`) (2026-12-30)
 
 - **Symptom (user Windows log):** `POST /api/jinky/game-builder/projects/install-cartel-life` failed with HTTP 400 (`0.02s`) on `C:\PanelForge\storage\jinky-projects\cartellife3d\Cartellife3d.uproject`: `Unexpected token '', "{\u0000\r\u0000\n\u0000\t\u0000"... is not valid JSON`.
@@ -11,7 +21,7 @@
 - **Attempted fix (`v1.6.449`):**
   - `server/services/jinky-game-projects.ts`: added `readTextAutoBomWithInfo()` / `readTextAutoBom()` to decode UTF-8, UTF-8 BOM, UTF-16LE BOM, and UTF-16BE BOM, applied across `.uproject` and JSON metadata reads (`project_meta.json`, `Textures/manifest.json`, map-build `result.json`), and rewrites UTF-16 `.uproject` files cleanly to UTF-8 even if the module is already registered.
   - `tests/jinky-game-projects.test.ts`: added regression test for UTF-16LE (fresh & already-registered) and UTF-16BE `.uproject` files.
-- **Validation status:** Attempted fix **VERIFIED (Linux only)**; Windows re-run confirmation pending.
+- **Validation status:** **CONFIRMED (Windows)** — `Build PBR Map` subsequently parsed `Cartellife3d.uproject` cleanly and proceeded straight into UnrealBuildTool compile (`v1.6.450` fixes the resulting `C7595`/`C4883` compile errors).
 
 ## CL3D-007 — Live playtest feedback: lag with no graphics options, plots spawning on `Downtown_West` roofs, 2 patrol cops & starter loop redesign (2026-12-29)
 

@@ -1,3 +1,14 @@
+## 159. Fix UE 5.9 MSVC `C7595` & `C4883` Compile Errors (`v1.6.450`, 2026-12-30)
+
+- **Windows confirmation:** **`v1.6.449`** resolved the UTF-16LE `.uproject` HTTP 400 (`CL3D-008`), and 5/7 C++ files compiled cleanly under MSVC 14.52.
+- **Remaining compile errors reported (`CL3D-009`, `ExitCode=6`):**
+  1. `CartelGameSubsystem.cpp(1653,58)` & `(1943,32)`: `C7595` from unescaped literal `%` in `70%+` and `+14%`.
+  2. `SCartelHudWidget.cpp(26)`: `C4883` because `SCartelHudWidget::Construct()` was 1,908 lines.
+- **Implemented (`v1.6.450`, VERIFIED Linux only — Windows re-compile pending)**:
+  - Escaped `70%%+` and `+14%%` in `CartelGameSubsystem.cpp` and verified zero stray `%` or arg mismatches across all 16 template files.
+  - Promoted `MakeRoundBrush`, `MakePhoneBtnStyle`, `MakePhoneBtn`, `MakeBtn` and extracted `BuildPhoneOverlay()` (586 lines), `BuildModalsOverlay()` (419 lines), and `BuildEmpireDrawersOverlay()` (336 lines) in `SCartelHudWidget.{h,cpp}`, cutting `Construct()` to 548 lines.
+- **Exact next action**: Push **`v1.6.450`**, pull to `C:\PanelForge`, click **Install / Update CartelLife3D**, then run **Build PBR Map**.
+
 ## 158. Fix HTTP 400 on UTF-16LE/BE BOM `.uproject` Files (`v1.6.449`, 2026-12-30)
 
 - **Reported error (Windows):** `POST /api/jinky/game-builder/projects/install-cartel-life` returned HTTP 400 (`Unexpected token '', "{\u0000\r\u0000\n\u0000\t\u0000"... is not valid JSON`) because `C:\PanelForge\storage\jinky-projects\cartellife3d\Cartellife3d.uproject` was saved as UTF-16LE with BOM (`0xFF 0xFE`).
