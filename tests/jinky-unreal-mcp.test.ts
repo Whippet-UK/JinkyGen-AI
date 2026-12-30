@@ -193,3 +193,8 @@ test('UE Blender import report carries validated triangle and dimension metadata
   assert.ok(UNREAL_BLENDER_IMPORT_SCRIPT.includes('"triangleCount": metadata.get("triangleCount")'));
   assert.ok(UNREAL_BLENDER_IMPORT_SCRIPT.includes('"dimensions": metadata.get("dimensions")'));
 });
+
+test('UE import metadata rejects boolean triangle counts and non-finite dimensions', () => {
+  assert.ok(UNREAL_BLENDER_IMPORT_SCRIPT.includes('type(item.get("triangleCount")) is int'));
+  assert.ok(UNREAL_BLENDER_IMPORT_SCRIPT.includes('type(value) in (int, float) and math.isfinite(value)'));
+});
