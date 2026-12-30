@@ -247,6 +247,45 @@ test('CUA runtime status reports unavailable drivers honestly and orchestrator e
   assert.deepEqual(stopActiveCuaSession(), { stopped: false, sessionId: null });
 });
 
+test('CUA Emergency Stop interrupts monitor discovery before any desktop action', async () => {
+  let resolveMonitors!: (monitors: CuaMonitorDescriptor[]) => void;
+  const monitorDiscovery = new Promise<CuaMonitorDescriptor[]>((resolve) => {
+    resolveMonitors = resolve;
+  });
+  let visionCalled = false;
+  const starting = runCuaSession({
+    goal: 'Stop while desktop monitors are being discovered',
+    capture: {
+      available: true,
+      providerName: 'deferred-capture',
+      unavailableReason: null,
+      listMonitors: () => monitorDiscovery,
+      captureFrame: async () => makeFrame(Buffer.from([1, 2, 3]), 'PanelForge'),
+    },
+    input: createDryRunInputExecutor(),
+    vision: {
+      available: true,
+      providerName: 'mock-vision',
+      unavailableReason: null,
+      proposeNextAction: async () => {
+        visionCalled = true;
+        return { type: 'done', summary: 'Should never run', rationale: 'abort test' };
+      },
+    },
+  });
+
+  assert.ok(getActiveCuaSession(), 'session is registered before monitor discovery awaits');
+  const stop = stopActiveCuaSession();
+  assert.equal(stop.stopped, true);
+  resolveMonitors(MONITORS);
+
+  const result = await starting;
+  assert.equal(result.status, 'stopped');
+  assert.equal(result.stepsExecuted, 0);
+  assert.equal(visionCalled, false);
+  assert.equal(getActiveCuaSession(), null);
+});
+
 test('CUA native package probe reports installed approved packages honestly and sharp applies redaction masks', async () => {
   const probe = await probeCuaNativePackages(true);
   assert.equal(probe.packages.length, 4);
