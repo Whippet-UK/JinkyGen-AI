@@ -36,6 +36,23 @@ def safe_name(value):
     return (name[:72] or "GameAsset")
 
 
+def collect_mesh_quality_metadata(mesh, obj):
+    uv_layer_count = len(mesh.uv_layers)
+    material_slots = list(obj.material_slots)
+    unassigned_material_polygons = sum(
+        1 for polygon in mesh.polygons
+        if polygon.material_index >= len(material_slots)
+        or material_slots[polygon.material_index].material is None
+    )
+    return {
+        "uvLayerCount": uv_layer_count,
+        "missingUvMap": uv_layer_count == 0,
+        "materialSlotCount": len(material_slots),
+        "unassignedMaterialPolygonCount": unassigned_material_polygons,
+        "missingMaterialAssignments": unassigned_material_polygons > 0,
+    }
+
+
 def collect_skeletal_mesh_metadata(meshes, triangle_budget=0):
     records = []
     depsgraph = bpy.context.evaluated_depsgraph_get()
@@ -60,6 +77,7 @@ def collect_skeletal_mesh_metadata(meshes, triangle_budget=0):
                     "triangleBudget": triangle_budget if triangle_budget > 0 else None,
                     "triangleBudgetExceeded": bool(triangle_budget > 0 and len(evaluated_mesh.loop_triangles) > triangle_budget),
                     "dimensions": [round(float(value), 6) for value in evaluated.dimensions],
+                    **collect_mesh_quality_metadata(evaluated_mesh, obj),
                 })
             finally:
                 evaluated.to_mesh_clear()
@@ -153,6 +171,7 @@ def export_skeletal_character(args, output_dir):
         "triangleBudgetExceeded": any(mesh.get("triangleBudgetExceeded") for mesh in mesh_geometry),
             "fileSizeBytes": os.path.getsize(filepath),
         }],
+        "qualityWarningCount": sum(1 for mesh in mesh_geometry for flag in (mesh.get("missingUvMap"), mesh.get("missingMaterialAssignments")) if flag),
         "failures": [], "exportedAssetCount": 1, "failureCount": 0,
     }
     manifest_path = os.path.join(output_dir, "jinky_asset_manifest.json")
@@ -254,6 +273,7 @@ def main():
                         "triangleBudget": args.triangle_budget if args.triangle_budget > 0 else None,
                         "triangleBudgetExceeded": bool(args.triangle_budget > 0 and len(evaluated_mesh.loop_triangles) > args.triangle_budget),
                         "dimensions": [round(float(value), 6) for value in evaluated.dimensions],
+                        **collect_mesh_quality_metadata(evaluated_mesh, obj),
                     }
                 finally:
                     evaluated.to_mesh_clear()
@@ -296,6 +316,11 @@ def main():
 
     manifest["triangleBudget"] = args.triangle_budget if args.triangle_budget > 0 else None
     manifest["triangleBudgetExceededCount"] = sum(1 for asset in manifest["assets"] if asset.get("kind") != "skeletal-mesh" and asset.get("triangleBudgetExceeded")) + sum(1 for asset in manifest["assets"] for mesh in asset.get("meshGeometry", []) if mesh.get("triangleBudgetExceeded"))
+    manifest["qualityWarningCount"] = sum(
+        sum(1 for flag in (asset.get("missingUvMap"), asset.get("missingMaterialAssignments")) if flag)
+        + sum(1 for mesh in asset.get("meshGeometry", []) for flag in (mesh.get("missingUvMap"), mesh.get("missingMaterialAssignments")) if flag)
+        for asset in manifest["assets"]
+    )
     manifest["exportedAssetCount"] = len(manifest["assets"])
     manifest["failureCount"] = len(manifest["failures"])
     manifest_path = os.path.join(output_dir, "jinky_asset_manifest.json")
