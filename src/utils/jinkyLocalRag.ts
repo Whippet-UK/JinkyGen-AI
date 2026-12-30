@@ -137,6 +137,10 @@ export function computeLocalEmbeddingVector(text: string, dims: number = RAG_VEC
 const LOCAL_EMBEDDING_CACHE_MAX_ENTRIES = 256;
 const localEmbeddingCache = new Map<string, number[]>();
 
+function clearLocalEmbeddingCache(): void {
+  localEmbeddingCache.clear();
+}
+
 function getCachedLocalEmbeddingVector(text: string): number[] {
   const cached = localEmbeddingCache.get(text);
   if (cached) {
@@ -430,6 +434,7 @@ export function normalizeRagDocumentCollection(rawDocuments: ReadonlyArray<unkno
 }
 
 export function loadLocalRagDocuments(): RagDocument[] {
+  clearLocalEmbeddingCache();
   if (typeof window === 'undefined' || !window.localStorage) return [];
   try {
     const raw = window.localStorage.getItem(LOCAL_RAG_STORAGE_KEY);
@@ -447,6 +452,9 @@ export function loadLocalRagDocuments(): RagDocument[] {
 }
 
 export function saveLocalRagDocuments(documents: ReadonlyArray<RagDocument>): boolean {
+  // Cached keys contain source text; discard them whenever the persisted index changes
+  // so removed or edited documents are not retained by the in-memory retrieval cache.
+  clearLocalEmbeddingCache();
   if (typeof window === 'undefined' || !window.localStorage) return false;
   try {
     window.localStorage.setItem(
