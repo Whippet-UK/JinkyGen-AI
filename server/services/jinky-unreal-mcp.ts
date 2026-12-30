@@ -343,12 +343,12 @@ def load_manifest():
                 "dimensions": [round(float(value), 6) for value in item.get("dimensions", [])[:3] if type(value) in (int, float) and math.isfinite(value) and abs(value) <= 1000000] if isinstance(item.get("dimensions"), list) and len(item.get("dimensions")) == 3 else None,
                 "materials": [name[:128] for name in materials[:64] if isinstance(name, str)],
                 "modifiers": safe_modifiers,
-                "generateCollision": item.get("generateCollision") is True,
+                "generateCollision": item.get("generateCollision") is True and item.get("kind") != "skeletal-mesh",
                 "kind": item.get("kind") if item.get("kind") == "skeletal-mesh" else "static-mesh",
                 "armature": item.get("armature")[:160] if isinstance(item.get("armature"), str) else None,
                 "boneCount": item.get("boneCount") if type(item.get("boneCount")) is int and 0 <= item.get("boneCount") <= 10000 else None,
                 "meshObjects": [name[:160] for name in item.get("meshObjects", [])[:100] if isinstance(name, str)] if isinstance(item.get("meshObjects"), list) else [],
-                "animationActions": [name[:128] for name in item.get("animationActions", [])[:64] if isinstance(name, str)] if isinstance(item.get("animationActions"), list) else [],
+                "animationActions": [name[:128] for name in item.get("animationActions", [])[:64] if isinstance(name, str)] if isinstance(item.get("animationActions"), list) else [],\n                "animationExportMode": item.get("animationExportMode") if item.get("animationExportMode") in ("all-armature-actions", "none") else "unknown",
             }
         return result
     except Exception as exc:
@@ -439,7 +439,7 @@ def main():
                     "armature": metadata.get("armature"),
                     "boneCount": metadata.get("boneCount"),
                     "meshObjects": metadata.get("meshObjects", []),
-                    "animationActions": metadata.get("animationActions", []),
+                    "animationActions": metadata.get("animationActions", []),\n                    "animationExportMode": metadata.get("animationExportMode", "unknown"),
                 })
                 log("Imported %s -> %s (%d assets)" % (filename, folder, len(results)))
             else:
