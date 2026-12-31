@@ -5376,7 +5376,7 @@ Write-Output $changed
               { role: 'user', content: userPrompt },
             ],
             stream: false,
-            max_tokens: 1400,
+            max_tokens: 2200,
             temperature: 0.1,
             chat_template_kwargs: { enable_thinking: false },
           }),
