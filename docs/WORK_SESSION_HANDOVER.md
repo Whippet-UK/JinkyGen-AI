@@ -2648,3 +2648,13 @@ Blender-to-Unreal 5.9 game-asset exports now include source object scale and Eul
 - Not run: automated tests, TypeScript validation, production build, Windows Actions or physical microphone/local-model acceptance. Do not claim validation success.
 - Next build priority: audit and complete VID-08/VID-09/VID-12 as a connected personal-workflow batch: verify the actual Google Calendar connector, authorised local second-brain retrieval and editable document/invoice creation; wire only existing authenticated/local capabilities that are truly available, with approval before external writes or delivery. Then progress to browser/desktop workflow verification. Do not revisit the simulation action bridge: current source and executable VM test harness already implement registered allowlisted actions, state save/restore and telemetry (v1.6.566–567), though tests/runtime remain unexecuted.
 - Open acceptance: real spoken switch between two already-installed models; voice sidecar recovery; local STT delayed-body test; browser camera/screen permission and local vision; simulation iframe protocol. These are runtime checks, not reasons to block the next source implementation batch.
+
+
+## Handover 252 — Invoice generator validation hardening (2026-12-31)
+
+- Commits: generator validation f906e3844a5c722e0feb43f930130f142df6e0bc; regression tests d9d6df62258d52b2c9af778a48f0a4e11ba59b70.
+- Invoice DOCX generation now validates actual ISO calendar dates (not merely non-empty strings). An optional due date must be valid and on/after the issue date. Generator-level bounds now cover invoice number (80 chars), seller/customer names (180 chars each), payment details (1,000 chars) and notes (2,000 chars).
+- Added tests for invalid dates, due-date ordering and metadata boundaries.
+- Validation not performed: no test execution, TypeScript check, production build, browser download or Word/LibreOffice open/render. Windows CI was not polled, per user instruction.
+- Calendar integration audit: the recursive repository tree contains no OAuth, credential-store, token-vault or calendar adapter implementation. The existing .ics import remains static/local. Do not implement live Google Calendar OAuth until a secure OS-backed credential/token-storage path is established; do not store refresh tokens in plaintext. This is an audit finding, not a completed calendar integration.
+- Remaining priorities: execute DOCX tests/typecheck/build locally; verify generated DOCX in Word and LibreOffice; add proper reusable invoice templates and jurisdiction-aware tax/compliance only with explicit locale/configuration; implement secure live calendar read/write; improve second-brain folder sync; complete camera/screen/Computer Use and simulation acceptance.
