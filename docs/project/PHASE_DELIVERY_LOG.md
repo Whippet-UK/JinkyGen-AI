@@ -1,3 +1,9 @@
+## v1.6.580 — cancel pending visual-input permission requests (2026-12-31)
+
+- Added pending camera/screen-share status with a Cancel request control, plus disabled duplicate start buttons during the permission prompt.
+- Cancelling invalidates the request ID. If the browser cannot dismiss its native prompt and later returns a stream, the stale stream is immediately stopped by the v1.6.578 generation guard.
+- No tests/typecheck/build/browser/device acceptance run.
+
 ## v1.6.579 — reject malformed STT MIME metadata (2026-12-31)
 
 - Changed STT MIME normalization to default only when the field is absent/null; present non-string values now return 415.
