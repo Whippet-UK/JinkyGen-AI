@@ -2056,3 +2056,6 @@ Blender-to-Unreal 5.9 game-asset exports now include source object scale and Eul
 
 
 - Desktop routing now prefers registered Blender/Unreal studio task APIs when the request includes actual scene/asset/game work, even if the user also says to open the application. Pure app launches and explicit mouse/keyboard workflows still route to consent-gated CUA; other desktop-only apps remain CUA. Added precedence coverage. Commits: `866b1efe5ec3b930fef45228d5cb941a12360fd0`, `ca39069960775882b6bf72845b39e577ce38ff80`.
+
+
+- CUA completion reporting now treats only `completed` as success. Stopped, blocked, unavailable and failed sessions are surfaced as non-success outcomes, matching their task-history states and preventing an emergency stop or safety block from being announced as a successful task. Commit: `c4814a979eacc8b955c103ad77f3964adf06fb0f`.
