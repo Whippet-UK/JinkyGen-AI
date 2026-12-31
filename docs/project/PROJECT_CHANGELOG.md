@@ -1,3 +1,10 @@
+## v1.6.577 — 2026-12-31 — Harden local microphone transcription ingress
+
+- Added shared validation for local STT request payloads: requires non-empty canonical base64, caps encoded audio at 8 MiB, accepts WAV MIME types only, and normalizes the forwarded MIME type.
+- The local server now checks the decoded RIFF/WAVE header before forwarding audio to the Whisper sidecar. Malformed, unsupported and oversized payloads receive explicit 400/413/415 responses rather than reaching the transcription service.
+- Added regression-test source for valid payloads, MIME normalization, malformed base64 and size limits. No dependencies changed. Tests, typecheck, build and microphone/browser runtime acceptance were not executed.
+- **Files changed:** `src/utils/jinkyVoice.ts`, `server.ts`, `tests/jinky-voice-stt.test.ts`, and project records.
+
 ## v1.6.576 — 2026-12-31 — Persist conversational character changes immediately
 
 - Added the new `humourLevel` state to the Jinky preferences persistence effect dependency list. Changing Off/Subtle wit/Playful now triggers the same local preference save as the other workspace controls.
