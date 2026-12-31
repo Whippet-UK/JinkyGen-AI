@@ -138,7 +138,12 @@ export function buildSandboxedPreviewHtml(rawHtml: string, previewId: string): s
   window.addEventListener('message', function(event) {
     if (event.source !== window.parent) return;
     var data = event.data;
-    if (!data || data.source !== 'panelforge-jinky-command' || data.previewId !== previewId) return;
+    if (!data || data.previewId !== previewId) return;
+    if (data.source === 'panelforge-jinky-parent' && data.type === 'request-simulation-actions') {
+      publishActions();
+      return;
+    }
+    if (data.source !== 'panelforge-jinky-command') return;
     if (typeof data.commandId !== 'string' || typeof data.actionId !== 'string') return;
     var entry = actionHandlers[data.actionId];
     if (!entry) return;
@@ -570,6 +575,11 @@ export const JinkyCodePreviewPanel: React.FC<JinkyCodePreviewPanelProps> = ({
               title="Jinky live app preview"
               sandbox="allow-scripts allow-forms"
               srcDoc={sandboxedHtml}
+              onLoad={() => iframeRef.current?.contentWindow?.postMessage({
+                source: 'panelforge-jinky-parent',
+                type: 'request-simulation-actions',
+                previewId: previewId + ':' + String(reloadNonce),
+              }, '*')}
               className={'h-full w-full bg-white' + (resizingHeight || isParentResizing ? ' pointer-events-none select-none' : '')}
             />
           ) : (
