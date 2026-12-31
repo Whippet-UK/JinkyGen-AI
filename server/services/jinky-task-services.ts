@@ -495,7 +495,7 @@ export function registerJinkyTaskServices(app: Express, deps: JinkyTaskServicesD
       operations: capability.operations.filter(operation => executorKeys.has(`${capability.id}:${operation}`)).slice(0, 24),
       permission: capability.permission,
       outputs: capability.outputs.slice(0, 12),
-      notes: capability.notes.slice(0, 200),
+      notes: capability.notes.slice(0, (capability.id.startsWith('mcp-') ? 1800 : 200)),
     })).filter(capability => capability.operations.length > 0);
     let proposal = proposeJinkyAllInOneDag(prompt, registeredExecutors);
     let plannerSource: 'local-model' | 'deterministic-fallback' = 'deterministic-fallback';
