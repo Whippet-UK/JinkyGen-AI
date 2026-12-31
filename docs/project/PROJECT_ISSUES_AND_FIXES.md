@@ -1,3 +1,10 @@
+## Editable document and invoice creation missing — v1.6.589 (2026-12-31)
+
+- **Gap:** Jinky could extract text from DOCX/PPTX/XLSX and export a JSON knowledge backup, but had no user-facing editable Word document or invoice creation path.
+- **Fix:** added local DOCX generation with a document title/body editor and a one-line invoice builder. The output is an actual Office Open XML ZIP package, not HTML renamed to .docx. User content remains in-browser.
+- **Validation:** added round-trip tests using the existing DOCX extraction utility, including invoice totals and invalid inputs. Tests have not been run. Word/LibreOffice compatibility, page layout and accessibility still require runtime inspection.
+- **Limitations:** invoice template is intentionally basic; it does not calculate VAT/tax, add bank/payment details, manage sequential numbering, or submit/send invoices.
+
 ## Local calendar context missing from Jinky knowledge import — v1.6.588 (2026-12-31)
 
 - Gap: the local RAG file importer accepted text/code and DOCX/PPTX/XLSX, but not exported iCalendar files. Calendar context therefore had to be manually rewritten before retrieval.
