@@ -43,4 +43,8 @@ test('DOCX generators reject incomplete content and invalid invoice quantities',
     invoiceNumber: 'INV', issueDate: 'today', seller: 'Seller', customer: 'Buyer',
     description: 'Work', quantity: 0, unitPrice: 10,
   }), /quantity/);
+  assert.throws(() => createInvoiceDocx({
+    invoiceNumber: 'INV', issueDate: 'today', seller: 'Seller', customer: 'Buyer',
+    description: 'Work', quantity: Number.MAX_VALUE, unitPrice: Number.MAX_VALUE,
+  }), /numeric range/);
 });
