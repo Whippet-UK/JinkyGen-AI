@@ -2164,6 +2164,9 @@ export const JinkyCreativeRoutePlanner: React.FC<{ initialBrief: string; project
                 const serialized = JSON.stringify(node.inputs, null, 2);
                 return serialized.length > 5000 ? serialized.slice(0, 5000) + '\n[Input preview truncated; the approved task retains the validated full input.]' : serialized;
               })()}</pre>
+              {JSON.stringify(node.inputs).includes('"jinkyRef"') && (
+                <p className="mt-1 text-[9px] text-amber-200">Some arguments are bound to the declared dependency outputs above and resolve only after those steps complete. Review the referenced node and result path before approval.</p>
+              )}
             </details>
           )}
           {Array.isArray(node.inputAssets) && node.inputAssets.length > 0 && (
