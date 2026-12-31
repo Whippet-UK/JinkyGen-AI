@@ -1,3 +1,11 @@
+## v1.6.552 — 2026-12-31 — Reconcile full Jinky chat history and both video sources
+
+- Read the user-added `Build-Jarvis.txt` (the original chronological conversation, 193 KB / 5,700+ lines) and recovered explicit product decisions, historical implementation batches and the original source links.
+- Corrected the video requirements scope: the history contains **two** distinct videos. The first original link (`mrgN2-IkTb0`) demonstrates the local personal-assistant workflow (voice model switching, calendar, invoice/document work, browser/desktop actions, camera vision and second-brain file recall); the later link (`qmP3M8hrPoU`) demonstrates the simulation-focused experience. The prior crosswalk covered only the latter; it now includes both.
+- Recorded explicit constraints: Jinky is the assistant's name (she/her); use already-installed Qwen 3.5, Gemma 4 and other local models; no Qwen 4 download, Claude dependency or mandatory paid provider; Blender + Unreal Engine 5.9 game-asset workflows are in scope; CAD and 3D printing are excluded; implement within existing Jinky/PanelForge, in substantial connected batches, and keep the work scoped to Jinky.
+- Added VID-07–VID-14 requirements for calendar, documents/invoices, real desktop workflows, camera, second-brain recall, connected tools and hardware-aware model selection, while retaining VID-01–VID-06 for shared model/persona/simulation/voice requirements.
+- **Validation:** documentation and source-history reconciliation only. No application source, model, provider, dependency or credential changed; no runtime acceptance claimed.
+
 ## v1.6.551 — 2026-12-31 — Windows CI SciPy prerequisite
 
 - Extended the Windows validation workflow's Python test setup to install both existing numerical/audio prerequisites, `numpy` and `scipy`, before Voice Generator backend tests.
