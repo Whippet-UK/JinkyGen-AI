@@ -1,3 +1,11 @@
+## 232. Simulation action schema enforcement (v1.6.570, 2026-12-31)
+
+- Added `validateJinkySimulationActionArguments` in `src/utils/jinkySimulationActions.ts` for JSON Schema-style validation: required fields, object/array/primitive types, enums, numeric/string bounds, nested items/properties and `additionalProperties: false`.
+- Preview rejects invalid Jinky proposals before loading them and revalidates edited JSON immediately before posting a command. Schema-less legacy actions remain compatible; each handler must still validate its own arguments.
+- Added regression cases for required values, integer/range, enum, unexpected fields and schema-less compatibility.
+- **Validation:** GitHub source/document writes only; tests, typecheck, build and browser runtime not executed.
+- **Exact next action:** inspect utility and preview wiring for TypeScript/runtime issues, then perform focused test/build and browser acceptance when a runnable project environment is available. Continue remaining Jinky Jarvis parity and Windows acceptance rather than reopening completed build phases.
+
 ## 231. Typed simulation action contracts (v1.6.569, 2026-12-31)
 
 - Extended `window.PanelForgeJinky.registerAction(id, description, handler, argumentSchema?)` with optional JSON Schema-style argument metadata, capped at 2,000 serialized characters.
