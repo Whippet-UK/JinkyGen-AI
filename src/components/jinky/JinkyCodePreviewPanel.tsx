@@ -131,6 +131,8 @@ export function buildSandboxedPreviewHtml(rawHtml: string, previewId: string): s
     try { Object.defineProperty(window, 'sessionStorage', { value: storageShim, configurable: true }); } catch (_) {}
   }
   var actionHandlers = Object.create(null);
+  var simulationStateAdapter = null;
+  var pendingSimulationRestore = null;
   function publishActions() {
     var actions = Object.keys(actionHandlers).map(function(id) { return actionHandlers[id].metadata; });
     window.parent.postMessage({ source: 'panelforge-jinky-preview', previewId: previewId, type: 'simulation-actions', actions: actions }, '*');
@@ -141,6 +143,40 @@ export function buildSandboxedPreviewHtml(rawHtml: string, previewId: string): s
     if (!data || data.previewId !== previewId) return;
     if (data.source === 'panelforge-jinky-parent' && data.type === 'request-simulation-actions') {
       publishActions();
+      return;
+    }
+    if (data.source === 'panelforge-jinky-parent' && data.type === 'request-simulation-state-save') {
+      if (!simulationStateAdapter) {
+        window.parent.postMessage({ source: 'panelforge-jinky-preview', previewId: previewId, type: 'simulation-state-save-result', requestId: data.requestId, ok: false, error: 'This simulation has not registered a session-state save adapter.' }, '*');
+        return;
+      }
+      try {
+        Promise.resolve(simulationStateAdapter.save()).then(function(state) {
+          var stateJson = JSON.stringify(state);
+          if (typeof stateJson !== 'string' || stateJson.length > 12000) throw new Error('Session state must serialize to 12,000 characters or fewer.');
+          window.parent.postMessage({ source: 'panelforge-jinky-preview', previewId: previewId, type: 'simulation-state-save-result', requestId: data.requestId, ok: true, state: JSON.parse(stateJson) }, '*');
+        }).catch(function(err) {
+          window.parent.postMessage({ source: 'panelforge-jinky-preview', previewId: previewId, type: 'simulation-state-save-result', requestId: data.requestId, ok: false, error: String(err && err.message ? err.message : err).slice(0, 500) }, '*');
+        });
+      } catch (err) {
+        window.parent.postMessage({ source: 'panelforge-jinky-preview', previewId: previewId, type: 'simulation-state-save-result', requestId: data.requestId, ok: false, error: String(err && err.message ? err.message : err).slice(0, 500) }, '*');
+      }
+      return;
+    }
+    if (data.source === 'panelforge-jinky-parent' && data.type === 'restore-simulation-state') {
+      try {
+        var restoreJson = JSON.stringify(data.state);
+        if (typeof restoreJson !== 'string' || restoreJson.length > 12000) throw new Error('Saved session state exceeds 12,000 characters.');
+        var restoreState = JSON.parse(restoreJson);
+        var restoreRequestId = typeof data.requestId === 'string' ? data.requestId : 'shelf-restore';
+        if (!simulationStateAdapter) {
+          pendingSimulationRestore = { state: restoreState, requestId: restoreRequestId };
+        } else {
+          applySimulationRestore(restoreState, restoreRequestId);
+        }
+      } catch (err) {
+        window.parent.postMessage({ source: 'panelforge-jinky-preview', previewId: previewId, type: 'simulation-state-restore-result', requestId: data.requestId, ok: false, error: String(err && err.message ? err.message : err).slice(0, 500) }, '*');
+      }
       return;
     }
     if (data.source !== 'panelforge-jinky-command') return;
@@ -177,8 +213,41 @@ export function buildSandboxedPreviewHtml(rawHtml: string, previewId: string): s
       actionHandlers[id] = { metadata: { id: id, description: description.trim() }, handler: handler };
       publishActions();
       return function() { delete actionHandlers[id]; publishActions(); };
+    },
+    registerStateAdapter: function(save, restore) {
+      if (typeof save !== 'function' || typeof restore !== 'function') throw new Error('Session state adapter requires save and restore functions.');
+      simulationStateAdapter = { save: save, restore: restore };
+      window.parent.postMessage({ source: 'panelforge-jinky-preview', previewId: previewId, type: 'simulation-state-adapter', available: true }, '*');
+      if (pendingSimulationRestore) {
+        var pending = pendingSimulationRestore;
+        pendingSimulationRestore = null;
+        applySimulationRestore(pending.state, pending.requestId);
+      }
+      return function() {
+        if (simulationStateAdapter && simulationStateAdapter.save === save && simulationStateAdapter.restore === restore) {
+          simulationStateAdapter = null;
+          window.parent.postMessage({ source: 'panelforge-jinky-preview', previewId: previewId, type: 'simulation-state-adapter', available: false }, '*');
+        }
+      };
     }
   };
+  function applySimulationRestore(state, requestId) {
+    if (!simulationStateAdapter) {
+      pendingSimulationRestore = { state: state, requestId: requestId };
+      return;
+    }
+    try {
+      Promise.resolve(simulationStateAdapter.restore(state)).then(function(result) {
+        var resultJson = JSON.stringify(result === undefined ? { restored: true } : result);
+        if (typeof resultJson !== 'string' || resultJson.length > 4000) throw new Error('Restore result exceeds 4,000 characters.');
+        window.parent.postMessage({ source: 'panelforge-jinky-preview', previewId: previewId, type: 'simulation-state-restore-result', requestId: requestId, ok: true, result: JSON.parse(resultJson) }, '*');
+      }).catch(function(err) {
+        window.parent.postMessage({ source: 'panelforge-jinky-preview', previewId: previewId, type: 'simulation-state-restore-result', requestId: requestId, ok: false, error: String(err && err.message ? err.message : err).slice(0, 500) }, '*');
+      });
+    } catch (err) {
+      window.parent.postMessage({ source: 'panelforge-jinky-preview', previewId: previewId, type: 'simulation-state-restore-result', requestId: requestId, ok: false, error: String(err && err.message ? err.message : err).slice(0, 500) }, '*');
+    }
+  }
   window.addEventListener('error', function(event) {
     var msg = event && event.message ? event.message : 'Uncaught script error';
     if (event && typeof event.lineno === 'number' && event.lineno > 0) msg += ' (line ' + event.lineno + ')';
@@ -222,6 +291,8 @@ interface JinkyCodePreviewPanelProps {
   onAskJinkyToFix?: (errors: string[]) => void;
   onClose: () => void;
   onRuntimeState?: (state: unknown) => void;
+  onRuntimeStateSaved?: (state: unknown) => void;
+  initialRuntimeState?: unknown;
   onSimulationActionsChange?: (previewId: string, actions: Array<{ id: string; description: string }>) => void;
   proposedAction?: { actionId: string; arguments: Record<string, unknown> } | null;
   onSaveToShelf?: (artifact: PreviewArtifact) => void;
@@ -242,6 +313,8 @@ export const JinkyCodePreviewPanel: React.FC<JinkyCodePreviewPanelProps> = ({
   onAskJinkyToFix,
   onClose,
   onRuntimeState,
+  onRuntimeStateSaved,
+  initialRuntimeState,
   onSimulationActionsChange,
   proposedAction = null,
   onSaveToShelf,
@@ -255,6 +328,9 @@ export const JinkyCodePreviewPanel: React.FC<JinkyCodePreviewPanelProps> = ({
   const [simulationActions, setSimulationActions] = useState<Array<{ id: string; description: string }>>([]);
   const [simulationArgs, setSimulationArgs] = useState<Record<string, string>>({});
   const [simulationResults, setSimulationResults] = useState<string[]>([]);
+  const [stateAdapterAvailable, setStateAdapterAvailable] = useState(false);
+  const [savingRuntimeState, setSavingRuntimeState] = useState(false);
+  const stateSaveRequestRef = useRef<string | null>(null);
   const [resizingHeight, setResizingHeight] = useState(false);
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
   const copyTimerRef = useRef<number | null>(null);
@@ -277,6 +353,9 @@ export const JinkyCodePreviewPanel: React.FC<JinkyCodePreviewPanelProps> = ({
     setSimulationActions([]);
     setSimulationArgs({});
     setSimulationResults([]);
+    setStateAdapterAvailable(false);
+    setSavingRuntimeState(false);
+    stateSaveRequestRef.current = null;
     onSimulationActionsChange?.(previewId, []);
   }, [previewId, reloadNonce, artifact.html, onSimulationActionsChange]);
 
@@ -297,7 +376,7 @@ export const JinkyCodePreviewPanel: React.FC<JinkyCodePreviewPanelProps> = ({
     const expectedId = previewId + ':' + String(reloadNonce);
     const onMessage = (event: MessageEvent) => {
       if (event.source !== iframeRef.current?.contentWindow) return;
-      const data = event.data as { source?: unknown; previewId?: unknown; message?: unknown; type?: unknown; state?: unknown; actions?: unknown; commandId?: unknown; ok?: unknown; result?: unknown; error?: unknown } | null;
+      const data = event.data as { source?: unknown; previewId?: unknown; message?: unknown; type?: unknown; state?: unknown; actions?: unknown; commandId?: unknown; requestId?: unknown; available?: unknown; ok?: unknown; result?: unknown; error?: unknown } | null;
       if (!data || data.source !== 'panelforge-jinky-preview' || data.previewId !== expectedId) return;
       if (data.type === 'simulation-state') {
         try {
@@ -320,6 +399,35 @@ export const JinkyCodePreviewPanel: React.FC<JinkyCodePreviewPanelProps> = ({
         onSimulationActionsChange?.(previewId, safeActions);
         return;
       }
+      if (data.type === 'simulation-state-adapter') {
+        setStateAdapterAvailable(data.available === true);
+        return;
+      }
+      if (data.type === 'simulation-state-save-result') {
+        if (typeof data.requestId !== 'string' || data.requestId !== stateSaveRequestRef.current) return;
+        stateSaveRequestRef.current = null;
+        setSavingRuntimeState(false);
+        if (data.ok === true) {
+          try {
+            const serialized = JSON.stringify(data.state);
+            if (!serialized || serialized.length > 12000) throw new Error('Session state exceeds 12,000 characters.');
+            onRuntimeStateSaved?.(JSON.parse(serialized) as unknown);
+            setSimulationResults(current => [...current.slice(-7), 'Simulation session state saved to the local shelf.']);
+          } catch (cause) {
+            setSimulationResults(current => [...current.slice(-7), cause instanceof Error ? cause.message : 'Could not save session state.']);
+          }
+        } else {
+          setSimulationResults(current => [...current.slice(-7), 'Session state save failed: ' + String(data.error ?? 'Unknown error').slice(0, 300)]);
+        }
+        return;
+      }
+      if (data.type === 'simulation-state-restore-result') {
+        const detail = data.ok === true
+          ? 'Saved simulation session state restored.'
+          : 'Session state restore failed: ' + String(data.error ?? 'Unknown error').slice(0, 300);
+        setSimulationResults(current => [...current.slice(-7), detail]);
+        return;
+      }
       if (data.type === 'simulation-command-result') {
         const detail = data.ok === true
           ? 'Simulation action completed: ' + String(data.commandId ?? '') + ' · ' + JSON.stringify(data.result ?? {}).slice(0, 300)
@@ -335,7 +443,7 @@ export const JinkyCodePreviewPanel: React.FC<JinkyCodePreviewPanelProps> = ({
     };
     window.addEventListener('message', onMessage);
     return () => window.removeEventListener('message', onMessage);
-  }, [previewId, reloadNonce, onRuntimeState, onSimulationActionsChange]);
+  }, [previewId, reloadNonce, onRuntimeState, onRuntimeStateSaved, onSimulationActionsChange]);
 
   useEffect(() => {
     if (!resizingHeight) return;
@@ -445,6 +553,27 @@ export const JinkyCodePreviewPanel: React.FC<JinkyCodePreviewPanelProps> = ({
                 title="Save this preview locally so it can be reopened later"
               >
                 <Archive className="h-3 w-3" /> {isSavedToShelf ? 'Saved' : 'Save to shelf'}
+              </button>
+            )}
+            {stateAdapterAvailable && (
+              <button
+                type="button"
+                disabled={!isSavedToShelf || savingRuntimeState}
+                onClick={() => {
+                  const requestId = Date.now().toString(36) + '-state';
+                  stateSaveRequestRef.current = requestId;
+                  setSavingRuntimeState(true);
+                  iframeRef.current?.contentWindow?.postMessage({
+                    source: 'panelforge-jinky-parent',
+                    type: 'request-simulation-state-save',
+                    previewId: previewId + ':' + String(reloadNonce),
+                    requestId,
+                  }, '*');
+                }}
+                className="inline-flex items-center gap-1 rounded-md border border-emerald-800 bg-emerald-950/30 px-2.5 py-1.5 text-[11px] text-emerald-200 hover:bg-emerald-900/40 disabled:opacity-50"
+                title={isSavedToShelf ? 'Save this simulation’s supported runtime state to its local shelf entry' : 'Save the HTML preview to the shelf first'}
+              >
+                {savingRuntimeState ? 'Saving state…' : 'Save session state'}
               </button>
             )}
             <button
@@ -576,11 +705,24 @@ export const JinkyCodePreviewPanel: React.FC<JinkyCodePreviewPanelProps> = ({
               title="Jinky live app preview"
               sandbox="allow-scripts allow-forms"
               srcDoc={sandboxedHtml}
-              onLoad={() => iframeRef.current?.contentWindow?.postMessage({
-                source: 'panelforge-jinky-parent',
-                type: 'request-simulation-actions',
-                previewId: previewId + ':' + String(reloadNonce),
-              }, '*')}
+              onLoad={() => {
+                const target = iframeRef.current?.contentWindow;
+                const iframePreviewId = previewId + ':' + String(reloadNonce);
+                target?.postMessage({
+                  source: 'panelforge-jinky-parent',
+                  type: 'request-simulation-actions',
+                  previewId: iframePreviewId,
+                }, '*');
+                if (initialRuntimeState !== undefined) {
+                  target?.postMessage({
+                    source: 'panelforge-jinky-parent',
+                    type: 'restore-simulation-state',
+                    previewId: iframePreviewId,
+                    requestId: 'shelf-restore-' + previewId,
+                    state: initialRuntimeState,
+                  }, '*');
+                }
+              }}
               className={'h-full w-full bg-white' + (resizingHeight || isParentResizing ? ' pointer-events-none select-none' : '')}
             />
           ) : (
