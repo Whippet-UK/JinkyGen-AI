@@ -654,7 +654,19 @@ export const JinkyWorkspaceBrowser: React.FC<{ projectId: string; record: (type:
     <details className="mt-2">
       <summary className="cursor-pointer text-[10px] text-slate-300">Create a text file</summary>
       <p className="text-[10px] text-slate-400">Creates one new text file after a separate approval confirmation. Existing files are never overwritten; the parent folder must already exist. Shell commands and arbitrary code execution are not available.</p>
-      <input aria-label="Relative file path" value={name} onChange={e => setName(e.target.value)} placeholder="index.html" className="mt-1 w-full bg-[#0B0F15] p-1 text-xs" />
+      <input aria-label="Relative file path" value={name} onChange={e => { setName(e.target.value); setJinkyCreateProposal(null); }} placeholder="index.html" className="mt-1 w-full bg-[#0B0F15] p-1 text-xs" />
+      <div className="mt-2 rounded border border-cyan-900/60 bg-cyan-950/10 p-2">
+        <p className="text-[10px] font-semibold text-cyan-200">Ask Jinky to draft this file</p>
+        <p className="mt-1 text-[10px] text-slate-400">The active local model proposes the complete contents for this path. Nothing is created until you review the proposal and use the existing approval-gated Create file action.</p>
+        <textarea aria-label="Instructions for Jinky to create the file" value={jinkyCreateInstruction} onChange={e => setJinkyCreateInstruction(e.target.value)} disabled={busy} maxLength={2000} rows={3} placeholder="Describe what this file should contain…" className="mt-1 w-full rounded border border-slate-700 bg-[#0B0F15] p-2 text-[10px] text-slate-200" />
+        <button type="button" disabled={busy || !name.trim() || !jinkyCreateInstruction.trim()} onClick={() => void askJinkyToCreate()} className="mt-1 rounded border border-cyan-700 px-2 py-1 text-[10px] text-cyan-100 disabled:opacity-40">{busy ? 'Jinky is drafting locally…' : 'Ask Jinky to draft file'}</button>
+        {jinkyCreateProposal && <div className="mt-2 rounded border border-slate-700 bg-[#0B0F15] p-2">
+          <p className="text-[10px] font-semibold text-slate-200">New-file proposal · {jinkyCreateProposal.bytes.toLocaleString()} bytes</p>
+          <p className="mt-1 text-[10px] text-slate-400">{jinkyCreateProposal.message}</p>
+          <pre className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap break-words text-[9px] text-slate-300">{jinkyCreateProposal.proposedContent}</pre>
+          <button type="button" disabled={busy} onClick={useJinkyCreateProposal} className="mt-2 rounded border border-emerald-700 px-2 py-1 text-[10px] text-emerald-100">Review proposal in editor</button>
+        </div>}
+      </div>
       <textarea aria-label="File contents" value={content} onChange={e => setContent(e.target.value)} maxLength={131072} className="mt-1 w-full bg-[#0B0F15] p-1 text-xs" />
       <button type="button" disabled={busy || !name.trim()} onClick={() => void create()} className="rounded border border-slate-600 px-2 py-1 text-xs">Create file</button>
     </details>
