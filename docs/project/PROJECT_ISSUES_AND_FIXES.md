@@ -1334,3 +1334,11 @@ Additive record. Prior entries remain in git history.
 - **Implementation attempt (v1.6.567):** added a dependency-free Node `vm` harness that runs the actual injected preview shim with a controlled `window.parent` and message listener. Added coverage for save, restore, telemetry, registered action execution/result, queued restore before adapter registration, and rejection of non-parent messages.
 - **Affected files:** `tests/jinky-code-preview.test.ts`.
 - **Status:** **test harness implemented; execution pending.** The new tests have not been run. Execute `npm run test:jinky-code-preview` in the project environment and fix any failures before treating protocol behavior as verified. Browser/iframe integration remains a separate acceptance step.
+
+
+## VOICE-003 follow-up — STT timeout after response headers (v1.6.586, 2026-12-31)
+
+- **Observed risk:** the 60-second STT timeout was extended to cover `response.json()`, but the JSON parse fallback used `.catch(() => null)`. If the sidecar sent headers and then stalled while streaming the response body, aborting the body read could be mistaken for malformed JSON and silently produce an empty transcript.
+- **Fix attempt (v1.6.586):** introduced `readJinkySttResponseBody`. An abort caused by the active timeout now raises the actionable timeout error; malformed JSON still falls back to null when the request did not time out, and intentional stop does not surface a timeout. Added regression tests for both paths.
+- **Affected files:** `src/utils/jinkyVoice.ts`, `tests/jinky-voice-code-filter.test.ts`.
+- **Status:** fix committed to main; automated test execution, typecheck, production build and real Windows delayed-body/microphone acceptance pending. Do not close VOICE-003 until a real spoken phrase is transcribed and delivered to Jinky after model setup.
