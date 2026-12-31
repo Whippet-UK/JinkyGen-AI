@@ -1,3 +1,11 @@
+## v1.6.568 — 2026-12-31 — Deterministic generated-simulation persistence guidance
+
+- Strengthened Jinky's simulation-generation contract with a concrete state lifecycle: one authoritative state object, early adapter registration, fresh durable snapshots, strict field/range validation, deterministic restore, rerender/report, and explicit restored-state feedback.
+- Explicitly excludes transient timers, DOM nodes and derived values from snapshots and prohibits restore callbacks from replaying counters/events or causing external effects.
+- Added a regression assertion that keeps these generation requirements present in the server prompt.
+- **Validation:** source edits and GitHub commits only; automated tests, TypeScript, build and browser runtime were not executed.
+- **Files changed:** `server.ts`, `tests/jinky-code-preview.test.ts`, and project records.
+
 ## v1.6.567 — 2026-12-31 — Executable Jinky simulation bridge regression harness
 
 - Replaced source-string-only confidence for the sandbox protocol with isolated Node VM tests that execute the actual injected preview shim using a controlled parent-window/message harness.
