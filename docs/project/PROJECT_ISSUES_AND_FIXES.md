@@ -1,3 +1,9 @@
+## Pending camera/screen permission request cancellation — v1.6.580 (2026-12-31)
+
+- **Observed UX gap:** the previous lifecycle fix handled Stop during a pending permission request, but the UI only displayed Stop after a stream existed. A user could not cancel/invalidate a request from Jinky while the browser's native permission prompt was open.
+- **Fix attempt:** show a pending status and Cancel request control; disable duplicate start buttons. Cancel increments the request generation and clears pending UI. If the browser later resolves the permission promise, the stale stream is stopped.
+- **Status:** source correction committed; no browser/device acceptance performed.
+
 ## STT MIME metadata type confusion — v1.6.579 (2026-12-31)
 
 - **Observed weakness:** the initial v1.6.577 validator defaulted any non-string MIME metadata to `audio/wav`, conflating malformed supplied metadata with an omitted optional field.
