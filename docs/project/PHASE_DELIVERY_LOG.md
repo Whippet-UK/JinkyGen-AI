@@ -1,3 +1,9 @@
+## v1.6.574 — nested action schema definition validation (2026-12-31)
+
+- Added recursive validation for the supported action argument schema grammar; invalid nested definitions and unsupported schema keywords are rejected before reaching Jinky.
+- Required keys must exist in declared properties; duplicate required keys, excessive property/enum counts, invalid numeric/string bounds and unsupported type/keyword combinations are rejected.
+- Added regression test source. Automated execution, typecheck, build and browser acceptance not performed.
+
 ## v1.6.573 — simulation action catalogue validation (2026-12-31)
 
 - Introduced a shared catalogue sanitizer and wired it into both the sandbox preview message receiver and `/api/jinky/chat` request boundary.
