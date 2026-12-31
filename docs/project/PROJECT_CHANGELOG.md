@@ -1,3 +1,9 @@
+## v1.6.580 — 2026-12-31 — Expose cancellation while camera permissions are pending
+
+- Added a visible pending state for camera and read-only screen-share permission requests, with a Cancel request control.
+- Cancel invalidates the current request generation. Browsers may keep their native permission prompt open, but if the user later grants access the resulting stream is immediately stopped and never attached to Jinky.
+- Camera/share start controls are disabled while a permission request is pending to avoid accidental overlapping prompts. No tests, typecheck, build or browser/device acceptance were performed.
+
 ## v1.6.579 — 2026-12-31 — Reject malformed STT MIME metadata
 
 - Tightened the STT payload validator so a present non-string MIME field is rejected with 415 instead of being treated as if the caller omitted it and silently defaulting to WAV.
