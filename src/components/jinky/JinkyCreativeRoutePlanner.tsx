@@ -1087,7 +1087,15 @@ export const JinkyCreativeRoutePlanner: React.FC<{ initialBrief: string; project
         }
         return [];
       });
-      setTaskOutputPreview(workspaceDetails.join('\n\n').slice(0, 24000));
+      const mcpDetails = outputList.flatMap((output: any) => {
+        if (typeof output?.serverId !== 'string' || typeof output?.tool !== 'string') return [];
+        let serialized = '';
+        try { serialized = JSON.stringify(output.result, null, 2); }
+        catch { serialized = '[MCP result could not be serialized for display.]'; }
+        return [`MCP TOOL: ${output.tool} · server ${output.serverId}\n${serialized.slice(0, 12000)}${serialized.length > 12000 ? '\n[Result preview truncated.]' : ''}`];
+      });
+      const taskResultDetails = [...workspaceDetails, ...mcpDetails];
+      setTaskOutputPreview(taskResultDetails.join('\n\n').slice(0, 24000));
       const isImageGenPlan = planSnapshot.nodes.every(node => node.capabilityId === 'image-studio' && node.operation === 'generate');
       if (isImageGenPlan && generatedImages.length !== planSnapshot.nodes.length) {
         throw new Error('The task stream ended without all expected image results.');
@@ -1102,8 +1110,8 @@ export const JinkyCreativeRoutePlanner: React.FC<{ initialBrief: string; project
       const baseCompletionSummary = isImageGenPlan
         ? `Image Studio completed ${generatedImages.length} sequential image step(s). Each PNG is registered as a versioned shared asset.`
         : customMessage || `Task completed (${outputList.length} node result${outputList.length === 1 ? '' : 's'}).`;
-      const workspaceSummary = workspaceDetails.length
-        ? `\n\nWorkspace result details:\n${workspaceDetails.join('\n\n').slice(0, 6000)}`
+      const workspaceSummary = taskResultDetails.length
+        ? `\n\nTask result details:\n${taskResultDetails.join('\n\n').slice(0, 6000)}`
         : '';
       const completionSummary = `${baseCompletionSummary}${workspaceSummary}${verification
         ? ` Local-model review (${verification.status}): ${verification.summary}${verification.checks.length ? ` Checks: ${verification.checks.join(' · ')}` : ''}`
@@ -2205,7 +2213,7 @@ export const JinkyCreativeRoutePlanner: React.FC<{ initialBrief: string; project
         </div>
       </div>}
       {taskMessage && <p className="mt-2 text-[10px] text-slate-300">{taskMessage}</p>}
-      {taskOutputPreview && <details className="mt-2 rounded border border-slate-700 bg-[#0B0F15] p-2"><summary className="cursor-pointer text-[10px] font-semibold text-slate-200">Workspace result</summary><pre className="mt-2 max-h-80 overflow-auto whitespace-pre-wrap break-words text-[10px] leading-relaxed text-slate-300">{taskOutputPreview}</pre></details>}
+      {taskOutputPreview && <details className="mt-2 rounded border border-slate-700 bg-[#0B0F15] p-2"><summary className="cursor-pointer text-[10px] font-semibold text-slate-200">Task result details</summary><pre className="mt-2 max-h-80 overflow-auto whitespace-pre-wrap break-words text-[10px] leading-relaxed text-slate-300">{taskOutputPreview}</pre></details>}
       {taskVerification && (
         <div className={`mt-2 rounded border p-2 ${taskVerification.status === 'reviewed' ? 'border-emerald-800/60 bg-emerald-950/15' : taskVerification.status === 'needs-attention' ? 'border-amber-700/60 bg-amber-950/15' : 'border-slate-700 bg-slate-900/30'}`} aria-label="Local-model task output review">
           <p className="text-[10px] font-semibold text-slate-200">Jinky output review · {taskVerification.status}</p>
