@@ -2499,7 +2499,7 @@ async function startServer() {
       if (!response.ok) return res.status(502).json({ error: 'Local model returned HTTP ' + response.status + '.' });
       const result = await response.json() as { choices?: Array<{ message?: { content?: string } }> };
       const raw = result.choices?.[0]?.message?.content?.trim() || '';
-      const cleaned = raw.replace(/^<think>[\s\S]*?<\/think>\s*/i, '').replace(/^```(?:json)?\s*|\s*```$/gi, '');
+        const cleaned = raw.replace(/<think>[\s\S]*?<\/think>/gi, '').trim();
       let draft: any;
       try { draft = JSON.parse(cleaned); } catch { return res.status(422).json({ error: 'Model did not return valid JSON. Try a simpler brief.' }); }
       if (!draft || typeof draft.title !== 'string' || !draft.title.trim() || draft.title.length > 500 ||
