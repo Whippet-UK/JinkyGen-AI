@@ -721,6 +721,8 @@ export const JinkyServiceWorkspace: React.FC = () => {
   const [voiceCardFeedback, setVoiceCardFeedback] = useState<{ tone: 'info' | 'success' | 'error'; text: string } | null>(null);
   const [micState, setMicState] = useState<'off' | 'listening' | 'recording' | 'transcribing'>('off');
   const [micLevel, setMicLevel] = useState(0);
+  const [micDevices, setMicDevices] = useState<Array<{ deviceId: string; label: string }>>([]);
+  const [selectedMicDeviceId, setSelectedMicDeviceId] = useState('');
   const micLevelUpdateAtRef = useRef(0);
   const launchSyncedOnceRef = useRef(false);
   const voiceAutoStartAttemptedRef = useRef(false);
@@ -1845,6 +1847,14 @@ export const JinkyServiceWorkspace: React.FC = () => {
     let cancelled = false;
     void startMicSilenceMonitor({
       // Listen during local inference for spoken interruptions; pause during TTS to avoid capturing Jinky's own playback.
+      deviceId: selectedMicDeviceId || undefined,
+      onDevices: (devices, activeDeviceId) => {
+        if (cancelled) return;
+        setMicDevices(devices);
+        setSelectedMicDeviceId(current => current && devices.some(device => device.deviceId === current)
+          ? current
+          : activeDeviceId || devices[0]?.deviceId || '');
+      },
       shouldPauseCapture: () => voiceSpeakingRef.current,
       onSpeechStateChange: (state) => {
         if (!cancelled) setMicState(state);
@@ -1921,7 +1931,7 @@ export const JinkyServiceWorkspace: React.FC = () => {
       micControllerRef.current = null;
       setMicState('off');
     };
-  }, [cancelVoiceOutput, recordActivity, useMic]);
+  }, [cancelVoiceOutput, recordActivity, selectedMicDeviceId, useMic]);
 
   const removeMessage = (id: string) => {
     setMessages((current) => current.filter((message) => message.id !== id));
@@ -3284,6 +3294,24 @@ export const JinkyServiceWorkspace: React.FC = () => {
                 </div>
                 <span className="w-7 text-right font-mono text-[9px] text-slate-400">{Math.round(micLevel * 100)}%</span>
               </div>
+            )}
+            {useMic && micDevices.length > 1 && (
+              <label className="flex items-center gap-1.5 text-[10px] text-slate-400">
+                <span>Microphone</span>
+                <select
+                  value={selectedMicDeviceId}
+                  onChange={(event) => {
+                    setMicLevel(0);
+                    setSelectedMicDeviceId(event.target.value);
+                  }}
+                  className="max-w-56 rounded-md border border-slate-700 bg-slate-900 px-2 py-1.5 text-[10px] text-slate-200"
+                  aria-label="Select microphone input device"
+                >
+                  {micDevices.map((device, index) => (
+                    <option key={device.deviceId || index} value={device.deviceId}>{device.label}</option>
+                  ))}
+                </select>
+              </label>
             )}
             <button
               type="button"
