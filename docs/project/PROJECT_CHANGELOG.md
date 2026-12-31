@@ -600,3 +600,11 @@
 - Added regression cases for leap/calendar validity, due-date ordering and metadata bounds.
 - Validation: source and tests committed; tests, typecheck and production build have not been executed in this environment. Windows CI was not polled.
 - Affected files: src/utils/jinkyDocxGenerator.ts, tests/jinky-docx-generator.test.ts.
+
+
+## v1.6.593 — 2026-12-31 — Invoice date validator correction and currency allowlist
+
+- Follow-up review caught an incorrectly escaped digit matcher in the new ISO date validator; corrected it so real YYYY-MM-DD dates are accepted and impossible dates are rejected as intended.
+- Added an explicit generator-level currency allowlist (GBP, USD, EUR, AUD, CAD), preventing unsupported currency codes from reaching Intl.NumberFormat and throwing an opaque runtime exception.
+- Added regression coverage for valid ISO dates, accepted EUR and rejected unsupported currency codes.
+- Validation: committed source/test read-back only. Test execution, typecheck, production build and Word/LibreOffice rendering remain pending; Windows CI was not polled.
