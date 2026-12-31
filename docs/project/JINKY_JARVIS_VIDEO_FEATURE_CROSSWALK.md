@@ -27,6 +27,8 @@ The PDF defines:
 
 The PDF's standing safety requirements remain: generated code executes outside the host page in an isolated window; the UI identifies the model that actually did the work; saved simulations reopen rather than being rebuilt; and Computer Use stops before final Send/Post/Publish/Pay/Buy/Order/Delete/Confirm actions.
 
+**Stage 8 status (v1.6.563): partial source delivery.** The existing Jinky workspace now has a browser-local Simulation shelf that saves HTML previews independently of conversation history and reopens them without model regeneration. It is bounded to 12 items, 500,000 characters per artifact and 3,000,000 aggregate characters. It does not yet restore the running JavaScript heap or live simulation state; a save/restore contract and browser reload acceptance remain outstanding.
+
 ## Additional capabilities demonstrated in the video
 
 The companion video shows or describes the following beyond the PDF's explicit prompt-level requirements:
