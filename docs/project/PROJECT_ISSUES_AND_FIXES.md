@@ -1,3 +1,10 @@
+## Adjustable Jinky conversational character — v1.6.575 (2026-12-31)
+
+- **Gap:** VID-02 was only partially addressed by Standard/Direct/Step-by-step response profiles; there was no user-adjustable humour/personality preference.
+- **Fix attempt:** added persisted Off/Subtle wit/Playful preference to the existing workspace and passed it to the local prompt builder. Directives explicitly prohibit forced jokes or humour that undermines empathy, accuracy, high-stakes handling, safety or approval boundaries.
+- **Coverage added:** accepted values, fallback for unknown values, off directive, subtle/playful constraints.
+- **Status:** source/test changes committed; test execution, typecheck, build and browser acceptance not performed.
+
 ## Nested simulation schema definition validation — v1.6.574 (2026-12-31)
 
 - **Observed weakness:** v1.6.573 checked schema size and root type, but a compact malformed nested schema or unsupported keyword could still enter the model context. The runtime validator could then ignore an unknown constraint or fail only after a proposal was made.
