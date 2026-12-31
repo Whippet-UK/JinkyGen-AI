@@ -627,7 +627,21 @@ export function registerJinkyTaskServices(app: Express, deps: JinkyTaskServicesD
         summary: 'No local-model output review was available; inspect the retained task outputs.',
         checks: [],
       };
-      if (deps.reviewWithLocalModel) {
+      const expectedNodeIds = approval.preview.executionOrder;
+      const observedNodeIds = outputEvidence.map(item => item.nodeId);
+      const observedSet = new Set(observedNodeIds);
+      const missingEvidence = expectedNodeIds.filter(id => !observedSet.has(id));
+      const duplicateEvidence = observedNodeIds.filter((id, index) => observedNodeIds.indexOf(id) !== index);
+      if (missingEvidence.length || duplicateEvidence.length || observedNodeIds.length !== expectedNodeIds.length) {
+        verification = {
+          status: 'needs-attention',
+          summary: 'Execution returned, but the recorded node-output evidence does not match the approved execution order.',
+          checks: [
+            ...(missingEvidence.length ? [`Missing output evidence: ${missingEvidence.join(', ')}.`] : []),
+            ...(duplicateEvidence.length ? [`Duplicate output evidence: ${[...new Set(duplicateEvidence)].join(', ')}.`] : []),
+          ],
+        };
+      } else if (deps.reviewWithLocalModel) {
         try {
           const reviewed = await deps.reviewWithLocalModel(approval.preview.plan, outputEvidence);
           verification = {
