@@ -59,3 +59,42 @@ export function parseJinkySimulationActionProposal(content: string): JinkySimula
     return { actionId: proposal.actionId, arguments: JSON.parse(serialized) as Record<string, unknown> };
   } catch { return null; }
 }
+
+export interface JinkyRegisteredSimulationAction {
+  id: string;
+  description: string;
+  argumentSchema?: JinkySimulationArgumentSchema;
+}
+
+export type JinkySimulationActionCatalogResult =
+  | { ok: true; actions: JinkyRegisteredSimulationAction[] }
+  | { ok: false; error: string };
+
+export function sanitizeJinkySimulationActionCatalog(value: unknown): JinkySimulationActionCatalogResult {
+  if (!Array.isArray(value)) return { ok: false, error: 'Simulation actions must be a list.' };
+  if (value.length > 20) return { ok: false, error: 'A preview may register at most 20 actions.' };
+  const actions: JinkyRegisteredSimulationAction[] = [];
+  const ids = new Set<string>();
+  for (const item of value) {
+    if (!isPlainRecord(item)) return { ok: false, error: 'Each simulation action must be a JSON object.' };
+    if (typeof item.id !== 'string' || !/^[a-z][a-z0-9._-]{0,63}$/.test(item.id)) return { ok: false, error: 'A simulation action has an invalid identifier.' };
+    if (ids.has(item.id)) return { ok: false, error: 'Simulation action identifiers must be unique.' };
+    if (typeof item.description !== 'string' || !item.description.trim() || item.description.trim().length > 120) return { ok: false, error: 'Simulation action descriptions must be 1–120 characters.' };
+    ids.add(item.id);
+    const action: JinkyRegisteredSimulationAction = { id: item.id, description: item.description.trim() };
+    if (item.argumentSchema !== undefined) {
+      if (!isPlainRecord(item.argumentSchema) || item.argumentSchema.type !== 'object') return { ok: false, error: 'Action argument schemas must describe a JSON object.' };
+      try {
+        const schemaJson = JSON.stringify(item.argumentSchema);
+        if (typeof schemaJson !== 'string' || schemaJson.length > 2000) return { ok: false, error: 'Each action argument schema must be 2,000 characters or fewer.' };
+        action.argumentSchema = JSON.parse(schemaJson) as JinkySimulationArgumentSchema;
+      } catch {
+        return { ok: false, error: 'An action argument schema is not valid JSON.' };
+      }
+    }
+    actions.push(action);
+  }
+  const serialized = JSON.stringify(actions);
+  if (serialized.length > 4000) return { ok: false, error: 'Registered simulation actions exceed the 4,000 character limit.' };
+  return { ok: true, actions };
+}
