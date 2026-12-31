@@ -1,5 +1,5 @@
 import type { Express, Request, Response } from 'express';
-import { proposeJinkyAllInOneDag, validateJinkyTaskPlan } from './jinky-task-orchestrator.ts';
+import { parseJinkyTaskPlan, proposeJinkyAllInOneDag, validateJinkyTaskPlan } from './jinky-task-orchestrator.ts';
 import { buildJinkyContinuationPlan, compareJinkyTaskRuns, planJinkyTaskResume, type JinkyAssetIntegrityCheck } from './jinky-task-resume.ts';
 import { resolveCreativeAssetFile } from './creative-asset-services.ts';
 import { getRegisteredCreativeCapability, inspectCapabilityHealth, listRegisteredCreativeCapabilities } from './jinky-capability-registry.ts';
@@ -116,6 +116,8 @@ let gifStoryInterpolateExecutorUnregister: (() => void) | null = null;
 export interface JinkyTaskServicesDeps {
   isLocalRequest: (req: Request) => boolean;
   appendDebugLog?: (subsystem: 'Jinky / Project tools', severity: 'info' | 'error', message: string, detail?: string) => unknown;
+  /** Optional local-model planner. Its JSON is always parsed and validated before approval. */
+  planWithLocalModel?: (prompt: string, capabilityCatalogue: ReadonlyArray<{ id: string; purpose: string; operations: readonly string[]; permission: string; outputs: readonly string[]; notes: string }>) => Promise<string>;
 }
 
 /** Local-only task preview and explicit one-use execution approval gateway. */
@@ -462,7 +464,54 @@ export function registerJinkyTaskServices(app: Express, deps: JinkyTaskServicesD
     if (!prompt || prompt.length > 6000) {
       return res.status(400).json({ ok: false, error: 'A creative brief between 1 and 6000 characters is required.' });
     }
-    const proposal = proposeJinkyAllInOneDag(prompt, listRegisteredJinkyTaskExecutors());
+    const registeredExecutors = listRegisteredJinkyTaskExecutors();
+    const executorKeys = new Set(registeredExecutors.map(item => `${item.capabilityId}:${item.operation}`));
+    const capabilityCatalogue = listRegisteredCreativeCapabilities().map(capability => ({
+      id: capability.id,
+      purpose: capability.purpose,
+      operations: capability.operations.filter(operation => executorKeys.has(`${capability.id}:${operation}`)),
+      permission: capability.permission,
+      outputs: capability.outputs,
+      notes: capability.notes,
+    })).filter(capability => capability.operations.length > 0);
+    let proposal = proposeJinkyAllInOneDag(prompt, registeredExecutors);
+    let plannerSource: 'local-model' | 'deterministic-fallback' = 'deterministic-fallback';
+    let plannerWarning: string | null = null;
+    if (deps.planWithLocalModel) {
+      try {
+        const rawPlan = await deps.planWithLocalModel(prompt, capabilityCatalogue);
+        const parsedPlan = parseJinkyTaskPlan(rawPlan);
+        const validatedPlan = validateJinkyTaskPlan(parsedPlan);
+        if (!validatedPlan.ok) throw new Error(validatedPlan.errors.join(' '));
+        const nodeReadiness = validatedPlan.plan.nodes.map(node => {
+          const capability = getRegisteredCreativeCapability(node.capabilityId)!;
+          return {
+            nodeId: node.id,
+            capabilityId: node.capabilityId,
+            operation: node.operation,
+            dependsOn: [...node.dependsOn],
+            executorRegistered: executorKeys.has(`${node.capabilityId}:${node.operation}`),
+            permission: capability.permission,
+            availability: capability.availability,
+          };
+        });
+        proposal = {
+          ok: true,
+          prompt,
+          clauses: [prompt],
+          unmatchedClauses: [],
+          preview: validatedPlan,
+          errors: [],
+          nodeReadiness,
+          allExecutorsRegistered: nodeReadiness.every(item => item.executorRegistered),
+          autoExecutes: false,
+        };
+        plannerSource = 'local-model';
+      } catch (error) {
+        plannerWarning = error instanceof Error ? error.message.slice(0, 500) : 'Local model planning was unavailable or returned an invalid plan.';
+        deps.appendDebugLog?.('Jinky / Project tools', 'error', 'Local-model DAG planning was rejected; using the bounded deterministic planner instead.', plannerWarning);
+      }
+    }
     const healthByCapability = new Map<string, 'available' | 'unavailable' | 'unknown'>();
     const enrichedReadiness = await Promise.all(proposal.nodeReadiness.map(async item => {
       let health = healthByCapability.get(item.capabilityId);
@@ -476,6 +525,8 @@ export function registerJinkyTaskServices(app: Express, deps: JinkyTaskServicesD
     res.setHeader('Cache-Control', 'no-store');
     return res.status(proposal.ok ? 200 : 422).json({
       ...proposal,
+      plannerSource,
+      plannerWarning,
       nodeReadiness: enrichedReadiness,
     });
   });
