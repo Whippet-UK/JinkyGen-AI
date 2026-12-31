@@ -247,7 +247,7 @@ function syncJinkyMcpTaskCapabilities(
   const currentIds = new Set<string>();
   for (const tool of tools) {
     const fingerprint = JSON.stringify(tool);
-    const capabilityId = `mcp-${createHash('sha1').update(`${tool.serverId}\\0${tool.endpoint}\\0${tool.toolName}\\0${tool.inputSchemaSummary}\\0${tool.description}`).digest('hex').slice(0, 20)}`;
+    const capabilityId = `mcp-${createHash('sha1').update(`${tool.serverId}\\0${tool.endpoint}\\0${tool.toolName}\\0${tool.inputSchemaSummary}\\0${tool.outputSchemaSummary}\\0${tool.description}`).digest('hex').slice(0, 20)}`;
     currentIds.add(capabilityId);
     const current = mcpTaskCapabilityDisposers.get(capabilityId);
     if (current?.fingerprint === fingerprint && current.execute === executeTool) continue;
@@ -265,10 +265,10 @@ function syncJinkyMcpTaskCapabilities(
       resourceDemand: { estimatedRamMb: 64, canRunSequentially: true },
       availability: 'implemented',
       permission: 'external-write',
-      notes: `MCP serverId=${tool.serverId}; endpoint=${tool.endpoint}; exact toolName=${tool.toolName}; input schema=${tool.inputSchemaSummary}; description=${tool.description}. node.inputs must be the exact JSON argument object for this tool. The server and tool are rechecked against the live allowlist at execution.`,
+      notes: `MCP serverId=${tool.serverId}; endpoint=${tool.endpoint}; exact toolName=${tool.toolName}; input schema=${tool.inputSchemaSummary}; output schema=${tool.outputSchemaSummary || 'MCP content/structuredContent result'}; description=${tool.description}. node.inputs must be the exact JSON argument object for this tool. The server and tool are rechecked against the live allowlist at execution.`,
       healthCheck: async () => getTools().some(item =>
         item.serverId === tool.serverId && item.endpoint === tool.endpoint && item.toolName === tool.toolName &&
-        item.inputSchemaSummary === tool.inputSchemaSummary && item.description === tool.description
+        item.inputSchemaSummary === tool.inputSchemaSummary && item.outputSchemaSummary === tool.outputSchemaSummary && item.description === tool.description
       ) ? 'available' : 'unavailable',
     });
     const unregisterExecutor = registerJinkyTaskExecutor(capabilityId, 'call', async (node, context) => {
