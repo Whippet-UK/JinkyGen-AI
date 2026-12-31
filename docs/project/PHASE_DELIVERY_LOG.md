@@ -1,3 +1,10 @@
+## v1.6.571 — simulation schema envelope hardening (2026-12-31)
+
+- Require root object schemas at registration and server ingress; guard child schema serialization and cap it at 2,000 characters.
+- Corrected the bridge signature regression assertion and added malformed/oversized schema registration cases.
+- Updated feature catalogue and Jinky video crosswalk status.
+- Tests/typecheck/build/browser acceptance not run.
+
 ## v1.6.570 — simulation action schema enforcement (2026-12-31)
 
 - Added shared validation for required fields, supported primitive types, enums, numeric/string bounds, nested array/object values and disallowed extra properties.
