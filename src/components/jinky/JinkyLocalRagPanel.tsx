@@ -2,6 +2,7 @@ import React, { useMemo, useRef, useState } from 'react';
 import { BookOpen, Download, FilePlus2, Search, Trash2, Upload } from 'lucide-react';
 import {
   buildLocalKnowledgeGraph,
+  convertIcsCalendarToText,
   isAllowedRagFileName,
   MAX_RAG_CHAR_BUDGET,
   MAX_RAG_DOC_BYTES,
@@ -212,7 +213,7 @@ export const JinkyLocalRagPanel: React.FC<JinkyLocalRagPanelProps> = ({
     for (const file of files) {
       const officeFile = isSupportedOfficeFileName(file.name);
       if (!isAllowedRagFileName(file.name) && !officeFile) {
-        warnings.push(`${file.name}: unsupported file type (text/code or DOCX/PPTX/XLSX only).`);
+        warnings.push(`${file.name}: unsupported file type (text/code, ICS, DOCX/PPTX/XLSX only).`);
         skipped += 1;
         continue;
       }
@@ -227,9 +228,12 @@ export const JinkyLocalRagPanel: React.FC<JinkyLocalRagPanelProps> = ({
         continue;
       }
       try {
-        const content = officeFile
+        const rawContent = officeFile
           ? await extractOfficeText(file, MAX_RAG_DOC_BYTES)
           : await file.text();
+        const content = /\\.ics$/i.test(file.name)
+          ? convertIcsCalendarToText(rawContent)
+          : rawContent;
         const doc = sanitizeRagDocument({
           name: file.webkitRelativePath || file.name,
           content,
