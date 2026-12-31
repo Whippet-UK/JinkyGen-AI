@@ -200,9 +200,11 @@ export function registerJinkyCuaServices(app: Express, deps: JinkyCuaServiceDeps
               message: `Computer Use ${result.status}: ${result.summary}`,
             });
           } catch {
-            await finishJinkyTaskJob(taskJobId, 'failed', {
-              errorCode: 'cua-history-write-failed',
-              message: 'Computer Use finished, but its unified task-history record could not be fully saved.',
+            const actualStatus = result.status === 'completed' ? 'completed' : result.status === 'stopped' ? 'cancelled' : 'failed';
+            await finishJinkyTaskJob(taskJobId, actualStatus, {
+              errorCode: actualStatus === 'completed' ? null : `cua-${result.status}`,
+              completedNodeIds: actualStatus === 'completed' ? ['desktop-session'] : [],
+              message: `Computer Use ${result.status}: ${result.summary}. The task-history output detail could not be fully saved.`,
             }).catch(() => undefined);
           }
         }
