@@ -1386,3 +1386,10 @@ Additive record. Prior entries remain in git history.
 - Fix: validate strict YYYY-MM-DD calendar dates, require due date >= issue date, and enforce generator-level field length bounds for invoice number, seller/customer, payment details and notes.
 - Regression coverage added for invalid calendar dates, date ordering and all new limits.
 - Status: source and tests committed; automated execution, typecheck, production build and Word/LibreOffice rendering remain pending.
+
+
+## JINKY-INVOICE-003 — Date validator escape and currency validation (v1.6.593, 2026-12-31)
+
+- Follow-up source inspection identified an escaping defect in the date-regex introduced in v1.6.592. The matcher treated the digit token literally, so valid ISO dates would be rejected. Corrected the regex and added a positive valid-date regression assertion alongside invalid-date tests.
+- Added a strict currency allowlist matching the UI's supported currencies (GBP, USD, EUR, AUD, CAD), with a clear error for unsupported codes.
+- Status: corrected source and regression tests committed; automated test execution/typecheck/build and Office rendering remain outstanding.
