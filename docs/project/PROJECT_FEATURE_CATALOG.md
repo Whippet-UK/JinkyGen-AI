@@ -1,3 +1,7 @@
+## Jinky Computer Use outcome reporting — v1.6.537
+
+- Only a CUA session with status `completed` is reported as a successful autonomous task. Emergency-stopped, blocked, unavailable and failed sessions remain non-success outcomes and align with the unified task-history status.
+
 ## Jinky direct studio API precedence — v1.6.536
 
 - When a request names Blender or Unreal and asks for actual scene, asset or game work, Auto Orchestrate prefers the registered studio/task capability even if the prompt also says to open the application. Pure application launches and explicit desktop interaction remain on the consent-gated Computer Use route. This follows the direct-API-before-CUA operating contract.
