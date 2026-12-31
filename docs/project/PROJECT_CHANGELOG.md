@@ -1,3 +1,10 @@
+## v1.6.573 — 2026-12-31 — Centralise simulation action catalogue validation
+
+- Added one shared catalogue sanitizer used by the preview message boundary and the server chat request boundary.
+- Rejects malformed lists, more than 20 actions, duplicate/invalid IDs, blank/oversized descriptions, non-object schemas, per-schema overflow and total catalogue overflow instead of silently truncating or filtering entries.
+- Adds regression cases for valid normalization and malformed/ambiguous catalogues. No dependencies changed. Tests, typecheck, build and browser runtime were not executed.
+- **Files changed:** `src/utils/jinkySimulationActions.ts`, `src/components/jinky/JinkyCodePreviewPanel.tsx`, `server.ts`, `tests/jinky-code-preview.test.ts`, and project records.
+
 ## v1.6.572 — 2026-12-31 — Correct generated preview schema check
 
 - Corrected the schema root-type check inside the injected preview bridge to use plain JavaScript syntax; the previous TypeScript assertion was embedded in generated JavaScript and would prevent the sandbox shim from parsing.
