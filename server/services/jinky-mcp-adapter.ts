@@ -108,7 +108,7 @@ export function isMcpToolAllowed(server: Pick<McpServerConfig, 'enabled' | 'allo
 }
 
 function isSafeMcpToolForAutonomousPlanning(tool: { name: string; description: string }): boolean {
-  const commandLike = /(^|[_\\s.-])(shell|command|exec|execute|spawn|process|powershell|terminal|cmd)([_\\s.-]|$)/i.test(tool.name);
+  const commandLike = /(^|[_\s.-])(shell|command|exec|execute|spawn|process|powershell|terminal|cmd)([_\s.-]|$)/i.test(tool.name);
   const arbitraryExecution = /arbitrary (shell|command|code) execution|run arbitrary commands|execute arbitrary commands|execute arbitrary scripts|run arbitrary scripts/i.test(tool.description);
   return !commandLike && !arbitraryExecution;
 }
