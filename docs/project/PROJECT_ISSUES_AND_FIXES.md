@@ -1,3 +1,11 @@
+## Jinky voice-directed local model selection — v1.6.556 (2026-12-31)
+
+- **Implemented:** explicit model command parsing and exact/strong matching against installed GGUF choices only; microphone transcripts can invoke the command even when the inference server is stopped.
+- **Safety:** refuses to switch while the local server is running/ready; no silent stop/restart. Preserves conversation; selects the model using the existing local API and asks the user to start Jinky. Ambiguous names request clarification; unknown names never trigger downloads or fallback.
+- **Tests added:** exact Qwen 3.5 4B alias; Gemma 4 12B alias; ambiguous Qwen 3.5 family; unknown Qwen 4; ordinary question must not be classified as a command.
+- **Validation state:** source and tests committed; automated Windows workflow has not yet completed on the final main head. Do not mark runtime voice acceptance complete until the user speaks a command on Windows and confirms the selected local model.
+- **Earlier CI-001 syntax fix:** v1.6.555 had one remaining apostrophe in a second server prompt literal. Corrected in commit `f34eb7ba17b9adc749ac40a23159b5581c82800d`; the previous run had only the resulting parser error at `server.ts(5307)`, and was cancelled after the correction.
+
 ## CI-001 follow-up — TypeScript parser blockers (2026-12-31, v1.6.555)
 
 - **Evidence:** Windows Actions run [52893166597](https://github.com/Whippet-UK/PanelForge/actions/runs/52893166597), checked out commit `30ea25782bf49844a4955d8e0624dfe976a1c8c2`. The Python checks passed (Voice Generator 7/7; GIF FFmpeg 10/10), but TypeScript failed before AudioDeck/regression/build steps.
