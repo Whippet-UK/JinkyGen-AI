@@ -196,7 +196,7 @@ type CuaRuntimeStatus = {
   approvalNote: string;
 };
 
-export const JinkyCreativeRoutePlanner: React.FC<{ initialBrief: string; projectId?: string; autoPrepareImage?: boolean; autoPrepareTask?: JinkyDirectCreativeJob | null; autoProposeDag?: boolean; autonomousRoute?: JinkyAutonomousRoute | null; showBriefControls?: boolean; autoPrepareCua?: boolean; onTaskComplete?: (summary: string, jobId?: string) => void; onTaskFailure?: (message: string) => void }> = ({ initialBrief, projectId, autoPrepareImage = false, autoPrepareTask = null, autoProposeDag = false, autonomousRoute = null, showBriefControls = false, autoPrepareCua = false, onTaskComplete, onTaskFailure }) => {
+export const JinkyCreativeRoutePlanner: React.FC<{ initialBrief: string; projectId?: string; knowledgeContext?: string; autoPrepareImage?: boolean; autoPrepareTask?: JinkyDirectCreativeJob | null; autoProposeDag?: boolean; autonomousRoute?: JinkyAutonomousRoute | null; showBriefControls?: boolean; autoPrepareCua?: boolean; onTaskComplete?: (summary: string, jobId?: string) => void; onTaskFailure?: (message: string) => void }> = ({ initialBrief, projectId, knowledgeContext = '', autoPrepareImage = false, autoPrepareTask = null, autoProposeDag = false, autonomousRoute = null, showBriefControls = false, autoPrepareCua = false, onTaskComplete, onTaskFailure }) => {
   const [brief, setBrief] = useState(initialBrief);
   const [generationPrompts, setGenerationPrompts] = useState<string[]>([initialBrief]);
   const [routes, setRoutes] = useState<ReturnType<typeof planCreativeRequest> | null>(() => planCreativeRequest(initialBrief));
@@ -311,6 +311,7 @@ export const JinkyCreativeRoutePlanner: React.FC<{ initialBrief: string; project
           ...(autonomousRoute?.capabilityId ? { preferredCapabilityId: autonomousRoute.capabilityId } : {}),
           ...(autonomousRoute?.operation ? { preferredOperation: autonomousRoute.operation } : {}),
           ...(projectId ? { projectId } : {}),
+          ...(knowledgeContext ? { knowledgeContext: knowledgeContext.slice(0, 12000) } : {}),
         }),
       });
       const payload = await response.json();
