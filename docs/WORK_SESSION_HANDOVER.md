@@ -1,3 +1,11 @@
+## 233. Simulation schema envelope hardening (v1.6.571, 2026-12-31)
+
+- Requires `type: object` on registered argument schemas; safely bounds child-side JSON metadata and validates the root type again at server ingress.
+- Fixed the preview bridge source assertion for the fourth optional registration argument and added malformed/oversized registration regression cases.
+- Updated feature catalogue and Jinky video feature crosswalk to describe schema-aware proposal validation and its pending acceptance status.
+- **Validation:** GitHub writes only. No tests/typecheck/build/browser runtime performed.
+- **Next:** focused regression execution, typecheck/build and real browser acceptance of schema-valid/invalid actions, then continue remaining Jarvis parity and local Windows acceptance.
+
 ## 232. Simulation action schema enforcement (v1.6.570, 2026-12-31)
 
 - Added `validateJinkySimulationActionArguments` in `src/utils/jinkySimulationActions.ts` for JSON Schema-style validation: required fields, object/array/primitive types, enums, numeric/string bounds, nested items/properties and `additionalProperties: false`.
