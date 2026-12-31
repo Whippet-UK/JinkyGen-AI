@@ -2157,6 +2157,15 @@ export const JinkyCreativeRoutePlanner: React.FC<{ initialBrief: string; project
         <ol className="mt-2 space-y-2">{prepared.preview.plan.nodes.map((node, index) => <li key={node.id} className="rounded border border-slate-700/70 p-2">
           <p className="text-[10px] font-semibold text-slate-200">{index + 1}. {node.capabilityId}:{node.operation} — {node.purpose}</p>
           {Boolean(node.inputs.prompt) && <p className="mt-1 whitespace-pre-wrap break-words text-[10px] text-slate-300">{String(node.inputs.prompt)}</p>}
+          {Object.keys(node.inputs || {}).length > 0 && (
+            <details className="mt-1 rounded border border-slate-700/60 bg-[#080C11] p-1.5">
+              <summary className="cursor-pointer text-[9px] text-slate-400">Review exact operation inputs</summary>
+              <pre className="mt-1 max-h-48 overflow-auto whitespace-pre-wrap break-words text-[9px] leading-relaxed text-slate-300">{(() => {
+                const serialized = JSON.stringify(node.inputs, null, 2);
+                return serialized.length > 5000 ? serialized.slice(0, 5000) + '\n[Input preview truncated; the approved task retains the validated full input.]' : serialized;
+              })()}</pre>
+            </details>
+          )}
           {Array.isArray(node.inputAssets) && node.inputAssets.length > 0 && (
             <p className="mt-1 text-[10px] text-sky-300">Pinned assets: {node.inputAssets.map(ref => `${ref.assetId}@v${ref.version}`).join(', ')}</p>
           )}
