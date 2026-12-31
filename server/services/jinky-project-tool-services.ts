@@ -85,7 +85,7 @@ export function registerJinkyProjectToolServices(app: Express, deps: JinkyProjec
           originalContent: source.content,
           originalSha256: source.sha256,
           proposedContent: safeInput.content,
-          message: proposal.message.slice(0, 800),
+          message: typeof proposal.message === 'string' ? proposal.message.slice(0, 800) : 'Jinky prepared a complete replacement proposal.',
           bytes: Buffer.byteLength(safeInput.content as string, 'utf8'),
         },
       });
