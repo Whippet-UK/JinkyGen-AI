@@ -1,3 +1,7 @@
+## 2026-12-31 — v1.6.549 Windows CI NumPy prerequisite
+
+- Added installation of the existing NumPy runtime package to the Windows CI Python setup before Voice Generator tests. This aligns the test environment with the existing voice installer; no application dependency was added or upgraded. CI validation is pending.
+
 ## 2026-12-31 — v1.6.548 Jinky Jarvis companion-video feature scope
 
 - Recorded the user's clarification that the PDF is the twelve-stage foundation while the linked demonstration video supplies additional feature requirements. Added VID-01–VID-06 crosswalk for voice-directed model switching, adjustable persona, live simulation Q&A, camera vision, shared-screen understanding and continuous interaction. No application source or dependencies changed. Also recorded the preceding main-head Windows CI failure caused by missing NumPy in the Python test environment.
