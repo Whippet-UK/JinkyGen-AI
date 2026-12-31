@@ -4235,6 +4235,7 @@ export const JinkyServiceWorkspace: React.FC = () => {
                         projectId={activeProject?.id}
                         autoPrepareTask={message.creativeTask ?? null}
                         autoProposeDag={Boolean(message.autoProposeDag)}
+                        autonomousRoute={message.autonomousRoute ?? null}
                         autoPrepareCua={Boolean(message.autoPrepareCua)}
                         onTaskComplete={(summary, jobId) => {
                           const conversationSummary = jobId ? `${summary} Saved task record: ${jobId}.` : summary;
