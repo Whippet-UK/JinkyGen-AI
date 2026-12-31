@@ -4217,6 +4217,20 @@ export const JinkyServiceWorkspace: React.FC = () => {
                             ));
                           }
                         }}
+                        onTaskFailure={(failure) => {
+                          const conversationSummary = `The approved task could not be completed: ${failure}`;
+                          setMessages(current => current.map(item => item.id === message.id
+                            ? { ...item, content: conversationSummary }
+                            : item));
+                          recordActivity('Autonomous task failed', failure, 'error');
+                          if (activeProject && activeProjectSessionId) {
+                            void persistProjectEvent('assistant.response', {
+                              content: conversationSummary,
+                              routedKind: 'task-plan',
+                              executionFailed: true,
+                            }).catch(() => undefined);
+                          }
+                        }}
                       />}
                       {message.sources && message.sources.length > 0 && (
                         <div className="mt-2.5 border-t border-slate-800/80 pt-2">
