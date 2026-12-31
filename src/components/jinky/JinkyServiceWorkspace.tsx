@@ -52,6 +52,7 @@ import { WireframeVoiceAvatar } from '../WireframeVoiceAvatar';
 import { resolveJinkyAutonomousRoute, type JinkyAutonomousRoute, type JinkyDirectCreativeJob } from '../../utils/jinky-direct-job-routing';
 import { createTokenSpeedWatchdog, JINKY_SLOW_TOKEN_SPEED_THRESHOLD, type TokenSpeedState } from '../../utils/jinkyTokenSpeedWatchdog';
 import { JinkyTaskHistoryPanel } from './JinkyTaskHistoryPanel';
+import { JinkyTaskPlannerPanel } from './JinkyTaskPlannerPanel';
 import { useInlineConfirm } from '../common/InlineConfirmDialog';
 import {
   DEFAULT_JINKY_RESPONSE_STYLE,
@@ -5699,6 +5700,7 @@ export const JinkyServiceWorkspace: React.FC = () => {
           }}
         />
 
+        <JinkyTaskPlannerPanel projectId={activeProject?.id} onTaskChanged={() => setTaskHistoryRefreshToken(value => value + 1)} />
         <JinkyTaskHistoryPanel refreshToken={taskHistoryRefreshToken} />
       </div>
       {confirmDialog}
