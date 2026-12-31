@@ -5304,7 +5304,7 @@ Write-Output $changed
         const payload = await response.json() as { choices?: Array<{ message?: { content?: unknown } }> };
         const raw = payload.choices?.[0]?.message?.content;
         if (typeof raw !== 'string' || !raw.trim()) throw new Error('The local Jinky file creator returned no proposal.');
-        const cleaned = raw.replace(/<think>[\\s\\S]*?<\\/think>/gi, '').trim();
+        const cleaned = raw.replace(/<think>[\s\S]*?<\/think>/gi, '').trim();
         const start = cleaned.indexOf('{');
         const end = cleaned.lastIndexOf('}');
         if (start < 0 || end <= start) throw new Error('The local Jinky file creator did not return the required JSON proposal.');
