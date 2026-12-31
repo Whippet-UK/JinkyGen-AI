@@ -4380,6 +4380,7 @@ export const JinkyServiceWorkspace: React.FC = () => {
                           }
                         }}
                         onTaskFailure={(failure) => {
+                          setTaskHistoryRefreshToken(value => value + 1);
                           const routeKind = message.autonomousRoute?.kind ?? (message.autoPrepareCua ? 'computer-use' : 'task-plan');
                           const conversationSummary = routeKind === 'computer-use'
                             ? `Computer Use could not start or complete: ${failure}`
