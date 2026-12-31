@@ -608,6 +608,7 @@ test('local task DAG resolves declared dependency outputs for approved MCP calls
     {
       serverId: 'docs-server',
       serverName: 'Local Docs',
+      endpoint: 'http://127.0.0.1:8787/mcp',
       toolName: 'resolve_term',
       description: 'Resolve a short phrase into the canonical document search query.',
       inputSchemaSummary: '{term: string}',
@@ -615,6 +616,7 @@ test('local task DAG resolves declared dependency outputs for approved MCP calls
     {
       serverId: 'docs-server',
       serverName: 'Local Docs',
+      endpoint: 'http://127.0.0.1:8787/mcp',
       toolName: 'search_docs',
       description: 'Search the local document collection.',
       inputSchemaSummary: '{query: string}',
