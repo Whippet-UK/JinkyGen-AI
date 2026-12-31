@@ -21,6 +21,7 @@ export interface JinkyVoiceStatus {
   whisperModel: string;
   whisperModelRepo?: string | null;
   whisperLocalOnly?: boolean;
+  sttError?: string | null;
   whisperComputeType: string;
   sidecarUrl: string;
   pythonBin?: string | null;
