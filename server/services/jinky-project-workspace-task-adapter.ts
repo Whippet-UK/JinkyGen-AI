@@ -1,10 +1,61 @@
 import { registerCreativeCapability } from './jinky-capability-registry.ts';
 import { registerJinkyTaskExecutor } from './jinky-task-execution.ts';
-import { runProjectTool } from './jinky-tool-runner.ts';
+import { runProjectTool, validateProjectToolInput } from './jinky-tool-runner.ts';
 
 const PROJECT_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const READ_TOOLS = ['workspace.list', 'workspace.read', 'workspace.export', 'workspace.quarantine.list'] as const;
 const WRITE_TOOLS = ['workspace.create', 'workspace.mkdir', 'workspace.import', 'workspace.update', 'workspace.copy', 'workspace.move', 'workspace.rename', 'workspace.quarantine', 'workspace.restore'] as const;
+
+const PROJECT_TOOL_BY_CAPABILITY: Record<string, Record<string, string>> = {
+  'project-workspace-read': {
+    list: 'workspace.list',
+    read: 'workspace.read',
+    export: 'workspace.export',
+    'quarantine-list': 'workspace.quarantine.list',
+  },
+  'project-workspace-write': {
+    create: 'workspace.create',
+    mkdir: 'workspace.mkdir',
+    import: 'workspace.import',
+    update: 'workspace.update',
+    copy: 'workspace.copy',
+    move: 'workspace.move',
+    rename: 'workspace.rename',
+    quarantine: 'workspace.quarantine',
+    restore: 'workspace.restore',
+  },
+};
+
+/** Validate the exact project tool contract before an approval ticket is issued. */
+export function validateJinkyProjectWorkspaceTaskPlan(plan: unknown, expectedProjectId?: string): string[] {
+  if (!plan || typeof plan !== 'object' || !Array.isArray((plan as { nodes?: unknown }).nodes)) return [];
+  const errors: string[] = [];
+  for (const [index, rawNode] of (plan as { nodes: unknown[] }).nodes.entries()) {
+    if (!rawNode || typeof rawNode !== 'object' || Array.isArray(rawNode)) continue;
+    const node = rawNode as Record<string, unknown>;
+    const capabilityId = typeof node.capabilityId === 'string' ? node.capabilityId : '';
+    if (capabilityId !== 'project-workspace-read' && capabilityId !== 'project-workspace-write') continue;
+    const operation = typeof node.operation === 'string' ? node.operation : '';
+    const expectedTool = PROJECT_TOOL_BY_CAPABILITY[capabilityId][operation];
+    const inputs = node.inputs && typeof node.inputs === 'object' && !Array.isArray(node.inputs)
+      ? node.inputs as Record<string, unknown> : {};
+    if (!expectedTool || inputs.tool !== expectedTool) {
+      errors.push(`Node ${index + 1}: workspace operation does not match its registered capability operation.`);
+      continue;
+    }
+    if (typeof inputs.projectId !== 'string' || !PROJECT_ID_PATTERN.test(inputs.projectId)) {
+      errors.push(`Node ${index + 1}: workspace operation requires the active project identifier.`);
+    } else if (expectedProjectId && inputs.projectId !== expectedProjectId) {
+      errors.push(`Node ${index + 1}: workspace operation targets a different project than the active conversation.`);
+    }
+    try {
+      validateProjectToolInput(expectedTool, inputs.input ?? {});
+    } catch (error) {
+      errors.push(`Node ${index + 1}: ${error instanceof Error ? error.message : 'workspace tool input is invalid'}`);
+    }
+  }
+  return errors;
+}
 
 const readCapability = registerCreativeCapability({
   id: 'project-workspace-read',
