@@ -1868,3 +1868,11 @@ Blender-to-Unreal 5.9 game-asset exports now include source object scale and Eul
 
 
 - Approval UX now includes an expandable preview of the exact JSON inputs for every task node (bounded to 5,000 characters per node), so users can inspect MCP arguments, workspace paths and content before granting one-use approval. Commits: `4cb5dce22ba26a81a938bcef2e8e631bee32221d`, `cc1213fe7fc948f7bdc6560f415cb98022f292c2`.
+
+
+## MCP registry consolidation correction — 2026-12-31
+
+- The repository already contained a per-tool dynamic MCP capability registry in `jinky-task-services.ts` (capability IDs are derived from the server/tool/schema fingerprint; each tool is a `call` operation and `node.inputs` is the exact argument object). The separately added `jinky-mcp-task-adapter.ts` duplicated that registry and has been removed. The task service's existing registry is now the single source of truth, refreshed at startup, catalogue, DAG proposal and approval preparation.
+- The existing per-tool executor now passes the task AbortSignal through to the MCP JSON-RPC request and enforces the 16 KB argument bound. Pre-approval validation rejects stale/non-allowlisted MCP capabilities, wrong operation IDs and non-object/oversized arguments. The local planner prompt now matches the exact per-tool node contract.
+- This correction supersedes earlier notes in this handover that described one capability per MCP server or nested `serverId/toolName/arguments` node inputs. Actual contract: one capability per allowlisted tool, operation `call`, and `node.inputs` is the tool's JSON arguments object. Commits: `e503490cf86b821f89a73ea01bac30264350fe95`, `d1de0ec23982b000ad1d68436451591ce6585915`, `23abbf0b66effb1f5ddd3a8e67001c4ba3842987`, `0e4dc3a2a2b62cbbba04197751ddeeba75176082`, `e89be9b628a0937ecd78c534bdc59099e2b7d367`, `46229312601204debbd152cfb3b266068546931c`.
+- Removed the duplicate adapter and its isolated test file. Keep only the existing per-tool registry; do not reintroduce a parallel MCP registration layer.
