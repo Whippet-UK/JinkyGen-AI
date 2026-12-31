@@ -1,3 +1,11 @@
+## v1.6.546 — 2026-12-31 — Jinky Jarvis prompt-pack and speech-to-text status reconciliation
+
+- Recorded the user's confirmed twelve-prompt Jarvis build target as a separately tracked follow-on, without reopening the completed PanelForge roadmap baseline or replacing Jinky's local inference architecture.
+- Reconciled voice evidence: local Faster-Whisper STT, CPU-int8 model setup/cache preparation, microphone capture/VAD, device recovery and STT diagnostics are implemented in source. The v1.6.94 proxy-abort correction covers both TTS and STT routes. VOICE-001/002 and the user's confirmation establish Kokoro TTS playback, not end-to-end Whisper recognition.
+- Marked live Windows STT acceptance as pending. Prompt 02's requested browser Web Speech API and 900 ms cross-fragment phrase buffer are not equivalent to the current local Whisper/VAD path; the inspected capture currently dispatches each VAD-finalized transcript directly after its silence threshold.
+- Added the prompt-pack stage crosswalk and exact next actions to the handover, issue register, feature catalogue, roadmap clarification, delivery log and history index.
+- **Documentation-only update.** No source code, dependency, model, credential or runtime configuration changed. No tests or Windows microphone/audio runtime checks were run.
+
 ## v1.6.510 — 2026-12-30 — Jinky microphone capture isolation
 
 - Routed the microphone capture processor through a zero-gain audio node before the audio destination. This preserves the browser audio graph needed by ScriptProcessor callbacks while preventing live microphone input from being played back through speakers during listening.
