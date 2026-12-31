@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { isJinkyTtsEchoWindowActive, isLikelyJinkyTtsEcho, JINKY_TTS_ECHO_GRACE_MS } from '../src/utils/jinkyVoice.ts';
+import { isJinkyTtsEchoWindowActive, isLikelyJinkyTtsEcho, JINKY_TTS_ECHO_GRACE_MS, JINKY_STT_REQUEST_TIMEOUT_MS } from '../src/utils/jinkyVoice.ts';
 
 test('recognizes an exact TTS phrase with Unicode-aware punctuation normalization', () => {
   assert.equal(isLikelyJinkyTtsEcho('Hello, Jinky — how are you?', ['Hello Jinky, how are you?']), true);
@@ -38,4 +38,8 @@ test('keeps TTS echo matching active briefly after playback finishes for delayed
 test('keeps echo matching active during playback and disables it after cancellation', () => {
   assert.equal(isJinkyTtsEchoWindowActive(true, 0, 50_000), true);
   assert.equal(isJinkyTtsEchoWindowActive(false, 0, 50_000), false);
+});
+
+test('bounds a local STT request so a stalled sidecar cannot freeze microphone capture', () => {
+  assert.equal(JINKY_STT_REQUEST_TIMEOUT_MS, 60_000);
 });
