@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { AppWindow, Check, Code, Copy, Download, Eye, Maximize2, Minimize2, PanelBottom, PanelRight, RotateCcw, X } from 'lucide-react';
+import { AppWindow, Archive, Check, Code, Copy, Download, Eye, Maximize2, Minimize2, PanelBottom, PanelRight, RotateCcw, X } from 'lucide-react';
 
 export interface PreviewArtifact {
   html: string;
@@ -217,6 +217,8 @@ interface JinkyCodePreviewPanelProps {
   onAskJinkyToFix?: (errors: string[]) => void;
   onClose: () => void;
   onRuntimeState?: (state: unknown) => void;
+  onSaveToShelf?: (artifact: PreviewArtifact) => void;
+  isSavedToShelf?: boolean;
 }
 
 export const JinkyCodePreviewPanel: React.FC<JinkyCodePreviewPanelProps> = ({
@@ -233,6 +235,8 @@ export const JinkyCodePreviewPanel: React.FC<JinkyCodePreviewPanelProps> = ({
   onAskJinkyToFix,
   onClose,
   onRuntimeState,
+  onSaveToShelf,
+  isSavedToShelf = false,
 }) => {
   const [viewMode, setViewMode] = useState<'preview' | 'code'>('preview');
   const [expanded, setExpanded] = useState(false);
@@ -421,6 +425,17 @@ export const JinkyCodePreviewPanel: React.FC<JinkyCodePreviewPanelProps> = ({
               </button>
             )}
 
+            {onSaveToShelf && (
+              <button
+                type="button"
+                onClick={() => onSaveToShelf(artifact)}
+                disabled={isSavedToShelf}
+                className="inline-flex items-center gap-1 rounded-md border border-cyan-800 bg-cyan-950/40 px-2.5 py-1.5 text-[11px] text-cyan-200 hover:bg-cyan-900/50 disabled:opacity-50"
+                title="Save this preview locally so it can be reopened later"
+              >
+                <Archive className="h-3 w-3" /> {isSavedToShelf ? 'Saved' : 'Save to shelf'}
+              </button>
+            )}
             <button
               type="button"
               onClick={() => void handleCopy()}
