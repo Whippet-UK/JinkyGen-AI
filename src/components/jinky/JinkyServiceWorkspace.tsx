@@ -609,6 +609,7 @@ export const JinkyServiceWorkspace: React.FC = () => {
   const [intentSetting, setIntentSetting] = useState<IntentSetting>(storedPreferences.values.intentSetting);
   const [profileSetting, setProfileSetting] = useState<JinkyProfile>(storedPreferences.values.profileSetting);
   const [messages, setMessages] = useState<ChatMessage[]>(readStoredMessages);
+  const [taskHistoryRefreshToken, setTaskHistoryRefreshToken] = useState(0);
   const [activeProject, setActiveProject] = useState<JinkyProjectRecord | null>(null);
   const [activeProjectSessionId, setActiveProjectSessionId] = useState<string | null>(null);
   const [projectDirty, setProjectDirty] = useState(false);
@@ -4357,6 +4358,7 @@ export const JinkyServiceWorkspace: React.FC = () => {
                         autonomousRoute={message.autonomousRoute ?? null}
                         autoPrepareCua={Boolean(message.autoPrepareCua)}
                         onTaskComplete={(summary, jobId) => {
+                          setTaskHistoryRefreshToken(value => value + 1);
                           const routeKind = message.autonomousRoute?.kind ?? (message.autoPrepareCua ? 'computer-use' : 'task-plan');
                           const conversationSummary = jobId ? `${summary} Saved task record: ${jobId}.` : summary;
                            plannerKnowledgeContextRef.current.delete(message.id);
@@ -5663,7 +5665,7 @@ export const JinkyServiceWorkspace: React.FC = () => {
           }}
         />
 
-        <JinkyTaskHistoryPanel />
+        <JinkyTaskHistoryPanel refreshToken={taskHistoryRefreshToken} />
       </div>
       {confirmDialog}
     </main>
