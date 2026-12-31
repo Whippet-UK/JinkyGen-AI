@@ -5328,9 +5328,12 @@ Write-Output $changed
   registerJinkyTaskServices(app, {
     isLocalRequest,
     appendDebugLog,
-    planWithLocalModel: async (prompt, capabilityCatalogue, hints) => {
+    planWithLocalModel: async (prompt, capabilityCatalogue, hints, requestSignal) => {
       const config = getJinkyConfig();
       const controller = new AbortController();
+      const abortFromRequest = () => controller.abort();
+      if (requestSignal?.aborted) controller.abort();
+      else requestSignal?.addEventListener('abort', abortFromRequest, { once: true });
       const timeout = setTimeout(() => controller.abort(), 90_000);
       try {
         let model = config.modelAlias;
@@ -5389,6 +5392,7 @@ Write-Output $changed
         return content;
       } finally {
         clearTimeout(timeout);
+        requestSignal?.removeEventListener('abort', abortFromRequest);
       }
     },
     reviewWithLocalModel: async (plan, outputs) => {
