@@ -1,3 +1,11 @@
+## 236. Nested simulation schema definition validation (v1.6.574, 2026-12-31)
+
+- Extended the shared action catalogue sanitizer to recursively validate the supported schema grammar. Every property/item must declare a supported type; required keys must exist in declared properties; property/enum counts and nesting are bounded; numeric/string ranges must be valid; unsupported keywords and type/constraint combinations are rejected.
+- `validateJinkySimulationActionArguments` also refuses malformed schema definitions rather than interpreting a partial subset.
+- Added regression cases for malformed nested property schemas, unknown required keys, inverted numeric ranges and unsupported keywords.
+- No dependencies changed. **Validation:** GitHub source/doc writes only; tests, typecheck, build and browser runtime not executed.
+- **Next:** run focused action bridge/catalogue tests and TypeScript/build checks when a runnable project environment is available; then complete browser save/reopen/restore/action acceptance.
+
 ## 235. Simulation action catalogue boundary consistency (v1.6.573, 2026-12-31)
 
 - Added `sanitizeJinkySimulationActionCatalog` in `src/utils/jinkySimulationActions.ts` and reused it at both the preview iframe message boundary and server chat request boundary.
