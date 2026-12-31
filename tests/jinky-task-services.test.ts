@@ -451,3 +451,45 @@ test('approved task returns local-model output review based on recorded node evi
     await new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
   }
 });
+
+
+test('local-model DAG planning is cancelled when the requesting client disconnects', async () => {
+  let plannerAborted = false;
+  const app = express();
+  app.use(express.json());
+  app.use((req, _res, next) => {
+    const address = (req.socket.remoteAddress ?? '').replace(/^::ffff:/, '');
+    (req as any).isLoopback = address === '127.0.0.1' || address === '::1';
+    next();
+  });
+  registerJinkyTaskServices(app, {
+    isLocalRequest: req => Boolean((req as any).isLoopback),
+    planWithLocalModel: async (_prompt, _catalogue, _hints, signal) => await new Promise<string>((_resolve, reject) => {
+      if (!signal) throw new Error('Planner did not receive a cancellation signal.');
+      const abort = () => { plannerAborted = true; reject(new DOMException('Aborted', 'AbortError')); };
+      if (signal.aborted) abort();
+      else signal.addEventListener('abort', abort, { once: true });
+    }),
+  });
+  const server = app.listen(0, '127.0.0.1');
+  await new Promise<void>(resolve => server.once('listening', resolve));
+  const address = server.address();
+  if (!address || typeof address === 'string') throw new Error('Test server did not bind a TCP port.');
+  const controller = new AbortController();
+  const request = fetch(`http://127.0.0.1:${address.port}/api/jinky/tasks/propose-dag`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ prompt: 'Plan a multi-stage creative task.' }),
+    signal: controller.signal,
+  }).catch(() => undefined);
+  try {
+    await new Promise(resolve => setTimeout(resolve, 30));
+    controller.abort();
+    await request;
+    await new Promise(resolve => setTimeout(resolve, 30));
+    assert.equal(plannerAborted, true);
+  } finally {
+    controller.abort();
+    await new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
+  }
+});
