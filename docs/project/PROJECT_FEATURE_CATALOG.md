@@ -1,3 +1,7 @@
+## Simulation action catalogue validation — v1.6.573 (2026-12-31)
+
+The iframe preview and local chat server now share the same catalogue sanitizer. Invalid, duplicate, oversized or over-limit action catalogues are rejected as a whole, so the action allowlist presented to Jinky cannot silently diverge from the active preview's catalogue. This is source-level delivery; tests and browser acceptance remain pending.
+
 ## Jinky simulation action contracts — v1.6.570 (2026-12-31)
 
 - Registered actions may publish an optional JSON Schema-style object contract (2,000-character cap). Jinky receives the active catalogue and uses declared field/type/required/value constraints when proposing changes.
