@@ -1,3 +1,26 @@
+## v1.6.554 — 2026-12-31 — CI status and next work recorded
+
+### Latest verified main and workflow
+- Main: `30ea25782bf49844a4955d8e0624dfe976a1c8c2`.
+- Windows Actions: [52893166597](https://github.com/Whippet-UK/PanelForge/actions/runs/52893166597), completed failure.
+- Passed: Python compile checks, Voice Generator 7/7, GIF FFmpeg engine 10/10, npm ci, FFmpeg installation.
+- Failed: TypeScript parsing in `server.ts`, `src/components/jinky/JinkyLocalRagPanel.tsx` and `tests/jinky-task-services.test.ts`. AudioDeck tests, remaining regression tests and production build were skipped.
+
+### Next deliverables
+1. Diagnose syntax errors against current source and commit history; repair minimally and add regression coverage.
+2. Re-run full Windows CI through Python, TypeScript, AudioDeck, remaining regression tests and production build.
+3. Keep CI-001 open until all required checks pass.
+4. Continue the ordered twelve-stage PDF audit and both-video VID-01–VID-14 audit; distinguish code presence, tested behavior and user-machine acceptance.
+5. Implement a substantial connected Jinky feature batch based on confirmed gaps, reusing existing local inference, tools, studios and task systems.
+6. Obtain real Windows microphone/STT acceptance after the explicit Faster-Whisper install/repair workflow; do not infer it from TTS or CI.
+7. Verify connected services only when configured and preserve explicit approvals for desktop control, external writes, publishing and spending.
+
+### Scope and decisions retained
+Jinky is the assistant identity; Jarvis is inspiration. Existing installed local models remain the default; no Qwen 4 download, model replacement, paid/mandatory cloud provider, silent fallback or new credentials. Blender/Unreal 5.9 game asset creation remains in scope; CAD and 3D printing remain excluded. Integrate into existing PanelForge and avoid unrelated completed phases.
+
+### Files changed
+Project changelog, issue register, phase delivery log, history index and session handover only. No application source changed in this record.
+
 ## v1.6.553 — 2026-12-31 — Hybrid Voice Generator test fixture correction
 
 ### Intent
