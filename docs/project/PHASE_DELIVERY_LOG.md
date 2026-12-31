@@ -3703,3 +3703,17 @@ Provide Jinky with a direct visual input path from the user's camera while prese
 - Camera activation is a direct user action and relies on browser permission; video only, no microphone audio. A user-triggered JPEG snapshot is added to the existing attachment flow and only sent with the next submitted prompt.
 - Existing local vision model/projector checks are reused. No new provider/model/dependency/credential.
 - Source implementation only; no device/browser runtime or build/test performed. This is snapshot capture, not continuous video streaming.
+
+
+## v1.6.561 — Read-only screen understanding input
+
+### Intent
+Separate visual understanding of a user-selected screen/window from computer control, while preserving the existing CUA approval boundary.
+
+### Files changed
+- `src/components/jinky/JinkyServiceWorkspace.tsx` — `getDisplayMedia` lifecycle, explicit read-only indicator, frame capture and stop handling.
+- Project changelog, issue register, history index, handover and Jarvis video crosswalk.
+
+### Delivery and limits
+- User chooses the screen/window in the browser picker. Video only; no CUA session, mouse or keyboard action. A still frame is attached to the next user-submitted Jinky prompt.
+- Source implementation only; no runtime browser/device tests. No dependency/model/provider/credential change.
