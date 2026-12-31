@@ -1916,3 +1916,6 @@ Blender-to-Unreal 5.9 game-asset exports now include source object scale and Eul
 
 
 - Workspace task result rendering now also includes bounded quarantine-index records and tolerates file/folder index entries that expose a name rather than a path. Commit: `7c3014e13f03c59a0d735096ab8efc1316f34e10`.
+
+
+- Workspace task result rendering also surfaces created/changed file paths and SHA-256 metadata where returned by the managed tool. Commit: `6e993e0dcbeab47d6242aef125da7888bd61f6e2`.
