@@ -194,6 +194,9 @@ test('resolveJinkyAutonomousRoute classifies every job mode without auto-executi
   assert.equal(resolveJinkyAutonomousRoute('auto-orchestrate', 'Launch Notepad.').kind, 'computer-use');
   assert.equal(resolveJinkyAutonomousRoute('auto-orchestrate', 'Open an application.').kind, 'computer-use');
   assert.equal(resolveJinkyAutonomousRoute('auto-orchestrate', 'Use Blender to create a simple scene.').kind, 'task-plan');
+  assert.equal(resolveJinkyAutonomousRoute('auto-orchestrate', 'Open Blender and create a simple scene.').kind, 'task-plan');
+  assert.equal(resolveJinkyAutonomousRoute('auto-orchestrate', 'Open Unreal and build a game level.').kind, 'task-plan');
+  assert.equal(resolveJinkyAutonomousRoute('auto-orchestrate', 'Open Photoshop and edit the image.').kind, 'computer-use');
 });
 
 
