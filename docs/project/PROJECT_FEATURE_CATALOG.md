@@ -1,3 +1,9 @@
+## Jinky local-model project file editing — v1.6.526
+
+- The active project's Workspace Browser now offers "Ask Jinky to edit this file" for one explicitly selected, complete UTF-8 text file. The active local model receives only that file and the user's bounded instruction, and returns a complete replacement proposal or a clarification request.
+- Proposals are never written automatically. The user reviews the proposed content in the editor, can modify it, and then uses the existing one-use approval flow. The server rereads the selected file, pins the original SHA-256, enforces the workspace path/extension/sensitive-file/size rules, and the update route rechecks the hash and creates a verified backup before replacement.
+- AI-assisted editing is limited to complete files that fit the active model context; larger files remain available through the manual editor. No shell, arbitrary paths, extra-file writes, or cloud inference are added.
+
 ## Jinky local task verification, workspace and voice hardening — v1.6.525
 
 - Approved DAG execution now returns through a post-run evidence review. The server verifies exact one-to-one node evidence identity before invoking the active local model; the review is explicitly metadata-only and cannot retry or mutate completed work. The task result UI displays status/checks, and generated shared assets expose a direct SHA-256 integrity verification action.
