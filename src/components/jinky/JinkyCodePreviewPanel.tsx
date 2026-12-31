@@ -332,6 +332,8 @@ export const JinkyCodePreviewPanel: React.FC<JinkyCodePreviewPanelProps> = ({
   const [stateAdapterAvailable, setStateAdapterAvailable] = useState(false);
   const [savingRuntimeState, setSavingRuntimeState] = useState(false);
   const stateSaveRequestRef = useRef<string | null>(null);
+  const stateSaveTimeoutRef = useRef<number | null>(null);
+  const restoreRequestSentRef = useRef<string | null>(null);
   const [resizingHeight, setResizingHeight] = useState(false);
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
   const copyTimerRef = useRef<number | null>(null);
@@ -357,11 +359,15 @@ export const JinkyCodePreviewPanel: React.FC<JinkyCodePreviewPanelProps> = ({
     setStateAdapterAvailable(false);
     setSavingRuntimeState(false);
     stateSaveRequestRef.current = null;
+    restoreRequestSentRef.current = null;
+    if (stateSaveTimeoutRef.current !== null) window.clearTimeout(stateSaveTimeoutRef.current);
+    stateSaveTimeoutRef.current = null;
     onSimulationActionsChange?.(previewId, []);
   }, [previewId, reloadNonce, artifact.html, onSimulationActionsChange]);
 
   useEffect(() => () => {
     if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+    if (stateSaveTimeoutRef.current !== null) window.clearTimeout(stateSaveTimeoutRef.current);
   }, []);
 
   useEffect(() => {
@@ -403,7 +409,8 @@ export const JinkyCodePreviewPanel: React.FC<JinkyCodePreviewPanelProps> = ({
       if (data.type === 'simulation-state-adapter') {
         const available = data.available === true;
         setStateAdapterAvailable(available);
-        if (available && initialRuntimeState !== undefined) {
+        if (available && initialRuntimeState !== undefined && restoreRequestSentRef.current !== expectedId) {
+          restoreRequestSentRef.current = expectedId;
           iframeRef.current?.contentWindow?.postMessage({
             source: 'panelforge-jinky-parent',
             type: 'restore-simulation-state',
@@ -417,6 +424,8 @@ export const JinkyCodePreviewPanel: React.FC<JinkyCodePreviewPanelProps> = ({
       if (data.type === 'simulation-state-save-result') {
         if (typeof data.requestId !== 'string' || data.requestId !== stateSaveRequestRef.current) return;
         stateSaveRequestRef.current = null;
+        if (stateSaveTimeoutRef.current !== null) window.clearTimeout(stateSaveTimeoutRef.current);
+        stateSaveTimeoutRef.current = null;
         setSavingRuntimeState(false);
         if (data.ok === true) {
           try {
@@ -574,6 +583,14 @@ export const JinkyCodePreviewPanel: React.FC<JinkyCodePreviewPanelProps> = ({
                   const requestId = Date.now().toString(36) + '-state';
                   stateSaveRequestRef.current = requestId;
                   setSavingRuntimeState(true);
+                  if (stateSaveTimeoutRef.current !== null) window.clearTimeout(stateSaveTimeoutRef.current);
+                  stateSaveTimeoutRef.current = window.setTimeout(() => {
+                    if (stateSaveRequestRef.current !== requestId) return;
+                    stateSaveRequestRef.current = null;
+                    stateSaveTimeoutRef.current = null;
+                    setSavingRuntimeState(false);
+                    setSimulationResults(current => [...current.slice(-7), 'Session state save timed out. The simulation did not respond; try again after it finishes loading.']);
+                  }, 15000);
                   iframeRef.current?.contentWindow?.postMessage({
                     source: 'panelforge-jinky-parent',
                     type: 'request-simulation-state-save',
