@@ -733,6 +733,35 @@ export function validateJinkySttAudioPayload(audioBase64Value: unknown, mimeType
   return { ok: true, audioBase64, mimeType: 'audio/wav' };
 }
 
+
+export function isLikelyJinkyTtsEcho(transcript: string, spokenTexts: readonly string[]): boolean {
+  const normalize = (value: string) => value
+    .toLocaleLowerCase()
+    .replace(/[^\\p{L}\\p{N}]+/gu, ' ')
+    .trim()
+    .replace(/\\s+/g, ' ');
+  const text = normalize(transcript);
+  if (!text) return false;
+  const compactText = text.replace(/\\s/g, '');
+  if (compactText.length >= 8 && spokenTexts.some((spoken) => normalize(spoken).includes(text))) return true;
+
+  const words = text.split(' ').filter(Boolean);
+  if (words.length < 3) return false;
+  return spokenTexts.some((spoken) => {
+    const spokenWords = normalize(spoken).split(' ').filter(Boolean);
+    let cursor = 0;
+    let matched = 0;
+    for (const word of words) {
+      const found = spokenWords.indexOf(word, cursor);
+      if (found >= 0) {
+        matched += 1;
+        cursor = found + 1;
+      }
+    }
+    return matched / words.length >= 0.85;
+  });
+}
+
 export interface MicCaptureController {
   stop: () => void;
 }
