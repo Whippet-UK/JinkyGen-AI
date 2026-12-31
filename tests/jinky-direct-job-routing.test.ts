@@ -86,6 +86,7 @@ test('resolveJinkyAutonomousRoute classifies every job mode without auto-executi
   assert.equal(desktop.capabilityId, 'computer-use');
   assert.equal(desktop.requiresApproval, true);
   assert.equal(desktop.readOnly, false);
+  assert.equal(resolveJinkyAutonomousRoute('auto-orchestrate', 'Use my browser to search for the project documentation.').kind, 'computer-use');
 
   const desktopQuestion = resolveJinkyAutonomousRoute('auto-orchestrate', 'How do I open Chrome?');
   assert.equal(desktopQuestion.kind, 'chat');
