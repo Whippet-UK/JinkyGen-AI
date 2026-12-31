@@ -1712,6 +1712,9 @@ function promptLooksLikeCodeTask(promptText: string): boolean {
 }
 
 function promptLooksLikeWorkspaceTask(promptText: string): boolean {
+  const instructionalQuestion = /^(how|what|why|when|where|can you explain|could you explain)\b/i.test(promptText)
+    || /\b(how do i|how can i|how to|tell me how)\b/i.test(promptText);
+  if (instructionalQuestion) return false;
   const mentionsWorkspace = /\b(project|workspace|file|folder|document|repository)\b/i.test(promptText);
   const asksForWorkspaceWork = /\b(inspect|review|check|read|list|find|search|summarize|analyse|analyze|compare|verify|open|update|edit|modify|create|delete|rename|move|copy|organize|export|import)\b/i.test(promptText);
   return mentionsWorkspace && asksForWorkspaceWork;
