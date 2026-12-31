@@ -615,3 +615,8 @@
 - Matching sources refresh their indexed content while retaining the existing document ID and original added-at timestamp; renamed exports with a matching ID retain identity.
 - New documents still obey document-count and total-byte limits. Invalid or over-limit records are counted as skipped, and imports report added/refreshed/skipped totals.
 - Added regression coverage for source refresh, renamed source identity and invalid-record skipping.
+
+
+## Local knowledge backup scope isolation
+- Stable-ID matching during backup merge is now constrained to the same scope and project. A same-ID record from another project is imported independently instead of overwriting the existing project's document.
+- Added regression coverage for cross-project ID collisions.
