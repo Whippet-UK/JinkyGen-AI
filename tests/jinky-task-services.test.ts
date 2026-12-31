@@ -543,6 +543,33 @@ test('managed project workspace writes are exposed as approval-gated registered 
     assert.deepEqual(payload.preview.approvalsRequired.map((item: any) => item.nodeId), ['create-note']);
     assert.equal(payload.preview.approvalsRequired[0].permission, 'project-write');
     assert.equal(payload.preview.plan.nodes[0].inputs.tool, 'workspace.create');
+
+    const invalidUpdate = await fetch(`http://127.0.0.1:${address.port}/api/jinky/tasks/prepare`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        projectId: '123e4567-e89b-42d3-a456-426614174000',
+        plan: {
+          schemaVersion: 1,
+          summary: 'Update a workspace file without a current checksum.',
+          nodes: [{
+            id: 'update-file',
+            capabilityId: 'project-workspace-write',
+            operation: 'update',
+            purpose: 'Update a file.',
+            outputFormats: ['workspace-change'],
+            inputs: {
+              projectId: '123e4567-e89b-42d3-a456-426614174000',
+              tool: 'workspace.update',
+              input: { path: 'notes/brief.md', content: '# Changed' },
+            },
+          }],
+        },
+      }),
+    });
+    assert.equal(invalidUpdate.status, 400);
+    const invalidPayload = await invalidUpdate.json() as any;
+    assert.match(invalidPayload.errors.join(' '), /SHA-256/);
   } finally {
     await new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
   }
