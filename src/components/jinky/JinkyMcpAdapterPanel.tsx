@@ -231,7 +231,7 @@ export const JinkyMcpAdapterPanel: React.FC<{
       const response = await fetch(`/api/jinky/mcp/servers/${encodeURIComponent(server.id)}/call`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ tool: toolName, arguments: parsedArgs, confirmed: true }),
+        body: JSON.stringify({ tool: toolName, arguments: parsedArgs, confirmed: true, expectedEndpoint: server.endpoint }),
       });
       const data = await response.json() as { result?: unknown; error?: string };
       if (!response.ok) throw new Error(data.error || `MCP tool call failed (${response.status}).`);
