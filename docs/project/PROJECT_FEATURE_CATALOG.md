@@ -1,3 +1,10 @@
+## Jinky simulation action contracts — v1.6.570 (2026-12-31)
+
+- Registered actions may publish an optional JSON Schema-style object contract (2,000-character cap). Jinky receives the active catalogue and uses declared field/type/required/value constraints when proposing changes.
+- Preview displays the schema and validates proposal loads and edited arguments immediately before sending. Supported validation covers object properties, required keys, primitive types, enums, numeric/string bounds, nested arrays/objects and `additionalProperties: false`.
+- Schema-less older actions remain usable; simulation handlers must always validate inputs themselves. The user still explicitly approves each action.
+- Source/test changes committed; test execution and browser acceptance pending.
+
 ## Jinky Jarvis current delivery status — v1.6.565 (2026-12-31)
 
 - **Task orchestration:** embedded Task Planner in the existing Jinky workspace supports capability-checked proposals, one-use approval and streamed execution. End-to-end runtime acceptance remains pending.
