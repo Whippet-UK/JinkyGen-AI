@@ -1,3 +1,10 @@
+## v1.6.570 — 2026-12-31 — Simulation action schema enforcement
+
+- Added a bounded JSON Schema-style validator for simulation action arguments: required fields, primitive types, enums, numeric/string bounds, nested object/array values and additionalProperties=false.
+- Preview validates loaded Jinky proposals and manually edited arguments against registered schemas before sending; schema-less legacy actions remain compatible.
+- Added focused validator regression cases. Tests, typecheck, build and browser runtime were not executed.
+- **Files changed:** `src/utils/jinkySimulationActions.ts`, `src/components/jinky/JinkyCodePreviewPanel.tsx`, `tests/jinky-code-preview.test.ts`, and project records.
+
 ## v1.6.569 — 2026-12-31 — Typed simulation action contracts
 
 - Extended the sandbox action registration API with an optional bounded JSON Schema-style argument contract; schemas are JSON-cloned and capped at 2,000 characters.
