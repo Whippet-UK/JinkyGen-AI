@@ -272,6 +272,8 @@ export const JinkyCreativeRoutePlanner: React.FC<{ initialBrief: string; project
     unmatchedClauses: string[];
     errors: string[];
     allExecutorsRegistered: boolean;
+    plannerSource?: 'local-model' | 'deterministic-fallback';
+    plannerWarning?: string | null;
     preview: { plan: { schemaVersion: 1; summary: string; nodes: unknown[] }; executionOrder: string[] } | null;
     nodeReadiness: Array<{
       nodeId: string;
@@ -1185,6 +1187,7 @@ export const JinkyCreativeRoutePlanner: React.FC<{ initialBrief: string; project
       <section className="mt-2 rounded border border-cyan-700/50 bg-[#0B0F15] p-2 space-y-2" aria-label="Proposed All-in-One DAG">
         <div className="flex flex-wrap items-center justify-between gap-2 text-[10px]">
           <strong className="text-cyan-200">All-in-One DAG proposal ({dagProposal.nodeReadiness.length} stage{dagProposal.nodeReadiness.length === 1 ? '' : 's'})</strong>
+          <span className="text-slate-400">{dagProposal.plannerSource === 'local-model' ? 'Planned by active local model' : 'Bounded rule-based fallback'}</span>
           {dagProposal.ok && dagProposal.preview && dagProposal.allExecutorsRegistered && (
             <button
               type="button"
@@ -1220,7 +1223,10 @@ export const JinkyCreativeRoutePlanner: React.FC<{ initialBrief: string; project
         {dagProposal.errors.length > 0 && (
           <p className="text-[10px] text-rose-300">{dagProposal.errors.join(' ')}</p>
         )}
-        <p className="text-[10px] text-slate-500">Advisory only · Auto-executes: no · Requires explicit one-use approval before dispatch.</p>
+        {dagProposal.plannerWarning && (
+          <p className="text-[10px] text-amber-200">Local-model planning was unavailable or rejected: {dagProposal.plannerWarning} The displayed plan uses the bounded fallback instead.</p>
+        )}
+        <p className="text-[10px] text-slate-500">Advisory only · Auto-executes: no · The plan is validated against registered executors and still requires explicit one-use approval before dispatch.</p>
       </section>
     )}
     {studioHealthError && <p role="alert" className="mt-2 text-[10px] text-rose-300">{studioHealthError}</p>}
