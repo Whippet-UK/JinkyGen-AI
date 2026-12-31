@@ -1910,3 +1910,6 @@ Blender-to-Unreal 5.9 game-asset exports now include source object scale and Eul
 
 
 - MCP DAG dataflow: local planning may now use a bounded `jinkyRef` marker to pass a value from an explicitly declared direct dependency into a later MCP tool argument. The execution layer resolves only successful dependency results, rejects undeclared dependencies/unsafe or missing paths, and enforces the 16 KB resolved-argument limit. Approval UI calls out these deferred bindings. Added an end-to-end task-service regression case covering a two-tool MCP DAG and one-use approval. Commits: `ba1433661325`, `c6321625b5ce5954a7bcdbfca13aad820fb3ed84`, `3b1728c09d2410483f1dc67ea258541be4f50844`.
+
+
+- Follow-up: the MCP dependency-flow integration test now also submits a deliberately undeclared reference and confirms approval preparation rejects it before any MCP call. Commit: `74ce80d9f4fc8904e48cf5f3b09b85a2ac4ca1b2`.
