@@ -217,6 +217,7 @@ interface JinkyCodePreviewPanelProps {
   onAskJinkyToFix?: (errors: string[]) => void;
   onClose: () => void;
   onRuntimeState?: (state: unknown) => void;
+  onSimulationActionsChange?: (actions: Array<{ id: string; description: string }>) => void;
   onSaveToShelf?: (artifact: PreviewArtifact) => void;
   isSavedToShelf?: boolean;
 }
@@ -235,6 +236,7 @@ export const JinkyCodePreviewPanel: React.FC<JinkyCodePreviewPanelProps> = ({
   onAskJinkyToFix,
   onClose,
   onRuntimeState,
+  onSimulationActionsChange,
   onSaveToShelf,
   isSavedToShelf = false,
 }) => {
@@ -307,6 +309,7 @@ export const JinkyCodePreviewPanel: React.FC<JinkyCodePreviewPanelProps> = ({
           (item as { description: string }).description.length <= 120,
         ).slice(0, 20);
         setSimulationActions(safeActions);
+        onSimulationActionsChange?.(safeActions);
         return;
       }
       if (data.type === 'simulation-command-result') {
@@ -324,7 +327,7 @@ export const JinkyCodePreviewPanel: React.FC<JinkyCodePreviewPanelProps> = ({
     };
     window.addEventListener('message', onMessage);
     return () => window.removeEventListener('message', onMessage);
-  }, [previewId, reloadNonce, onRuntimeState]);
+  }, [previewId, reloadNonce, onRuntimeState, onSimulationActionsChange]);
 
   useEffect(() => {
     if (!resizingHeight) return;
