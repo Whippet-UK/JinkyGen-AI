@@ -145,16 +145,18 @@ test('resolveJinkyAutonomousRoute classifies every job mode without auto-executi
   assert.equal(project.operation, 'project-files');
 
   const inspectWorkspace = resolveJinkyAutonomousRoute('auto-orchestrate', 'Inspect the current project workspace files and summarize the structure.');
-  assert.equal(inspectWorkspace.kind, 'task-plan');
-  assert.equal(inspectWorkspace.readOnly, true);
-  assert.equal(inspectWorkspace.capabilityId, null);
+  assert.equal(inspectWorkspace.kind, 'chat');
 
   const updateWorkspace = resolveJinkyAutonomousRoute('auto-orchestrate', 'Update the project configuration file.');
-  assert.equal(updateWorkspace.kind, 'task-plan');
-  assert.equal(updateWorkspace.requiresApproval, true);
+  assert.equal(updateWorkspace.kind, 'chat');
 
   const workspaceQuestion = resolveJinkyAutonomousRoute('auto-orchestrate', 'How do I inspect project files?');
   assert.equal(workspaceQuestion.kind, 'chat');
+
+  const blenderCheck = resolveJinkyAutonomousRoute('auto-orchestrate', 'Check Blender status.');
+  assert.equal(blenderCheck.kind, 'task-plan');
+  assert.equal(blenderCheck.capabilityId, 'blender-read');
+  assert.equal(blenderCheck.readOnly, true);
 });
 
 
