@@ -2,7 +2,7 @@
 
 ### Repository state
 - Repository: Whippet-UK/PanelForge, branch main.
-- Source commits: shelf storage 4a6a18fe673545822ea45710934ea0aa1389f18a; shelf panel a62a4a1d4b33c666974c3ad901c74f7efce4461a; preview Save control c58c5128f9229fe6bd798951ae4bf72aa38fa6bd; workspace integration 6a451dd3c0f09cd62ae4c7118290f58ba3178e5c; title parsing fix 69acc6ad4af090c526084749b69a982f6b17f4ef; tests 44f61d5d47efb65b25e7a8456181192ab529e58f; test script 62247009179776d520b6cccfa26126e8d428c0df.
+- Source commits: shelf storage 4a6a18fe673545822ea45710934ea0aa1389f18a; shelf panel a62a4a1d4b33c666974c3ad901c74f7efce4461a; preview Save control c58c5128f9229fe6bd798951ae4bf72aa38fa6bd; workspace integration 6a451dd3c0f09cd62ae4c7118290f58ba3178e5c; title parsing fix 69acc6ad4af090c526084749b69a982f6b17f4ef; tests 44f61d5d47efb65b25e7a8456181192ab529e58f; test script 62247009179776d520b6cccfa26126e8d428c0df. Saved-preview render guard 2056b59e7f12186dbbf9dd345c19c641956165b6; test target compatibility 18d4e0935f7c1ef99c6e50202c3b5e3bf1252a92; saved artifact priority 109e6442d63977f4f40f98a465c6d3840e44ec47.
 - Files: src/utils/jinkySimulationShelf.ts, src/components/jinky/JinkySimulationShelfPanel.tsx, src/components/jinky/JinkyCodePreviewPanel.tsx, src/components/jinky/JinkyServiceWorkspace.tsx, tests/jinky-simulation-shelf.test.ts, package.json and project records.
 
 ### Delivered
