@@ -1,3 +1,8 @@
+## v1.6.585 — 2026-12-31 — Keep the STT deadline active through response parsing
+
+- Extended the 60-second local STT deadline through JSON response-body parsing, not just until response headers arrive. Slow/incomplete response bodies are now bounded by the same abort controller.
+- Timeout cleanup remains in a `finally` block. No tests, typecheck, build or local sidecar runtime acceptance were run.
+
 ## v1.6.584 — 2026-12-31 — Bound stalled local speech transcription requests
 
 - Added a 60-second timeout to the browser's local `/api/jinky/stt` request. A stalled sidecar/network request can no longer leave the microphone permanently in its transcribing state.
