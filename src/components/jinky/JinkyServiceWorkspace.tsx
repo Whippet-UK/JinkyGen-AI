@@ -4238,15 +4238,16 @@ export const JinkyServiceWorkspace: React.FC = () => {
                         autonomousRoute={message.autonomousRoute ?? null}
                         autoPrepareCua={Boolean(message.autoPrepareCua)}
                         onTaskComplete={(summary, jobId) => {
+                          const routeKind = message.autonomousRoute?.kind ?? (message.autoPrepareCua ? 'computer-use' : 'task-plan');
                           const conversationSummary = jobId ? `${summary} Saved task record: ${jobId}.` : summary;
                           setMessages(current => current.map(item => item.id === message.id
                             ? { ...item, content: conversationSummary }
                             : item));
-                          recordActivity('Autonomous task completed', jobId ? `Saved task record ${jobId}.` : summary, 'success');
+                          recordActivity(routeKind === 'computer-use' ? 'Computer Use completed' : 'Autonomous task completed', jobId ? `Saved task record ${jobId}.` : summary, 'success');
                           if (activeProject && activeProjectSessionId) {
                             void persistProjectEvent('assistant.response', {
                               content: conversationSummary,
-                              routedKind: 'task-plan',
+                              routedKind: routeKind,
                               jobId: jobId ?? null,
                               executionCompleted: true,
                             }).catch(historyError => recordActivity(
@@ -4257,15 +4258,16 @@ export const JinkyServiceWorkspace: React.FC = () => {
                           }
                         }}
                         onTaskFailure={(failure) => {
+                          const routeKind = message.autonomousRoute?.kind ?? (message.autoPrepareCua ? 'computer-use' : 'task-plan');
                           const conversationSummary = `The approved task could not be completed: ${failure}`;
                           setMessages(current => current.map(item => item.id === message.id
                             ? { ...item, content: conversationSummary }
                             : item));
-                          recordActivity('Autonomous task failed', failure, 'error');
+                          recordActivity(routeKind === 'computer-use' ? 'Computer Use failed' : 'Autonomous task failed', failure, 'error');
                           if (activeProject && activeProjectSessionId) {
                             void persistProjectEvent('assistant.response', {
                               content: conversationSummary,
-                              routedKind: 'task-plan',
+                              routedKind: routeKind,
                               executionFailed: true,
                             }).catch(() => undefined);
                           }
