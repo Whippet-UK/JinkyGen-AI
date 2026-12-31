@@ -41,7 +41,9 @@ import {
   type VoiceSynthesisOverrides,
   formatKokoroVoiceLabel,
   inferKokoroLangFromVoice,
+  isJinkyTtsEchoWindowActive,
   isLikelyJinkyTtsEcho,
+  JINKY_TTS_ECHO_GRACE_MS,
   normalizeVoiceCommand,
   looksLikeJinkyVoiceModelCommand,
   resolveJinkyVoiceModelCommand,
@@ -790,6 +792,7 @@ export const JinkyServiceWorkspace: React.FC = () => {
   const generatingRef = useRef(generating);
   const voiceSpeakingRef = useRef(voiceSpeaking);
   const ttsEchoTextsRef = useRef<string[]>([]);
+  const ttsEchoGraceUntilRef = useRef(0);
   const statusReadyRef = useRef(Boolean(status?.ready));
   const pendingPatchRef = useRef(pendingPatch);
   const speechQueueRef = useRef<JinkySpeechQueue | null>(null);
@@ -1187,13 +1190,19 @@ export const JinkyServiceWorkspace: React.FC = () => {
     thoughtFilterRef.current.reset();
     sentenceBufferRef.current = '';
     ttsEchoTextsRef.current = [];
+    ttsEchoGraceUntilRef.current = 0;
     voiceSpeakingRef.current = false;
     speechQueueRef.current?.cancelAll();
     setVoiceSpeaking(false);
   }, []);
 
-  const isLikelyTtsEcho = useCallback((transcript: string): boolean =>
-    isLikelyJinkyTtsEcho(transcript, ttsEchoTextsRef.current), []);
+  const isLikelyTtsEcho = useCallback((transcript: string): boolean => {
+    if (!isJinkyTtsEchoWindowActive(voiceSpeakingRef.current, ttsEchoGraceUntilRef.current)) {
+      ttsEchoTextsRef.current = [];
+      return false;
+    }
+    return isLikelyJinkyTtsEcho(transcript, ttsEchoTextsRef.current);
+  }, []);
 
   const refreshVoiceStatus = useCallback(async () => {
     const requestId = ++voiceStatusRequestIdRef.current;
@@ -1402,14 +1411,15 @@ export const JinkyServiceWorkspace: React.FC = () => {
       onQueueStatus: (queueStatus) => setVoiceQueueStatus(queueStatus),
       onSpeakingChange: (speaking) => {
         voiceSpeakingRef.current = speaking;
+        ttsEchoGraceUntilRef.current = speaking ? 0 : Date.now() + JINKY_TTS_ECHO_GRACE_MS;
         setVoiceSpeaking(speaking);
         if (!speaking) {
-          ttsEchoTextsRef.current = [];
           setVoiceCardFeedback((curr) => (curr?.tone === 'info' && curr.text.startsWith('Synthesizing') ? null : curr));
         }
       },
       onError: (msg) => {
         ttsEchoTextsRef.current = [];
+        ttsEchoGraceUntilRef.current = 0;
         voiceSpeakingRef.current = false;
         setVoiceSpeaking(false);
         setNotice(msg);
