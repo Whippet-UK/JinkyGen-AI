@@ -172,7 +172,7 @@ export const JinkyLocalRagPanel: React.FC<JinkyLocalRagPanelProps> = ({
       const merged = mergeRagDocumentCollection(documents, parsed.documents);
       if (merged.added + merged.updated > 0) {
         onChange(merged.documents);
-        onActivity?.('Merged local knowledge backup', `${merged.added} added, `${merged.updated} refreshed`);
+        onActivity?.('Merged local knowledge backup', `${merged.added} added, ${merged.updated} refreshed`);
       }
       setFeedback(`Merged backup: ${merged.added} added, ${merged.updated} refreshed${merged.skipped ? `, ${merged.skipped} skipped by validation or index limits` : ''}.`);
     } catch {
