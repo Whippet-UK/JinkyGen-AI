@@ -3485,7 +3485,7 @@ export const JinkyServiceWorkspace: React.FC = () => {
             <ModelLicenseNotice models={[
               { name: 'models/voice/kokoro-v1.0.onnx', role: 'Kokoro TTS model weights' },
               { name: 'models/voice/voices-v1.0.bin', role: 'Kokoro voice pack' },
-              { name: voiceStatus?.whisperModel || 'Faster-Whisper STT model (exact revision not reported)', role: 'Whisper speech recognition model' },
+              { name: voiceStatus?.whisperModelRepo || `Faster-Whisper ${voiceStatus?.whisperModel || 'base'}`, role: `Speech recognition model · ${voiceStatus?.whisperComputeType || 'int8'} CPU${voiceStatus?.whisperLocalOnly ? ' · local cache only' : ' · auto-download enabled'}` },
               { name: voiceSettings.voice, role: 'Selected Kokoro voice preset' },
             ]} compact />
             <div className="border-t border-slate-800/80 pt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4 items-end">
