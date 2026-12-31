@@ -544,3 +544,13 @@
 - Reuses the same explicit Capture frame for Jinky action and existing local image attachment/vision path. The selected screen/window is never controlled: no mouse/keyboard injection, CUA session or desktop action is started by this feature.
 - **Validation:** source-only implementation; no browser runtime, share-permission, multi-monitor, or local vision-model test was run. Snapshot-only, not continuous screen streaming.
 - **Files:** `src/components/jinky/JinkyServiceWorkspace.tsx` and project records/crosswalk. No dependencies/models/providers/credentials changed.
+
+
+## v1.6.586 — 2026-12-31 — Preserve Jinky STT timeout through response-body parsing
+
+- Fixed a timeout edge case in local Whisper transcription: fetch can resolve when response headers arrive while `response.json()` remains stalled. The timeout abort was previously swallowed by the JSON parse fallback, making the microphone appear to finish with an empty transcript rather than report the timeout.
+- Added `readJinkySttResponseBody` so an aborted body read caused by the active timeout raises the same actionable timeout error; malformed JSON remains a tolerated empty response when no timeout occurred or capture was intentionally stopped.
+- Added regression tests for both the stalled-body timeout and ordinary malformed JSON fallback.
+- **Validation:** GitHub source writes only; automated tests, typecheck, production build and Windows microphone/sidecar acceptance have not yet run. CI on the resulting main head must pass before this change is called validated.
+- **Affected files:** `src/utils/jinkyVoice.ts`, `tests/jinky-voice-code-filter.test.ts`, `docs/project/PROJECT_CHANGELOG.md`, `docs/project/PROJECT_ISSUES_AND_FIXES.md`, `docs/project/PHASE_DELIVERY_LOG.md`, `docs/history/INDEX.md`, `docs/WORK_SESSION_HANDOVER.md`.
+- **Dependencies:** none changed.
