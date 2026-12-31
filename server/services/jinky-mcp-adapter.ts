@@ -554,9 +554,11 @@ export async function runJinkyMcpToolApproved(
   const server = config.servers.find(item => item.id === serverId);
   const discoveredTool = server?.discoveredTools.find(tool => tool.name === toolName);
   if (!server || !server.enabled || server.lastHealth !== 'online' || !isMcpToolAllowed(server, toolName)
-    || (expectedEndpoint !== undefined && server.endpoint !== expectedEndpoint)
     || !discoveredTool || !isSafeMcpTool(discoveredTool)) {
     throw new Error('The MCP server or tool is no longer enabled, online, allowlisted and permitted by the no-arbitrary-command policy.');
+  }
+  if (expectedEndpoint !== undefined && server.endpoint !== expectedEndpoint) {
+    throw new Error('The MCP server endpoint changed after the task approval preview.');
   }
   const session = await initializeMcpSession(server.endpoint, 'PanelForge-Jinky', { signal, timeoutMs: MCP_TOOL_CALL_TIMEOUT_MS });
   const { result } = await postMcpJsonRpc(
