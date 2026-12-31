@@ -1,3 +1,28 @@
+## 219. Full current status and outstanding work queue (v1.6.554, 2026-12-31)
+
+### Repository and latest CI evidence
+- Verified `main` head: `30ea25782bf49844a4955d8e0624dfe976a1c8c2` (v1.6.553).
+- Windows Actions run [52893166597](https://github.com/Whippet-UK/PanelForge/actions/runs/52893166597) is **completed: failure**. This corrects the earlier in-chat update that described it as still running.
+- Passed: NumPy/SciPy installation; Python syntax checks; Voice Generator backend tests **7/7**; GIF FFmpeg engine tests **10/10**; npm locked dependency installation; Windows FFmpeg installation.
+- Failed at `npm run lint` / `tsc --noEmit`. Compiler parser diagnostics point to `server.ts` around lines 1820–1821 and 5230–5347; `src/components/jinky/JinkyLocalRagPanel.tsx` around lines 359 and 625–671; and `tests/jinky-task-services.test.ts` around line 669. These are syntax/parser failures; inspect current source and blame/history before deciding origin. Do not assume v1.6.553 caused them. AudioDeck API/bundle tests, the remaining Node test suite and production build were skipped.
+- v1.6.553 changed only two hybrid Voice Generator test stubs to emit valid 24 kHz mono PCM WAV files, plus its documentation. The new run confirms all seven Voice Generator tests now pass. No app runtime fix or local Windows STT acceptance is implied.
+
+### Ordered next work
+1. **Immediate CI blocker:** inspect the exact source around all reported TypeScript locations and relevant commit history; fix the underlying malformed strings/JSX/expressions minimally without broad rewrites; add/retain regression coverage.
+2. **Full CI acceptance:** rerun Windows Actions and require Python checks, TypeScript, AudioDeck API/bundle tests, all remaining Node/Jinky regression tests and production build to pass. Keep CI-001 open until every required step is green.
+3. **Jinky requirements parity:** complete the twelve-stage PDF audit against current code/tests, then audit VID-01–VID-14 from both videos. Record evidence, gaps and acceptance state per item; do not equate a UI control or registry entry with an end-to-end working capability.
+4. **Implementation:** deliver the next substantial connected Jinky batch based on the confirmed gaps, inside existing PanelForge. Candidate areas from the crosswalk include voice-directed switching among installed local models, authenticated calendar workflows, source-grounded file recall, document/invoice production from actual records, and safe browser/desktop execution. Choose only after checking existing routes, connectors and test coverage; do not duplicate existing foundations.
+5. **User-machine voice acceptance:** user must update main/restart, run the explicit Faster-Whisper Install/Repair while online, then test actual speech. STT remains unaccepted until a real phrase is transcribed and reaches Jinky. Existing TTS success does not prove microphone/STT works. Keep the 900 ms PDF aggregation detail as a parity item, not an automatic architecture replacement.
+6. **Connected-service acceptance:** confirm Calendar/Drive/Gmail/Telegram only when the relevant account/service is actually connected and authorised; no assumed connections or invented customer/project data.
+7. **Safety and scope:** preserve explicit CUA consent, visible progress, interruption/stop, final approval before external publishing/spend, local inference by default, existing installed models only, no Qwen 4 download/model replacement, no paid mandatory cloud provider, silent fallback or new credentials. Keep Blender/Unreal 5.9 game-asset creation in scope and CAD/3D printing out. Jinky is the assistant; Jarvis is inspiration. Do not reopen unrelated completed PanelForge phases.
+
+### Completed in this continuation
+- v1.6.553: fixed two invalid hybrid WAV test fixtures; verified by 7/7 tests in run 52893166597.
+- v1.6.554: captured the completed CI result, precise TypeScript blockers, skipped gates, and ordered remaining work in all project tracking records. Documentation only; no application source changed.
+
+### Records updated
+`docs/project/PROJECT_CHANGELOG.md`, `docs/project/PROJECT_ISSUES_AND_FIXES.md`, `docs/project/PHASE_DELIVERY_LOG.md`, `docs/history/INDEX.md`, and this handover. Keep this section current after every meaningful implementation, validation result, user-machine acceptance, or newly discovered blocker.
+
 ## 218. Hybrid Voice Generator Windows CI fixture correction (v1.6.553, 2026-12-31)
 
 - Verified current `main` at start: `46d07f560f619494de7e9c9bc33ec3fce4244953`; repository is unprotected and direct main delivery is permitted.
