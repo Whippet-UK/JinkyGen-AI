@@ -1,3 +1,23 @@
+## v1.6.549 — 2026-12-31 — Windows CI NumPy prerequisite (SOURCE CHANGE / CI VALIDATION PENDING)
+
+### Intent
+Correct the hosted Windows workflow so the Python Voice Generator tests run with the existing NumPy prerequisite already installed by PanelForge's voice setup.
+
+### Files changed
+- `.github/workflows/panelforge-validation.yml`
+- `docs/project/PROJECT_CHANGELOG.md`
+- `docs/project/PHASE_DELIVERY_LOG.md`
+- `docs/project/PROJECT_ISSUES_AND_FIXES.md`
+- `docs/WORK_SESSION_HANDOVER.md`
+- `docs/project/BUILD_ROADMAP.md`
+- `docs/history/INDEX.md`
+
+### Validation
+- Confirmed the prior Windows CI failure was three `ModuleNotFoundError: No module named 'numpy'` errors in Voice Generator tests; later TypeScript/build steps were skipped.
+- Added a CI setup step to install NumPy after setting up Python 3.12 and before Python unit tests.
+- No application dependency/version change; NumPy was already installed by the existing PanelForge voice setup flow.
+- Awaiting the new Windows workflow run; do not mark CI-001 fixed until it passes.
+
 ## v1.6.547 — 2026-12-31 — Jinky Whisper STT model download repair (SOURCE CHANGE / RUNTIME ACCEPTANCE PENDING)
 
 ### Intent
