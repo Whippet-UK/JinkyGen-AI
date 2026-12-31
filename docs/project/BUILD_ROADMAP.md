@@ -251,3 +251,10 @@ The following are test/acceptance checks only; none means the feature remains un
 
 
 - **Shared Creative Asset Registry — GIF Maker follow-up (v1.6.386, 2026-12-22):** completed GIF Maker exports are now registered from the existing gif-story-maker/storage/exports directory when the export status route is polled. GIF/WebP/APNG become image assets; MP4/WebM/MOV become video assets. The original export is preserved and registration is idempotent. Automated regression coverage is wired into Windows CI; hosted validation and local export discovery remain pending.
+
+
+## User-directed Jinky Jarvis prompt-pack follow-on — 2026-12-31
+
+The user has separately confirmed the twelve-stage "Build Jarvis with Claude Opus 5.6" prompt pack as an additional Jinky target. Track it as a distinct follow-on crosswalk rather than silently reopening or rewriting the roadmap's completed PanelForge baseline or Phase 23 delivery claim. The existing local inference/model, voice and Computer Use safety architecture remains the integration base. No paid provider, model replacement, new credential or dependency is approved by this note.
+
+The current handover records source-backed foundations and the per-prompt audit state. In particular, local Faster-Whisper STT and setup diagnostics are implemented, but live Windows transcription is not yet confirmed; Prompt 02's 900 ms phrase aggregation is not present in the inspected path. Continue from the exact next actions in `docs/WORK_SESSION_HANDOVER.md` and issue VOICE-003. Do not claim the twelve prompts complete until each stage has been cross-checked against source, tests and required runtime evidence.
