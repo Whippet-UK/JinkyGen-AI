@@ -30,6 +30,8 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Install existing Python test prerequisite
+        run: python -m pip install numpy
       - name: Validate offline Voice Generator backend syntax and worker behavior
         run: |
           python -m py_compile scripts/voice_generator_backend.py scripts/voice_generator_diagnostics.py tests/voice_generator_backend_test.py
