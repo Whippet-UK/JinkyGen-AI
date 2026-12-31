@@ -1986,3 +1986,6 @@ Blender-to-Unreal 5.9 game-asset exports now include source object scale and Eul
 
 
 - MCP capability notes now include discovered output-schema summaries in addition to input schema, exact tool identity and endpoint. The local planner can select dependency result paths from declared output shape, with actual path/value validation still enforced against completed JSON results at execution. Relevant implementation commits: `bff86dafbdfe91cb8fd600c0f4a4de074df1f7f3`, `9aa49ec9736325aefe7fa128c9ccdb6575625be0`, `83c20f7d51cf922e7ae9aa9120dd527d751c31ec` (catalogue: `a025efd8c8cb1c83ef22762a7953296ca4d020ad`).
+
+
+- The MCP task-service dataflow regression case now explicitly asserts that both upstream and downstream tools' discovered output schemas reach the local planner catalogue. Commits: `0ce429327b7c42de4c7f5b993eefc3315be72c6a`, `98057083d4502a72520bd78302b1151eac52744b`, `27e15c13fcaf60b96a7a71f7bc849dcbcf7cce5c`.
