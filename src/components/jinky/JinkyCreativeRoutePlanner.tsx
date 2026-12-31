@@ -195,7 +195,7 @@ type CuaRuntimeStatus = {
   approvalNote: string;
 };
 
-export const JinkyCreativeRoutePlanner: React.FC<{ initialBrief: string; projectId?: string; autoPrepareImage?: boolean; autoPrepareTask?: JinkyDirectCreativeJob | null; autoProposeDag?: boolean; showBriefControls?: boolean }> = ({ initialBrief, projectId, autoPrepareImage = false, autoPrepareTask = null, autoProposeDag = false, showBriefControls = false }) => {
+export const JinkyCreativeRoutePlanner: React.FC<{ initialBrief: string; projectId?: string; autoPrepareImage?: boolean; autoPrepareTask?: JinkyDirectCreativeJob | null; autoProposeDag?: boolean; showBriefControls?: boolean; onTaskComplete?: (summary: string, jobId?: string) => void }> = ({ initialBrief, projectId, autoPrepareImage = false, autoPrepareTask = null, autoProposeDag = false, showBriefControls = false, onTaskComplete }) => {
   const [brief, setBrief] = useState(initialBrief);
   const [generationPrompts, setGenerationPrompts] = useState<string[]>([initialBrief]);
   const [routes, setRoutes] = useState<ReturnType<typeof planCreativeRequest> | null>(() => planCreativeRequest(initialBrief));
@@ -1028,11 +1028,11 @@ export const JinkyCreativeRoutePlanner: React.FC<{ initialBrief: string; project
       setImages(generatedImages);
       setAssets(generatedAssets);
       const customMessage = outputList.find((output: any) => typeof output?.message === 'string')?.message;
-      setTaskMessage(
-        isImageGenPlan
-          ? `Image Studio completed ${generatedImages.length} sequential image step(s). Each PNG is registered as a versioned shared asset.`
-          : customMessage || `Task completed (${outputList.length} node result${outputList.length === 1 ? '' : 's'}).`,
-      );
+      const completionSummary = isImageGenPlan
+        ? `Image Studio completed ${generatedImages.length} sequential image step(s). Each PNG is registered as a versioned shared asset.`
+        : customMessage || `Task completed (${outputList.length} node result${outputList.length === 1 ? '' : 's'}).`;
+      setTaskMessage(completionSummary);
+      onTaskComplete?.(completionSummary, typeof completedPayload.jobId === 'string' ? completedPayload.jobId : undefined);
       const touchedAudioDeck = planSnapshot.nodes.some(node => node.capabilityId === 'audio-deck');
       setLastBlockedPlan(null);
       setPrepared(null);
