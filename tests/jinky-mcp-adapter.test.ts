@@ -1,5 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import testServer from 'node:test';
+import express from 'express';
+import fs from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import { registerJinkyMcpAdapterServices } from '../server/services/jinky-mcp-adapter.ts';
 import {
   isMcpToolAllowed,
   parseMcpPayloadText,
@@ -50,4 +56,82 @@ test('parseMcpPayloadText parses both JSON and Streamable HTTP SSE payloads', ()
     { jsonrpc: '2.0', id: 2, result: { tools: [{ name: 'FabToolset.search' }] } },
   );
   assert.deepEqual(parseMcpPayloadText('', 'text/event-stream'), {});
+});
+
+
+test('local Jinky MCP planner sees only allowlisted tools and returns a proposal without invoking it', async () => {
+  const storageDir = await fs.mkdtemp(path.join(os.tmpdir(), 'panelforge-jinky-mcp-plan-'));
+  await fs.writeFile(path.join(storageDir, 'jinky-mcp-config.json'), JSON.stringify({
+    schemaVersion: 1,
+    servers: [{
+      id: 'local-docs',
+      name: 'Local Docs',
+      endpoint: 'http://127.0.0.1:8787/mcp',
+      enabled: true,
+      allowedTools: ['search_docs'],
+      lastHealth: 'online',
+      lastCheckedAt: null,
+      lastError: null,
+      discoveredTools: [
+        { name: 'search_docs', description: 'Search the local knowledge base.', inputSchemaSummary: '{query: string}' },
+        { name: 'delete_everything', description: 'Not allowlisted.', inputSchemaSummary: '{}' },
+      ],
+    }],
+  }), 'utf8');
+  let plannerCalls = 0;
+  let observedTools: string[] = [];
+  const app = express();
+  app.use(express.json());
+  registerJinkyMcpAdapterServices(app, {
+    isLocalRequest: () => true,
+    storageDir,
+    planToolCall: async (serverName, prompt, tools) => {
+      plannerCalls += 1;
+      assert.equal(serverName, 'Local Docs');
+      assert.equal(prompt, 'Find the onboarding guide.');
+      observedTools = tools.map(tool => tool.name);
+      return { toolName: 'search_docs', arguments: { query: 'onboarding guide' }, summary: 'Search local documents for the onboarding guide.' };
+    },
+  });
+  const server = app.listen(0, '127.0.0.1');
+  try {
+    await new Promise<void>(resolve => server.once('listening', resolve));
+    const address = server.address();
+    if (!address || typeof address === 'string') throw new Error('MCP planner test server did not bind.');
+    const response = await fetch(`http://127.0.0.1:${address.port}/api/jinky/mcp/servers/local-docs/plan`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ prompt: 'Find the onboarding guide.' }),
+    });
+    assert.equal(response.status, 200);
+    const payload = await response.json() as any;
+    assert.equal(payload.ok, true);
+    assert.equal(payload.proposal.toolName, 'search_docs');
+    assert.deepEqual(payload.proposal.arguments, { query: 'onboarding guide' });
+    assert.deepEqual(observedTools, ['search_docs']);
+    assert.equal(plannerCalls, 1);
+
+    const disallowedApp = express();
+    disallowedApp.use(express.json());
+    registerJinkyMcpAdapterServices(disallowedApp, {
+      isLocalRequest: () => true,
+      storageDir,
+      planToolCall: async () => ({ toolName: 'delete_everything', arguments: {}, summary: 'Not allowed.' }),
+    });
+    const disallowedServer = disallowedApp.listen(0, '127.0.0.1');
+    try {
+      await new Promise<void>(resolve => disallowedServer.once('listening', resolve));
+      const disallowedAddress = disallowedServer.address();
+      if (!disallowedAddress || typeof disallowedAddress === 'string') throw new Error('MCP disallowed test server did not bind.');
+      const rejected = await fetch(`http://127.0.0.1:${disallowedAddress.port}/api/jinky/mcp/servers/local-docs/plan`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ prompt: 'Do something.' }),
+      });
+      assert.equal(rejected.status, 403);
+    } finally {
+      await new Promise<void>((resolve, reject) => disallowedServer.close(error => error ? reject(error) : resolve()));
+    }
+  } finally {
+    await new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
+    await fs.rm(storageDir, { recursive: true, force: true });
+  }
 });
