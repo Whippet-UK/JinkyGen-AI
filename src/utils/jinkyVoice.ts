@@ -16,8 +16,8 @@ function normalizeModelCommandName(value: string): string {
 
 /** Recognise only explicit model-selection phrasing; ordinary conversation is untouched. */
 export function looksLikeJinkyVoiceModelCommand(value: string): boolean {
-  return /^\\s*(?:(?:please\\s+)?(?:switch|change|select|load|use)\\s+(?:(?:over\\s+)?to\\s+)?(?:the\\s+)?(?:local\\s+)?model\\s+(?:to\\s+)?|(?:please\\s+)?(?:switch|change|select|load|use)\\s+to\\s+(?:the\\s+)?(?:local\\s+)?model\\s+)(.+?)\\s*[.!?]*\\s*$/i.test(value)
-    || /^\\s*(?:(?:please\\s+)?(?:switch|change|select|load|use)\\s+to\\s+)(?!the\\s+model\\b)(.+?)\\s*[.!?]*\\s*$/i.test(value);
+  return /^\s*(?:(?:please\s+)?(?:switch|change|select|load|use)\s+(?:(?:over\s+)?to\s+)?(?:the\s+)?(?:local\s+)?model\s+(?:to\s+)?|(?:please\s+)?(?:switch|change|select|load|use)\s+to\s+(?:the\s+)?(?:local\s+)?model\s+)(.+?)\s*[.!?]*\s*$/i.test(value)
+    || /^\s*(?:(?:please\s+)?(?:switch|change|select|load|use)\s+to\s+)(?!the\s+model\b)(.+?)\s*[.!?]*\s*$/i.test(value);
 }
 
 /** Resolve a spoken model request strictly against already-installed GGUF entries. */
@@ -26,7 +26,7 @@ export function resolveJinkyVoiceModelCommand(
   availableModels: readonly JinkyLocalModelChoice[],
 ): JinkyVoiceModelCommand {
   if (!looksLikeJinkyVoiceModelCommand(value)) return { kind: 'none' };
-  const match = value.match(/^\\s*(?:(?:please\\s+)?(?:switch|change|select|load|use)\\s+(?:(?:over\\s+)?to\\s+)?(?:the\\s+)?(?:local\\s+)?model\\s+(?:to\\s+)?|(?:please\\s+)?(?:switch|change|select|load|use)\\s+to\\s+(?:the\\s+)?(?:local\\s+)?model\\s+|(?:please\\s+)?(?:switch|change|select|load|use)\\s+to\\s+)(.+?)\\s*[.!?]*\\s*$/i);
+  const match = value.match(/^\s*(?:(?:please\s+)?(?:switch|change|select|load|use)\s+(?:(?:over\s+)?to\s+)?(?:the\s+)?(?:local\s+)?model\s+(?:to\s+)?|(?:please\s+)?(?:switch|change|select|load|use)\s+to\s+(?:the\s+)?(?:local\s+)?model\s+|(?:please\s+)?(?:switch|change|select|load|use)\s+to\s+)(.+?)\s*[.!?]*\s*$/i);
   const requested = (match?.[1] ?? '').trim();
   const target = normalizeModelCommandName(requested);
   if (!target) return { kind: 'not-found', requested };
