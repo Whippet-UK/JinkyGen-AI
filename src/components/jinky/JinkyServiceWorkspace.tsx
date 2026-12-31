@@ -256,6 +256,7 @@ interface ChatMessage {
   creativeTask?: JinkyDirectCreativeJob;
   autonomousRoute?: JinkyAutonomousRoute;
   autoProposeDag?: boolean;
+  autoPrepareCua?: boolean;
   attachedPhotos?: JinkyPhotoSummary[];
   photoEdit?: { photos: JinkyPhotoSummary[]; prompt: string; strength: number };
 }
@@ -436,7 +437,8 @@ function readStoredMessages(): ChatMessage[] {
       (item.role === 'user' || item.role === 'assistant') &&
       typeof item.content === 'string' &&
       (item.buildPlan === undefined || typeof item.buildPlan === 'boolean') &&
-      (item.awaitingBuildClarification === undefined || typeof item.awaitingBuildClarification === 'boolean'),
+      (item.awaitingBuildClarification === undefined || typeof item.awaitingBuildClarification === 'boolean') &&
+      (item.autoPrepareCua === undefined || typeof item.autoPrepareCua === 'boolean'),
     ).map((item): ChatMessage => {
       const validSources = Array.isArray(item.sources)
         ? item.sources.filter((src): src is WebSource =>
@@ -2237,6 +2239,41 @@ export const JinkyServiceWorkspace: React.FC = () => {
     }
     const autonomousRoute = !options.patchRequestedOverride ? resolveJinkyAutonomousRoute(jobMode, rawPromptText) : null;
     const directCreativeJob = autonomousRoute?.directJob ?? null;
+    if (autonomousRoute?.kind === 'computer-use' && !generating && !pendingPatch) {
+      cancelVoiceOutput();
+      const userMessage: ChatMessage = { id: makeMessageId(), role: 'user', content: rawPromptText };
+      const assistantMessage: ChatMessage = {
+        id: makeMessageId(),
+        role: 'assistant',
+        content: 'Jinky has routed this to Computer Use. Review the desktop goal below, check that the correct applications are visible, then explicitly consent before starting. High-impact actions still require separate approval and you can Emergency Stop at any time.',
+        autonomousRoute,
+        autoPrepareCua: true,
+      };
+      lastAssistantTurnIdRef.current = assistantMessage.id;
+      setMessages(current => [
+        ...current.map(message => !options.patchRequestedOverride && message.buildPlan ? { ...message, buildPlan: false } : message),
+        userMessage,
+        assistantMessage,
+      ].slice(-MAX_SAVED_MESSAGES));
+      if (options.clearInput) {
+        setPrompt('');
+        setPromptHistory(current => [rawPromptText, ...current.filter(item => item !== rawPromptText)].slice(0, 20));
+      }
+      setAutocompleteDismissed(false); setShowCommandsCard(false); setPatchRequestArmed(false);
+      setPendingPatch(null); setMetrics(null); setError(null);
+      setNotice('Computer Use is ready for review. No desktop action starts until you grant live-session consent.');
+      recordActivity('Desktop request routed to Computer Use', 'Waiting for explicit live-session consent.', 'success');
+      if (activeProject && activeProjectSessionId) {
+        try {
+          await persistProjectEvent('user.prompt', { prompt: rawPromptText, jobMode, routedKind: 'computer-use' });
+          await persistProjectEvent('assistant.response', { content: assistantMessage.content, routedKind: 'computer-use', consentRequired: true });
+          await persistProjectEvent('turn.completed', { jobMode, routedKind: 'computer-use', executionStarted: false });
+        } catch (historyError) {
+          recordActivity('Project route history save failed', historyError instanceof Error ? historyError.message : 'History save failed.', 'error');
+        }
+      }
+      return;
+    }
     if (autonomousRoute?.kind === 'multi-stage-dag' && !generating && !pendingPatch) {
       cancelVoiceOutput();
       const userMessage: ChatMessage = { id: makeMessageId(), role: 'user', content: rawPromptText };
@@ -3793,7 +3830,7 @@ export const JinkyServiceWorkspace: React.FC = () => {
                   {messages.map((message, messageIndex) => {
                     const precedingMessage = messages[messageIndex - 1];
                     const creativeBrief = precedingMessage?.role === 'user' ? precedingMessage.content : '';
-                    const showCreativePlanner = message.role === 'assistant' && message.state !== 'streaming' && (Boolean(message.creativeTask) || Boolean(message.autoProposeDag) || (/\b(image|illustration|picture|artwork|music|song|soundtrack|dubstep|audio|gif|animation)\b/i.test(creativeBrief) && /\b(create|make|generate|produce|compose|draw|design|animate|build)\b/i.test(creativeBrief)));
+                    const showCreativePlanner = message.role === 'assistant' && message.state !== 'streaming' && (Boolean(message.creativeTask) || Boolean(message.autoProposeDag) || Boolean(message.autoPrepareCua) || (/\b(image|illustration|picture|artwork|music|song|soundtrack|dubstep|audio|gif|animation)\b/i.test(creativeBrief) && /\b(create|make|generate|produce|compose|draw|design|animate|build)\b/i.test(creativeBrief)));
                     const parsed = message.role === 'assistant'
                       ? splitThinkTags(message.content, message.reasoning)
                       : { reasoning: '', content: message.content };
@@ -4198,6 +4235,7 @@ export const JinkyServiceWorkspace: React.FC = () => {
                         projectId={activeProject?.id}
                         autoPrepareTask={message.creativeTask ?? null}
                         autoProposeDag={Boolean(message.autoProposeDag)}
+                        autoPrepareCua={Boolean(message.autoPrepareCua)}
                         onTaskComplete={(summary, jobId) => {
                           const conversationSummary = jobId ? `${summary} Saved task record: ${jobId}.` : summary;
                           setMessages(current => current.map(item => item.id === message.id
