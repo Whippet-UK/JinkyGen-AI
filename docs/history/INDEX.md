@@ -1,3 +1,7 @@
+## 2026-12-31 — v1.6.546 Jinky Jarvis Prompt-Pack and STT Status Reconciliation
+
+- Recorded the twelve-prompt Jarvis target as a separate user-directed follow-on; reconciled existing local Faster-Whisper STT, microphone capture, setup diagnostics and the earlier TTS/STT proxy fix against the prompt pack. Live Windows STT remains unconfirmed, and the requested 900 ms cross-fragment phrase buffer is not present in the inspected path. Updated the handover and VOICE-003 issue record; documentation only, no runtime validation.
+
 ## 2026-12-30 — v1.6.471 Bounded Jinky Knowledge Evidence
 
 - Capped per-node and per-edge retained citation samples at 40 while preserving full unique evidence counts; added regression coverage for bounded storage and count integrity.
