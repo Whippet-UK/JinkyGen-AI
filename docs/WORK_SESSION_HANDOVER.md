@@ -1989,3 +1989,6 @@ Blender-to-Unreal 5.9 game-asset exports now include source object scale and Eul
 
 
 - The MCP task-service dataflow regression case now explicitly asserts that both upstream and downstream tools' discovered output schemas reach the local planner catalogue. Commits: `0ce429327b7c42de4c7f5b993eefc3315be72c6a`, `98057083d4502a72520bd78302b1151eac52744b`, `27e15c13fcaf60b96a7a71f7bc849dcbcf7cce5c`.
+
+
+- The ephemeral autonomous planner context now also includes the latest eight user/assistant turns (bounded to 6,000 characters), so follow-up task requests can refer to files, tools and decisions discussed immediately beforehand. Recent conversation, RAG and expanded-profile context remain untrusted reference data and are not added to persistent prompt/chat history. Commits: `0df4d309b29aab90021c0c47a96c3dfc9daaf7be`, `67fb76c61364aaa09eb854fed0339c0866050c0c`, `ec1c729f402ef0c6b1e14145f24ef94bdb038a40`.
