@@ -1907,3 +1907,6 @@ Blender-to-Unreal 5.9 game-asset exports now include source object scale and Eul
 
 
 - MCP safety refinement: the unified autonomous planner catalogue excludes command/shell/process/script-execution tools, while retaining safe domain-specific metadata/search tools. The standalone manual MCP planner applies the same safe-tool filter; direct calls remain explicit, allowlist-gated and confirmation-gated. The UI explains when no safe autonomous tools are available. The MCP adapter regression expectation was aligned with that filter. Commits: `ed7f1f001a9b`, `3ff3227ad3f7`, `ba4318abebe9`, `672709453df8f00f5df00c8a9bd72d8680e195c5`.
+
+
+- MCP DAG dataflow: local planning may now use a bounded `jinkyRef` marker to pass a value from an explicitly declared direct dependency into a later MCP tool argument. The execution layer resolves only successful dependency results, rejects undeclared dependencies/unsafe or missing paths, and enforces the 16 KB resolved-argument limit. Approval UI calls out these deferred bindings. Added an end-to-end task-service regression case covering a two-tool MCP DAG and one-use approval. Commits: `ba1433661325`, `c6321625b5ce5954a7bcdbfca13aad820fb3ed84`, `3b1728c09d2410483f1dc67ea258541be4f50844`.
