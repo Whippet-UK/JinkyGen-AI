@@ -223,3 +223,11 @@
 - Follow-up within v1.6.518: the active session is now registered before asynchronous monitor discovery, allowing Emergency Stop to interrupt startup. An abort is checked before native package probing and before any desktop action.
 
 - Startup interruption now resolves as a normal `stopped` session result with an audit entry (rather than a generic failure). Added a regression case that stops the session while monitor discovery is pending and verifies that vision is never called and the active-session lock is released.
+
+## v1.6.548 — 2026-12-31 — Jinky Jarvis video feature scope capture
+
+- Corrected the Jarvis target interpretation: the twelve-prompt PDF is the ordered foundation, while the companion video is an additional feature source and demonstrates capabilities not fully specified in the PDF.
+- Added `docs/project/JINKY_JARVIS_VIDEO_FEATURE_CROSSWALK.md` to capture voice-directed model switching, adjustable persona/humour, live simulation Q&A, camera visual input, shared-screen understanding and continuous interaction as separately auditable requirements.
+- Preserved PanelForge's existing local-inference and consent-gated Computer Use constraints; no paid provider, new model, credential, dependency or application source change was approved or made.
+- Recorded the failed Windows CI run on the preceding main head: three Python voice-generator tests could not import NumPy, so TypeScript and production-build steps were skipped. This must be resolved before that head is called CI-validated.
+- **Validation:** reviewed the supplied 20-page PDF, the linked companion video summary/transcript and current repository records; documentation-only changes. No application tests or runtime acceptance were performed.
