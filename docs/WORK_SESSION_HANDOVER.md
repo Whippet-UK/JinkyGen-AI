@@ -1954,3 +1954,6 @@ Blender-to-Unreal 5.9 game-asset exports now include source object scale and Eul
 - The generic MCP adapter now strips command/process/shell/terminal/PowerShell/exec tools from allowlists and rejects them again at invocation, including tools whose descriptions explicitly offer arbitrary command/script/code execution. This applies to both manual MCP calls and local-model-planned MCP calls. Safe domain-specific integrations remain available through per-tool allowlisting and explicit confirmation.
 - This preserves the dedicated Blender/Unreal controlled script bridges rather than allowing generic MCP tools to become an unrestricted shell.
 - Commits: `0205c26f86918a70d64b4c25664d1f0d8c6132c9`, `6590574ea93b8222a0e872bb827b9698ac9b9485`, `3079cff741ce4c8a21fa80583e6966c80247c07b`, `6d7260013d37ce3896e83f92433815608613dac4`, `213b672a6ee51a5ef01bc514d548b7ec29ae6865`, `0af7849ff9726943cb3c485bc62e53912a0f49d2`.
+
+
+- The combined workspace/MCP task-result summary variable was renamed to reflect both result types; no behavior change. Commit: `33df5432d1014fdc20a091566a75d6a38ccc6f1c`.
