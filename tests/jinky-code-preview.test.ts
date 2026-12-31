@@ -3,7 +3,7 @@ import { Script } from 'node:vm';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildSandboxedPreviewHtml, extractPreviewArtifact } from '../src/components/jinky/JinkyCodePreviewPanel.tsx';
-import { parseJinkySimulationActionProposal } from '../src/utils/jinkySimulationActions.ts';
+import { parseJinkySimulationActionProposal, validateJinkySimulationActionArguments } from '../src/utils/jinkySimulationActions.ts';
 
 
 function createPreviewBridge(previewId = 'bridge-test:0') {
@@ -219,4 +219,16 @@ test('Jinky generation guidance specifies a deterministic simulation save/restor
   assert.match(serverSource, /validate every field and allowed range/);
   assert.match(serverSource, /must not increment counters, replay events, or trigger external effects/);
   assert.match(serverSource, /Keep transient animation timers, DOM nodes and derived values out of the snapshot/);
+});
+
+
+test('validates simulation action proposals against their registered argument schema', () => {
+  const schema = { type: 'object', properties: { count: { type: 'integer', minimum: 0, maximum: 100 }, mode: { type: 'string', enum: ['slow', 'fast'] } }, required: ['count'], additionalProperties: false };
+  assert.equal(validateJinkySimulationActionArguments(schema, { count: 4, mode: 'fast' }), null);
+  assert.match(validateJinkySimulationActionArguments(schema, { mode: 'fast' }) ?? '', /count is required/);
+  assert.match(validateJinkySimulationActionArguments(schema, { count: 101 }) ?? '', /at most 100/);
+  assert.match(validateJinkySimulationActionArguments(schema, { count: 4.5 }) ?? '', /must be integer/);
+  assert.match(validateJinkySimulationActionArguments(schema, { count: 4, mode: 'turbo' }) ?? '', /enum values/);
+  assert.match(validateJinkySimulationActionArguments(schema, { count: 4, extra: true }) ?? '', /not an allowed argument/);
+  assert.equal(validateJinkySimulationActionArguments(undefined, { any: 'legacy' }), null);
 });
