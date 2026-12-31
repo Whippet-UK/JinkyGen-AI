@@ -1938,3 +1938,6 @@ Blender-to-Unreal 5.9 game-asset exports now include source object scale and Eul
 
 
 - MCP dependency outputs are normalized to a stable `{serverId, tool, result}` wrapper regardless of injected/production executor implementation. The planner is instructed to reference tool payloads via `result.*`; the two-tool DAG coverage now uses that exact path. Commits: `4fa4845756d18b1fdbcec9d80b60c2ccdaf17113`, `75fa02b35bb65dd0213d612858b7a12521bd67dd`, `b4f1ede058f5177629d563ef2e883ee4d53e764c`.
+
+
+- MCP task-service integration coverage now returns the same `{serverId, tool, result}` envelope as the production MCP adapter, ensuring dependency references are exercised against the real output contract. Commit: `6e671dcc89e962d54703c78d3c385cc9e1635ddd`.
