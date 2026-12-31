@@ -4263,7 +4263,7 @@ export const JinkyServiceWorkspace: React.FC = () => {
                           const routeKind = message.autonomousRoute?.kind ?? (message.autoPrepareCua ? 'computer-use' : 'task-plan');
                           const conversationSummary = jobId ? `${summary} Saved task record: ${jobId}.` : summary;
                           setMessages(current => current.map(item => item.id === message.id
-                            ? { ...item, content: conversationSummary }
+                            ? { ...item, content: conversationSummary, autoProposeDag: false, autoPrepareCua: false }
                             : item));
                           recordActivity(routeKind === 'computer-use' ? 'Computer Use finished' : 'Autonomous task completed', jobId ? `Saved task record ${jobId}.` : summary, 'success');
                           if (activeProject && activeProjectSessionId) {
@@ -4285,7 +4285,7 @@ export const JinkyServiceWorkspace: React.FC = () => {
                             ? `Computer Use could not start or complete: ${failure}`
                             : `The approved task could not be completed: ${failure}`;
                           setMessages(current => current.map(item => item.id === message.id
-                            ? { ...item, content: conversationSummary }
+                            ? { ...item, content: conversationSummary, autoProposeDag: false, autoPrepareCua: false }
                             : item));
                           recordActivity(routeKind === 'computer-use' ? 'Computer Use failed' : 'Autonomous task failed', failure, 'error');
                           if (activeProject && activeProjectSessionId) {
