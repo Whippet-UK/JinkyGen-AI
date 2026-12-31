@@ -1034,7 +1034,7 @@ export const JinkyServiceWorkspace: React.FC = () => {
     const normalized = (value: string) => value.toLowerCase().replace(/[^\\p{L}\\p{N}]+/gu, ' ').trim();
     const text = normalized(transcript);
     const words = text.split(/\\s+/).filter(Boolean);
-    if (text.replace(/\\s/g, '').length >= 12 && ttsEchoTextsRef.current.some(spoken => normalized(spoken).includes(text))) return true;
+    if (text.replace(/\\s/g, '').length >= 8 && ttsEchoTextsRef.current.some(spoken => normalized(spoken).includes(text))) return true;
     if (words.length < 3) return false;
     return ttsEchoTextsRef.current.some(spoken => {
       const spokenWords = normalized(spoken).split(/\\s+/).filter(Boolean);
