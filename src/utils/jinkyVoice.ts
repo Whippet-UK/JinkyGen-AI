@@ -926,6 +926,7 @@ export async function startMicSilenceMonitor(options: {
         controller.abort();
       }, JINKY_STT_REQUEST_TIMEOUT_MS);
       let resp: Response;
+      let data: { text?: string; error?: string } | null;
       try {
         resp = await fetch('/api/jinky/stt', {
           method: 'POST',
@@ -933,6 +934,7 @@ export async function startMicSilenceMonitor(options: {
           body: JSON.stringify({ audioBase64, mimeType: 'audio/wav' }),
           signal: controller.signal,
         });
+        data = await resp.json().catch(() => null) as { text?: string; error?: string } | null;
       } catch (error) {
         if (timedOut && !stopped) {
           throw new Error('Local speech recognition took too long and was cancelled. Check that the Faster-Whisper service is responding, then try speaking again.');
@@ -942,7 +944,6 @@ export async function startMicSilenceMonitor(options: {
         window.clearTimeout(timeoutId);
       }
       if (stopped) return;
-      const data = await resp.json().catch(() => null) as { text?: string; error?: string } | null;
       if (!resp.ok) {
         options.onError(data?.error || `Speech transcription failed (HTTP ${resp.status}).`);
         return;
