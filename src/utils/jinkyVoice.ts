@@ -693,8 +693,18 @@ export async function startMicSilenceMonitor(options: {
     throw new Error(messages[name] || (cause instanceof Error ? cause.message : 'Could not open the microphone input device.'));
   }
 
-  const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-  const audioCtx = new AudioCtx();
+  const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+  if (!AudioCtx) {
+    for (const track of stream.getTracks()) track.stop();
+    throw new Error('This browser does not provide the Web Audio API required for microphone capture.');
+  }
+  let audioCtx: AudioContext;
+  try {
+    audioCtx = new AudioCtx();
+  } catch (error) {
+    for (const track of stream.getTracks()) track.stop();
+    throw new Error(error instanceof Error ? `Could not initialise microphone audio: ${error.message}` : 'Could not initialise microphone audio.');
+  }
   try {
     // Some browsers create an AudioContext in the suspended state even after
     // getUserMedia permission was granted. Resume it before relying on the
@@ -850,11 +860,12 @@ export async function startMicSilenceMonitor(options: {
     if (!stopped) options.onError('The microphone was disconnected or disabled. Reconnect it and start listening again.');
   };
   microphoneTrack?.addEventListener('ended', handleTrackEnded);
-  audioCtx.addEventListener('statechange', () => {
+  const handleAudioContextStateChange = () => {
     if (!stopped && audioCtx.state === 'suspended') {
       void audioCtx.resume().catch(() => options.onError('The browser suspended microphone audio. Re-enable audio for this tab and restart listening.'));
     }
-  });
+  };
+  audioCtx.addEventListener('statechange', handleAudioContextStateChange);
   source.connect(processor);
   processor.connect(silentOutput);
   silentOutput.connect(audioCtx.destination);
@@ -864,6 +875,7 @@ export async function startMicSilenceMonitor(options: {
       if (stopped) return;
       stopped = true;
       microphoneTrack?.removeEventListener('ended', handleTrackEnded);
+      audioCtx.removeEventListener('statechange', handleAudioContextStateChange);
       activeTranscription?.abort();
       activeTranscription = null;
       try {
