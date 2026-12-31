@@ -1,3 +1,10 @@
+## v1.6.550 — 2026-12-31 — Jinky Jarvis video feature source audit
+
+- Compared the six video-derived requirements (VID-01–VID-06) against current PanelForge source. Found manual local GGUF selection, tone-only response profiles, attached-image vision, and consent-gated CUA screen capture as partial foundations.
+- Did not find source evidence for voice-directed model switching, adjustable humour/personality, active-simulation state-grounded Q&A, live camera capture, a separate read-only screen-share conversation path, or the complete continuous voice/simulation interaction loop.
+- Updated the video crosswalk with exact source references and conservative statuses. These are source-review findings only; no runtime acceptance is implied.
+- **Validation:** source inspection only. No application code, dependency, model, provider, credential or runtime setting changed; no tests or Windows runtime checks were run.
+
 ## v1.6.549 — 2026-12-31 — Windows CI NumPy prerequisite
 
 - Fixed the Windows validation workflow's Python test setup: it now installs the already-existing `numpy` runtime package before running Voice Generator backend tests that import it.
