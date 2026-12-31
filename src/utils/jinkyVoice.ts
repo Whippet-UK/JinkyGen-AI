@@ -669,14 +669,29 @@ export async function startMicSilenceMonitor(options: {
   if (!navigator.mediaDevices?.getUserMedia) {
     throw new Error('Microphone capture is not supported in this browser.');
   }
-  const stream = await navigator.mediaDevices.getUserMedia({
-    audio: {
-      echoCancellation: true,
-      noiseSuppression: true,
-      autoGainControl: true,
-      channelCount: 1,
-    },
-  });
+  let stream: MediaStream;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({
+      audio: {
+        echoCancellation: true,
+        noiseSuppression: true,
+        autoGainControl: true,
+        channelCount: 1,
+      },
+    });
+  } catch (cause) {
+    const name = cause && typeof cause === 'object' && 'name' in cause ? String((cause as { name?: unknown }).name) : '';
+    const messages: Record<string, string> = {
+      NotAllowedError: 'Microphone permission was denied. Allow microphone access for this site, then start listening again.',
+      SecurityError: 'The browser blocked microphone access because this page is not in a permitted secure context.',
+      NotFoundError: 'No microphone input device was found. Connect the microphone or select the Micstream virtual input in Windows.',
+      DevicesNotFoundError: 'No microphone input device was found. Connect the microphone or select the Micstream virtual input in Windows.',
+      NotReadableError: 'The microphone is already in use or Windows could not open it. Close other apps using the device and try again.',
+      TrackStartError: 'Windows could not start the microphone. Check the device connection and whether another app is using it.',
+      OverconstrainedError: 'The selected microphone cannot satisfy the requested audio settings. Choose another input device.',
+    };
+    throw new Error(messages[name] || (cause instanceof Error ? cause.message : 'Could not open the microphone input device.'));
+  }
 
   const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
   const audioCtx = new AudioCtx();
