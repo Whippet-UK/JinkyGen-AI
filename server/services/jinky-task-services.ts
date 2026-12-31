@@ -56,6 +56,7 @@ import { registerJinkyMusicStudioCancelExecutor } from './jinky-music-studio-can
 import { registerJinkyImageStudioInpaintExecutor } from './jinky-image-studio-inpaint-adapter.ts';
 import { registerJinkyImageStudioVectorizeExecutor } from './jinky-image-studio-vectorize-adapter.ts';
 import { registerJinkyWebsiteBuilderExecutor } from './jinky-website-builder-adapter.ts';
+import { registerJinkyProjectWorkspaceTaskExecutors } from './jinky-project-workspace-task-adapter.ts';
 import { registerJinkyGameBuilderExecutor } from './jinky-game-starter-adapter.ts';
 import { registerJinkyRenderStudioEditExecutor } from './jinky-render-studio-edit-adapter.ts';
 import { registerJinkyRenderStudioSetModelExecutor } from './jinky-render-studio-model-adapter.ts';
@@ -112,6 +113,7 @@ let gifStoryStoryboardExecutorUnregister: (() => void) | null = null;
 let gifStoryExportExecutorUnregister: (() => void) | null = null;
 let gifStoryCancelExportExecutorUnregister: (() => void) | null = null;
 let gifStoryInterpolateExecutorUnregister: (() => void) | null = null;
+let projectWorkspaceExecutorsUnregister: (() => void) | null = null;
 
 export interface JinkyTaskServicesDeps {
   isLocalRequest: (req: Request) => boolean;
@@ -132,6 +134,7 @@ export interface JinkyTaskServicesDeps {
 
 /** Local-only task preview and explicit one-use execution approval gateway. */
 export function registerJinkyTaskServices(app: Express, deps: JinkyTaskServicesDeps): void {
+  if (!projectWorkspaceExecutorsUnregister) projectWorkspaceExecutorsUnregister = registerJinkyProjectWorkspaceTaskExecutors();
   if (!audioDeckExecutorUnregister) audioDeckExecutorUnregister = registerJinkyAudioDeckTaskExecutor();
   if (!audioDeckSummaryExecutorUnregister) audioDeckSummaryExecutorUnregister = registerJinkyAudioDeckProjectSummaryExecutor();
   if (!audioDeckJobStatusExecutorUnregister) audioDeckJobStatusExecutorUnregister = registerJinkyAudioDeckJobStatusExecutor();
