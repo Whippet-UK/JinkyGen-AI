@@ -206,12 +206,19 @@ export function buildSandboxedPreviewHtml(rawHtml: string, previewId: string): s
         window.parent.postMessage({ source: 'panelforge-jinky-preview', previewId: previewId, type: 'simulation-state', state: JSON.parse(json) }, '*');
       } catch (err) { reportError('Simulation state was not shared: ' + (err && err.message ? err.message : String(err))); }
     },
-    registerAction: function(id, description, handler) {
+    registerAction: function(id, description, handler, argumentSchema) {
       if (typeof id !== 'string' || !/^[a-z][a-z0-9._-]{0,63}$/.test(id)) throw new Error('Action id must be a lowercase identifier.');
       if (typeof description !== 'string' || !description.trim() || description.length > 120) throw new Error('Action description must be 1–120 characters.');
       if (typeof handler !== 'function') throw new Error('Action handler must be a function.');
       if (!actionHandlers[id] && Object.keys(actionHandlers).length >= 20) throw new Error('A preview may register at most 20 actions.');
-      actionHandlers[id] = { metadata: { id: id, description: description.trim() }, handler: handler };
+      var metadata = { id: id, description: description.trim() };
+      if (argumentSchema !== undefined) {
+        if (!argumentSchema || typeof argumentSchema !== 'object' || Array.isArray(argumentSchema)) throw new Error('Action argument schema must be a JSON object.');
+        var schemaJson = JSON.stringify(argumentSchema);
+        if (typeof schemaJson !== 'string' || schemaJson.length > 2000) throw new Error('Action argument schema must be 2,000 characters or fewer.');
+        metadata.argumentSchema = JSON.parse(schemaJson);
+      }
+      actionHandlers[id] = { metadata: metadata, handler: handler };
       publishActions();
       return function() { delete actionHandlers[id]; publishActions(); };
     },
@@ -294,7 +301,7 @@ interface JinkyCodePreviewPanelProps {
   onRuntimeState?: (state: unknown) => void;
   onRuntimeStateSaved?: (state: unknown) => void;
   initialRuntimeState?: unknown;
-  onSimulationActionsChange?: (previewId: string, actions: Array<{ id: string; description: string }>) => void;
+  onSimulationActionsChange?: (previewId: string, actions: Array<{ id: string; description: string; argumentSchema?: Record<string, unknown> }>) => void;
   proposedAction?: { actionId: string; arguments: Record<string, unknown> } | null;
   onSaveToShelf?: (artifact: PreviewArtifact) => void;
   isSavedToShelf?: boolean;
@@ -326,7 +333,7 @@ export const JinkyCodePreviewPanel: React.FC<JinkyCodePreviewPanelProps> = ({
   const [reloadNonce, setReloadNonce] = useState(0);
   const [copied, setCopied] = useState(false);
   const [runtimeErrors, setRuntimeErrors] = useState<string[]>([]);
-  const [simulationActions, setSimulationActions] = useState<Array<{ id: string; description: string }>>([]);
+  const [simulationActions, setSimulationActions] = useState<Array<{ id: string; description: string; argumentSchema?: Record<string, unknown> }>>([]);
   const [simulationArgs, setSimulationArgs] = useState<Record<string, string>>({});
   const [simulationResults, setSimulationResults] = useState<string[]>([]);
   const [stateAdapterAvailable, setStateAdapterAvailable] = useState(false);
@@ -395,13 +402,16 @@ export const JinkyCodePreviewPanel: React.FC<JinkyCodePreviewPanelProps> = ({
       }
       if (data.type === 'simulation-actions') {
         if (!Array.isArray(data.actions)) return;
-        const safeActions = data.actions.filter((item): item is { id: string; description: string } =>
+        const safeActions = data.actions.filter((item): item is { id: string; description: string; argumentSchema?: Record<string, unknown> } =>
           Boolean(item) && typeof item === 'object' &&
           typeof (item as { id?: unknown }).id === 'string' &&
           /^[a-z][a-z0-9._-]{0,63}$/.test((item as { id: string }).id) &&
           typeof (item as { description?: unknown }).description === 'string' &&
-          (item as { description: string }).description.length <= 120,
-        ).slice(0, 20);
+          (item as { description: string }).description.length <= 120 &&
+          ((item as { argumentSchema?: unknown }).argumentSchema === undefined ||
+            (Boolean((item as { argumentSchema?: unknown }).argumentSchema) && typeof (item as { argumentSchema?: unknown }).argumentSchema === 'object' && !Array.isArray((item as { argumentSchema?: unknown }).argumentSchema) &&
+              JSON.stringify((item as { argumentSchema: Record<string, unknown> }).argumentSchema).length <= 2000)),
+        ).slice(0, 20).map(item => ({ id: item.id, description: item.description, ...((item as { argumentSchema?: Record<string, unknown> }).argumentSchema ? { argumentSchema: (item as { argumentSchema: Record<string, unknown> }).argumentSchema } : {}) }));
         setSimulationActions(safeActions);
         onSimulationActionsChange?.(previewId, safeActions);
         return;
@@ -689,6 +699,7 @@ export const JinkyCodePreviewPanel: React.FC<JinkyCodePreviewPanelProps> = ({
                 <div key={action.id} className="rounded border border-slate-800 p-2">
                   <div className="text-xs text-slate-200">{action.description}</div>
                   <div className="mt-1 font-mono text-[10px] text-slate-500">{action.id}</div>
+                  {action.argumentSchema && <pre className="mt-1 overflow-x-auto whitespace-pre-wrap rounded bg-black/20 p-2 text-[10px] text-slate-400">{JSON.stringify(action.argumentSchema, null, 2)}</pre>}
                   {proposedAction?.actionId === action.id && (
                     <div className="mt-2 rounded border border-cyan-800/70 bg-cyan-950/30 p-2">
                       <p className="text-[10px] text-cyan-200">Jinky proposed this action from your natural-language request. Review the arguments before sending.</p>
