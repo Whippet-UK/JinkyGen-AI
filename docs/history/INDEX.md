@@ -1,3 +1,7 @@
+## 2026-12-31 — v1.6.551 Windows CI SciPy prerequisite
+
+- Extended the Python CI setup from NumPy-only to `numpy scipy` after the next test run exposed SciPy as the remaining missing prerequisite. Both are existing requirements in the Voice Generator runtime readiness contract; no application dependency was added or upgraded. CI validation pending.
+
 ## 2026-12-31 — v1.6.550 Jinky Jarvis video feature source audit
 
 - Audited six additional video requirements against PanelForge source. Found partial foundations for manual local-model selection, tone-only response profiles, attached-image vision and consent-gated CUA screen capture; did not establish voice-directed switching, humour/personality adjustment, active simulation Q&A, live camera input, read-only screen sharing or the full continuous interaction loop. Documentation-only; runtime acceptance pending.
