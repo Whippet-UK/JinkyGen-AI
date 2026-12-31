@@ -1881,11 +1881,13 @@ export const JinkyServiceWorkspace: React.FC = () => {
       },
       onError: (msg) => {
         if (cancelled) return;
-        setNotice(msg);
+        const microphoneDeviceFailure = /denied|not allowed|not supported|requested device not found|no microphone input device|already in use|could not start the microphone/i.test(msg);
+        const speechModelFailure = /faster[- ]whisper|whisper model|cached snapshot|local_files_only|speech recognition model/i.test(msg);
+        setNotice(speechModelFailure
+          ? `${msg} Microphone listening has been paused. Use Install / Repair Voice & Mic to prepare the local speech model, then restart listening.`
+          : msg);
         recordActivity('Microphone input error', msg, 'error');
-        if (/denied|not allowed|not supported|requested device not found|no microphone input device|already in use|could not start the microphone/i.test(msg)) {
-          setUseMic(false);
-        }
+        if (microphoneDeviceFailure || speechModelFailure) setUseMic(false);
       },
     }).then((controller) => {
       if (cancelled) {
