@@ -1,3 +1,9 @@
+## 251. Live invoice totals preview and export validation (v1.6.591, 2026-12-31)
+
+- Added a live subtotal, tax and total-due preview to the invoice form, reflecting line edits and selected currency.
+- Export remains disabled until every line has a description, finite positive quantity and finite non-negative price, and tax percentage is within 0–100.
+- **Validation:** GitHub source read-back only; no browser runtime, tests, TypeScript or production build run. Previous environment limitation (no local GitHub checkout) remains. Do not wait on Windows CI.
+
 ## 250. Expand editable invoices to multiple lines with tax calculations (v1.6.590, 2026-12-31)
 
 - Extended `DocxInvoiceInput` with `lineItems`, `taxRatePercent` and `paymentDetails`. The prior one-line `description/quantity/unitPrice` input remains supported for compatibility.
