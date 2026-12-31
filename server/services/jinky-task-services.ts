@@ -568,15 +568,33 @@ export function registerJinkyTaskServices(app: Express, deps: JinkyTaskServicesD
     syncJinkyMcpTaskCapabilities();
     const registeredExecutors = listRegisteredJinkyTaskExecutors();
     const executorKeys = new Set(registeredExecutors.map(item => `${item.capabilityId}:${item.operation}`));
-    const capabilityCatalogue = listRegisteredCreativeCapabilities().map(capability => ({
-      id: capability.id,
-      purpose: capability.purpose.slice(0, 180),
-      operations: capability.operations.filter(operation => executorKeys.has(`${capability.id}:${operation}`)).slice(0, 24),
-      permission: capability.permission,
-      outputs: capability.outputs.slice(0, 12),
-      notes: capability.notes.slice(0, (capability.id.startsWith('mcp-') ? 1800 : 200)),
-    })).filter(capability => capability.operations.length > 0);
-    let proposal = proposeJinkyAllInOneDag(prompt, registeredExecutors);
+    const allCapabilities = listRegisteredCreativeCapabilities();
+    const promptTerms = new Set((prompt.toLowerCase().match(/[a-z0-9]{3,}/g) ?? [])
+      .filter(term => !['the', 'and', 'for', 'with', 'that', 'from', 'into', 'please', 'help', 'make', 'this', 'then'].includes(term)));
+    const visibleMcpCapabilityIds = new Set(allCapabilities
+      .filter(capability => capability.id.startsWith('mcp-'))
+      .map(capability => {
+        const purpose = capability.purpose.toLowerCase();
+        const notes = capability.notes.toLowerCase();
+        const score = [...promptTerms].reduce((total, term) =>
+          total + (purpose.includes(term) ? 3 : notes.includes(term) ? 1 : 0), 0);
+        return { id: capability.id, score };
+      })
+      .sort((a, b) => b.score - a.score || a.id.localeCompare(b.id))
+      .slice(0, 12)
+      .map(item => item.id));
+    const capabilityCatalogue = allCapabilities
+      .filter(capability => !capability.id.startsWith('mcp-') || visibleMcpCapabilityIds.has(capability.id))
+      .map(capability => ({
+        id: capability.id,
+        purpose: capability.purpose.slice(0, 180),
+        operations: capability.operations.filter(operation => executorKeys.has(`${capability.id}:${operation}`)).slice(0, 24),
+        permission: capability.permission,
+        outputs: capability.outputs.slice(0, 12),
+        notes: capability.notes.slice(0, (capability.id.startsWith('mcp-') ? 800 : 200)),
+      })).filter(capability => capability.operations.length > 0);
+    const deterministicExecutors = registeredExecutors.filter(item => !item.capabilityId.startsWith('mcp-'));
+    let proposal = proposeJinkyAllInOneDag(prompt, deterministicExecutors);
     let plannerSource: 'local-model' | 'deterministic-fallback' = 'deterministic-fallback';
     let plannerWarning: string | null = null;
     const plannerController = new AbortController();
@@ -594,6 +612,8 @@ export function registerJinkyTaskServices(app: Express, deps: JinkyTaskServicesD
         };
         const rawPlan = await deps.planWithLocalModel(prompt, capabilityCatalogue, hints, plannerController.signal);
         const parsedPlan = parseJinkyTaskPlan(rawPlan);
+        const unlistedMcpNodes = parsedPlan.nodes.filter(node => node.capabilityId.startsWith('mcp-') && !visibleMcpCapabilityIds.has(node.capabilityId));
+        if (unlistedMcpNodes.length) throw new Error('The local model proposed an MCP tool outside the current relevant allowlisted catalogue.');
         const validatedPlan = validateJinkyTaskPlan(parsedPlan);
         if (!validatedPlan.ok) throw new Error(validatedPlan.errors.join(' '));
         const workspaceErrors = validateJinkyProjectWorkspaceTaskPlan(validatedPlan.plan, hints.projectId);
