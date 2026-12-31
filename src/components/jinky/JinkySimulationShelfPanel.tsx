@@ -16,7 +16,7 @@ export function JinkySimulationShelfPanel({
       <div className="flex items-center justify-between gap-2">
         <div>
           <h2 id="jinky-simulation-shelf-title" className="text-sm font-semibold text-slate-100">Simulation shelf</h2>
-          <p className="mt-1 text-xs text-slate-500">Saved local previews can be reopened without asking Jinky to rebuild them.</p>
+          <p className="mt-1 text-xs text-slate-500">Saved local previews reopen without regeneration. Runtime state is restored only when a preview registers a compatible save/restore adapter; otherwise the shelf retains its HTML.</p>
         </div>
         <span className="inline-flex items-center gap-1 rounded border border-slate-700 px-2 py-1 text-[10px] text-slate-400"><Archive className="h-3 w-3" /> {items.length}/12</span>
       </div>
