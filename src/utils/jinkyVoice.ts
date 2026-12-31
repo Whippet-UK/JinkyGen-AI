@@ -717,6 +717,9 @@ export function validateJinkySttAudioPayload(audioBase64Value: unknown, mimeType
   if (audioBase64.length > MAX_JINKY_STT_AUDIO_BASE64_CHARS) {
     return { ok: false, status: 413, error: 'The microphone recording is too large. Keep each spoken turn shorter and try again.' };
   }
+  if (mimeTypeValue !== undefined && mimeTypeValue !== null && typeof mimeTypeValue !== 'string') {
+    return { ok: false, status: 415, error: 'Jinky speech recognition currently accepts WAV audio only.' };
+  }
   const mimeType = typeof mimeTypeValue === 'string' && mimeTypeValue.trim()
     ? mimeTypeValue.trim().toLowerCase().split(';', 1)[0]
     : 'audio/wav';
