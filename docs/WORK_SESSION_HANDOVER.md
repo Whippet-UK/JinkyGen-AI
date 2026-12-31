@@ -1976,3 +1976,10 @@ Blender-to-Unreal 5.9 game-asset exports now include source object scale and Eul
 
 
 - When the combined planner context reaches its 12,000-character budget, retrieved project/local knowledge evidence is now placed ahead of expanded profile context so relevant indexed documents are not crowded out by profile expansion. Commit: `9c4f2d36be443a5c2bef07f4b2fed0b3bcd401ac`.
+
+
+## MCP output-schema-aware dataflow — 2026-12-31
+
+- MCP discovery now persists bounded output-schema summaries as well as input schemas. Dynamic task capability fingerprints include the output contract; the planner receives it in capability notes and uses it to ground safe dependency result paths. Endpoint, tool, input-schema or output-schema changes invalidate the old capability identity.
+- The task approval preview exposes the exact server endpoint, tool contract, and JSON arguments before the one-use DAG approval.
+- Commits: `bff86dafbdfe91cb8fd600c0f4a4de074df1f7f3`, `9aa49ec9736325aefe7fa128c9ccdb6575625be0`, `a1fdea1d290571cf43ad7cb89ee9b7b63b4914f5`, `7b1d2f23017021e7e9249acf505a1f9a083cc94d`, `83c20f7d51cf922e7ae9aa9120dd527d751c31ec`, `6e5c2f9f3f237d824280af3916628e8295421b07`.
