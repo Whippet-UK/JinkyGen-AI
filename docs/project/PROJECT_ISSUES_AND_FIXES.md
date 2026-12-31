@@ -1118,3 +1118,10 @@ Additive record. Prior entries remain in git history.
 - **User clarification:** the supplied twelve-prompt PDF is the foundation; the companion video demonstrates additional Jarvis/Jinky capabilities not included in the PDF.
 - **Record:** the initial six-item video crosswalk is in `docs/project/JINKY_JARVIS_VIDEO_FEATURE_CROSSWALK.md`. It is a requirements capture, not a claim that these features are missing or already delivered. Audit existing source and tests before classifying each one.
 - **Status:** requirements captured; source/test/runtime parity audit pending. Preserve local inference and existing safety architecture; no new provider, model, credential or dependency is approved.
+
+
+## CI-001 follow-up — TypeScript validation surfaced after Python prerequisites (2026-12-31)
+
+- **Evidence:** Windows Actions run [52896726393](https://github.com/Whippet-UK/PanelForge/actions/runs/52896726393) passed the 7 Voice Generator Python tests, 10 GIF FFmpeg tests, locked npm install and FFmpeg setup, then failed `npm run lint` / `tsc --noEmit` with strict typing errors across Computer Use task metadata, Express route params, task DAG MCP scoring/parsed-plan narrowing, Local RAG import byte accounting, Office ZIP BlobPart typing, and test fixtures.
+- **Attempted fix (v1.6.557):** corrected the nullable/optional values, typed the reducer and validated plan before accessing its nodes, initialized the existing-document byte total before backup import, copied the Office compressed bytes into an ArrayBuffer-compatible buffer, and corrected test fixture types/required task node fields.
+- **Status:** FIX ATTEMPTED; fresh Windows CI validation pending. This run did not reach AudioDeck tests, the remaining Node regression suite or production build. Keep CI-001 open until a complete fresh run passes. No user-machine runtime acceptance is implied.
