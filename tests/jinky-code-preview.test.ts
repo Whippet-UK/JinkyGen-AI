@@ -45,6 +45,16 @@ test('sandboxed preview exposes a bounded, explicitly registered simulation acti
   assert.doesNotMatch(html, /new Function\s*\(/);
 });
 
+test('guards session-state restore against duplicate adapter handshakes and times out stalled saves', () => {
+  const panelSource = readFileSync(new URL('../src/components/jinky/JinkyCodePreviewPanel.tsx', import.meta.url), 'utf8');
+  assert.match(panelSource, /restoreRequestSentRef\.current !== expectedId/);
+  assert.match(panelSource, /restoreRequestSentRef\.current = expectedId/);
+  assert.match(panelSource, /stateSaveTimeoutRef = useRef<number \| null>\(null\)/);
+  assert.match(panelSource, /}, 15000\)/);
+  assert.match(panelSource, /Session state save timed out/);
+  assert.match(panelSource, /window\.clearTimeout\(stateSaveTimeoutRef\.current\)/);
+});
+
 test('parses only bounded, allowlist-ready Jinky simulation action proposals', () => {
   const proposal = parseJinkySimulationActionProposal('A proposed adjustment:\n\n```jinky-action\n{"actionId":"set-weather","arguments":{"weather":"rain","intensity":0.4}}\n```');
   assert.deepEqual(proposal, { actionId: 'set-weather', arguments: { weather: 'rain', intensity: 0.4 } });
