@@ -1,3 +1,8 @@
+## Jinky Jarvis video feature audit — v1.6.550
+
+- Source audit found partial foundations: manual local GGUF model selection (not voice-directed), tone-only response profiles (not a humour/personality dial), attached-image vision (not live camera capture), and consent-gated screen capture inside Computer Use (not a separate read-only screen-share mode).
+- No inspected source path established active-simulation state-grounded Q&A or the complete continuous voice/simulation conversation loop. See `docs/project/JINKY_JARVIS_VIDEO_FEATURE_CROSSWALK.md` for exact source references and pending audit items. These are source-review findings, not runtime acceptance.
+
 ## Jinky Jarvis broader video feature scope — v1.6.548
 
 - The Jarvis target includes the twelve-prompt PDF foundation **plus** additional capabilities demonstrated in the companion video. The initial video crosswalk tracks voice-directed model switching, adjustable persona/humour, questions grounded in the active simulation, live camera input, read-only shared-screen understanding, and continuous voice/visualisation interaction. These are audit targets, not delivery claims; see `docs/project/JINKY_JARVIS_VIDEO_FEATURE_CROSSWALK.md`.
