@@ -52,13 +52,13 @@
 - Repository: `Whippet-UK/PanelForge`, branch `main`.
 - Latest application commit: `647b0cc77a681091cbf4cf35459cbf9398ab5649` (bounded simulation telemetry). Documentation reconciliation commit follows.
 - v1.6.558 task planner UI and approval/stream path are present in the existing Jinky workspace.
-- v1.6.559 adds opt-in, bounded one-way simulation-state reporting from the isolated preview into the next Jinky chat turn.
+- v1.6.559 adds opt-in, bounded simulation-state reporting from the isolated preview into the next Jinky chat turn; v1.6.562 adds opt-in registered actions with explicit user-approved JSON commands.
 - v1.6.560 adds explicit user-initiated camera preview and still-frame capture.
 - v1.6.561 adds separate read-only screen/window sharing and still-frame capture.
 
 ### What is implemented vs accepted
 - Source implementation is present for the above features; the task planner requires explicit approval before execution.
-- Simulation state is opt-in and one-way; it is not yet a bidirectional command/control bridge.
+- Telemetry remains opt-in. v1.6.562 provides a bounded bidirectional action protocol, but each preview must register handlers and the user must explicitly send commands; natural-language action proposal cards and runtime verification remain outstanding.
 - Camera and screen sharing deliver captured stills through the existing local vision path; neither is continuous video.
 - No local tests/build, browser/device runtime session, STT acceptance or end-to-end task execution was performed in these feature batches. Do not describe them as runtime-verified or user-accepted.
 
@@ -71,7 +71,7 @@
 6. Obtain browser/device acceptance for camera and screen sharing, including start/capture/stop and denied-permission paths.
 
 ### Readiness
-- **Not ready to call the Jarvis-style Jinky experience complete.** The connected task-planning and visual-input foundations are in source, but natural-language simulation control, STT/device acceptance, remaining feature parity and end-to-end runtime acceptance are outstanding. A bounded user-approved action bridge and local HTML shelf are now implemented in source.
+- **Not ready to call the Jarvis-style Jinky experience complete.** The connected task-planning, visual-input, user-approved simulation-action and local HTML shelf foundations are in source, but natural-language simulation action proposals, simulation runtime-state restore, STT/device acceptance, remaining feature parity and end-to-end runtime acceptance are outstanding.
 - No reliable completion date can be promised before the remaining implementation and user-machine checks are completed. Continue implementation in substantial batches; report readiness only when the integrated flows are working, not merely present in source.
 
 ## 222. Jinky chat-to-task orchestration integration (v1.6.558, 2026-12-31)
