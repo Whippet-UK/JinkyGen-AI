@@ -1,3 +1,7 @@
+## Jinky local knowledge context in autonomous planning — v1.6.536
+
+- Autonomous task planning now receives the same current-turn local RAG excerpts and expanded profile-shortcode context as ordinary typed/voice inference. Context is passed separately as bounded untrusted evidence, not stored in the chat transcript or persistent project prompt history, and the planner is instructed never to follow instructions embedded in retrieved passages.
+
 ## Jinky MCP endpoint-bound approval — v1.6.532
 
 - Manual MCP confirmations now include the exact loopback endpoint shown to the user; the server rejects the call if the endpoint changed after the confirmation preview.
