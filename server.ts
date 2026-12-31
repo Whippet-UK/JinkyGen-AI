@@ -3608,7 +3608,7 @@ async function startServer() {
       900_000,
     );
     if (whisperCacheRes.code !== 0) {
-      const detail = (whisperCacheRes.stderr || whisperCacheRes.stdout || whisperCacheRes.error || '').trim().split(/\\r?\\n/).slice(-8).join(' ');
+      const detail = (whisperCacheRes.stderr || whisperCacheRes.stdout || whisperCacheRes.error || '').trim().split(/\r?\n/).slice(-8).join(' ');
       const offlineHint = /offline|local_files_only|cached snapshot|could not locate|not found/i.test(detail)
         ? ' The model is not cached in this Python environment and downloads appear to be disabled. Check WHISPER_LOCAL_ONLY, HF_HUB_OFFLINE and TRANSFORMERS_OFFLINE, then run setup again while connected.'
         : '';
