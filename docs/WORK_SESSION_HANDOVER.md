@@ -1922,3 +1922,10 @@ Blender-to-Unreal 5.9 game-asset exports now include source object scale and Eul
 
 
 - Workspace read/index/change details are now included in the assistant completion summary (bounded to 6,000 characters) and persisted through the existing project conversation event path, so the result is retained in chat/project history instead of only in transient planner-panel state. Commits: `89415f47dc9f63efefc8041ea5395d3b4ff41218`, `c8341d185659372c66950c23bd1f116b958ee050`.
+
+
+## Jinky MCP dependency dataflow follow-up — 2026-12-31
+
+- Approved MCP DAGs can now pass results between sequential tool calls with the bounded `jinkyRef` marker. Both proposal and preparation validate that references are exact marker objects, point only to direct declared dependencies, and use a safe property/array path. Execution resolves references only after the dependency output exists, deep-clones JSON-safe values, and enforces the existing 16 KB MCP argument bound.
+- This enables multi-step integrations (e.g. resolve a query, search a document source, then send the resulting text) within one visible plan and one-use approval. No expression evaluation, arbitrary property access, or implicit tool call was introduced.
+- Latest documentation commit: `1550ac03a06ee0d722c155b630b7cb3229fd13f9`.
