@@ -1,3 +1,7 @@
+## Jinky recent-conversation context in autonomous planning — v1.6.538
+
+- The local task planner now receives a bounded snapshot of the most recent conversation turns alongside current-turn local RAG evidence and expanded profile context. This allows follow-up requests such as “use the file we just discussed” to resolve against the active conversation without storing retrieved excerpts or expanded context as new transcript content.
+
 ## Jinky MCP output-schema-aware dependency planning — v1.6.537
 
 - Dynamic MCP capability notes now include the discovered output-schema summary as well as input schema, endpoint and exact tool identity. The local planner can use the declared output shape when choosing bounded dependency-reference paths for later MCP calls; execution still validates the referenced path against the actual completed JSON result.
