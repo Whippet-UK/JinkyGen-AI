@@ -1,3 +1,14 @@
+## v1.6.565 — 2026-12-31 — Opt-in Jinky simulation session-state persistence
+
+- Extended the isolated preview bridge with `window.PanelForgeJinky.registerStateAdapter(save, restore)`. A simulation can opt in to a compact JSON snapshot and a simulation-specific restore function; existing previews remain compatible and continue to save HTML only.
+- Added explicit **Save session state** in the live preview when an adapter is registered. The user must first save the HTML artifact to the local shelf. Snapshot and restore payloads are limited to 12,000 characters; restore results are bounded to 4,000 characters.
+- Shelf entries now optionally store a validated runtime-state snapshot and save timestamp. Reopening a saved entry waits for the preview's adapter-registration handshake, then sends the saved snapshot to the simulation's restore callback. The shelf indicates when a session snapshot exists.
+- Updated Jinky's generation guidance to create opt-in save/restore adapters for simulations with meaningful restorable state. Simulations without a safe adapter must state that only HTML is saved.
+- Added regression-test source for adapter bridge messages, bounded runtime-state shelf updates, and loading valid snapshots while ignoring oversized optional snapshots.
+- **Validation:** source and test changes committed; automated tests, TypeScript, production build and browser save/reload/restore runtime were not run. End-to-end acceptance remains pending, including a generated simulation that implements the adapter.
+- No dependency, model, provider, credential or external-service changes.
+- **Files changed:** `server.ts`, `src/components/jinky/JinkyCodePreviewPanel.tsx`, `src/components/jinky/JinkyServiceWorkspace.tsx`, `src/components/jinky/JinkySimulationShelfPanel.tsx`, `src/utils/jinkySimulationShelf.ts`, `tests/jinky-code-preview.test.ts`, `tests/jinky-simulation-shelf.test.ts`, and project records.
+
 ## v1.6.564 — 2026-12-31 — Natural-language Jinky simulation action proposals
 
 - Connected the active preview's registered action catalogue to the existing local Jinky chat request. Only the active preview's bounded metadata (up to 20 lowercase action IDs and 120-character descriptions; 4,000-character serialized cap) is sent, and the server independently validates it.
