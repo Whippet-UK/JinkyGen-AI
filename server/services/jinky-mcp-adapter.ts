@@ -519,8 +519,8 @@ export function listJinkyMcpTaskTools(storageDir = path.join(process.cwd(), 'ser
         serverId: server.id,
         serverName: server.name,
         toolName: tool.name,
-        description: tool.description.slice(0, 500),
-        inputSchemaSummary: tool.inputSchemaSummary.slice(0, 500),
+        description: tool.description.slice(0, 240),
+        inputSchemaSummary: tool.inputSchemaSummary.slice(0, 360),
       })));
 }
 
