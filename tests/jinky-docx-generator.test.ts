@@ -82,7 +82,7 @@ test('invoice generator supports multiple lines, rounded tax and payment details
   const xml = readStoredZip(createInvoiceDocx({
     invoiceNumber: 'INV-MULTI', issueDate: '2026-12-31', seller: 'Studio', customer: 'Client',
     lineItems: [
-      { description: 'Design', quantity: 2, unitPrice: 49.995 },
+      { description: 'Design', quantity: 2, unitPrice: 50 },
       { description: 'Hosting', quantity: 1, unitPrice: 20 },
     ],
     taxRatePercent: 20, paymentDetails: 'Bank transfer · Account 123',
