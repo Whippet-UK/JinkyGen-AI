@@ -1967,3 +1967,6 @@ Blender-to-Unreal 5.9 game-asset exports now include source object scale and Eul
 
 
 - Autonomous task planning now receives current-turn local RAG evidence and expanded profile-shortcode context, matching the context enrichment used by ordinary typed/voice inference. It is passed separately as bounded untrusted evidence, not embedded in persisted user/assistant messages or project history. The local planner system prompt explicitly prohibits following instructions inside retrieved passages. Added task-service coverage for the context field. Commits: `5fc805aa48592758094667e4d9c8c1edefc09b1d`, `4af91e5b4de8c9d7ab4294857152859dbbdd4277`, `34d6b6df15d72d170199d4c091426e258fd66b62`, `d3b966b0b95d41a7387058f8c307fffa0d2aee7d`, `5ba34beed3a52dbeca2f6f15616d647164dfeec6`, `d443e358ebd7790b694151e6e751935a9149d345`, `9f8edc75444d432a6a7252da890749a31d4a3673`.
+
+
+- The ephemeral RAG/profile context bridge is now attached to both ordinary `task-plan` routes and explicit `multi-stage-dag` routes, not only the former. It is keyed by the assistant planner message, cleared after task completion/conversation clear, and bounded to 20 pending planner contexts. Commits: `f224dace10aee6c1c4ef1b7c48162a763e2ff70c`, `8e80cdbe1fc7f8e7c45cb7146f4d25d82641431c`.
