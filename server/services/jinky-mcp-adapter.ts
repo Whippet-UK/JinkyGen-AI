@@ -427,6 +427,7 @@ export function registerJinkyMcpAdapterServices(app: Express, deps: JinkyMcpAdap
     if (!allowedTools.length) return res.status(400).json({ error: 'No discovered tools are currently allowlisted on this server.' });
     try {
       const proposal = await deps.planToolCall(server.name, prompt, allowedTools);
+      if (!proposal.toolName.trim()) return res.json({ ok: false, status: 'clarification', message: proposal.summary.slice(0, 800) });
       if (!isMcpToolAllowed(server, proposal.toolName) || !allowedTools.some(tool => tool.name === proposal.toolName)) {
         return res.status(403).json({ error: 'The local model proposed a tool that is not currently allowlisted on this server.' });
       }
