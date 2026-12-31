@@ -630,15 +630,21 @@ export function registerJinkyTaskServices(app: Express, deps: JinkyTaskServicesD
       const expectedNodeIds = approval.preview.executionOrder;
       const observedNodeIds = outputEvidence.map(item => item.nodeId);
       const observedSet = new Set(observedNodeIds);
+      const expectedNodes = new Map(approval.preview.plan.nodes.map(node => [node.id, node]));
       const missingEvidence = expectedNodeIds.filter(id => !observedSet.has(id));
       const duplicateEvidence = observedNodeIds.filter((id, index) => observedNodeIds.indexOf(id) !== index);
-      if (missingEvidence.length || duplicateEvidence.length || observedNodeIds.length !== expectedNodeIds.length) {
+      const mismatchedEvidence = outputEvidence.filter(item => {
+        const expected = expectedNodes.get(item.nodeId);
+        return !expected || expected.capabilityId !== item.capabilityId || expected.operation !== item.operation;
+      }).map(item => item.nodeId);
+      if (missingEvidence.length || duplicateEvidence.length || mismatchedEvidence.length || observedNodeIds.length !== expectedNodeIds.length) {
         verification = {
           status: 'needs-attention',
-          summary: 'Execution returned, but the recorded node-output evidence does not match the approved execution order.',
+          summary: 'Execution returned, but the recorded node-output evidence does not match the approved execution plan.',
           checks: [
             ...(missingEvidence.length ? [`Missing output evidence: ${missingEvidence.join(', ')}.`] : []),
             ...(duplicateEvidence.length ? [`Duplicate output evidence: ${[...new Set(duplicateEvidence)].join(', ')}.`] : []),
+            ...(mismatchedEvidence.length ? [`Capability/operation evidence mismatch: ${[...new Set(mismatchedEvidence)].join(', ')}.`] : []),
           ],
         };
       } else if (deps.reviewWithLocalModel) {
@@ -657,11 +663,13 @@ export function registerJinkyTaskServices(app: Express, deps: JinkyTaskServicesD
           deps.appendDebugLog?.('Jinky / Project tools', 'error', 'Task execution completed but local-model output review failed.', detail);
         }
       }
-      const completionMessage = verification.status === 'needs-attention'
-        ? 'Task execution completed; local-model review flagged output evidence for user attention.'
-        : verification.status === 'reviewed'
-          ? 'Task execution completed and local-model output evidence was reviewed.'
-          : 'Task execution completed; local-model output review was unavailable.';
+      const completionMessage = (
+        verification.status === 'needs-attention'
+          ? 'Task execution completed; local-model review flagged output evidence for user attention.'
+          : verification.status === 'reviewed'
+            ? 'Task execution completed and local-model output evidence was reviewed.'
+            : 'Task execution completed; local-model output review was unavailable.'
+      ) + ` ${verification.summary}`;
       await finishJinkyTaskJob(job.id, 'completed', {
         completedNodeIds: result.completedNodeIds,
         message: completionMessage,
