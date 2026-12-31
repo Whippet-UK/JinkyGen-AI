@@ -1,3 +1,10 @@
+## Nested simulation schema definition validation — v1.6.574 (2026-12-31)
+
+- **Observed weakness:** v1.6.573 checked schema size and root type, but a compact malformed nested schema or unsupported keyword could still enter the model context. The runtime validator could then ignore an unknown constraint or fail only after a proposal was made.
+- **Fix attempt:** define and enforce a bounded supported schema grammar recursively. Require valid typed property/item schemas, known keywords, consistent required keys, bounded properties/enums and non-inverted numeric/string ranges. Reject unsupported definitions at catalogue ingress and during direct argument validation.
+- **Coverage added:** malformed nested property, unknown required key, inverted numeric bounds and unsupported keyword.
+- **Status:** source/test changes committed; no tests/typecheck/build/browser acceptance run.
+
 ## Simulation action catalogue boundary consistency — v1.6.573 (2026-12-31)
 
 - **Observed weakness:** preview and server independently filtered action metadata, silently truncating catalogues and potentially accepting duplicate identifiers. The two boundaries could therefore disagree about which action a proposal referred to.
