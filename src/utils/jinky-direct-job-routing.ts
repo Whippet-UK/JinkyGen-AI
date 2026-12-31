@@ -123,12 +123,13 @@ export function resolveJinkyAutonomousRoute(jobMode: JinkyDirectJobMode, prompt:
   const namesDesktopApplication = /\b(blender|unreal|unity|photoshop|premiere|after effects|visual studio|vscode|vs code|notepad|calculator|task manager|terminal|powershell|command prompt|cmd)\b/i.test(clean);
   const namesGenericApplication = /\b(app|application|program|software)\b/i.test(clean);
   const asksToOpenApplication = /\b(open|launch|start|switch to|focus|close|minimize|maximize)\b/i.test(clean);
+  const asksForManagedStudioWork = /\b(create|edit|modify|render|generate|import|export|build|model|sculpt|animate|rig|texture|material|scene|asset|character|prop|level|blueprint)\b/i.test(clean);
   const isInstructionalQuestion = /^(how|what|why|when|where|can you explain|could you explain)\b/i.test(clean) || /\b(how do i|how can i|how to|what happens if|why does|where is|can you explain|could you explain|tell me how)\b/i.test(clean);
 
   // Route explicit OS/browser manipulation to the existing consent-gated CUA
   // runtime before creative DAG classification. No desktop action is started
   // here: the user must still review the goal and grant live-session consent.
-  if (jobMode === 'auto-orchestrate' && !isInstructionalQuestion && ((namesDesktopSurface && asksForDesktopAction) || ((namesDesktopApplication || namesGenericApplication) && asksToOpenApplication))) {
+  if (jobMode === 'auto-orchestrate' && !isInstructionalQuestion && ((namesDesktopSurface && asksForDesktopAction) || ((namesDesktopApplication || namesGenericApplication) && asksToOpenApplication && !(/\b(blender|unreal)\b/i.test(clean) && asksForManagedStudioWork)))) {
     return {
       kind: 'computer-use',
       jobMode,
