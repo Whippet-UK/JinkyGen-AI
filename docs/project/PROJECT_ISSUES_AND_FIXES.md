@@ -1,3 +1,9 @@
+## Camera/screen capture lifecycle races — v1.6.578 (2026-12-31)
+
+- **Observed weakness:** overlapping asynchronous getUserMedia/getDisplayMedia requests could resolve after Stop or after a newer request. Old track-ended events could also clear the state of a newer stream because the handlers unconditionally nulled the active stream.
+- **Fix attempt:** added monotonic request IDs, stale-result stream shutdown, active-stream identity checks, replacement cleanup and unmount invalidation/cleanup.
+- **Status:** source correction committed; no automated, typecheck, build or real-device browser acceptance performed.
+
 ## Local STT ingress validation and payload bounds — v1.6.577 (2026-12-31)
 
 - **Observed weakness:** the local `/api/jinky/stt` route forwarded caller-provided base64 and MIME type directly to the voice sidecar. It did not enforce the frontend's WAV-only contract, a payload size bound, base64 syntax or a WAV container header.
