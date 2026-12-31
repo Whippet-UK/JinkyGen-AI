@@ -117,7 +117,11 @@ export interface JinkyTaskServicesDeps {
   isLocalRequest: (req: Request) => boolean;
   appendDebugLog?: (subsystem: 'Jinky / Project tools', severity: 'info' | 'error', message: string, detail?: string) => unknown;
   /** Optional local-model planner. Its JSON is always parsed and validated before approval. */
-  planWithLocalModel?: (prompt: string, capabilityCatalogue: ReadonlyArray<{ id: string; purpose: string; operations: readonly string[]; permission: string; outputs: readonly string[]; notes: string }>) => Promise<string>;
+  planWithLocalModel?: (
+    prompt: string,
+    capabilityCatalogue: ReadonlyArray<{ id: string; purpose: string; operations: readonly string[]; permission: string; outputs: readonly string[]; notes: string }>,
+    hints: { jobMode?: string; preferredCapabilityId?: string; preferredOperation?: string },
+  ) => Promise<string>;
 }
 
 /** Local-only task preview and explicit one-use execution approval gateway. */
@@ -479,7 +483,12 @@ export function registerJinkyTaskServices(app: Express, deps: JinkyTaskServicesD
     let plannerWarning: string | null = null;
     if (deps.planWithLocalModel) {
       try {
-        const rawPlan = await deps.planWithLocalModel(prompt, capabilityCatalogue);
+        const hints = {
+          ...(typeof req.body?.jobMode === 'string' && req.body.jobMode.length <= 40 ? { jobMode: req.body.jobMode } : {}),
+          ...(typeof req.body?.preferredCapabilityId === 'string' && req.body.preferredCapabilityId.length <= 80 ? { preferredCapabilityId: req.body.preferredCapabilityId } : {}),
+          ...(typeof req.body?.preferredOperation === 'string' && req.body.preferredOperation.length <= 80 ? { preferredOperation: req.body.preferredOperation } : {}),
+        };
+        const rawPlan = await deps.planWithLocalModel(prompt, capabilityCatalogue, hints);
         const parsedPlan = parseJinkyTaskPlan(rawPlan);
         const validatedPlan = validateJinkyTaskPlan(parsedPlan);
         if (!validatedPlan.ok) throw new Error(validatedPlan.errors.join(' '));
