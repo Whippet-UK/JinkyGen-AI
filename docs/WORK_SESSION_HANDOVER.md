@@ -2025,3 +2025,6 @@ Blender-to-Unreal 5.9 game-asset exports now include source object scale and Eul
 - Task completion summaries now retain every DAG node's executor message, labelled by capability and operation. This prevents multi-step creative/integration jobs from collapsing to the first executor's response; bounded workspace and MCP result details continue to be shown separately.
 - Commits: `20f16c731c224aec3c53f030cce3db349eba6a14`, `b46d7512c9b231f5cea3212ac5d0b0ec867ba732`, `f3d6e3de645ecdedffdb0cfe1038e5f30e08e607`, `282a18f3dd3f6258ac6e6543d2a585d288ef782d`, `63f1bb9da0c2a741ce1c66d69e8846ab235fedd6`, `e7d68363db136e90b533fbd0a2911ff9f8b55401`, `b8e4dc27f7cbf7515a6b82df9371d27498abd966`.
 
+
+
+- Integration routing also treats mixed read/write requests (for example, "check the calendar and add an event") as mutating and approval-required; action vocabulary includes add/book/reschedule/cancel/draft/accept/decline, and read-only classification explicitly excludes these operations. Regression coverage added. Commits: `9cb35d066880f33097a7ebb1d186218c4da8e126`, `bdaef0ebfdf471506ff0091ca8a0b9b5e798df04`, `b66d4f32101d7d18b37bdaab8b6a397b887681c2`.
