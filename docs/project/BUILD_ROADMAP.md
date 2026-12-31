@@ -271,3 +271,7 @@ The user clarified that the twelve-prompt PDF is the foundation, not the complet
 This is a separately user-directed Jinky follow-on. It does not silently reopen or rewrite the completed PanelForge baseline. Preserve local inference, existing CUA consent/safety and existing studio integrations. No paid provider, new model, credential or dependency is approved. The video crosswalk is an initial requirements capture; direct frame-by-frame review and full source parity audit remain outstanding.
 
 **CI note:** Windows Actions run `52890053078` for main head `fbb9d5ac70ad42aa92372602cc3df3e83c176eb0` failed before TypeScript/build because three Python voice-generator tests could not import NumPy. Resolve the CI environment prerequisite and rerun before treating that head as CI-validated.
+
+### Windows CI prerequisite follow-up — 2026-12-31
+
+The preceding main-head Windows validation failed before TypeScript/build because Voice Generator Python tests import NumPy, while the workflow had only configured Python 3.12 and had not installed that already-existing runtime package. v1.6.549 adds NumPy installation to the workflow's test setup; this does not add or upgrade a PanelForge application dependency. Keep CI-001 open until the fresh Windows run passes the Python tests and completes TypeScript, AudioDeck tests and production build.
