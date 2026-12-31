@@ -1919,3 +1919,6 @@ Blender-to-Unreal 5.9 game-asset exports now include source object scale and Eul
 
 
 - Workspace task result rendering also surfaces created/changed file paths and SHA-256 metadata where returned by the managed tool. Commit: `6e993e0dcbeab47d6242aef125da7888bd61f6e2`.
+
+
+- Workspace read/index/change details are now included in the assistant completion summary (bounded to 6,000 characters) and persisted through the existing project conversation event path, so the result is retained in chat/project history instead of only in transient planner-panel state. Commits: `89415f47dc9f63efefc8041ea5395d3b4ff41218`, `c8341d185659372c66950c23bd1f116b958ee050`.
