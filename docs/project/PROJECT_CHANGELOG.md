@@ -1,3 +1,12 @@
+## v1.6.556 — 2026-12-31 — Jinky voice-directed installed local model selection
+
+- Added explicit spoken/typed model-selection phrase recognition in `src/utils/jinkyVoice.ts`, resolving requests only against the GGUF models already enumerated by Jinky.
+- Wired the command into the existing Jinky microphone transcript and inference paths. Supported phrasing includes “switch to [model]”, “use model [model]”, and equivalent select/load/change commands.
+- Exact/strong installed-model matches select the existing local model through the existing `/api/jinky/model` route. Jinky must be stopped first; the command does not silently interrupt a running model. The existing conversation is preserved, and the user is told to press Start Jinky to load the selection.
+- Ambiguous model-family requests ask for a size/full name; unknown requests explicitly refuse download/substitution. No Qwen 4 download, cloud provider, model replacement or credentials added.
+- Added regression coverage for exact installed match, ambiguous family, unknown model and non-command conversational text in `tests/jinky-voice-code-filter.test.ts`.
+- **Validation:** GitHub Actions was triggered during the commit sequence but earlier runs were cancelled by subsequent commits. A fresh run on the final documented main head is required; runtime voice acceptance on the user's Windows machine remains pending.
+
 ## v1.6.555 — 2026-12-31 — Repair Jinky TypeScript/JSX validation blockers
 
 - Corrected unescaped apostrophes inside single-quoted Jinky system-prompt strings in `server.ts` and the structured-task integration test. These malformed strings caused the TypeScript parser to emit cascading errors later in the server file.
