@@ -113,6 +113,7 @@ test('local Jinky MCP planner sees only allowlisted tools and returns a proposal
     assert.equal(plannerCalls, 1);
     assert.deepEqual(listJinkyMcpTaskTools(storageDir).map(tool => tool.toolName), ['search_docs']);
     await assert.rejects(runJinkyMcpToolApproved('local-docs', 'search_docs', { query: 'test' }, false, storageDir), /Explicit task approval is required/);
+    await assert.rejects(runJinkyMcpToolApproved('local-docs', 'search_docs', { query: 'test' }, true, storageDir, undefined, 'http://127.0.0.1:9999/mcp'), /endpoint changed after the task approval preview/);
 
     const disallowedApp = express();
     disallowedApp.use(express.json());
