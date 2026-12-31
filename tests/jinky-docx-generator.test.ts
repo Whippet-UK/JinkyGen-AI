@@ -102,3 +102,21 @@ test('invoice generator rejects invalid tax rates and excessive line counts', ()
   assert.throws(() => createInvoiceDocx({ ...base, lineItems: Array.from({ length: 41 }, () => ({ description: 'Work', quantity: 1, unitPrice: 1 })) }), /40/);
   assert.throws(() => createInvoiceDocx({ ...base, lineItems: [{ description: 'Work', quantity: 1, unitPrice: Number.MAX_VALUE }] }), /numeric range/);
 });
+
+
+test('invoice generator validates real ISO dates and due-date ordering', () => {
+  const base = { invoiceNumber: 'INV-DATE', issueDate: '2026-12-31', seller: 'Seller', customer: 'Buyer', description: 'Work', quantity: 1, unitPrice: 10 };
+  assert.doesNotThrow(() => createInvoiceDocx({ ...base, dueDate: '2027-01-01' }));
+  assert.throws(() => createInvoiceDocx({ ...base, issueDate: '2026-02-30' }), /real date/);
+  assert.throws(() => createInvoiceDocx({ ...base, issueDate: '31/12/2026' }), /YYYY-MM-DD/);
+  assert.throws(() => createInvoiceDocx({ ...base, dueDate: '2026-12-30' }), /on or after/);
+  assert.throws(() => createInvoiceDocx({ ...base, dueDate: '2027-02-30' }), /real date/);
+});
+
+test('invoice generator enforces bounded metadata and notes fields', () => {
+  const base = { invoiceNumber: 'INV', issueDate: '2026-12-31', seller: 'Seller', customer: 'Buyer', description: 'Work', quantity: 1, unitPrice: 10 };
+  assert.throws(() => createInvoiceDocx({ ...base, invoiceNumber: 'I'.repeat(81) }), /80 characters/);
+  assert.throws(() => createInvoiceDocx({ ...base, seller: 'S'.repeat(181) }), /180 characters/);
+  assert.throws(() => createInvoiceDocx({ ...base, notes: 'N'.repeat(2001) }), /2,000 characters/);
+  assert.throws(() => createInvoiceDocx({ ...base, paymentDetails: 'P'.repeat(1001) }), /1,000 characters/);
+});
