@@ -282,9 +282,14 @@ function syncJinkyMcpTaskCapabilities(
       if (Buffer.byteLength(JSON.stringify(resolvedArguments), 'utf8') > 16 * 1024) throw new Error('Resolved MCP tool arguments exceeded the 16 KB safety limit.');
       if (context.signal?.aborted) throw new DOMException('MCP tool execution was cancelled before dispatch.', 'AbortError');
       const result = await executeTool(tool.serverId, tool.toolName, resolvedArguments as Record<string, unknown>, true, undefined, context.signal);
+      const toolResult = result && typeof result === 'object' && Object.prototype.hasOwnProperty.call(result, 'result')
+        ? (result as { result: unknown }).result
+        : result;
       return {
         message: `Completed allowlisted MCP tool ${tool.toolName} on ${tool.serverName}.`,
-        ...result,
+        serverId: tool.serverId,
+        tool: tool.toolName,
+        result: toolResult,
       };
     });
     mcpTaskCapabilityDisposers.set(capabilityId, {
