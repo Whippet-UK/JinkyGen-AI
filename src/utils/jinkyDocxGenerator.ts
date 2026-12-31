@@ -1,0 +1,40 @@
+export interface DocxInvoiceInput {
+  invoiceNumber: string; issueDate: string; dueDate?: string; seller: string; customer: string;
+  description: string; quantity: number; unitPrice: number; currency?: string; notes?: string;
+}
+const enc = new TextEncoder();
+const esc = (v: unknown) => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]!));
+function crc32(a: Uint8Array): number { let c=0xffffffff; for(const b of a){c^=b;for(let i=0;i<8;i++)c=(c>>>1)^((c&1)?0xedb88320:0);} return (c^0xffffffff)>>>0; }
+function zip(files: Array<[string,string]>): Uint8Array {
+ const locals:Uint8Array[]=[]; const centrals:Uint8Array[]=[]; let offset=0;
+ for(const [filename,text] of files){const n=enc.encode(filename),d=enc.encode(text),crc=crc32(d);
+  const h=new Uint8Array(30+n.length),v=new DataView(h.buffer);v.setUint32(0,0x04034b50,true);v.setUint16(4,20,true);v.setUint16(6,0x800,true);v.setUint32(14,crc,true);v.setUint32(18,d.length,true);v.setUint32(22,d.length,true);v.setUint16(26,n.length,true);h.set(n,30);locals.push(h,d);
+  const z=new Uint8Array(46+n.length),q=new DataView(z.buffer);q.setUint32(0,0x02014b50,true);q.setUint16(4,20,true);q.setUint16(6,20,true);q.setUint16(8,0x800,true);q.setUint32(16,crc,true);q.setUint32(20,d.length,true);q.setUint32(24,d.length,true);q.setUint16(28,n.length,true);q.setUint32(42,offset,true);z.set(n,46);centrals.push(z);offset+=h.length+d.length;
+ }
+ const size=centrals.reduce((s,a)=>s+a.length,0),end=new Uint8Array(22),v=new DataView(end.buffer);v.setUint32(0,0x06054b50,true);v.setUint16(8,files.length,true);v.setUint16(10,files.length,true);v.setUint32(12,size,true);v.setUint32(16,offset,true);
+ const parts=[...locals,...centrals,end],out=new Uint8Array(parts.reduce((s,a)=>s+a.length,0));let at=0;for(const p of parts){out.set(p,at);at+=p.length;}return out;
+}
+const p=(text:string,style?:string)=>'<w:p>'+(style?'<w:pPr><w:pStyle w:val="'+style+'"/></w:pPr>':'')+'<w:r><w:t xml:space="preserve">'+esc(text)+'</w:t></w:r></w:p>';
+function makeDocx(body:string):Uint8Array {
+ const doc='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>'+body+'<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440"/></w:sectPr></w:body></w:document>';
+ return zip([
+ ['[Content_Types].xml','<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>'],
+ ['_rels/.rels','<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>'],
+ ['word/document.xml',doc]
+ ]);
+}
+export function createEditableDocx(title:string,body:string):Uint8Array {
+ if(!title.trim()||title.length>180)throw new Error('Document title must be between 1 and 180 characters.');
+ if(!body.trim()||body.length>100000)throw new Error('Document body must be between 1 and 100,000 characters.');
+ return makeDocx(p(title,'Title')+body.split(/\r?\n/).map(line=>p(line)).join(''));
+}
+export function createInvoiceDocx(input:DocxInvoiceInput):Uint8Array {
+ if(!input.invoiceNumber.trim()||!input.issueDate.trim()||!input.seller.trim()||!input.customer.trim()||!input.description.trim())throw new Error('Invoice number, date, seller, customer and description are required.');
+ if(!Number.isFinite(input.quantity)||input.quantity<=0||!Number.isFinite(input.unitPrice)||input.unitPrice<0)throw new Error('Invoice quantity must be positive and unit price cannot be negative.');
+ const currency=input.currency||'GBP',money=(n:number)=>new Intl.NumberFormat('en-GB',{style:'currency',currency}).format(n),total=input.quantity*input.unitPrice;
+ const cell=(s:string,w:number)=>'<w:tc><w:tcPr><w:tcW w:w="'+w+'" w:type="dxa"/></w:tcPr>'+p(s)+'</w:tc>';
+ const tr=(cells:string[])=>'<w:tr>'+cells.map((s,i)=>cell(s,[5200,1500,2200,2060][i])).join('')+'</w:tr>';
+ const table='<w:tbl><w:tblPr><w:tblBorders>'+['top','left','bottom','right','insideH','insideV'].map(e=>'<w:'+e+' w:val="single" w:sz="4" w:color="B8C2CC"/>').join('')+'</w:tblBorders></w:tblPr>'+tr(['Description','Qty','Unit price','Amount'])+tr([input.description,String(input.quantity),money(input.unitPrice),money(total)])+'</w:tbl>';
+ const body=[p('INVOICE','Title'),p('Invoice number: '+input.invoiceNumber),p('Issue date: '+input.issueDate),...(input.dueDate?[p('Due date: '+input.dueDate)]:[]),p('From: '+input.seller),p('Bill to: '+input.customer),p(''),table,p('Subtotal: '+money(total)),p('Total due: '+money(total),'Subtitle'),...(input.notes?.trim()?[p('Notes: '+input.notes.trim())]:[])].join('');
+ return makeDocx(body);
+}
