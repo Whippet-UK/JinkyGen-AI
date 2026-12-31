@@ -1065,3 +1065,17 @@ Additive record. Prior entries remain in git history.
 - **User-reported failure detail (2026-12-31):** Kokoro TTS playback works, but talking to Jinky fails with a microphone input error: `Cannot find an appropriate cached snapshot folder for the specified revision on the local disk and outgoing traffic has been disabled.` This identifies the immediate failure as Whisper STT model availability/cache loading, not TTS playback. The previous install route derived `local_files_only` from `WHISPER_LOCAL_ONLY` and only cleared Hugging Face offline flags when that setting was not enabled, so an explicit repair click could still be blocked by cache-only configuration.
 - **Attempted source fix (v1.6.547):** the install route now always calls Faster-Whisper with `local_files_only=False` for the explicit download/preparation step and overrides `WHISPER_LOCAL_ONLY`, `HF_HUB_OFFLINE` and `TRANSFORMERS_OFFLINE` to allow that one operation. Runtime sidecar settings are not changed. The Install / Repair button is also no longer hidden merely because Kokoro model/voice files are absent.
 - **Validation status:** source-level change only. No Windows model download or microphone-to-Jinky test has been performed. Keep this issue open until the user clicks Install / Repair while online, the model cache succeeds, `sttLoaded` becomes true, and a spoken phrase is visibly transcribed and reaches Jinky.
+
+## CI-001 — Windows validation blocked by missing NumPy in Python test environment (2026-12-31)
+
+- **Symptom / evidence:** GitHub Actions run [52890053078](https://github.com/Whippet-UK/PanelForge/actions/runs/52890053078) for main commit `fbb9d5ac70ad42aa92372602cc3df3e83c176eb0` completed with failure in **Validate offline Voice Generator backend syntax and worker behavior**. Three tests errored with `ModuleNotFoundError: No module named 'numpy'` (including hybrid audio normalization and hybrid worker tests). Python reported `Ran 7 tests`, `FAILED (errors=3)`.
+- **Impact:** the workflow stopped before dependency install, TypeScript validation, AudioDeck tests and production build. The run does not establish whether those later checks pass or fail.
+- **Root cause currently known:** the hosted Python 3.12 test environment did not install NumPy before running tests that import/use it. Whether the workflow should install the already-declared runtime requirement or tests should isolate/mimic the optional dependency needs a small source/workflow review.
+- **Attempted fix:** none yet. This record is an observed CI failure, not a code fix.
+- **Status:** OPEN. Inspect the workflow and existing Python dependency declarations, apply the smallest consistent CI correction, then rerun the Windows workflow and record the result. Do not add or upgrade a runtime dependency without checking the existing inventory first.
+
+## Jinky Jarvis broader video requirements — 2026-12-31
+
+- **User clarification:** the supplied twelve-prompt PDF is the foundation; the companion video demonstrates additional Jarvis/Jinky capabilities not included in the PDF.
+- **Record:** the initial six-item video crosswalk is in `docs/project/JINKY_JARVIS_VIDEO_FEATURE_CROSSWALK.md`. It is a requirements capture, not a claim that these features are missing or already delivered. Audit existing source and tests before classifying each one.
+- **Status:** requirements captured; source/test/runtime parity audit pending. Preserve local inference and existing safety architecture; no new provider, model, credential or dependency is approved.
