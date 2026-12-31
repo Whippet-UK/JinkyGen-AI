@@ -2127,7 +2127,7 @@ async function getJinkyVoiceStatus() {
     sttLoaded: false,
     whisperModel: 'base',
     whisperModelRepo: 'Systran/faster-whisper-base',
-    whisperLocalOnly: String(process.env.WHISPER_LOCAL_ONLY || '').trim().toLowerCase() in ['1', 'true', 'yes'],
+    whisperLocalOnly: ['1', 'true', 'yes'].includes(String(process.env.WHISPER_LOCAL_ONLY || '').trim().toLowerCase()),
     sttError: null,
     whisperComputeType: 'int8',
     sidecarUrl: config.baseUrl,
