@@ -166,7 +166,7 @@ function syncJinkyMcpTaskCapabilities(): void {
       resourceDemand: { estimatedRamMb: 64, canRunSequentially: true },
       availability: 'implemented',
       permission: 'external-write',
-      notes: `MCP serverId=${tool.serverId}; exact toolName=${tool.toolName}; description=${tool.description}; input schema=${tool.inputSchemaSummary}. node.inputs must be the exact JSON argument object for this tool. The server and tool are rechecked against the live allowlist at execution.`,
+      notes: `MCP serverId=${tool.serverId}; exact toolName=${tool.toolName}; input schema=${tool.inputSchemaSummary}; description=${tool.description}. node.inputs must be the exact JSON argument object for this tool. The server and tool are rechecked against the live allowlist at execution.`,
       healthCheck: async () => listJinkyMcpTaskTools().some(item =>
         item.serverId === tool.serverId && item.toolName === tool.toolName &&
         item.inputSchemaSummary === tool.inputSchemaSummary && item.description === tool.description
