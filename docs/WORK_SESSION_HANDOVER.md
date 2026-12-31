@@ -1885,3 +1885,12 @@ Blender-to-Unreal 5.9 game-asset exports now include source object scale and Eul
 
 
 - Microphone device recovery: if a selected virtual input disappears or its device ID goes stale, capture retries the OS default input and the UI updates the selected device to the actual active track, allowing a replacement Micstream input to be chosen. Commits: `2eee8ebb21ff8ecc8efaed0846832f73894a4d20`, `09ddedf702f89a6b9eca2b6052940acfc20a4a95`, `ad216e9b0f789ca5a5259dcca8cb9f44d729f97d`.
+
+
+## Jinky unified MCP task execution — 2026-12-31
+
+- The task capability registry now synchronizes dynamic capabilities for local MCP tools that are enabled, online, discovered and allowlisted. The local-model DAG catalogue includes a relevance-ranked shortlist of up to 12 MCP tools per request, preserving the full live executor registry for already-prepared approval tickets.
+- Each MCP capability is keyed to the exact server/tool/schema fingerprint. The task node carries the direct JSON arguments object; the approval UI already displays the complete node inputs. MCP calls are classified `external-write`, and the executor requires the DAG's consumed one-use approval before calling the local MCP adapter. The adapter reloads current configuration and rechecks server state and allowlist at execution time.
+- Arbitrary shell/command/process tools are excluded from autonomous MCP planning. The deterministic fallback deliberately excludes dynamic MCP executors; it never invents integration calls when local-model planning is unavailable.
+- Added injectable MCP registry/executor dependencies and an integration test proving a local-model-planned MCP call is not invoked during proposal or preparation and executes only after one-use approval.
+- Commits: `874e908fe176ab589485b37279ce0acb6945a720`, `1c72642439ed32dedbf9c8843c271e8482b9bb16`, `0f25c36034b2c5d2d6a8a9b024827e5937d94eed`, `839ab5ec3050c4acc00c9fa2a166a8bbd258bd35`, `5f72810658c0615e7fc8bcfa3c6471c109f4fffe`, `1404eaa7441a29156585366d7b76755cb50ccb59`, `81fab367e7570b9ceecd7bd7c1e39cb2d2dc8e13`, `2f54a69682d95b88eb16f8fb9301567257e82074`, `251334a24b485cc9191f6e184c6bcb4acf60c1f3`, `f00880a789b25d41181b93117e8577f29476c30d`, `ae175f889af92bb07ed29937aab790d889d171e1`.
