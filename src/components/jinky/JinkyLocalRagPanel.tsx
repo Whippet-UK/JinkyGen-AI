@@ -86,6 +86,15 @@ export const JinkyLocalRagPanel: React.FC<JinkyLocalRagPanelProps> = ({
   const [invoicePaymentDetails, setInvoicePaymentDetails] = useState('');
   const [invoiceCurrency, setInvoiceCurrency] = useState('GBP');
   const [invoiceNotes, setInvoiceNotes] = useState('');
+  const invoicePreviewSubtotal = invoiceLines.reduce((sum, line) => {
+    const quantity = Number(line.quantity), unitPrice = Number(line.unitPrice);
+    return sum + (Number.isFinite(quantity) && Number.isFinite(unitPrice) ? Math.round((quantity * unitPrice + Number.EPSILON) * 100) / 100 : 0);
+  }, 0);
+  const invoicePreviewTaxRate = Number(invoiceTaxRate);
+  const invoicePreviewTax = Math.round((invoicePreviewSubtotal * (Number.isFinite(invoicePreviewTaxRate) ? invoicePreviewTaxRate : 0) / 100 + Number.EPSILON) * 100) / 100;
+  const invoicePreviewMoney = (amount: number) => new Intl.NumberFormat('en-GB', { style: 'currency', currency: invoiceCurrency }).format(amount);
+  const invoiceLinesValid = invoiceLines.length > 0 && invoiceLines.every(line => line.description.trim() && Number.isFinite(Number(line.quantity)) && Number(line.quantity) > 0 && Number.isFinite(Number(line.unitPrice)) && Number(line.unitPrice) >= 0);
+  const invoiceTaxValid = Number.isFinite(invoicePreviewTaxRate) && invoicePreviewTaxRate >= 0 && invoicePreviewTaxRate <= 100;
 
   const visibleDocs = useMemo(
     () =>
@@ -617,8 +626,14 @@ export const JinkyLocalRagPanel: React.FC<JinkyLocalRagPanelProps> = ({
             <input type="number" min="0" max="100" step="0.01" value={invoiceTaxRate} onChange={e=>setInvoiceTaxRate(e.target.value)} aria-label="Tax rate percentage" placeholder="Tax rate %" className="rounded border border-slate-700 bg-[#0B0F15] px-2 py-1 text-[10px] text-slate-100"/>
             <input value={invoicePaymentDetails} maxLength={1000} onChange={e=>setInvoicePaymentDetails(e.target.value)} placeholder="Optional payment details" className="rounded border border-slate-700 bg-[#0B0F15] px-2 py-1 text-[10px] text-slate-100 sm:col-span-2"/>
             <input value={invoiceNotes} maxLength={2000} onChange={e=>setInvoiceNotes(e.target.value)} placeholder="Optional notes / payment terms" className="rounded border border-slate-700 bg-[#0B0F15] px-2 py-1 text-[10px] text-slate-100 sm:col-span-2"/>
+            <div className="sm:col-span-2 rounded border border-slate-700/70 bg-[#0B0F15] p-2 text-[10px]">
+              <div className="flex justify-between text-slate-400"><span>Subtotal</span><span>{invoicePreviewMoney(invoicePreviewSubtotal)}</span></div>
+              <div className="flex justify-between text-slate-400"><span>Tax ({invoiceTaxValid ? invoicePreviewTaxRate : 0}%)</span><span>{invoicePreviewMoney(invoicePreviewTax)}</span></div>
+              <div className="mt-1 flex justify-between border-t border-slate-700 pt-1 font-semibold text-slate-100"><span>Total due (preview)</span><span>{invoicePreviewMoney(invoicePreviewSubtotal + invoicePreviewTax)}</span></div>
+              {!invoiceLinesValid || !invoiceTaxValid ? <p className="mt-1 text-amber-300">Complete every line with a valid quantity and price, and enter a tax rate from 0 to 100.</p> : null}
+            </div>
           </div>
-          <button type="button" disabled={!invoiceNumber.trim()||!invoiceDate||!invoiceSeller.trim()||!invoiceCustomer.trim()||!invoiceLines.some(line=>line.description.trim())} onClick={() => { try { const bytes=createInvoiceDocx({invoiceNumber,issueDate:invoiceDate,dueDate:invoiceDueDate||undefined,seller:invoiceSeller,customer:invoiceCustomer,lineItems:invoiceLines.map(line=>({description:line.description,quantity:Number(line.quantity),unitPrice:Number(line.unitPrice)})),taxRatePercent:Number(invoiceTaxRate),currency:invoiceCurrency,paymentDetails:invoicePaymentDetails,notes:invoiceNotes}); const url=URL.createObjectURL(new Blob([bytes.buffer as ArrayBuffer],{type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'})); const a=document.createElement('a'); a.href=url; a.download=(invoiceNumber.replace(/[^a-z0-9-_]+/gi,'-')||'invoice')+'.docx'; a.click(); URL.revokeObjectURL(url); setFeedback('Created editable invoice DOCX locally. Check applicable tax treatment and payment details before issue.'); onActivity?.('Created editable invoice DOCX',invoiceNumber); } catch(cause) { setError(cause instanceof Error?cause.message:'Could not create invoice.'); } }} className="rounded border border-emerald-500/40 bg-emerald-500/10 px-2 py-1 text-[10px] text-emerald-100 disabled:opacity-40">Create invoice DOCX</button>
+          <button type="button" disabled={!invoiceNumber.trim()||!invoiceDate||!invoiceSeller.trim()||!invoiceCustomer.trim()||!invoiceLinesValid||!invoiceTaxValid} onClick={() => { try { const bytes=createInvoiceDocx({invoiceNumber,issueDate:invoiceDate,dueDate:invoiceDueDate||undefined,seller:invoiceSeller,customer:invoiceCustomer,lineItems:invoiceLines.map(line=>({description:line.description,quantity:Number(line.quantity),unitPrice:Number(line.unitPrice)})),taxRatePercent:Number(invoiceTaxRate),currency:invoiceCurrency,paymentDetails:invoicePaymentDetails,notes:invoiceNotes}); const url=URL.createObjectURL(new Blob([bytes.buffer as ArrayBuffer],{type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'})); const a=document.createElement('a'); a.href=url; a.download=(invoiceNumber.replace(/[^a-z0-9-_]+/gi,'-')||'invoice')+'.docx'; a.click(); URL.revokeObjectURL(url); setFeedback('Created editable invoice DOCX locally. Check applicable tax treatment and payment details before issue.'); onActivity?.('Created editable invoice DOCX',invoiceNumber); } catch(cause) { setError(cause instanceof Error?cause.message:'Could not create invoice.'); } }} className="rounded border border-emerald-500/40 bg-emerald-500/10 px-2 py-1 text-[10px] text-emerald-100 disabled:opacity-40">Create invoice DOCX</button>
           <p className="text-[9px] text-amber-300/80">Supports up to 40 lines and a manually entered tax rate. Tax rules, registration details, payment references and invoice numbering still require review; this is not tax/accounting software.</p>
 </div>
       </div>
