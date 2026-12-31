@@ -1,3 +1,4 @@
+- **v1.6.574 (2026-12-31):** Added recursive validation for the supported simulation action schema grammar; malformed nested properties, required-key mismatches, invalid ranges and unsupported keywords are rejected. Runtime validation pending.
 - **v1.6.573 (2026-12-31):** Centralised simulation action catalogue validation across preview and server boundaries; added malformed/duplicate/oversized catalogue regression cases. Runtime validation pending.
 - **v1.6.573 (2026-12-31):** Centralised simulation action catalogue validation across preview and server boundaries; added malformed/duplicate/oversized catalogue regression cases. Runtime validation pending.
 - **v1.6.572 (2026-12-31):** Fixed TypeScript-only syntax accidentally embedded in the generated sandbox JavaScript schema check; runtime validation pending.
