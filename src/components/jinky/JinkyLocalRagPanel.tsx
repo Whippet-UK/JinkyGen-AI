@@ -231,7 +231,7 @@ export const JinkyLocalRagPanel: React.FC<JinkyLocalRagPanelProps> = ({
         const rawContent = officeFile
           ? await extractOfficeText(file, MAX_RAG_DOC_BYTES)
           : await file.text();
-        const content = /\\.ics$/i.test(file.name)
+        const content = /\.ics$/i.test(file.name)
           ? convertIcsCalendarToText(rawContent)
           : rawContent;
         const doc = sanitizeRagDocument({
