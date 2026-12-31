@@ -5529,7 +5529,7 @@ Write-Output $changed
         const payload = await response.json() as { choices?: Array<{ message?: { content?: unknown } }> };
         const raw = payload.choices?.[0]?.message?.content;
         if (typeof raw !== 'string' || !raw.trim()) throw new Error('The local Jinky MCP planner returned no proposal.');
-        const cleaned = raw.replace(/^\\s*<think>[\\s\\S]*?<\\/think>\\s*/i, '').trim();
+        const cleaned = raw.replace(/^\s*<think>[\s\S]*?<\/think>\s*/i, '').trim();
         const start = cleaned.indexOf('{');
         const end = cleaned.lastIndexOf('}');
         if (start < 0 || end <= start) throw new Error('The local Jinky MCP planner did not return JSON.');
