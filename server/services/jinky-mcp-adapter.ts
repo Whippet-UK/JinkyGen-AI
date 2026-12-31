@@ -108,7 +108,7 @@ export function isMcpToolAllowed(server: Pick<McpServerConfig, 'enabled' | 'allo
   return server.allowedTools.includes(toolName);
 }
 
-function isSafeMcpToolForAutonomousPlanning(tool: { name: string; description: string }): boolean {
+function isSafeMcpTool(tool: { name: string; description: string }): boolean {
   const commandLike = MCP_UNSAFE_TOOL_NAME_RE.test(tool.name);
   const arbitraryExecution = /arbitrary (shell|command|code) execution|run arbitrary commands|execute arbitrary commands|execute arbitrary scripts|run arbitrary scripts/i.test(tool.description);
   return !commandLike && !arbitraryExecution;
@@ -441,7 +441,7 @@ export function registerJinkyMcpAdapterServices(app: Express, deps: JinkyMcpAdap
     const prompt = typeof req.body?.prompt === 'string' ? req.body.prompt.trim() : '';
     if (!prompt || prompt.length > 2000) return res.status(400).json({ error: 'Provide an MCP task instruction of 1–2,000 characters.' });
     const allowedTools = server.discoveredTools
-      .filter(tool => isMcpToolAllowed(server, tool.name) && isSafeMcpToolForAutonomousPlanning(tool))
+      .filter(tool => isMcpToolAllowed(server, tool.name) && isSafeMcpTool(tool))
       .slice(0, MAX_MCP_ALLOWED_TOOLS);
     if (!allowedTools.length) return res.status(400).json({ error: 'No safe domain-specific tools are available for autonomous planning. Command and script execution tools must be selected and confirmed manually.' });
     try {
@@ -476,7 +476,7 @@ export function registerJinkyMcpAdapterServices(app: Express, deps: JinkyMcpAdap
     if (!server) return res.status(404).json({ error: 'MCP server not found.' });
     const toolName = typeof req.body?.tool === 'string' ? req.body.tool.trim() : '';
     const discoveredTool = server.discoveredTools.find(tool => tool.name === toolName);
-    if (!isMcpToolAllowed(server, toolName) || !discoveredTool || !isSafeMcpToolForAutonomousPlanning(discoveredTool)) {
+    if (!isMcpToolAllowed(server, toolName) || !discoveredTool || !isSafeMcpTool(discoveredTool)) {
       return res.status(403).json({ error: 'Tool is not enabled, allowlisted or permitted by the no-arbitrary-command policy.' });
     }
     if (req.body?.confirmed !== true) {
@@ -520,7 +520,7 @@ export function listJinkyMcpTaskTools(storageDir = path.join(process.cwd(), 'ser
   return config.servers
     .filter(server => server.enabled && server.lastHealth === 'online')
     .flatMap(server => server.discoveredTools
-      .filter(tool => isMcpToolAllowed(server, tool.name) && isSafeMcpToolForAutonomousPlanning(tool))
+      .filter(tool => isMcpToolAllowed(server, tool.name) && isSafeMcpTool(tool))
       .slice(0, MAX_MCP_ALLOWED_TOOLS)
       .map(tool => ({
         serverId: server.id,
@@ -549,7 +549,7 @@ export async function runJinkyMcpToolApproved(
   const server = config.servers.find(item => item.id === serverId);
   const discoveredTool = server?.discoveredTools.find(tool => tool.name === toolName);
   if (!server || !server.enabled || server.lastHealth !== 'online' || !isMcpToolAllowed(server, toolName)
-    || !discoveredTool || !isSafeMcpToolForAutonomousPlanning(discoveredTool)) {
+    || !discoveredTool || !isSafeMcpTool(discoveredTool)) {
     throw new Error('The MCP server or tool is no longer enabled, online, allowlisted and permitted by the no-arbitrary-command policy.');
   }
   const session = await initializeMcpSession(server.endpoint, 'PanelForge-Jinky', { signal, timeoutMs: MCP_TOOL_CALL_TIMEOUT_MS });
