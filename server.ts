@@ -1708,7 +1708,13 @@ function stripVerboseHistoryBlocks(content: string): string {
 }
 
 function promptLooksLikeCodeTask(promptText: string): boolean {
-  return /```|function\s+[A-Za-z_$]|const\s+[A-Za-z_$]|let\s+[A-Za-z_$]|=>|class\s+[A-Za-z_$]|import\s+|return\s+|async\s+|def\s+[A-Za-z_]|bugs?|code review|refactor|typescript|javascript|python|html|css|react|patch|diff/i.test(promptText);
+  return /```|function\s+[A-Za-z_$]|const\s+[A-Za-z_$]|let\s+[A-Za-z_$]|=>|class\s+[A-Za-z_$]|import\s+|return\s+|async\s+|def\s+[A-Za-z_]|bugs?|code review|refactor|typescript|javascript|python|html|css|react|patch|diff|(?:project|workspace|configuration|config|settings)\s+files?/i.test(promptText);
+}
+
+function promptLooksLikeWorkspaceTask(promptText: string): boolean {
+  const mentionsWorkspace = /\b(project|workspace|file|folder|document|repository)\b/i.test(promptText);
+  const asksForWorkspaceWork = /\b(inspect|review|check|read|list|find|search|summarize|analyse|analyze|compare|verify|open|update|edit|modify|create|delete|rename|move|copy|organize|export|import)\b/i.test(promptText);
+  return mentionsWorkspace && asksForWorkspaceWork;
 }
 
 function promptLooksLikeVibeCodeBuild(promptText: string): boolean {
@@ -3164,7 +3170,8 @@ async function startServer() {
         activeProjectContext && !matchedScrape &&
         (intent === 'build' || intent === 'plan' || profile === 'implementer' ||
           profile === 'frontend-specialist' || profile === 'backend-sensor-specialist' ||
-          profile === 'verifier-reviewer' || promptLooksLikeCodeTask(latestRawInput)),
+          profile === 'verifier-reviewer' || promptLooksLikeCodeTask(latestRawInput) ||
+          promptLooksLikeWorkspaceTask(latestRawInput)),
       );
       if (shouldPlanWorkspaceReads && activeProjectContext) {
         try {
