@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { extractPreviewArtifact } from '../src/components/jinky/JinkyCodePreviewPanel.tsx';
+import { parseJinkySimulationActionProposal } from '../src/utils/jinkySimulationActions.ts';
 
 test('extracts fenced HTML documents for the sandboxed Jinky preview', () => {
   const artifact = extractPreviewArtifact('```html\n<!doctype html><html><head><title>Demo</title></head><body><main>Hello</main></body></html>\n```');
@@ -36,4 +37,12 @@ test('sandboxed preview exposes a bounded, explicitly registered simulation acti
   assert.match(html, /entry\.handler\(JSON\.parse\(payloadJson\)\)/);
   assert.doesNotMatch(html, /\beval\s*\(/);
   assert.doesNotMatch(html, /new Function\s*\(/);
+});
+
+test('parses only bounded, allowlist-ready Jinky simulation action proposals', () => {
+  const proposal = parseJinkySimulationActionProposal('A proposed adjustment:\n\n```jinky-action\n{"actionId":"set-weather","arguments":{"weather":"rain","intensity":0.4}}\n```');
+  assert.deepEqual(proposal, { actionId: 'set-weather', arguments: { weather: 'rain', intensity: 0.4 } });
+  assert.equal(parseJinkySimulationActionProposal('```jinky-action\n{"actionId":"unknown action","arguments":{}}\n```'), null);
+  assert.equal(parseJinkySimulationActionProposal('```jinky-action\n{"actionId":"set-weather","arguments":[]}\n```'), null);
+  assert.equal(parseJinkySimulationActionProposal('```jinky-action\n{"actionId":"set-weather","arguments":{}}\n```' + 'x'.repeat(4100)), null);
 });
