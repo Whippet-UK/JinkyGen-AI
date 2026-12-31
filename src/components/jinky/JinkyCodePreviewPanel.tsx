@@ -214,7 +214,7 @@ export function buildSandboxedPreviewHtml(rawHtml: string, previewId: string): s
       if (!actionHandlers[id] && Object.keys(actionHandlers).length >= 20) throw new Error('A preview may register at most 20 actions.');
       var metadata = { id: id, description: description.trim() };
       if (argumentSchema !== undefined) {
-        if (!argumentSchema || typeof argumentSchema !== 'object' || Array.isArray(argumentSchema) || (argumentSchema as { type?: unknown }).type !== 'object') throw new Error('Action argument schema must describe a JSON object.');
+        if (!argumentSchema || typeof argumentSchema !== 'object' || Array.isArray(argumentSchema) || argumentSchema.type !== 'object') throw new Error('Action argument schema must describe a JSON object.');
         var schemaJson = JSON.stringify(argumentSchema);
         if (typeof schemaJson !== 'string' || schemaJson.length > 2000) throw new Error('Action argument schema must be 2,000 characters or fewer.');
         metadata.argumentSchema = JSON.parse(schemaJson);
