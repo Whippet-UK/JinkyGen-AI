@@ -332,8 +332,7 @@ export function resolveJinkyAutonomousRoute(jobMode: JinkyDirectJobMode, prompt:
   }
 
   if (jobMode === 'project-builder') {
-    const readOnlyIntent = /\b(inspect|review|check|read|list|find|search|summarize|analyse|analyze|compare|verify)\b/i.test(clean)
-      && !/\b(create|update|edit|delete|remove|organize|build|generate|export|import|run|execute|write|save|move|rename|send|schedule|invite|reply|forward|archive|label|mark|sync|upload|download|add|book|reserve|reschedule|cancel|accept|decline|respond|draft)\b/i.test(clean);
+    const readOnlyIntent = /\b(list|read|inspect|show|find|search|summari[sz]e|review|compare|verify)\b/i.test(clean)
       && !/\b(create|update|edit|delete|remove|write|save|move|rename|copy|import|restore|quarantine)\b/i.test(clean);
     const preferredOperation = readOnlyIntent
       ? (/\b(quarantine|deleted|removed)\b/i.test(clean) ? 'quarantine-list' : /\b(file|document|contents?|read)\b/i.test(clean) ? 'read' : 'list')
@@ -366,7 +365,7 @@ export function resolveJinkyAutonomousRoute(jobMode: JinkyDirectJobMode, prompt:
   const namesManagedResource = /\b(asset|studio|blender|unreal|audio|video|image|website|game|task|gif|render|music|streaminject|audiodeck|workspace|project|files?|folders?|directories|document|documents|code|source|repository|repo|calendar|event|events|email|inbox|gmail|outlook|telegram|slack|discord|github|gitlab|notion|trello|jira|google drive|drive|dropbox|onedrive|contact|contacts|people|address book|messages|chat|teams|zoom)\b/i.test(clean);
   if (jobMode === 'auto-orchestrate' && !isInstructionalQuestion && asksForManagedAction && namesManagedResource) {
     const readOnlyIntent = /\b(inspect|review|check|read|list|find|search|summarize|analyse|analyze|compare|verify)\b/i.test(clean)
-      && !/\b(create|update|edit|delete|remove|organize|build|generate|export|import|run|execute|write|save|move|rename)\b/i.test(clean);
+      && !/\b(create|update|edit|delete|remove|organize|build|generate|export|import|run|execute|write|save|move|rename|send|schedule|invite|reply|forward|archive|label|mark|sync|upload|download|add|book|reserve|reschedule|cancel|accept|decline|respond|draft)\b/i.test(clean);
     const preferredReadRoute = readOnlyIntent
       ? [
           { pattern: /\bblender\b/i, capabilityId: 'blender-read', operation: 'inspect-status' },
