@@ -180,7 +180,8 @@ interface JinkyCodePreviewPanelProps {
   isParentResizing?: boolean;
   canFixWithJinky?: boolean;
   onAskJinkyToFix?: (errors: string[]) => void;
-  onClose: () => void;\n  onRuntimeState?: (state: unknown) => void;
+  onClose: () => void;
+  onRuntimeState?: (state: unknown) => void;
 }
 
 export const JinkyCodePreviewPanel: React.FC<JinkyCodePreviewPanelProps> = ({
@@ -196,6 +197,7 @@ export const JinkyCodePreviewPanel: React.FC<JinkyCodePreviewPanelProps> = ({
   canFixWithJinky = false,
   onAskJinkyToFix,
   onClose,
+  onRuntimeState,
 }) => {
   const [viewMode, setViewMode] = useState<'preview' | 'code'>('preview');
   const [expanded, setExpanded] = useState(false);
@@ -242,6 +244,10 @@ export const JinkyCodePreviewPanel: React.FC<JinkyCodePreviewPanelProps> = ({
       if (event.source !== iframeRef.current?.contentWindow) return;
       const data = event.data as { source?: unknown; previewId?: unknown; message?: unknown; type?: unknown; state?: unknown } | null;
       if (!data || data.source !== 'panelforge-jinky-preview' || data.previewId !== expectedId) return;
+      if (data.type === 'simulation-state') {
+        onRuntimeState?.(data.state);
+        return;
+      }
       if (typeof data.message !== 'string' || !data.message.trim()) return;
       setRuntimeErrors((current) => {
         if (current.includes(data.message as string)) return current;
