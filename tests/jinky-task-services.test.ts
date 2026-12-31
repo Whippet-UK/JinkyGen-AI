@@ -638,8 +638,9 @@ test('local task DAG resolves declared dependency outputs for approved MCP calls
   registerJinkyTaskServices(app, {
     isLocalRequest: req => Boolean((req as any).isLoopback),
     listMcpTaskTools: () => tools,
-    executeMcpTool: async (serverId, toolName, args, approved) => {
+    executeMcpTool: async (serverId, toolName, args, approved, _storageDir, _signal, expectedEndpoint) => {
       assert.equal(serverId, 'docs-server');
+      assert.equal(expectedEndpoint, 'http://127.0.0.1:8787/mcp');
       assert.equal(approved, true);
       calls += 1;
       if (toolName === 'resolve_term') {
