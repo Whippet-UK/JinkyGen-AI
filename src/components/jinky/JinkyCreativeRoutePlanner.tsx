@@ -344,7 +344,7 @@ export const JinkyCreativeRoutePlanner: React.FC<{ initialBrief: string; project
       void proposeAllInOneDag(initialBrief);
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [autoProposeDag, initialBrief]);
+  }, [autoProposeDag, initialBrief, autonomousRoute]);
   const [inpaintSourceId, setInpaintSourceId] = useState('');
   const [inpaintSourceVer, setInpaintSourceVer] = useState('1');
   const [inpaintMaskId, setInpaintMaskId] = useState('');
