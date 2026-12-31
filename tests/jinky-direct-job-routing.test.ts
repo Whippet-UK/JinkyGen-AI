@@ -162,6 +162,9 @@ test('resolveJinkyAutonomousRoute classifies every job mode without auto-executi
   const emailRead = resolveJinkyAutonomousRoute('auto-orchestrate', 'Search my Gmail inbox for the latest invoice.');
   assert.equal(emailRead.kind, 'task-plan');
   assert.equal(emailRead.readOnly, true);
+  const calendarLookup = resolveJinkyAutonomousRoute('auto-orchestrate', 'Get my calendar events for Friday.');
+  assert.equal(calendarLookup.kind, 'task-plan');
+  assert.equal(calendarLookup.readOnly, true);
   const emailSend = resolveJinkyAutonomousRoute('auto-orchestrate', 'Send an email to the project team with the release notes.');
   assert.equal(emailSend.kind, 'task-plan');
   assert.equal(emailSend.requiresApproval, true);
