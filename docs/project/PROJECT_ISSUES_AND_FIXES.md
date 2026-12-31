@@ -1072,6 +1072,8 @@ Additive record. Prior entries remain in git history.
 - **Impact:** the workflow stopped before dependency install, TypeScript validation, AudioDeck tests and production build. The run does not establish whether those later checks pass or fail.
 - **Root cause currently known:** the hosted Python 3.12 test environment did not install NumPy before running tests that import/use it. Whether the workflow should install the already-declared runtime requirement or tests should isolate/mimic the optional dependency needs a small source/workflow review.
 - **Attempted fix (v1.6.549):** `.github/workflows/panelforge-validation.yml` now installs `numpy` after setting up Python 3.12 and before running the Voice Generator Python tests. NumPy is already installed by PanelForge's existing voice setup; no application dependency/version was added or changed.
+- **Follow-up result:** the v1.6.549 run installed NumPy successfully but then failed three tests with `ModuleNotFoundError: No module named 'scipy'`. The Voice Generator runtime readiness check already requires both NumPy and SciPy.
+- **Follow-up fix (v1.6.551):** the workflow now installs `numpy scipy` before the Python tests. No application dependency/version changed.
 - **Status:** FIX ATTEMPTED; CI VALIDATION PENDING. A fresh Windows workflow run must pass the Python tests and continue through TypeScript, AudioDeck tests and production build before this issue can be closed.
 
 ## Jinky Jarvis broader video requirements — 2026-12-31
