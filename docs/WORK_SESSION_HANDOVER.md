@@ -3,6 +3,7 @@
 ### Repository state
 - Repository: Whippet-UK/PanelForge, branch main.
 - Source commits: d07e641165ce3635a83cd770b1ff7dd497f5de72, 97fb798d3d5a1c42933d9202b294fcf9264f1440, e4c992bb73fd862a8f03204231cc96f8c726e749, bb85779c9ff962b5cde121b7d0c420b297cb8d7e, 287c19a87a764b3ada7926366767237e32f9f6e1, b5b13d6a85433be58b22a342e1b082296e178393, 28be8faeeb3eb541bd0f0d7f5a703b4b5828fc03, d82ff590542def164ddc5c62170aef4bc210ae82, ae943983dd91ccf91f37f43bb77325eb3b9716d6, 2bdbb7dc7717543e2dd10a6e2051acdc59d753e1, 35130f26793778dc9c1c46d5464ff224c9890f6f, 697ed3f27e4bb9492bdf9b528f84b0bfc197f800, 523b614c4d6f5daa3e4d086bf24a9b972342e622, 1aec29e6798d01559711e378bedbc83d93f507fa, 1c5db37d0de321ebe10f9db42b0d328713c8c0ba.
+- Crosswalk wording reconciliation: `46c481b765ae85ac39469c1804130c1cd826328a` updates VID-03/VID-06 to reflect the source-level natural-language proposal and opt-in state persistence, while retaining runtime acceptance as pending.
 - Files: `server.ts`, `src/components/jinky/JinkyCodePreviewPanel.tsx`, `src/components/jinky/JinkyServiceWorkspace.tsx`, `src/components/jinky/JinkySimulationShelfPanel.tsx`, `src/utils/jinkySimulationShelf.ts`, `tests/jinky-code-preview.test.ts`, `tests/jinky-simulation-shelf.test.ts`; project records updated in this batch.
 
 ### Delivered in source
