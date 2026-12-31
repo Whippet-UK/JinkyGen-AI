@@ -1,3 +1,4 @@
+- **v1.6.578 (2026-12-31):** Fixed asynchronous camera/screen permission races, stale track-ended handlers, stream replacement cleanup and pending-stream cleanup on unmount. Browser/device acceptance pending.
 - **v1.6.577 (2026-12-31):** Hardened local STT ingress with bounded base64 WAV validation, MIME allowlisting and RIFF/WAVE header checks before sidecar forwarding. Runtime acceptance pending.
 - **v1.6.576 (2026-12-31):** Corrected the Jinky humour preference persistence effect dependency so selecting a new level triggers local preference saving. Runtime validation pending.
 - **v1.6.575 (2026-12-31):** Added a persisted Off/Subtle wit/Playful Jinky conversational-character preference with safety- and high-stakes-aware prompt directives. Runtime acceptance pending.
