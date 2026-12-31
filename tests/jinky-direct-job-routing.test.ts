@@ -143,6 +143,18 @@ test('resolveJinkyAutonomousRoute classifies every job mode without auto-executi
   const project = resolveJinkyAutonomousRoute('project-builder', 'Update config file in project workspace.');
   assert.equal(project.capabilityId, 'project-workspace');
   assert.equal(project.operation, 'project-files');
+
+  const inspectWorkspace = resolveJinkyAutonomousRoute('auto-orchestrate', 'Inspect the current project workspace files and summarize the structure.');
+  assert.equal(inspectWorkspace.kind, 'task-plan');
+  assert.equal(inspectWorkspace.readOnly, true);
+  assert.equal(inspectWorkspace.capabilityId, null);
+
+  const updateWorkspace = resolveJinkyAutonomousRoute('auto-orchestrate', 'Update the project configuration file.');
+  assert.equal(updateWorkspace.kind, 'task-plan');
+  assert.equal(updateWorkspace.requiresApproval, true);
+
+  const workspaceQuestion = resolveJinkyAutonomousRoute('auto-orchestrate', 'How do I inspect project files?');
+  assert.equal(workspaceQuestion.kind, 'chat');
 });
 
 
