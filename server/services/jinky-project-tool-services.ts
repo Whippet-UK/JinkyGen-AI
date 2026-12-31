@@ -3,7 +3,17 @@ import type { Express, Request } from 'express';
 import { runProjectTool, validateProjectToolInput } from './jinky-tool-runner.ts';
 import { readWorkspaceText, readWorkspaceQuarantineRecord } from './jinky-workspace-tools.ts';
 
-export interface JinkyProjectToolServicesDeps { isLocalRequest: (req: Request) => boolean; }
+export interface JinkyProjectToolServicesDeps {
+  isLocalRequest: (req: Request) => boolean;
+  /** Produces a replacement for one explicitly selected file; never writes it. */
+  planWorkspaceUpdate?: (
+    instruction: string,
+    path: string,
+    currentContent: string,
+    currentSha256: string,
+    signal?: AbortSignal,
+  ) => Promise<{ status: 'ready' | 'clarification'; content?: string; message: string }>;
+}
 const PROJECT_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const APPROVAL_TTL_MS = 2 * 60 * 1000;
 const MAX_PENDING_APPROVALS = 100;
@@ -31,6 +41,61 @@ export function registerJinkyProjectToolServices(app: Express, deps: JinkyProjec
       const message = error instanceof Error ? error.message : 'Project tool execution failed.';
       return res.status(/not found|invalid project/i.test(message) ? 404 : 400).json({ error: message });
     } finally { res.off('close', abortIfClosed); }
+  });
+
+  app.post('/api/jinky/projects/:projectId/tools/plan-update', async (req, res) => {
+    if (!deps.isLocalRequest(req)) return res.status(403).json({ error: 'Project tools are available only on this PC.' });
+    if (!PROJECT_ID_PATTERN.test(req.params.projectId)) return res.status(400).json({ error: 'Invalid project identifier.' });
+    if (!deps.planWorkspaceUpdate) return res.status(503).json({ error: 'The local Jinky file-editing planner is unavailable.' });
+    const instruction = typeof req.body?.instruction === 'string' ? req.body.instruction.trim() : '';
+    if (!instruction || instruction.length > 2000) return res.status(400).json({ error: 'Provide a file-edit instruction of 1–2,000 characters.' });
+    let input: Record<string, unknown>;
+    try { input = validateProjectToolInput('workspace.read', { path: req.body?.path }); }
+    catch (error) { return res.status(400).json({ error: error instanceof Error ? error.message : 'Invalid selected workspace path.' }); }
+    const controller = new AbortController();
+    const abortIfClosed = () => { if (!res.writableEnded) controller.abort(); };
+    res.on('close', abortIfClosed);
+    res.setHeader('Cache-Control', 'no-store');
+    try {
+      const read = await runProjectTool(req.params.projectId, 'workspace.read', input, { signal: controller.signal });
+      const source = read.result as { path?: string; content?: string; sha256?: string; truncated?: boolean; sourceBytes?: number };
+      if (source.path !== input.path || typeof source.content !== 'string' || typeof source.sha256 !== 'string' || !/^[a-f0-9]{64}$/i.test(source.sha256)) {
+        return res.status(502).json({ error: 'Selected workspace file returned invalid content or checksum metadata.' });
+      }
+      if (source.truncated || (source.sourceBytes ?? Buffer.byteLength(source.content, 'utf8')) > 24 * 1024 || Buffer.byteLength(source.content, 'utf8') > 24 * 1024) {
+        return res.status(413).json({ error: 'AI-assisted editing is limited to complete UTF-8 text files up to 24 KB. Use the manual editor for larger files.' });
+      }
+      const proposal = await deps.planWorkspaceUpdate(instruction, source.path, source.content, source.sha256, controller.signal);
+      if (controller.signal.aborted) return;
+      if (proposal.status === 'clarification') {
+        return res.json({ ok: false, status: 'clarification', message: proposal.message.slice(0, 800) });
+      }
+      if (proposal.status !== 'ready' || typeof proposal.content !== 'string') {
+        return res.status(502).json({ error: 'The local Jinky editor did not return a complete replacement.' });
+      }
+      const safeInput = validateProjectToolInput('workspace.update', {
+        path: source.path,
+        content: proposal.content,
+        expectedSha256: source.sha256,
+      });
+      return res.json({
+        ok: true,
+        proposal: {
+          path: source.path,
+          originalContent: source.content,
+          originalSha256: source.sha256,
+          proposedContent: safeInput.content,
+          message: proposal.message.slice(0, 800),
+          bytes: Buffer.byteLength(safeInput.content as string, 'utf8'),
+        },
+      });
+    } catch (error) {
+      if (controller.signal.aborted || (error instanceof Error && error.name === 'AbortError')) return;
+      const message = error instanceof Error ? error.message : 'Local Jinky file-edit planning failed.';
+      return res.status(/not found|invalid project/i.test(message) ? 404 : 400).json({ error: message });
+    } finally {
+      res.off('close', abortIfClosed);
+    }
   });
 
   app.post('/api/jinky/projects/:projectId/tools/prepare', async (req, res) => {
