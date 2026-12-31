@@ -220,3 +220,8 @@ VID-07 now has a complete source-level switch lifecycle using only installed GGU
 ## v1.6.592 source update — invoice validation
 
 Invoice generation now validates strict calendar dates, enforces due-date ordering and applies generator-level metadata length limits, with regression coverage. This hardens VID-09 document creation but does not complete invoice templates, tax compliance or delivery. Tests/build and Office rendering remain pending.
+
+
+## v1.6.593 source update — invoice validation correction
+
+Follow-up review corrected the ISO date matcher added in v1.6.592 and added positive valid-date regression coverage. Invoice generation now also rejects unsupported currency codes outside GBP/USD/EUR/AUD/CAD. Source-level change only; tests/build and Office rendering remain unverified.
