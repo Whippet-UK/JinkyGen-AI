@@ -1957,3 +1957,10 @@ Blender-to-Unreal 5.9 game-asset exports now include source object scale and Eul
 
 
 - The combined workspace/MCP task-result summary variable was renamed to reflect both result types; no behavior change. Commit: `33df5432d1014fdc20a091566a75d6a38ccc6f1c`.
+
+
+## MCP endpoint-bound approvals — 2026-12-31
+
+- Dynamic MCP task capability fingerprints now include the exact loopback endpoint as well as server ID, tool name, description and input schema. The executor verifies that the configured endpoint is unchanged immediately before invocation.
+- Manual MCP call confirmations carry the endpoint shown in the confirmation dialog; the server rejects stale confirmations if the endpoint changes. This closes the gap where a tool could retain the same name/schema while the local server behind it changed.
+- Commits: `51681bb0f8829d1f709f5dd62a6718cf320cab66`, `2d3586029e6b461829c4103e4aade6efbee2f4f9`, `dd39d3fbccf2f5e4e704b0fa0f9e7f38ea0ed1c7`, `f5db8bae9d38cfa5043b890fc1d3513287ff8fdc`, `0a2d75c79f2f154d1fed9eab30df2e05413aacac`, `4a002dfe8b3eaf2e671b7bef2d1505d2751a628b`, `347dd01fa8cf1003d64ea65c806af0a3b2dd14e8`.
