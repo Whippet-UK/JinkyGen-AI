@@ -1,3 +1,4 @@
+- **v1.6.585 (2026-12-31):** Extended the local STT timeout through response JSON parsing, not just fetch headers. Runtime acceptance pending.
 - **v1.6.584 (2026-12-31):** Added a 60-second timeout to local STT requests, with abort, recoverable error feedback and capture-state recovery. Runtime acceptance pending.
 - **v1.6.583 (2026-12-31):** Wired transcript filtering through the TTS echo detector outside active playback as well, making the six-second delayed-STT grace period effective. Runtime acceptance pending.
 - **v1.6.582 (2026-12-31):** Added a six-second post-playback TTS echo grace period so delayed local STT results can still be recognized as playback echo; cancellation/errors clear the history immediately. Runtime acceptance pending.
