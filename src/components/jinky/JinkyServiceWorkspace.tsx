@@ -2220,7 +2220,7 @@ export const JinkyServiceWorkspace: React.FC = () => {
       if (status?.processRunning || status?.ready) {
         const message = 'Stop Jinky before switching its local model. Your current conversation will remain available.';
         setNotice(message);
-        recordActivity('Voice model switch deferred', message, 'warn');
+        recordActivity('Voice model switch deferred', message);
         return;
       }
       await selectModel(modelCommand.model.path);
@@ -2232,12 +2232,12 @@ export const JinkyServiceWorkspace: React.FC = () => {
     if (modelCommand.kind === 'ambiguous') {
       const names = modelCommand.models.map(model => model.fileName).join(', ');
       setNotice('I found more than one installed match: ' + names + '. Please say the model size or full name.');
-      recordActivity('Voice model command needs clarification', modelCommand.requested, 'warn');
+      recordActivity('Voice model command needs clarification', modelCommand.requested);
       return;
     }
     if (modelCommand.kind === 'not-found') {
       setNotice('I could not match “' + modelCommand.requested + '” to an installed local model. I will not download or substitute another model.');
-      recordActivity('Voice model not found', modelCommand.requested, 'warn');
+      recordActivity('Voice model not found', modelCommand.requested);
       return;
     }
     const voiceCommand = normalizeVoiceCommand(rawPromptText);
