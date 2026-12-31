@@ -519,6 +519,7 @@ test('managed project workspace writes are exposed as approval-gated registered 
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
+        projectId: '123e4567-e89b-42d3-a456-426614174000',
         plan: {
           schemaVersion: 1,
           summary: 'Create a project workspace note.',
