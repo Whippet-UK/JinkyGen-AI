@@ -418,7 +418,9 @@ export function registerJinkyMcpAdapterServices(app: Express, deps: JinkyMcpAdap
     const server = config.servers.find(item => item.id === req.params.id);
     if (!server) return res.status(404).json({ error: 'MCP server not found.' });
     if (!server.enabled) return res.status(403).json({ error: 'Enable this local MCP server before asking Jinky to plan a tool call.' });
+    if (server.lastHealth !== 'online') return res.status(409).json({ error: 'Check this local MCP server connection and discover its tools before asking Jinky to plan a call.' });
     if (!deps.planToolCall) return res.status(503).json({ error: 'The local Jinky MCP planner is unavailable.' });
+    res.setHeader('Cache-Control', 'no-store');
     const prompt = typeof req.body?.prompt === 'string' ? req.body.prompt.trim() : '';
     if (!prompt || prompt.length > 2000) return res.status(400).json({ error: 'Provide an MCP task instruction of 1–2,000 characters.' });
     const allowedTools = server.discoveredTools
