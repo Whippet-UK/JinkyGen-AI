@@ -1,3 +1,11 @@
+## 240. Camera and screen-share lifecycle race correction (v1.6.578, 2026-12-31)
+
+- Added `cameraRequestIdRef` to invalidate late `getUserMedia`/`getDisplayMedia` results after Stop, a newer source request or unmount.
+- New streams are accepted only for the latest request. Late streams have all tracks stopped. Track-ended callbacks compare against `cameraStreamRef.current` before clearing UI, so an old stream cannot tear down a newer one.
+- Replacing a source stops the prior stream. Unmount invalidates pending permission requests and stops the active stream. Existing explicit permission and snapshot-only behavior is preserved.
+- **Validation:** source/doc writes only; no tests, typecheck, build or browser/device acceptance performed.
+- **Next:** verify camera and screen share on the target browser/device, including stop-during-permission, rapid source switching and OS-level share termination.
+
 ## 239. Local microphone transcription ingress hardening (v1.6.577, 2026-12-31)
 
 - Added `validateJinkySttAudioPayload` in `src/utils/jinkyVoice.ts`: requires non-empty canonical base64, limits encoded audio to 8 MiB, accepts `audio/wav` and `audio/x-wav`, and forwards canonical `audio/wav`.
