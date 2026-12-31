@@ -280,6 +280,12 @@ function syncJinkyMcpTaskCapabilities(
         throw new Error('Resolved MCP tool arguments must remain a JSON object.');
       }
       if (Buffer.byteLength(JSON.stringify(resolvedArguments), 'utf8') > 16 * 1024) throw new Error('Resolved MCP tool arguments exceeded the 16 KB safety limit.');
+      const liveTool = getTools().find(item =>
+        item.serverId === tool.serverId && item.endpoint === tool.endpoint && item.toolName === tool.toolName &&
+        item.inputSchemaSummary === tool.inputSchemaSummary && item.outputSchemaSummary === tool.outputSchemaSummary &&
+        item.description === tool.description
+      );
+      if (!liveTool) throw new Error('The MCP endpoint, tool description or input/output schema changed after approval. Refresh the allowlist and prepare a new task.');
       if (context.signal?.aborted) throw new DOMException('MCP tool execution was cancelled before dispatch.', 'AbortError');
       const result = await executeTool(tool.serverId, tool.toolName, resolvedArguments as Record<string, unknown>, true, undefined, context.signal, tool.endpoint);
       const toolResult = result && typeof result === 'object' && Object.prototype.hasOwnProperty.call(result, 'result')
