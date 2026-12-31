@@ -1,3 +1,10 @@
+## Jinky requirements source reconciliation — 2026-12-31 (v1.6.552)
+
+- **Finding:** the original `Build-Jarvis.txt` conversation includes two distinct video sources. The first original link (`mrgN2-IkTb0`) demonstrates the local personal-assistant experience: voice-directed model switching, Calendar, invoice/document creation, browser/desktop workflows, camera vision and second-brain file recall. The later link (`qmP3M8hrPoU`) demonstrates simulation creation and conversational iteration.
+- **Correction:** the earlier video crosswalk covered only the later simulation video. It now covers both sources and adds VID-07–VID-14 for the local-assistant capabilities. See `docs/project/JINKY_JARVIS_VIDEO_FEATURE_CROSSWALK.md`.
+- **Recovered user constraints:** assistant is Jinky (she/her); use already-installed Qwen 3.5, Gemma 4 and other local models only; do not download Qwen 4; no Claude/Anthropic or mandatory paid API; Blender + Unreal Engine 5.9 game-asset creation is in scope; CAD/3D printing are excluded; work must extend existing Jinky in substantial connected batches and stay focused on Jinky completion.
+- **Status:** requirements history reconciled; full source/test/runtime parity audit and implementation remain in progress. Historical chat statements are not runtime proof.
+
 # Current project status — authoritative (2026-12-22)
 
 **PanelForge's full planned build is COMPLETE. Every phase, including all Phase 23 work, is complete.** This register is now for testing findings, defects, fixes and general maintenance only. Historical entries that describe implementation as deferred, partial, outstanding or not yet complete are snapshots from their original dates; they are superseded by the completed current-main implementation and later delivery records. Do not treat historical Phase 23 gaps as current backlog or reopen completed build scope. An open issue here means a reported defect or a test/acceptance item, not an unfinished phase.
