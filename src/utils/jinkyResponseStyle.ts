@@ -37,3 +37,25 @@ export function getJinkyResponseStyleDirective(style: JinkyResponseStyle): strin
   }
   return '';
 }
+
+
+export const JINKY_HUMOUR_LEVELS = ['off', 'subtle', 'playful'] as const;
+export type JinkyHumourLevel = (typeof JINKY_HUMOUR_LEVELS)[number];
+export const DEFAULT_JINKY_HUMOUR_LEVEL: JinkyHumourLevel = 'subtle';
+export const JINKY_HUMOUR_LEVEL_LABELS: Record<JinkyHumourLevel, string> = {
+  off: 'Off',
+  subtle: 'Subtle wit',
+  playful: 'Playful',
+};
+
+export function sanitizeJinkyHumourLevel(value: unknown): JinkyHumourLevel {
+  return typeof value === 'string' && (JINKY_HUMOUR_LEVELS as readonly string[]).includes(value)
+    ? value as JinkyHumourLevel
+    : DEFAULT_JINKY_HUMOUR_LEVEL;
+}
+
+export function getJinkyHumourDirective(level: JinkyHumourLevel): string {
+  if (level === 'off') return '';
+  if (level === 'playful') return 'Conversational character preference: PLAYFUL. Use a warm, personable butler-like voice with occasional light wit when it naturally fits. Keep humour brief and optional; never force jokes, obscure instructions, mock the user, or make light of distress, risk, safety, money, health, legal matters, or other high-stakes topics. Accuracy, empathy, clarity, truthfulness and every safety/approval boundary always take priority.';
+  return 'Conversational character preference: SUBTLE WIT. Be warm, composed and personable, with restrained occasional wit only when it fits naturally. Never force jokes or let humour interfere with clarity, empathy, accuracy, serious topics, truthfulness, safety or approval boundaries.';
+}
