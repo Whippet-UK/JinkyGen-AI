@@ -1,3 +1,12 @@
+## 250. Expand editable invoices to multiple lines with tax calculations (v1.6.590, 2026-12-31)
+
+- Extended `DocxInvoiceInput` with `lineItems`, `taxRatePercent` and `paymentDetails`. The prior one-line `description/quantity/unitPrice` input remains supported for compatibility.
+- Invoice generation now supports 1–40 rows, per-row amounts, rounded subtotal, optional manually entered tax and total due, plus optional payment details and notes. Added bounds/validation for line count, descriptions, quantities, prices, tax rate and numeric overflow.
+- Updated the Local Knowledge invoice UI with add/remove line controls, tax percentage and payment details. Invoice remains local-only; no upload or send action.
+- Added tests for multiple rows, 20% tax arithmetic, payment details, invalid tax rates, excessive lines and overflow.
+- **Validation:** GitHub source read-back only. No focused test, TypeScript check, production build, browser interaction or Word/LibreOffice open/render was run. The current environment cannot obtain a local checkout; do not wait for Windows CI.
+- **Next:** execute `npm run test:jinky-docx-generator`, `npm run lint` and `npm run build` in a runnable checkout; verify generated DOCX in Word and LibreOffice. Remaining invoice work includes jurisdiction-aware tax handling, legally required fields, numbering and templates. Live secure Google Calendar OAuth/API remains outstanding; .ics remains static import. Continue Jarvis camera/screen/voice/Computer Use and simulation end-to-end acceptance.
+
 ## 249. Generate editable DOCX documents and invoices locally (v1.6.589, 2026-12-31)
 
 - Added `src/utils/jinkyDocxGenerator.ts`, a dependency-free DOCX package writer using ZIP stored entries, CRC32, Office Open XML document/styles/relationship parts and XML escaping.
