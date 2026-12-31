@@ -4259,7 +4259,9 @@ export const JinkyServiceWorkspace: React.FC = () => {
                         }}
                         onTaskFailure={(failure) => {
                           const routeKind = message.autonomousRoute?.kind ?? (message.autoPrepareCua ? 'computer-use' : 'task-plan');
-                          const conversationSummary = `The approved task could not be completed: ${failure}`;
+                          const conversationSummary = routeKind === 'computer-use'
+                            ? `Computer Use could not start or complete: ${failure}`
+                            : `The approved task could not be completed: ${failure}`;
                           setMessages(current => current.map(item => item.id === message.id
                             ? { ...item, content: conversationSummary }
                             : item));
