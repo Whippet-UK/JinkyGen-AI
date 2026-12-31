@@ -52,6 +52,7 @@ type PreparedTask = {
 type GeneratedImage = { dataUrl: string; filename: string };
 type RegisteredAsset = { assetId: string; version: number; name: string; sha256: string };
 type TaskProgress = { stage: 'preflight' | 'running' | 'completed' | 'failed' | 'cancelled'; nodeId?: string; capabilityId?: string; message: string; completedNodeIds: string[]; totalNodes: number };
+type TaskVerification = { status: 'reviewed' | 'needs-attention' | 'unavailable'; summary: string; checks: string[] };
 type TaskHistoryItem = { id: string; summary: string; status: 'running' | 'completed' | 'failed' | 'cancelled'; createdAt: string; completedNodeIds: string[]; totalNodes: number; events: Array<{ stage: string; message: string }> };
 type StudioHealthStatus = { online: boolean; summary: string; detail?: string };
 type StudiosHealthSnapshot = {
@@ -212,6 +213,7 @@ export const JinkyCreativeRoutePlanner: React.FC<{ initialBrief: string; project
   const [projectLinkMessages, setProjectLinkMessages] = useState<Record<string, string>>({});
   const [projectLinkErrors, setProjectLinkErrors] = useState<Record<string, string>>({});
   const [taskProgress, setTaskProgress] = useState<TaskProgress[]>([]);
+  const [taskVerification, setTaskVerification] = useState<TaskVerification | null>(null);
   const [canCancelTask, setCanCancelTask] = useState(false);
   const [taskJobId, setTaskJobId] = useState('');
   const [taskHistory, setTaskHistory] = useState<TaskHistoryItem[]>([]);
@@ -766,6 +768,7 @@ export const JinkyCreativeRoutePlanner: React.FC<{ initialBrief: string; project
     setImages([]);
     setAssets([]);
     setTaskProgress([]);
+    setTaskVerification(null);
     setTaskJobId('');
     setProjectLinkMessages({});
     setProjectLinkErrors({});
@@ -1057,10 +1060,17 @@ export const JinkyCreativeRoutePlanner: React.FC<{ initialBrief: string; project
       }
       setImages(generatedImages);
       setAssets(generatedAssets);
+      const verification = completedPayload?.verification && typeof completedPayload.verification === 'object'
+        ? completedPayload.verification as TaskVerification
+        : null;
+      setTaskVerification(verification);
       const customMessage = outputList.find((output: any) => typeof output?.message === 'string')?.message;
-      const completionSummary = isImageGenPlan
+      const baseCompletionSummary = isImageGenPlan
         ? `Image Studio completed ${generatedImages.length} sequential image step(s). Each PNG is registered as a versioned shared asset.`
         : customMessage || `Task completed (${outputList.length} node result${outputList.length === 1 ? '' : 's'}).`;
+      const completionSummary = verification
+        ? `${baseCompletionSummary} Local-model review (${verification.status}): ${verification.summary}`
+        : baseCompletionSummary;
       setTaskMessage(completionSummary);
       onTaskComplete?.(completionSummary, typeof completedPayload.jobId === 'string' ? completedPayload.jobId : undefined);
       const touchedAudioDeck = planSnapshot.nodes.some(node => node.capabilityId === 'audio-deck');
@@ -2145,6 +2155,14 @@ export const JinkyCreativeRoutePlanner: React.FC<{ initialBrief: string; project
         </div>
       </div>}
       {taskMessage && <p className="mt-2 text-[10px] text-slate-300">{taskMessage}</p>}
+      {taskVerification && (
+        <div className={`mt-2 rounded border p-2 ${taskVerification.status === 'reviewed' ? 'border-emerald-800/60 bg-emerald-950/15' : taskVerification.status === 'needs-attention' ? 'border-amber-700/60 bg-amber-950/15' : 'border-slate-700 bg-slate-900/30'}`} aria-label="Local-model task output review">
+          <p className="text-[10px] font-semibold text-slate-200">Jinky output review · {taskVerification.status}</p>
+          <p className="mt-1 text-[10px] text-slate-300">{taskVerification.summary}</p>
+          {taskVerification.checks.length > 0 && <ul className="mt-1 list-disc pl-4 text-[10px] text-slate-400">{taskVerification.checks.map((item, index) => <li key={index}>{item}</li>)}</ul>}
+          <p className="mt-1 text-[9px] text-slate-500">This review checks execution evidence metadata only; it does not inspect the actual visual, audio or file contents.</p>
+        </div>
+      )}
       {canCancelTask && <button type="button" onClick={() => taskAbortRef.current?.abort()} className="mt-2 rounded border border-rose-800 px-2 py-1 text-[10px] text-rose-200">Stop task</button>}
       {taskProgress.length > 0 && <section className="mt-3 rounded border border-slate-700 p-2" aria-live="polite"><h4 className="text-xs font-semibold text-slate-100">Live Agent Flow</h4><ol className="mt-2 space-y-1">{taskProgress.map((event, index) => <li key={index} className="flex gap-2 text-[10px] text-slate-300"><span className={event.stage === 'failed' ? 'text-rose-300' : event.stage === 'completed' ? 'text-emerald-300' : 'text-sky-300'}>{event.stage}</span><span className="min-w-0 break-words">{event.nodeId ? event.nodeId + ' · ' : ''}{event.message}<span className="ml-1 text-slate-500">({event.completedNodeIds.length}/{event.totalNodes})</span></span></li>)}</ol>{taskJobId && <p className="mt-2 break-all text-[10px] text-slate-500">Saved task record: {taskJobId}</p>}</section>}
       <section className="mt-3 rounded border border-slate-700 p-2"><div className="flex items-center justify-between"><h4 className="text-xs font-semibold text-slate-100">Recent task history</h4><button type="button" onClick={() => void loadTaskHistory()} className="rounded border border-slate-600 px-2 py-1 text-[10px] text-slate-300">Refresh</button></div>{taskHistory.length ? <ul className="mt-2 space-y-1">{taskHistory.map(job => <li key={job.id} className="flex flex-wrap items-center justify-between gap-2 text-[10px] text-slate-300"><span>{job.summary} · {job.completedNodeIds.length}/{job.totalNodes} nodes · {new Date(job.createdAt).toLocaleString()}</span><span className={job.status === 'completed' ? 'text-emerald-300' : job.status === 'failed' ? 'text-rose-300' : job.status === 'cancelled' ? 'text-amber-300' : 'text-sky-300'}>{job.status}</span></li>)}</ul> : <p className="mt-2 text-[10px] text-slate-500">No approved task history yet.</p>}</section>
