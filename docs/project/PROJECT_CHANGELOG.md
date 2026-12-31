@@ -1,3 +1,10 @@
+## v1.6.575 — 2026-12-31 — Adjustable Jinky conversational character
+
+- Added a persisted Humour preference with Off, Subtle wit and Playful levels to the existing Jinky workspace settings; no new assistant or mode was introduced.
+- The local chat server sanitizes the preference and adds a bounded conversational directive. Humour is optional and must never undermine clarity, empathy, truthfulness, safety or approval requirements; high-stakes topics stay serious.
+- Added unit test source for sanitization and directive boundaries. No dependencies changed. Tests, typecheck, build and browser runtime were not executed.
+- **Files changed:** `src/utils/jinkyResponseStyle.ts`, `src/components/jinky/JinkyServiceWorkspace.tsx`, `server.ts`, `tests/jinky-response-style.test.ts`, and project records.
+
 ## v1.6.574 — 2026-12-31 — Validate nested action schema definitions
 
 - Extended the shared catalogue sanitizer to validate the supported schema grammar recursively, including nested property/item types, required-key consistency, unique required keys, bounded property/enum counts, valid numeric/string ranges and supported keywords only.
