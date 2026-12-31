@@ -1941,3 +1941,6 @@ Blender-to-Unreal 5.9 game-asset exports now include source object scale and Eul
 
 
 - MCP task-service integration coverage now returns the same `{serverId, tool, result}` envelope as the production MCP adapter, ensuring dependency references are exercised against the real output contract. Commit: `6e671dcc89e962d54703c78d3c385cc9e1635ddd`.
+
+
+- Explicit spoken stop/clear-voice commands now bypass TTS echo suppression, so the user can always interrupt playback with those commands even if the phrase overlaps the currently spoken response. Commit: `69a41ce101b8399a168fb2901242bb21a969611a`.
