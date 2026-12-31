@@ -1,3 +1,10 @@
+## v1.6.588 — 2026-12-31 — Import exported calendar events into local Jinky knowledge
+
+- Added bounded .ics iCalendar import to the existing local knowledge/RAG file picker. VEVENT entries are converted into readable event notes with dates, location, description, organiser and recurrence metadata; folded lines and common iCalendar text escapes are handled.
+- Calendar data remains a user-selected local export snapshot. This is not a live Google Calendar connection, does not sync changes, and does not write events.
+- Added regression-test source for event extraction, escaped text, folded lines, malformed/empty calendars and file-type acceptance.
+- Validation: GitHub source read-back only. Tests, TypeScript, production build and browser import/retrieval acceptance have not been run.
+
 ## v1.6.585 — 2026-12-31 — Keep the STT deadline active through response parsing
 
 - Extended the 60-second local STT deadline through JSON response-body parsing, not just until response headers arrive. Slow/incomplete response bodies are now bounded by the same abort controller.
