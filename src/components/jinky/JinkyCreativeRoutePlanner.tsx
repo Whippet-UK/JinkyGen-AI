@@ -1110,10 +1110,10 @@ export const JinkyCreativeRoutePlanner: React.FC<{ initialBrief: string; project
       const baseCompletionSummary = isImageGenPlan
         ? `Image Studio completed ${generatedImages.length} sequential image step(s). Each PNG is registered as a versioned shared asset.`
         : customMessage || `Task completed (${outputList.length} node result${outputList.length === 1 ? '' : 's'}).`;
-      const workspaceSummary = taskResultDetails.length
+      const taskDetailsSummary = taskResultDetails.length
         ? `\n\nTask result details:\n${taskResultDetails.join('\n\n').slice(0, 6000)}`
         : '';
-      const completionSummary = `${baseCompletionSummary}${workspaceSummary}${verification
+      const completionSummary = `${baseCompletionSummary}${taskDetailsSummary}${verification
         ? ` Local-model review (${verification.status}): ${verification.summary}${verification.checks.length ? ` Checks: ${verification.checks.join(' · ')}` : ''}`
         : ''}`;
       setTaskMessage(completionSummary);
