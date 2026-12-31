@@ -4933,7 +4933,7 @@ export const JinkyServiceWorkspace: React.FC = () => {
                     </button>
                     <button
                       type="button"
-                      disabled={generating || Boolean(cameraStream)}
+                      disabled={generating || Boolean(cameraStream) || Boolean(cameraPendingSource)}
                       onClick={() => void startJinkyScreenShare()}
                       title="Share a screen or window for read-only visual understanding; no desktop controls are enabled"
                       className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700/80 bg-[#141923] px-2.5 py-1 text-[11px] text-slate-200 hover:border-cyan-500/60 hover:text-cyan-200 disabled:opacity-40"
