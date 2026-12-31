@@ -1,3 +1,9 @@
+## Invoice export allowed incomplete line rows — v1.6.591 (2026-12-31)
+
+- **Gap:** adding an invoice row could leave it blank or with invalid numeric values until the user clicked export; totals were not previewed in the form.
+- **Fix:** added a live subtotal/tax/total preview and disabled export until every row has a non-empty description, positive finite quantity, non-negative finite unit price and the tax percentage is within 0–100.
+- **Validation:** source read-back only; UI runtime, TypeScript, tests and build remain unverified.
+
 ## Multi-line invoices and tax calculations missing — v1.6.590 (2026-12-31)
 
 - **Gap:** the initial DOCX invoice builder supported only one line and had no tax calculation or payment-details field.
