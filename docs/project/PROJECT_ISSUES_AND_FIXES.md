@@ -1,3 +1,9 @@
+## STT timeout ended before response body was consumed — v1.6.585 (2026-12-31)
+
+- **Defect:** v1.6.584 cleared its deadline as soon as `fetch()` returned headers. A server that stalled while streaming its JSON body could still hold the capture loop in `transcribing` indefinitely.
+- **Fix:** consume and parse the JSON body inside the same timed request scope; clear the deadline only after parsing settles.
+- **Validation:** source read-back only. Test/build/device validation pending.
+
 ## Local STT request could remain pending indefinitely — v1.6.584 (2026-12-31)
 
 - **Defect:** the browser awaited `/api/jinky/stt` without a deadline. A stalled local sidecar request left `transcribing=true`, preventing later utterances from being captured.
