@@ -74,6 +74,7 @@ export const JinkyLocalRagPanel: React.FC<JinkyLocalRagPanelProps> = ({
   const [testQuery, setTestQuery] = useState('');
   const [selectedGraphNode, setSelectedGraphNode] = useState<string | null>(null);
   const [feedback, setFeedback] = useState('');
+  const [indexProgress, setIndexProgress] = useState('');
   const [error, setError] = useState('');
   const [docTitle, setDocTitle] = useState('Project document');
   const [docBody, setDocBody] = useState('');
@@ -223,8 +224,10 @@ export const JinkyLocalRagPanel: React.FC<JinkyLocalRagPanelProps> = ({
     let updated = 0;
     let skipped = 0;
     const warnings: string[] = [];
+    setIndexProgress(`Preparing ${files.length} file${files.length === 1 ? '' : 's'}…`);
 
-    for (const file of files) {
+    for (const [fileIndex, file] of files.entries()) {
+      setIndexProgress(`Indexing ${fileIndex + 1}/${files.length}: ${file.webkitRelativePath || file.name}`);
       const officeFile = isSupportedOfficeFileName(file.name);
       if (!isAllowedRagFileName(file.name) && !officeFile) {
         warnings.push(`${file.name}: unsupported file type (text/code, ICS, DOCX/PPTX/XLSX only).`);
@@ -278,6 +281,7 @@ export const JinkyLocalRagPanel: React.FC<JinkyLocalRagPanelProps> = ({
       }
     }
 
+    setIndexProgress('Finalising knowledge index…');
     let removed = 0;
     // A folder scan is authoritative only when every selected file was read and indexed.
     // If any item failed validation/extraction, preserve existing entries rather than pruning.
@@ -292,6 +296,7 @@ export const JinkyLocalRagPanel: React.FC<JinkyLocalRagPanelProps> = ({
     }
     setFeedback(added + updated + removed > 0 ? `Indexed ${added} new, refreshed ${updated}${folderRoot && skipped === 0 ? `, removed ${removed} missing from ${folderRoot}` : ''}${skipped ? `, ${skipped} skipped; existing folder entries were preserved` : ''}.` : (folderRoot && skipped === 0 ? `Folder ${folderRoot} is already in sync.` : ''));
     if (warnings.length) setError(warnings[0]);
+    setIndexProgress('');
   };
 
   const handleAddNote = () => {
@@ -522,7 +527,7 @@ export const JinkyLocalRagPanel: React.FC<JinkyLocalRagPanelProps> = ({
           }}
           type="file"
           multiple
-          accept=".txt,.md,.markdown,.mdx,.rst,.json,.csv,.ts,.tsx,.js,.jsx,.mjs,.cjs,.py,.cs,.cpp,.c,.h,.hpp,.gd,.gdshader,.tscn,.tres,.glsl,.hlsl,.shader,.xml,.css,.html,.yml,.yaml,.toml,.ini,.log,.sql,.uproject,.uplugin,.docx,.pptx,.xlsx"
+          accept=".txt,.md,.markdown,.mdx,.rst,.json,.csv,.ts,.tsx,.js,.jsx,.mjs,.cjs,.py,.cs,.cpp,.c,.h,.hpp,.gd,.gdshader,.tscn,.tres,.glsl,.hlsl,.shader,.xml,.css,.html,.yml,.yaml,.toml,.ini,.log,.sql,.uproject,.uplugin,.docx,.pptx,.xlsx,.ics"
           className="hidden"
           onChange={(e) => void handleUploadFiles(e)}
         />
@@ -530,7 +535,7 @@ export const JinkyLocalRagPanel: React.FC<JinkyLocalRagPanelProps> = ({
           ref={fileInputRef}
           type="file"
           multiple
-          accept=".txt,.md,.markdown,.mdx,.rst,.json,.csv,.ts,.tsx,.js,.jsx,.mjs,.cjs,.py,.cs,.cpp,.c,.h,.hpp,.gd,.gdshader,.tscn,.tres,.glsl,.hlsl,.shader,.xml,.css,.html,.yml,.yaml,.toml,.ini,.log,.sql,.uproject,.uplugin"
+          accept=".txt,.md,.markdown,.mdx,.rst,.json,.csv,.ts,.tsx,.js,.jsx,.mjs,.cjs,.py,.cs,.cpp,.c,.h,.hpp,.gd,.gdshader,.tscn,.tres,.glsl,.hlsl,.shader,.xml,.css,.html,.yml,.yaml,.toml,.ini,.log,.sql,.uproject,.uplugin,.docx,.pptx,.xlsx,.ics"
           className="hidden"
           onChange={(e) => void handleUploadFiles(e)}
         />
@@ -562,6 +567,7 @@ export const JinkyLocalRagPanel: React.FC<JinkyLocalRagPanelProps> = ({
 
       {embedStatus && <p role="status" className="text-[10px] text-sky-300">{embedStatus}</p>}
       {error && <p role="alert" className="text-[10px] text-rose-300">{error}</p>}
+      {indexProgress && <p role="status" aria-live="polite" className="text-[10px] text-cyan-200">{indexProgress}</p>}
       {feedback && <p role="status" className="text-[10px] text-emerald-300">{feedback}</p>}
 
       {visibleDocs.length > 0 ? (
