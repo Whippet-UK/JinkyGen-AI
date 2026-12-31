@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { switchJinkyVoiceModel } from '../src/utils/jinkyVoice.ts';
 import { cleanForSpeech, JinkySpeechQueue, StreamingThoughtFilter, MAX_PENDING_VOICE_SENTENCES, MAX_PENDING_VOICE_CHARACTERS, readJinkySttResponseBody } from '../src/utils/jinkyVoice.ts';
 
 test('StreamingThoughtFilter skips fenced HTML code blocks split across SSE chunks and emits a short cue', () => {
@@ -276,4 +277,51 @@ test('Jinky STT still tolerates malformed response JSON when no timeout occurred
     json: () => Promise.reject(new SyntaxError('Invalid JSON')),
   };
   assert.equal(await readJinkySttResponseBody(malformedResponse, false, false), null);
+});
+
+
+test('voice-directed model switch stops, selects, reloads and verifies before resuming voice', async () => {
+  const events: string[] = [];
+  await switchJinkyVoiceModel('C:/models/gemma-4.gguf', true, {
+    stop: async () => { events.push('stop'); },
+    waitUntilStopped: async () => { events.push('stopped'); },
+    select: async path => { events.push('select:' + path); },
+    start: async path => { events.push('start:' + path); },
+    waitUntilReady: async () => { events.push('ready'); },
+    resumeVoice: async () => { events.push('resume-voice'); },
+  });
+  assert.deepEqual(events, [
+    'stop',
+    'stopped',
+    'select:C:/models/gemma-4.gguf',
+    'start:C:/models/gemma-4.gguf',
+    'ready',
+    'resume-voice',
+  ]);
+});
+
+test('voice-directed model switch does not stop an already stopped runtime', async () => {
+  const events: string[] = [];
+  await switchJinkyVoiceModel('/models/qwen.gguf', false, {
+    stop: async () => { events.push('stop'); },
+    waitUntilStopped: async () => { events.push('stopped'); },
+    select: async path => { events.push('select:' + path); },
+    start: async path => { events.push('start:' + path); },
+    waitUntilReady: async () => { events.push('ready'); },
+    resumeVoice: async () => { events.push('resume-voice'); },
+  });
+  assert.deepEqual(events, ['select:/models/qwen.gguf', 'start:/models/qwen.gguf', 'ready', 'resume-voice']);
+});
+
+test('voice-directed model switch never restarts or resumes after a failed stop', async () => {
+  const events: string[] = [];
+  await assert.rejects(() => switchJinkyVoiceModel('/models/qwen.gguf', true, {
+    stop: async () => { events.push('stop'); throw new Error('Runtime is externally managed.'); },
+    waitUntilStopped: async () => { events.push('stopped'); },
+    select: async path => { events.push('select:' + path); },
+    start: async path => { events.push('start:' + path); },
+    waitUntilReady: async () => { events.push('ready'); },
+    resumeVoice: async () => { events.push('resume-voice'); },
+  }), /externally managed/);
+  assert.deepEqual(events, ['stop']);
 });
