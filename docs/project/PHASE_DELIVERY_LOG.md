@@ -1,3 +1,8 @@
+## v1.6.585 — bound STT response-body parsing (2026-12-31)
+
+- Extended the existing 60-second timeout to cover both the local STT fetch and JSON response-body parsing, preventing a stalled response body from leaving capture stuck.
+- No tests/typecheck/build or sidecar runtime acceptance performed.
+
 ## v1.6.584 — local STT request timeout (2026-12-31)
 
 - Added a 60-second deadline and AbortController cancellation for local speech-to-text fetches. A stalled request now reports a recoverable timeout and releases the VAD/transcription state so listening can resume.
