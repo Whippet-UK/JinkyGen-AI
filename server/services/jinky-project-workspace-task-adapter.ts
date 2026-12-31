@@ -43,6 +43,13 @@ export function validateJinkyProjectWorkspaceTaskPlan(plan: unknown, expectedPro
     const expectedTool = PROJECT_TOOL_BY_CAPABILITY[capabilityId][operation];
     const inputs = node.inputs && typeof node.inputs === 'object' && !Array.isArray(node.inputs)
       ? node.inputs as Record<string, unknown> : {};
+    if (Object.keys(inputs).some(key => !['projectId', 'tool', 'input'].includes(key)) ||
+        !Object.prototype.hasOwnProperty.call(inputs, 'projectId') ||
+        !Object.prototype.hasOwnProperty.call(inputs, 'tool') ||
+        !Object.prototype.hasOwnProperty.call(inputs, 'input')) {
+      errors.push(`Node ${index + 1}: workspace node inputs must contain only projectId, tool and input.`);
+      continue;
+    }
     if (!expectedTool || inputs.tool !== expectedTool) {
       errors.push(`Node ${index + 1}: workspace operation does not match its registered capability operation.`);
       continue;
