@@ -19,7 +19,7 @@ export const MCP_TIMEOUT_MS = 5000;
 export const MCP_TOOL_CALL_TIMEOUT_MS = 60000;
 export const MCP_MAX_RESPONSE_BYTES = 256 * 1024;
 const MCP_TOOL_NAME_RE = /^[a-zA-Z0-9._:/-]{1,80}$/;
-const MCP_UNSAFE_TOOL_NAME_RE = /(^|[_\s./:-])(shell|command|exec|execute|spawn|process|powershell|terminal|cmd)([_\s./:-]|$)/i;
+const MCP_UNSAFE_TOOL_NAME_RE = /(^|[_\s./:-])(shell|command|exec|execute|spawn|process|powershell|terminal|cmd)([_\s./:-]|$)|(^|[_\s./:-])(run|launch|invoke)[_\s./:-]*script([_\s./:-]|$)/i;
 
 export interface McpDiscoveredTool {
   name: string;
@@ -110,7 +110,7 @@ export function isMcpToolAllowed(server: Pick<McpServerConfig, 'enabled' | 'allo
 
 function isSafeMcpTool(tool: { name: string; description: string }): boolean {
   const commandLike = MCP_UNSAFE_TOOL_NAME_RE.test(tool.name);
-  const arbitraryExecution = /arbitrary (shell|command|code) execution|run arbitrary commands|execute arbitrary commands|execute arbitrary scripts|run arbitrary scripts/i.test(tool.description);
+  const arbitraryExecution = /arbitrary (shell|command|code|script) execution|(?:run|execute|launch|invoke) (?:an? )?(?:arbitrary )?(?:shell|commands?|scripts?|code)/i.test(tool.description);
   return !commandLike && !arbitraryExecution;
 }
 
