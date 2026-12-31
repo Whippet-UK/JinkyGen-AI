@@ -3068,7 +3068,7 @@ async function startServer() {
         if (!(typeof action.id === 'string' && /^[a-z][a-z0-9._-]{0,63}$/.test(action.id) &&
           typeof action.description === 'string' && action.description.trim().length > 0 && action.description.length <= 120)) return false;
         if (action.argumentSchema === undefined) return true;
-        if (!action.argumentSchema || typeof action.argumentSchema !== 'object' || Array.isArray(action.argumentSchema)) return false;
+        if (!action.argumentSchema || typeof action.argumentSchema !== 'object' || Array.isArray(action.argumentSchema) || (action.argumentSchema as { type?: unknown }).type !== 'object') return false;
         try { return JSON.stringify(action.argumentSchema).length <= 2000; } catch { return false; }
       }).map((item) => ({ id: item.id, description: item.description.trim(), ...(item.argumentSchema ? { argumentSchema: item.argumentSchema } : {}) }));
       const serializedActions = JSON.stringify(safeActions);
