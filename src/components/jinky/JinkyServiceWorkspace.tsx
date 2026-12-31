@@ -1030,11 +1030,14 @@ export const JinkyServiceWorkspace: React.FC = () => {
     setVoiceSpeaking(false);
   }, []);
 
-  const isLikelyTtsEcho = (transcript: string): boolean => {
-    const words = transcript.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().split(/\\s+/).filter(Boolean);
+  const isLikelyTtsEcho = useCallback((transcript: string): boolean => {
+    const normalized = (value: string) => value.toLowerCase().replace(/[^\\p{L}\\p{N}]+/gu, ' ').trim();
+    const text = normalized(transcript);
+    const words = text.split(/\\s+/).filter(Boolean);
+    if (text.replace(/\\s/g, '').length >= 12 && ttsEchoTextsRef.current.some(spoken => normalized(spoken).includes(text))) return true;
     if (words.length < 3) return false;
     return ttsEchoTextsRef.current.some(spoken => {
-      const spokenWords = spoken.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().split(/\\s+/).filter(Boolean);
+      const spokenWords = normalized(spoken).split(/\\s+/).filter(Boolean);
       let cursor = 0;
       let matched = 0;
       for (const word of words) {
@@ -1046,7 +1049,7 @@ export const JinkyServiceWorkspace: React.FC = () => {
       }
       return matched / words.length >= 0.85;
     });
-  };
+  }, []);
 
   const refreshVoiceStatus = useCallback(async () => {
     const requestId = ++voiceStatusRequestIdRef.current;
@@ -1958,7 +1961,7 @@ export const JinkyServiceWorkspace: React.FC = () => {
       micControllerRef.current = null;
       setMicState('off');
     };
-  }, [cancelVoiceOutput, recordActivity, selectedMicDeviceId, useMic]);
+  }, [cancelVoiceOutput, isLikelyTtsEcho, recordActivity, selectedMicDeviceId, useMic]);
 
   const removeMessage = (id: string) => {
     setMessages((current) => current.filter((message) => message.id !== id));
