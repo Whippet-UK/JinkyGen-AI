@@ -3464,3 +3464,25 @@ Restore a reliable resume point for the user's twelve-prompt Jarvis target and d
 
 ### Status
 Documentation reconciled against current `main` source and Git history. Local Faster-Whisper STT implementation and setup/diagnostic path are present; actual Windows transcription remains unconfirmed. Prompt 02's 900 ms phrase aggregation is not present in the inspected capture path. No application source changed. No tests or local Windows runtime checks run.
+
+## v1.6.548 — 2026-12-31 — Jinky Jarvis companion-video requirements capture (DOCUMENTATION ONLY)
+
+### Intent
+Record the user's clarification that the twelve-prompt PDF is the foundation and the linked video demonstrates additional Jarvis/Jinky capabilities beyond the PDF.
+
+### Files updated
+- `docs/project/JINKY_JARVIS_VIDEO_FEATURE_CROSSWALK.md`
+- `docs/project/PROJECT_CHANGELOG.md`
+- `docs/WORK_SESSION_HANDOVER.md`
+- `docs/project/BUILD_ROADMAP.md`
+- `docs/project/PROJECT_FEATURE_CATALOG.md`
+- `docs/project/PHASE_DELIVERY_LOG.md`
+- `docs/history/INDEX.md`
+- `docs/project/PROJECT_ISSUES_AND_FIXES.md`
+
+### Status and validation
+- Captured six video-derived additional requirements (VID-01–VID-06) with evidence notes and explicit audit status.
+- Reaffirmed that the PDF remains the ordered twelve-prompt foundation and the video is a second, broader feature source.
+- No application source, provider, model, credential, dependency or runtime configuration changed.
+- No application tests or runtime acceptance were run.
+- Windows CI run `52890053078` on preceding main head `fbb9d5ac70ad42aa92372602cc3df3e83c176eb0` failed at Python unit tests because NumPy was absent; later TypeScript/build steps were skipped. Follow-up required.
