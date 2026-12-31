@@ -1,7 +1,7 @@
 ## 228. Jinky simulation state handshake reliability (v1.6.566, 2026-12-31)
 
 - Repository: `Whippet-UK/PanelForge`, branch `main`.
-- Commits: source `acbce18497071a357fbf08e736f40c3faa10ba55`; regression-test source `3a10984ce32a84bf0bb56df4988639489d6f1889`.
+- Commits: source `acbce18497071a357fbf08e736f40c3faa10ba55`; regression-test source `3a10984ce32a84bf0bb56df4988639489d6f1889`; test import correction `c10386f9af45416028524c2a5469ea10aabcdabf`.
 - Updated `src/components/jinky/JinkyCodePreviewPanel.tsx` to dispatch a saved-state restore at most once per preview nonce, even if the adapter-registration and post-load handshake both announce availability. The guard resets for a new preview/reload.
 - Added a 15-second explicit session-save timeout. A missing/non-resolving response now clears the pending request and busy indicator and displays a retry hint. Timeout resources are cleared on response, preview/content change and unmount.
 - Added source-level regression assertions in `tests/jinky-code-preview.test.ts`.
