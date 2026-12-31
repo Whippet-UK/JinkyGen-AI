@@ -2272,6 +2272,41 @@ export const JinkyServiceWorkspace: React.FC = () => {
       }
       return;
     }
+    if (autonomousRoute?.kind === 'task-plan' && !generating && !pendingPatch) {
+      cancelVoiceOutput();
+      const userMessage: ChatMessage = { id: makeMessageId(), role: 'user', content: rawPromptText };
+      const assistantMessage: ChatMessage = {
+        id: makeMessageId(),
+        role: 'assistant',
+        content: 'Jinky is preparing a task plan with the active local model. The proposed steps, registered executors and live engine health will be shown for review. Nothing will run until you explicitly approve it.',
+        autonomousRoute,
+        autoProposeDag: true,
+      };
+      lastAssistantTurnIdRef.current = assistantMessage.id;
+      setMessages((current) => [
+        ...current.map((message) => !options.patchRequestedOverride && message.buildPlan ? { ...message, buildPlan: false } : message),
+        userMessage,
+        assistantMessage,
+      ].slice(-MAX_SAVED_MESSAGES));
+      if (options.clearInput) {
+        setPrompt('');
+        setPromptHistory((current) => [rawPromptText, ...current.filter((item) => item !== rawPromptText)].slice(0, 20));
+      }
+      setAutocompleteDismissed(false); setShowCommandsCard(false); setPatchRequestArmed(false);
+      setPendingPatch(null); setMetrics(null); setError(null);
+      setNotice('Task routed to Jinky’s local planning brain. Review the proposed operations and approve before execution.');
+      recordActivity('Task routed to local-model planner', `${autonomousRoute.capabilityId ?? 'capability discovery'} · ${autonomousRoute.operation ?? 'multi-capability planning'} · awaiting explicit approval.`, 'success');
+      if (activeProject && activeProjectSessionId) {
+        try {
+          await persistProjectEvent('user.prompt', { prompt: rawPromptText, jobMode, routedKind: 'task-plan' });
+          await persistProjectEvent('assistant.response', { content: assistantMessage.content, routedKind: 'task-plan', approvalRequired: true });
+          await persistProjectEvent('turn.completed', { jobMode, routedKind: 'task-plan', executionStarted: false });
+        } catch (historyError) {
+          recordActivity('Project route history save failed', historyError instanceof Error ? historyError.message : 'History save failed.', 'error');
+        }
+      }
+      return;
+    }
     if (directCreativeJob && !generating && !pendingPatch) {
       cancelVoiceOutput();
       const routeMeta: Record<JinkyDirectCreativeJob, { studio: string; content: string; notice: string }> = {
