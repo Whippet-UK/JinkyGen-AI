@@ -45,6 +45,32 @@ export function resolveJinkyVoiceModelCommand(
   return { kind: 'matched', requested, model: best[0] };
 }
 
+
+export interface JinkyVoiceModelSwitchSteps {
+  stop: () => Promise<void>;
+  waitUntilStopped: () => Promise<void>;
+  select: (modelPath: string) => Promise<void>;
+  start: (modelPath: string) => Promise<void>;
+  waitUntilReady: () => Promise<void>;
+  resumeVoice: () => Promise<void>;
+}
+
+/** Switch only after the managed runtime has stopped, then reload and verify it before resuming voice capture. */
+export async function switchJinkyVoiceModel(
+  modelPath: string,
+  wasRunning: boolean,
+  steps: JinkyVoiceModelSwitchSteps,
+): Promise<void> {
+  if (wasRunning) {
+    await steps.stop();
+    await steps.waitUntilStopped();
+  }
+  await steps.select(modelPath);
+  await steps.start(modelPath);
+  await steps.waitUntilReady();
+  await steps.resumeVoice();
+}
+
 export interface JinkyVoiceStatus {
   sidecarOnline: boolean;
   managedByPanelForge: boolean;
