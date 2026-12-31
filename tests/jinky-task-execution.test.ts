@@ -88,7 +88,7 @@ test('resolves bounded direct-dependency references before creative task executo
         },
       },
     ]), { approvedNodeIds: ['create-project', 'add-scene'] });
-    assert.equal(result.outputs['add-scene'].scene.id, '223e4567-e89-42d3-a456-426614174000');
+    assert.equal((result.outputs['add-scene'] as any).scene.id, '223e4567-e89-42d3-a456-426614174000');
   } finally {
     unregisterSceneExecutor();
     unregisterProjectExecutor();
