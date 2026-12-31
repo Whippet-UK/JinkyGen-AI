@@ -1,3 +1,12 @@
+## Jinky local task verification, workspace and voice hardening — v1.6.525
+
+- Approved DAG execution now returns through a post-run evidence review. The server verifies exact one-to-one node evidence identity before invoking the active local model; the review is explicitly metadata-only and cannot retry or mutate completed work. The task result UI displays status/checks, and generated shared assets expose a direct SHA-256 integrity verification action.
+- Route hints guide the local planner toward the operation selected by intent resolution. Local inference has bounded but more realistic planning/review time budgets for slower supported local models.
+- Explicit project/workspace file requests now use the existing bounded read-only project context planner when an active project is attached; project writes remain on the separate selected-file and approval workflow.
+- Auto Orchestrate desktop/browser actions open the existing CUA panel with the goal prefilled, but still require explicit live-session consent and separate high-impact approvals. Session outcomes are returned to the originating conversation. The confirmation request now matches the server's actual route.
+- Microphone startup now gives actionable permission/device errors, resumes and verifies Web Audio, calibrates ambient noise for VAD, handles device disconnect/suspended audio, and closes media tracks safely when Web Audio cannot initialise.
+- These paths are integrated in code; no claim is made that the user's local Whisper cache, Micstream device or live CUA hardware has been runtime-confirmed.
+
 ## Jinky project-workspace routing alignment — v1.6.524
 
 - Auto Orchestrate's generic task-plan routing is limited to resource families with registered task executors. Project/workspace/file/document/repository operations remain on the dedicated project workspace tool path instead of being incorrectly sent to the creative DAG planner.
