@@ -1,3 +1,7 @@
+## Simulation action schema grammar — v1.6.574 (2026-12-31)
+
+The shared catalogue sanitizer now validates the supported JSON schema subset recursively, including nested property/item types, required-key consistency, bounded counts/depth, valid ranges and supported keywords. Unsupported schema constructs are rejected rather than silently ignored. Automated and browser acceptance remain pending.
+
 ## Simulation action catalogue validation — v1.6.573 (2026-12-31)
 
 The iframe preview and local chat server now share the same catalogue sanitizer. Invalid, duplicate, oversized or over-limit action catalogues are rejected as a whole, so the action allowlist presented to Jinky cannot silently diverge from the active preview's catalogue. This is source-level delivery; tests and browser acceptance remain pending.
