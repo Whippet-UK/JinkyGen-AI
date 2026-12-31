@@ -2004,3 +2004,6 @@ Blender-to-Unreal 5.9 game-asset exports now include source object scale and Eul
 - **Safety constraints:** no hosted model fallback, no arbitrary shell/command execution in autonomous MCP planning, no unapproved MCP calls, no auto-executing task plans, no modification of external llama.cpp/model installations, and no large model downloads without approval.
 - **Continue next:** keep integrating the same task/result lifecycle across remaining CUA and creative workflows without weakening their existing session/action approvals; improve voice barge-in reliability from actual user-device feedback; preserve the single capability registry and avoid duplicate adapters. Do not claim local runtime acceptance or microphone success without the user's eventual run.
 
+
+
+- The planner system prompt now explicitly prioritizes the current-turn user request over conflicting prior conversation or retrieved evidence, while keeping all historical/RAG/profile context in the untrusted-reference boundary. Commit: `1ec1463ae83a144190d69dbea91f30129a6bec9c`.
