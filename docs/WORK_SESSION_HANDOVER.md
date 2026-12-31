@@ -1,3 +1,32 @@
+## 221. Jinky voice-directed local model selection (v1.6.556, 2026-12-31)
+
+### Repository checkpoint
+- Branch: `main`, repository `Whippet-UK/PanelForge`.
+- Application commits in this batch:
+  - Voice command resolver: `7e814f49db057b7aadb0e62c15a4f985d6806bcd`
+  - Parser regression tests: `3cd70b1137ceda124e6cb60ab4cf20e3439f9872`
+  - Jinky microphone/inference integration: `035f5d272163b33067a9834a28a72ccbc8797c07`
+  - Activity tone compatibility cleanup: `5ca5bc0c7ad004a39772046abec0bf1e540a09d8`
+  - Regex escaping correction: `0d03da170792f700a0a9a47d1423f892910228ae`
+- Preceding compile fix: `f34eb7ba17b9adc749ac40a23159b5581c82800d` corrected the remaining malformed apostrophe literal found by the first post-v1.6.555 CI run.
+
+### Behavior
+- Explicit phrases such as “switch to Qwen 3.5 4B”, “use model Gemma 4 12B”, “load …”, or “select …” are routed before ordinary inference.
+- Resolution is restricted to current installed GGUF choices and their aliases. Ambiguous family names request more detail; uninstalled names are rejected with no download/substitution.
+- If Jinky is running/ready, switching is deferred and user is asked to stop it first. When stopped, the existing local model API updates selection and the user is asked to start Jinky. Conversation state is not cleared.
+- Existing collapse control, avatar, voice controls and workspace layout are unchanged.
+
+### Validation / acceptance
+- Added parser regression tests in `tests/jinky-voice-code-filter.test.ts`.
+- Several Actions runs were cancelled because each contents-API commit triggered a newer run. No completed green workflow on the final main head is recorded yet. Inspect the latest Actions run and require TypeScript, the full regression suite and production build to pass.
+- Runtime acceptance is still pending: STT must be repaired/available on the user's Windows machine, then an actual spoken model command must select an installed model successfully. This does not claim Whisper has been repaired or accepted.
+- Earlier Windows CI run [52893166597](https://github.com/Whippet-UK/PanelForge/actions/runs/52893166597) had passed Voice Generator 7/7 and GIF FFmpeg 10/10, but failed TypeScript before remaining gates. Run [52895763137](https://github.com/Whippet-UK/PanelForge/actions/runs/52895763137) reached the remaining apostrophe at `server.ts(5307)` and was superseded by the correction.
+
+### Next
+1. Verify final main head and wait for its Windows workflow; fix any remaining parser/type/test/build issues minimally.
+2. Once CI is green, proceed to the next connected Jarvis feature gap; retain local-first model behavior and existing avatar/UI.
+3. User acceptance: install/repair Faster-Whisper while online, verify actual STT, then test “switch to [installed model + size]” while Jinky is stopped. Confirm Jinky does not switch while running and does not clear conversation.
+
 ## 220. Jinky build continuation — repair compile blockers and resume avatar integration audit (v1.6.555, 2026-12-31)
 
 ### Repository checkpoint
