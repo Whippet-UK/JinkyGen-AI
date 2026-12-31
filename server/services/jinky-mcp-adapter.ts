@@ -19,6 +19,7 @@ export const MCP_TIMEOUT_MS = 5000;
 export const MCP_TOOL_CALL_TIMEOUT_MS = 60000;
 export const MCP_MAX_RESPONSE_BYTES = 256 * 1024;
 const MCP_TOOL_NAME_RE = /^[a-zA-Z0-9._:/-]{1,80}$/;
+const MCP_UNSAFE_TOOL_NAME_RE = /(^|[_\\s./:-])(shell|command|exec|execute|spawn|process|powershell|terminal|cmd)([_\\s./:-]|$)/i;
 
 export interface McpDiscoveredTool {
   name: string;
@@ -82,7 +83,7 @@ export function sanitizeMcpToolNames(raw: unknown): string[] {
     if (unique.size >= MAX_MCP_ALLOWED_TOOLS) break;
     if (typeof item !== 'string') continue;
     const name = item.trim();
-    if (MCP_TOOL_NAME_RE.test(name)) unique.add(name);
+    if (MCP_TOOL_NAME_RE.test(name) && !MCP_UNSAFE_TOOL_NAME_RE.test(name)) unique.add(name);
   }
   return [...unique];
 }
@@ -103,12 +104,12 @@ export function sanitizeMcpServerInput(raw: unknown): { name: string; endpoint: 
 
 export function isMcpToolAllowed(server: Pick<McpServerConfig, 'enabled' | 'allowedTools'>, toolName: string): boolean {
   if (!server.enabled) return false;
-  if (!MCP_TOOL_NAME_RE.test(toolName)) return false;
+  if (!MCP_TOOL_NAME_RE.test(toolName) || MCP_UNSAFE_TOOL_NAME_RE.test(toolName)) return false;
   return server.allowedTools.includes(toolName);
 }
 
 function isSafeMcpToolForAutonomousPlanning(tool: { name: string; description: string }): boolean {
-  const commandLike = /(^|[_\s.-])(shell|command|exec|execute|spawn|process|powershell|terminal|cmd)([_\s.-]|$)/i.test(tool.name);
+  const commandLike = MCP_UNSAFE_TOOL_NAME_RE.test(tool.name);
   const arbitraryExecution = /arbitrary (shell|command|code) execution|run arbitrary commands|execute arbitrary commands|execute arbitrary scripts|run arbitrary scripts/i.test(tool.description);
   return !commandLike && !arbitraryExecution;
 }
@@ -545,8 +546,10 @@ export async function runJinkyMcpToolApproved(
   if (signal?.aborted) throw new DOMException('MCP tool call cancelled.', 'AbortError');
   const config = loadConfig(path.join(storageDir, 'jinky-mcp-config.json'));
   const server = config.servers.find(item => item.id === serverId);
-  if (!server || !server.enabled || server.lastHealth !== 'online' || !isMcpToolAllowed(server, toolName)) {
-    throw new Error('The MCP server or tool is no longer enabled, online and allowlisted.');
+  const discoveredTool = server?.discoveredTools.find(tool => tool.name === toolName);
+  if (!server || !server.enabled || server.lastHealth !== 'online' || !isMcpToolAllowed(server, toolName)
+    || !discoveredTool || !isSafeMcpToolForAutonomousPlanning(discoveredTool)) {
+    throw new Error('The MCP server or tool is no longer enabled, online, allowlisted and permitted by the no-arbitrary-command policy.');
   }
   const session = await initializeMcpSession(server.endpoint, 'PanelForge-Jinky', { signal, timeoutMs: MCP_TOOL_CALL_TIMEOUT_MS });
   const { result } = await postMcpJsonRpc(
