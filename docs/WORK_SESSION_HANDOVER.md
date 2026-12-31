@@ -1800,3 +1800,11 @@ Blender-to-Unreal 5.9 game-asset exports now include source object scale and Eul
 - Both create and edit are proposal-only. The user reviews the generated full contents in the existing editor and must then use the existing one-use `workspace.create` or `workspace.update` approval flow. Existing hash compare, version backup, sensitive-file exclusions and path restrictions remain unchanged.
 - Added project-tool tests for no-write-before-approval, existing destination conflict, and file creation/edit only after the one-use approval.
 - Commits: `ce678601ade7ecc0c117ec9a23b3b09952dda803`, `39d259d732d9a97ab1f1c1b1983453344726195b`, `4241a50008041f407fd9afee5d471d4dd563f584`, `b353a2497706dc4c686481b9982e2ff29d420e53`, `61d98cf3b3f8879e7588bcd71c04c784f437f9c5`, `ce35d8df542111252837a839ba57081a048f5596`, `f6097335ab1e43be21b00236830d0384b55f3d11`, `9d2be2418344bd9bfc9be45d1d9f0ca69d241f16`.
+
+
+## Jinky local-model MCP tool planning — 2026-12-31
+
+- Added a local-only MCP planning endpoint. It supplies the active model with only the selected server's discovered tools that are currently enabled and allowlisted. The model proposes one exact tool name and JSON argument object; the server independently checks the tool against the live allowlist and bounds the arguments.
+- The MCP panel now has an "Ask Jinky" field per enabled server. A proposal fills the existing tool argument editor and shows the model's summary; the user must still review/edit the arguments and click the existing Confirm & Run button. Planning does not call the MCP server.
+- Existing loopback-only endpoints, disabled-by-default registration, per-tool allowlisting, explicit `confirmed: true`, and no arbitrary command spawning remain unchanged.
+- Added service coverage for allowed-tool filtering and rejection of a model-proposed disallowed tool. Commits: `dc1794c24e7c0e93049270cb0e787413e81e2ab9`, `58eb25b8bfdb534c8dda19e731dc8db093ab016f`, `803f6f34ba34565557c03e1159c883f9e7fb2618`, `fb574939fe0194f1c2a64226c5af1d2983e5c8b6`, `eeb0e50941b1b65612721d2a6ff9d0e997303867`, `7cac3c10f30e1dc00967e23a878637fcf2d3c973`, `c3b93f11ec729688f20ce43a232bf4e49f7a8887`, `7593d4f0e98889e52fbf29bc7670848a6aaf646d`.
