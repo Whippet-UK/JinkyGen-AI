@@ -597,8 +597,19 @@ export function registerJinkyTaskServices(app: Express, deps: JinkyTaskServicesD
     const registeredExecutors = listRegisteredJinkyTaskExecutors();
     const executorKeys = new Set(registeredExecutors.map(item => `${item.capabilityId}:${item.operation}`));
     const allCapabilities = listRegisteredCreativeCapabilities();
-    const promptTerms = new Set((prompt.toLowerCase().match(/[a-z0-9]{3,}/g) ?? [])
+    const promptLower = prompt.toLowerCase();
+    const promptTerms = new Set((promptLower.match(/[a-z0-9]{3,}/g) ?? [])
       .filter(term => !['the', 'and', 'for', 'with', 'that', 'from', 'into', 'please', 'help', 'make', 'this', 'then'].includes(term)));
+    // Expand common user phrasing into provider/tool vocabulary so the right
+    // live MCP capabilities are visible even when tool names use API terminology.
+    const addPromptAliases = (pattern: RegExp, aliases: string[]) => {
+      if (pattern.test(promptLower)) for (const alias of aliases) promptTerms.add(alias);
+    };
+    addPromptAliases(/\b(meeting|meetings|appointment|appointments|schedule|reschedule|invite|calendar|reminder|remind)\b/i, ['calendar', 'event', 'events', 'invite', 'schedule']);
+    addPromptAliases(/\b(email|emails|mail|inbox|gmail|outlook|reply|forward|draft|send)\b/i, ['email', 'mail', 'message', 'messages', 'inbox']);
+    addPromptAliases(/\b(contact|contacts|people|address book)\b/i, ['contact', 'contacts', 'person', 'people']);
+    addPromptAliases(/\b(drive|dropbox|onedrive|document|documents|file|files)\b/i, ['drive', 'document', 'documents', 'file', 'files', 'storage']);
+    addPromptAliases(/\b(chat|telegram|slack|discord|teams|zoom|message|messages)\b/i, ['chat', 'message', 'messages', 'channel']);
     const visibleMcpCapabilityIds = new Set(allCapabilities
       .filter(capability => capability.id.startsWith('mcp-tool-'))
       .map(capability => {
