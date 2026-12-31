@@ -1,3 +1,7 @@
+## Jinky selectable microphone inputs — v1.6.525
+
+- Jinky microphone capture can now target an explicitly selected browser audio-input device rather than relying only on the Windows default. The active device is discovered after permission is granted, device changes refresh the available list, and the selector restarts capture against the chosen input. This supports selecting a Micstream virtual input where it is exposed by Windows/browser.
+
 ## Jinky automatic managed-workspace discovery — v1.6.524
 
 - Auto Orchestrate now recognises clear project/workspace/file/folder actions and routes them through the same local-model DAG planner when an active project context is available. Instructional questions remain ordinary chat, and project mutations remain approval-gated.
