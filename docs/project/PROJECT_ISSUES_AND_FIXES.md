@@ -1194,3 +1194,11 @@ Additive record. Prior entries remain in git history.
 - **Implementation (v1.6.561):** added a direct user-initiated `getDisplayMedia` picker in the Jinky composer, video-only capture, visible read-only active indicator, explicit frame snapshot, and stop handling. Snapshots reuse the same local photo/vision pipeline as camera frames. Browser stop ends the stream and clears UI state.
 - **Safety:** no CUA start, no keyboard/mouse injection and no automatic action. Sharing requires the browser's picker/permission and frames are sent only after explicit capture and prompt submission.
 - **Status:** **implemented in source; browser/device runtime acceptance pending.** This is read-only snapshots, not continuous shared-screen video analysis.
+
+
+## JINKY-SIM-STATE-002 — Duplicate restore handshake and indefinitely pending state save (2026-12-31)
+
+- **Observed risk:** the preview can report state-adapter availability through both the registration notification and the parent's post-load catalogue request. The parent previously sent the saved snapshot on every positive availability message, so a simulation with a non-idempotent restore callback could apply the same snapshot more than once. Separately, if a save adapter never resolved or the iframe stopped responding, the UI could remain in its saving state indefinitely.
+- **Implementation attempt (v1.6.566):** deduplicate restore dispatch by the exact preview nonce, reset that guard when the preview identity/content changes, and add a 15-second save-response timeout. The timeout clears the pending request and busy state, surfaces a retry message, and is cleared on response, preview change or component unmount.
+- **Affected files:** `src/components/jinky/JinkyCodePreviewPanel.tsx`, `tests/jinky-code-preview.test.ts`.
+- **Status:** **fix attempted; automated and browser validation pending.** The regression test source asserts the deduplication and timeout paths, but it has not been executed. Confirm with a stateful generated simulation, including a deliberately delayed save callback, a non-idempotent restore callback, preview reload and unmount.
