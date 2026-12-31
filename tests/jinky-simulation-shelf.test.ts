@@ -1,0 +1,35 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  inferJinkySimulationTitle,
+  removeJinkySimulationShelfItem,
+  saveJinkySimulationShelfItem,
+  type JinkySavedSimulation,
+} from '../src/utils/jinkySimulationShelf.ts';
+
+const item = (id: string, html = '<html><body>demo</body></html>'): JinkySavedSimulation => ({
+  id, title: id, html, kindLabel: 'HTML document', characterCount: html.length, savedAt: '2026-12-31T00:00:00.000Z',
+});
+
+test('saves simulations newest-first, replaces the same identity and caps the shelf at twelve', () => {
+  let shelf: JinkySavedSimulation[] = [];
+  for (let i = 0; i < 14; i += 1) shelf = saveJinkySimulationShelfItem(shelf, item('sim-' + i));
+  assert.equal(shelf.length, 12);
+  assert.equal(shelf[0].id, 'sim-13');
+  assert.equal(shelf.at(-1)?.id, 'sim-2');
+  shelf = saveJinkySimulationShelfItem(shelf, item('sim-13', '<html>updated</html>'));
+  assert.equal(shelf.length, 12);
+  assert.equal(shelf[0].html, '<html>updated</html>');
+});
+
+test('rejects empty or oversized simulations and removes only the selected item', () => {
+  assert.throws(() => saveJinkySimulationShelfItem([], item('empty', '  ')), /empty/);
+  assert.throws(() => saveJinkySimulationShelfItem([], item('large', 'x'.repeat(500_001))), /500,000/);
+  const shelf = [item('one'), item('two')];
+  assert.deepEqual(removeJinkySimulationShelfItem(shelf, 'one').map(entry => entry.id), ['two']);
+});
+
+test('infers a readable simulation title from its HTML document', () => {
+  assert.equal(inferJinkySimulationTitle('<html><head><title>  Solar System Demo </title></head></html>'), 'Solar System Demo');
+  assert.equal(inferJinkySimulationTitle('<html></html>', 'My fallback'), 'My fallback');
+});
