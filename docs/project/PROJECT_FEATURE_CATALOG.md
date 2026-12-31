@@ -1,3 +1,8 @@
+## Jinky MCP endpoint-bound approval — v1.6.532
+
+- Manual MCP confirmations now include the exact loopback endpoint shown to the user; the server rejects the call if the endpoint changed after the confirmation preview.
+- Dynamic MCP task capability identity includes the endpoint, tool name, description and input schema fingerprint. The approved executor rechecks that exact endpoint and current allowlist immediately before dispatch, preventing a prepared DAG from silently switching to a different local MCP server.
+
 ## Jinky MCP results retained in conversation — v1.6.535
 
 - Structured MCP tool results are now displayed in an expandable task-result section and included in the bounded assistant completion summary persisted to the conversation. This closes the loop between approved MCP execution and the user's visible assistant response.
