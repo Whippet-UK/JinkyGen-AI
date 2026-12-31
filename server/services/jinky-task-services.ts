@@ -58,7 +58,6 @@ import { registerJinkyImageStudioInpaintExecutor } from './jinky-image-studio-in
 import { registerJinkyImageStudioVectorizeExecutor } from './jinky-image-studio-vectorize-adapter.ts';
 import { registerJinkyWebsiteBuilderExecutor } from './jinky-website-builder-adapter.ts';
 import { registerJinkyProjectWorkspaceTaskExecutors, validateJinkyProjectWorkspaceTaskPlan } from './jinky-project-workspace-task-adapter.ts';
-import { refreshJinkyMcpTaskExecutors, validateJinkyMcpTaskPlan } from './jinky-mcp-task-adapter.ts';
 import { registerJinkyGameBuilderExecutor } from './jinky-game-starter-adapter.ts';
 import { registerJinkyRenderStudioEditExecutor } from './jinky-render-studio-edit-adapter.ts';
 import { registerJinkyRenderStudioSetModelExecutor } from './jinky-render-studio-model-adapter.ts';
@@ -117,9 +116,33 @@ let gifStoryExportExecutorUnregister: (() => void) | null = null;
 let gifStoryCancelExportExecutorUnregister: (() => void) | null = null;
 let gifStoryInterpolateExecutorUnregister: (() => void) | null = null;
 let projectWorkspaceExecutorsUnregister: (() => void) | null = null;
-const mcpTaskCapabilityDisposers = new Map<string, { fingerprint: string; dispose: () => void }>();
+const mcpTaskCapabilityDisposers = new Map<string, { fingerprint: string; tool: ReturnType<typeof listJinkyMcpTaskTools>[number]; dispose: () => void }>();
 
 /** Keep the DAG registry aligned with the currently online, enabled and allowlisted MCP tools. */
+function validateJinkyMcpTaskPlan(plan: unknown): string[] {
+  if (!plan || typeof plan !== 'object' || !Array.isArray((plan as { nodes?: unknown }).nodes)) return [];
+  const errors: string[] = [];
+  for (const [index, rawNode] of (plan as { nodes: unknown[] }).nodes.entries()) {
+    if (!rawNode || typeof rawNode !== 'object' || Array.isArray(rawNode)) continue;
+    const node = rawNode as Record<string, unknown>;
+    const capabilityId = typeof node.capabilityId === 'string' ? node.capabilityId : '';
+    if (!capabilityId.startsWith('mcp-')) continue;
+    const registered = mcpTaskCapabilityDisposers.get(capabilityId);
+    if (!registered || node.operation !== 'call' || !node.inputs || typeof node.inputs !== 'object' || Array.isArray(node.inputs)) {
+      errors.push(`Node ${index + 1}: MCP operation is no longer enabled, online and allowlisted, or its arguments are not a JSON object.`);
+      continue;
+    }
+    try {
+      if (Buffer.byteLength(JSON.stringify(node.inputs), 'utf8') > 16 * 1024) {
+        errors.push(`Node ${index + 1}: MCP arguments exceed the 16 KB limit.`);
+      }
+    } catch {
+      errors.push(`Node ${index + 1}: MCP arguments are not valid JSON data.`);
+    }
+  }
+  return errors;
+}
+
 function syncJinkyMcpTaskCapabilities(): void {
   const tools = listJinkyMcpTaskTools();
   const currentIds = new Set<string>();
@@ -153,11 +176,14 @@ function syncJinkyMcpTaskCapabilities(): void {
       if (!node.inputs || typeof node.inputs !== 'object' || Array.isArray(node.inputs)) {
         throw new Error('The approved MCP task node must contain a JSON object of tool arguments.');
       }
-      if (context.signal?.aborted) throw new Error('MCP tool execution was cancelled before dispatch.');
-      return runJinkyMcpToolApproved(tool.serverId, tool.toolName, node.inputs as Record<string, unknown>, true);
+      const args = node.inputs as Record<string, unknown>;
+      if (Buffer.byteLength(JSON.stringify(args), 'utf8') > 16 * 1024) throw new Error('MCP tool arguments exceeded the 16 KB safety limit.');
+      if (context.signal?.aborted) throw new DOMException('MCP tool execution was cancelled before dispatch.', 'AbortError');
+      return runJinkyMcpToolApproved(tool.serverId, tool.toolName, args, true, undefined, context.signal);
     });
     mcpTaskCapabilityDisposers.set(capabilityId, {
       fingerprint,
+      tool,
       dispose: () => { unregisterExecutor(); unregisterCapability(); },
     });
   }
@@ -189,7 +215,7 @@ export interface JinkyTaskServicesDeps {
 /** Local-only task preview and explicit one-use execution approval gateway. */
 export function registerJinkyTaskServices(app: Express, deps: JinkyTaskServicesDeps): void {
   if (!projectWorkspaceExecutorsUnregister) projectWorkspaceExecutorsUnregister = registerJinkyProjectWorkspaceTaskExecutors();
-  refreshJinkyMcpTaskExecutors();
+  syncJinkyMcpTaskCapabilities();
   if (!audioDeckExecutorUnregister) audioDeckExecutorUnregister = registerJinkyAudioDeckTaskExecutor();
   if (!audioDeckSummaryExecutorUnregister) audioDeckSummaryExecutorUnregister = registerJinkyAudioDeckProjectSummaryExecutor();
   if (!audioDeckJobStatusExecutorUnregister) audioDeckJobStatusExecutorUnregister = registerJinkyAudioDeckJobStatusExecutor();
@@ -236,7 +262,7 @@ export function registerJinkyTaskServices(app: Express, deps: JinkyTaskServicesD
   if (!gifStoryInterpolateExecutorUnregister) gifStoryInterpolateExecutorUnregister = registerJinkyGifStoryInterpolateExecutor();
   app.get('/api/jinky/tasks/catalogue', async (req, res) => {
     if (!deps.isLocalRequest(req)) return res.status(403).json({ error: 'Jinky task route catalogue is available only on this PC.' });
-    try { refreshJinkyMcpTaskExecutors(); } catch (error) { return res.status(503).json({ error: error instanceof Error ? error.message : 'MCP task catalogue is unavailable.' }); }
+    syncJinkyMcpTaskCapabilities();
     syncJinkyMcpTaskCapabilities();
     const registeredExecutors = listRegisteredJinkyTaskExecutors();
     const executorKeys = new Set(registeredExecutors.map(item => `${item.capabilityId}:${item.operation}`));
