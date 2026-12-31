@@ -5162,7 +5162,7 @@ Write-Output $changed
     planWithLocalModel: async (prompt, capabilityCatalogue) => {
       const config = getJinkyConfig();
       const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 30_000);
+      const timeout = setTimeout(() => controller.abort(), 90_000);
       try {
         let model = config.modelAlias;
         const modelsResponse = await fetch(`http://${config.host}:${config.port}/v1/models`, {
@@ -5201,7 +5201,7 @@ Write-Output $changed
               { role: 'user', content: userPrompt },
             ],
             stream: false,
-            max_tokens: 2200,
+            max_tokens: 1400,
             temperature: 0.1,
             chat_template_kwargs: { enable_thinking: false },
           }),
