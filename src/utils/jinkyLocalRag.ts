@@ -185,7 +185,7 @@ function makeId(): string {
 }
 
 export function isAllowedRagFileName(name: string): boolean {
-  return /\.(txt|md|markdown|mdx|rst|json|csv|ts|(ts|tsx|js|jsx|mjs|cjs|ics|py|cs|cpp|c|h|hpp|gd|gdshader|tscn|tres|glsl|hlsl|shader|xml|css|html|yml|yaml|toml|ini|log|sql|uproject|uplugin)$/i.test(name.trim());
+  return /\.(txt|md|markdown|mdx|rst|json|csv|ts|tsx|js|jsx|mjs|cjs|ics|py|cs|cpp|c|h|hpp|gd|gdshader|tscn|tres|glsl|hlsl|shader|xml|css|html|yml|yaml|toml|ini|log|sql|uproject|uplugin)$/i.test(name.trim());
 }
 
 export function sanitizeRagDocument(raw: unknown): RagDocument | null {
