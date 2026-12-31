@@ -1342,3 +1342,12 @@ Additive record. Prior entries remain in git history.
 - **Fix attempt (v1.6.586):** introduced `readJinkySttResponseBody`. An abort caused by the active timeout now raises the actionable timeout error; malformed JSON still falls back to null when the request did not time out, and intentional stop does not surface a timeout. Added regression tests for both paths.
 - **Affected files:** `src/utils/jinkyVoice.ts`, `tests/jinky-voice-code-filter.test.ts`.
 - **Status:** fix committed to main; automated test execution, typecheck, production build and real Windows delayed-body/microphone acceptance pending. Do not close VOICE-003 until a real spoken phrase is transcribed and delivered to Jinky after model setup.
+
+
+## JINKY-VOICE-MODEL-SWITCH-001 — Voice model command did not complete a live switch (v1.6.587, 2026-12-31)
+
+- Observed gap: voice commands could be parsed and matched to installed GGUF files, but a running Jinky instance caused the workspace to defer the request with “Stop Jinky before switching”. The user therefore had to manually stop, select, restart and restore microphone listening; this was not the voice-directed model switching demonstrated by the Jarvis reference.
+- Implementation: added a sequential switch lifecycle. When the runtime is running, microphone capture pauses, the managed process is stopped and polled until stopped, the requested uniquely matched installed model is selected, Jinky restarts, and status is polled until ready. If microphone capture was active, the local voice sidecar is restarted before capture resumes. Existing conversation UI/state is retained.
+- Safety: model resolution remains restricted to the installed model catalogue. No downloads or provider fallback. A runtime not managed by PanelForge is not killed; a failed stop aborts the sequence before selection/restart. If loading fails or times out, the UI reports the failure rather than claiming success.
+- Regression coverage added: successful running-runtime sequence, already-stopped sequence and stop-failure short-circuit.
+- Status: implementation committed; test execution, typecheck, production build and actual Windows local model/voice acceptance remain pending.
