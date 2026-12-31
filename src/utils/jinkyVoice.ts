@@ -812,6 +812,7 @@ export async function startMicSilenceMonitor(options: {
       sumSq += copy[i] * copy[i];
     }
     const rms = Math.sqrt(sumSq / copy.length);
+    options.onLevel?.(rms);
 
     if (!speechStarted) {
       if (calibrationBlocksRemaining > 0) {
