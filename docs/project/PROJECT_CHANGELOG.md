@@ -302,3 +302,12 @@
 - This is a narrow validation repair only; no Jarvis feature scope, dependency, model, credential, or runtime behaviour was intentionally expanded. No local test/build was run in this session; a fresh Windows workflow must confirm the corrections and continue through the remaining tests and production build.
 - **Affected files:** `server/services/jinky-cua-services.ts`, `server/services/jinky-project-tool-services.ts`, `server/services/jinky-task-services.ts`, `src/components/jinky/JinkyLocalRagPanel.tsx`, `src/utils/jinkyOfficeExtraction.ts`, `tests/jinky-office-extraction.test.ts`, `tests/jinky-task-execution.test.ts`, `tests/jinky-voice-code-filter.test.ts`.
 - **Dependencies:** none changed.
+## v1.6.558 — 2026-12-31 — Connect Jinky chat to approved multi-step task execution
+
+- Added `JinkyTaskPlannerPanel` inside the existing Jinky workspace. Users can submit a multi-step brief, receive a local capability-backed DAG proposal with live readiness/permission details, prepare a one-use approval ticket, explicitly approve or decline, and follow streamed execution progress and local output-review status.
+- Connected task completion to the existing Task Execution History refresh. The active project ID is passed only when an actual project is selected. Ordinary chat remains unchanged; planning is user-initiated and proposal-only, with no automatic execution.
+- Reuses the existing `/api/jinky/tasks/propose-dag`, `/prepare`, `/approve` and `/approve/stream` services; no new orchestration backend, provider, model, dependency or credential was added. Existing Jinky avatar, voice controls, collapse control and workspace layout are preserved.
+- **Validation:** GitHub source commits only. No local typecheck, tests, production build, Windows runtime test or live task execution was performed in this session. Treat as implemented in source, not runtime-accepted.
+- **Files changed:** `src/components/jinky/JinkyTaskPlannerPanel.tsx` (new), `src/components/jinky/JinkyServiceWorkspace.tsx`, `docs/project/PROJECT_CHANGELOG.md`, `docs/project/PROJECT_ISSUES_AND_FIXES.md`, `docs/project/PHASE_DELIVERY_LOG.md`, `docs/history/INDEX.md`, `docs/WORK_SESSION_HANDOVER.md`.
+- **Dependencies:** none changed.
+
