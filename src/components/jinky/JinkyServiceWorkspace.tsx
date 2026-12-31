@@ -742,6 +742,7 @@ export const JinkyServiceWorkspace: React.FC = () => {
   const voiceSettingsRef = useRef(voiceSettings);
   const generatingRef = useRef(generating);
   const voiceSpeakingRef = useRef(voiceSpeaking);
+  const ttsEchoTextsRef = useRef<string[]>([]);
   const statusReadyRef = useRef(Boolean(status?.ready));
   const pendingPatchRef = useRef(pendingPatch);
   const speechQueueRef = useRef<JinkySpeechQueue | null>(null);
@@ -1023,9 +1024,29 @@ export const JinkyServiceWorkspace: React.FC = () => {
   const cancelVoiceOutput = useCallback(() => {
     thoughtFilterRef.current.reset();
     sentenceBufferRef.current = '';
+    ttsEchoTextsRef.current = [];
+    voiceSpeakingRef.current = false;
     speechQueueRef.current?.cancelAll();
     setVoiceSpeaking(false);
   }, []);
+
+  const isLikelyTtsEcho = (transcript: string): boolean => {
+    const words = transcript.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().split(/\\s+/).filter(Boolean);
+    if (words.length < 3) return false;
+    return ttsEchoTextsRef.current.some(spoken => {
+      const spokenWords = spoken.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().split(/\\s+/).filter(Boolean);
+      let cursor = 0;
+      let matched = 0;
+      for (const word of words) {
+        const found = spokenWords.indexOf(word, cursor);
+        if (found >= 0) {
+          matched += 1;
+          cursor = found + 1;
+        }
+      }
+      return matched / words.length >= 0.85;
+    });
+  };
 
   const refreshVoiceStatus = useCallback(async () => {
     const requestId = ++voiceStatusRequestIdRef.current;
@@ -1233,8 +1254,10 @@ export const JinkyServiceWorkspace: React.FC = () => {
       volume: voiceSettingsRef.current.volume,
       onQueueStatus: (queueStatus) => setVoiceQueueStatus(queueStatus),
       onSpeakingChange: (speaking) => {
+        voiceSpeakingRef.current = speaking;
         setVoiceSpeaking(speaking);
         if (!speaking) {
+          ttsEchoTextsRef.current = [];
           setVoiceCardFeedback((curr) => (curr?.tone === 'info' && curr.text.startsWith('Synthesizing') ? null : curr));
         }
       },
@@ -1846,7 +1869,7 @@ export const JinkyServiceWorkspace: React.FC = () => {
     }
     let cancelled = false;
     void startMicSilenceMonitor({
-      // Listen during local inference for spoken interruptions; pause during TTS to avoid capturing Jinky's own playback.
+      // Keep capture active during TTS for barge-in. Browser echo cancellation plus transcript matching suppresses Jinky's own playback.
       deviceId: selectedMicDeviceId || undefined,
       onDevices: (devices, activeDeviceId) => {
         if (cancelled) return;
@@ -1857,7 +1880,7 @@ export const JinkyServiceWorkspace: React.FC = () => {
             ? current
             : devices[0]?.deviceId || '');
       },
-      shouldPauseCapture: () => voiceSpeakingRef.current,
+      shouldPauseCapture: () => false,
       onSpeechStateChange: (state) => {
         if (!cancelled) setMicState(state);
       },
@@ -1870,6 +1893,8 @@ export const JinkyServiceWorkspace: React.FC = () => {
       },
       onTranscript: (text) => {
         if (cancelled) return;
+        if (voiceSpeakingRef.current && isLikelyTtsEcho(text)) return;
+        if (voiceSpeakingRef.current) cancelVoiceOutput();
         const cmd = normalizeVoiceCommand(text);
         if (cmd === 'stop_voice') {
           cancelVoiceOutput();
@@ -2784,6 +2809,7 @@ export const JinkyServiceWorkspace: React.FC = () => {
               const { sentences, remainder } = splitCompletedSentences(sentenceBufferRef.current);
               sentenceBufferRef.current = remainder;
               for (const sentence of sentences) {
+                ttsEchoTextsRef.current = [...ttsEchoTextsRef.current.slice(-11), sentence];
                 speechQueueRef.current.enqueue(sentence, getActiveVoiceOverrides());
               }
             }
@@ -2838,6 +2864,7 @@ export const JinkyServiceWorkspace: React.FC = () => {
         const finalSpeakText = (sentenceBufferRef.current + trailingChunk).trim();
         sentenceBufferRef.current = '';
         if (finalSpeakText) {
+          ttsEchoTextsRef.current = [...ttsEchoTextsRef.current.slice(-11), finalSpeakText];
           speechQueueRef.current.enqueue(finalSpeakText, getActiveVoiceOverrides());
         }
       }
