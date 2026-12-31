@@ -116,7 +116,7 @@ let gifStoryExportExecutorUnregister: (() => void) | null = null;
 let gifStoryCancelExportExecutorUnregister: (() => void) | null = null;
 let gifStoryInterpolateExecutorUnregister: (() => void) | null = null;
 let projectWorkspaceExecutorsUnregister: (() => void) | null = null;
-const mcpTaskCapabilityDisposers = new Map<string, { fingerprint: string; tool: ReturnType<typeof listJinkyMcpTaskTools>[number]; dispose: () => void }>();
+const mcpTaskCapabilityDisposers = new Map<string, { fingerprint: string; dispose: () => void }>();
 
 /** Keep the DAG registry aligned with the currently online, enabled and allowlisted MCP tools. */
 function validateJinkyMcpTaskPlan(plan: unknown): string[] {
@@ -183,7 +183,6 @@ function syncJinkyMcpTaskCapabilities(): void {
     });
     mcpTaskCapabilityDisposers.set(capabilityId, {
       fingerprint,
-      tool,
       dispose: () => { unregisterExecutor(); unregisterCapability(); },
     });
   }
