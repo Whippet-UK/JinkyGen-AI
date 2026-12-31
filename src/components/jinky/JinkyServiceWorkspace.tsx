@@ -2057,7 +2057,7 @@ export const JinkyServiceWorkspace: React.FC = () => {
         if (cancelled) return;
         const cmd = normalizeVoiceCommand(text);
         const explicitBargeInCommand = cmd === 'stop_voice' || cmd === 'clear_memory';
-        if (voiceSpeakingRef.current && !explicitBargeInCommand && isLikelyTtsEcho(text)) return;
+        if (!explicitBargeInCommand && isLikelyTtsEcho(text)) return;
         if (voiceSpeakingRef.current) cancelVoiceOutput();
         if (cmd === 'stop_voice') {
           cancelVoiceOutput();
