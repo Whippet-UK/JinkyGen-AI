@@ -2151,3 +2151,10 @@ Blender-to-Unreal 5.9 game-asset exports now include source object scale and Eul
 - These are targeted source-review findings, not proof of runtime absence across every file and not runtime acceptance. Continue with a full route/UI audit for camera and screen viewing before implementing anything. Reuse current local model, vision and CUA foundations; preserve the consent boundary.
 - No application source changed, and no tests or Windows runtime checks were run.
 
+## Windows CI SciPy follow-up — 2026-12-31 (v1.6.551)
+
+- The v1.6.549 Windows run successfully installed NumPy but then failed three Voice Generator tests because SciPy was also missing. The existing Voice Generator readiness check explicitly requires both `modules.numpy` and `modules.scipy`.
+- Updated `.github/workflows/panelforge-validation.yml` to install `numpy scipy` in the Python 3.12 CI environment before the Python unit tests.
+- Commit: `675e546cf23d419cbef30a43f9aec217b511066f`.
+- **Not yet verified:** rerun the workflow and require all Python tests, TypeScript validation, AudioDeck tests and production build to complete successfully. Keep CI-001 open until then. No application dependency/model or user-machine runtime setting changed.
+
