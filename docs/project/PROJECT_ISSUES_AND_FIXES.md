@@ -1,3 +1,10 @@
+## Generated simulation restore consistency — v1.6.568 (2026-12-31)
+
+- **Observed gap:** the bridge exposed a safe save/restore contract, but generation guidance described it at a high level without prescribing ordering or deterministic restore behaviour. Generated simulations could therefore register late, restore only part of their state, or replay transient effects.
+- **Attempted fix:** specify an authoritative state object, register the adapter before asynchronous setup, validate each restored field/range, apply state without replaying events or external effects, then rerender and report. Require durable state only and visible restore feedback.
+- **Regression coverage:** added a source assertion for the lifecycle requirements in the Jinky preview test suite.
+- **Status:** guidance and test source committed; test execution and generated-simulation browser acceptance remain pending. This is not evidence that every model will follow the contract.
+
 ## Jinky simulation shelf runtime-state persistence — v1.6.565 (2026-12-31)
 
 - **Observed gap:** v1.6.563 preserved the HTML artifact, but reopening a simulation recreated its initial JavaScript runtime and lost the user's current simulation progress.
