@@ -1,3 +1,10 @@
+## CI-001 follow-up — invalid hybrid WAV test fixtures (2026-12-31, v1.6.553)
+
+- **New evidence:** Windows Actions run [52892516506](https://github.com/Whippet-UK/PanelForge/actions/runs/52892516506) installed both NumPy and SciPy successfully, then ran all seven Voice Generator backend tests. Two hybrid tests failed because their mocked synthesizers wrote arbitrary marker bytes (`b"xtts"` and `b"row"`) to paths passed into the real SciPy WAV reader. The resulting errors were `File format b'xtts' not understood` and `File format b'row' not understood`; this is a test-fixture defect, not evidence of invalid production WAV output.
+- **Attempted fix (v1.6.553):** the two hybrid test stubs now write a valid short 24 kHz mono PCM WAV using Python's standard-library `wave` module. This preserves the real normalizer/stitcher in the test path and removes the invalid-container shortcut.
+- **Files changed:** `tests/voice_generator_backend_test.py` plus project delivery records.
+- **Status:** FIX COMMITTED; CI VALIDATION PENDING. Re-run the Windows workflow and inspect the complete Python, TypeScript, AudioDeck and production-build results. Keep CI-001 open until all required checks pass.
+
 ## Jinky requirements source reconciliation — 2026-12-31 (v1.6.552)
 
 - **Finding:** the original `Build-Jarvis.txt` conversation includes two distinct video sources. The first original link (`mrgN2-IkTb0`) demonstrates the local personal-assistant experience: voice-directed model switching, Calendar, invoice/document creation, browser/desktop workflows, camera vision and second-brain file recall. The later link (`qmP3M8hrPoU`) demonstrates simulation creation and conversational iteration.
