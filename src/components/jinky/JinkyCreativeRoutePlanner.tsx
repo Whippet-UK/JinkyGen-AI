@@ -195,7 +195,7 @@ type CuaRuntimeStatus = {
   approvalNote: string;
 };
 
-export const JinkyCreativeRoutePlanner: React.FC<{ initialBrief: string; projectId?: string; autoPrepareImage?: boolean; autoPrepareTask?: JinkyDirectCreativeJob | null; autoProposeDag?: boolean; showBriefControls?: boolean; onTaskComplete?: (summary: string, jobId?: string) => void; onTaskFailure?: (message: string) => void }> = ({ initialBrief, projectId, autoPrepareImage = false, autoPrepareTask = null, autoProposeDag = false, showBriefControls = false, onTaskComplete, onTaskFailure }) => {
+export const JinkyCreativeRoutePlanner: React.FC<{ initialBrief: string; projectId?: string; autoPrepareImage?: boolean; autoPrepareTask?: JinkyDirectCreativeJob | null; autoProposeDag?: boolean; showBriefControls?: boolean; autoPrepareCua?: boolean; onTaskComplete?: (summary: string, jobId?: string) => void; onTaskFailure?: (message: string) => void }> = ({ initialBrief, projectId, autoPrepareImage = false, autoPrepareTask = null, autoProposeDag = false, showBriefControls = false, autoPrepareCua = false, onTaskComplete, onTaskFailure }) => {
   const [brief, setBrief] = useState(initialBrief);
   const [generationPrompts, setGenerationPrompts] = useState<string[]>([initialBrief]);
   const [routes, setRoutes] = useState<ReturnType<typeof planCreativeRequest> | null>(() => planCreativeRequest(initialBrief));
@@ -265,6 +265,7 @@ export const JinkyCreativeRoutePlanner: React.FC<{ initialBrief: string; project
   const [cuaLiveConsent, setCuaLiveConsent] = useState(false);
   const [cuaLiveBusy, setCuaLiveBusy] = useState(false);
   const [cuaConfirmBusyId, setCuaConfirmBusyId] = useState<string | null>(null);
+  const cuaSessionStartedAtRef = useRef<number | null>(null);
   const [dagBusy, setDagBusy] = useState(false);
   const [dagError, setDagError] = useState('');
   const [dagProposal, setDagProposal] = useState<{
@@ -542,6 +543,13 @@ export const JinkyCreativeRoutePlanner: React.FC<{ initialBrief: string; project
       if (!statusRes.ok) throw new Error(statusPayload?.error || 'CUA runtime status is unavailable.');
       const nextStatus = statusPayload as CuaRuntimeStatus;
       setCuaStatus(nextStatus);
+      const startedAt = cuaSessionStartedAtRef.current;
+      const finishedAt = nextStatus.lastSessionFinishedAt ? Date.parse(nextStatus.lastSessionFinishedAt) : Number.NaN;
+      if (startedAt !== null && Number.isFinite(finishedAt) && finishedAt >= startedAt && !nextStatus.activeSession && !nextStatus.sessionStarting && nextStatus.lastSessionResult) {
+        cuaSessionStartedAtRef.current = null;
+        const resultSummary = `Computer Use ${nextStatus.lastSessionResult.status}: ${nextStatus.lastSessionResult.summary} (${nextStatus.lastSessionResult.stepsExecuted} steps).`;
+        onTaskComplete?.(resultSummary);
+      }
       if (nextStatus.lastSessionResult) {
         setCuaStopMessage(`Live CUA ${nextStatus.lastSessionResult.status}: ${nextStatus.lastSessionResult.summary}`);
       }
@@ -550,7 +558,9 @@ export const JinkyCreativeRoutePlanner: React.FC<{ initialBrief: string; project
         setCuaAudit(Array.isArray(auditPayload?.entries) ? auditPayload.entries as CuaAuditEntry[] : []);
       }
     } catch (error) {
-      setCuaError(error instanceof Error ? error.message : 'CUA runtime status is unavailable.');
+      const message = error instanceof Error ? error.message : 'CUA runtime status is unavailable.';
+      setCuaError(message);
+      if (autoPrepareCua && !cuaStatus) onTaskFailure?.(message);
     } finally {
       setCuaBusy(false);
     }
@@ -627,11 +637,14 @@ export const JinkyCreativeRoutePlanner: React.FC<{ initialBrief: string; project
       if (!res.ok) {
         throw new Error(payload?.summary || payload?.error || 'Live CUA session could not start.');
       }
+      cuaSessionStartedAtRef.current = Date.now();
       setCuaStopMessage(payload?.message || 'Live CUA session accepted. Jinky is working on the desktop task.');
       setCuaLiveConsent(false);
       await loadCuaStatus(false);
     } catch (error) {
-      setCuaError(error instanceof Error ? error.message : 'Live CUA session failed.');
+      const message = error instanceof Error ? error.message : 'Live CUA session failed.';
+      setCuaError(message);
+      onTaskFailure?.(message);
     } finally {
       setCuaLiveBusy(false);
       await loadCuaStatus(false);
@@ -658,6 +671,13 @@ export const JinkyCreativeRoutePlanner: React.FC<{ initialBrief: string; project
       setCuaConfirmBusyId(null);
     }
   };
+
+  useEffect(() => {
+    if (!autoPrepareCua || !initialBrief.trim()) return;
+    setCuaLiveGoal(initialBrief);
+    setCuaOpen(true);
+    void loadCuaStatus();
+  }, [autoPrepareCua, initialBrief]);
 
   useEffect(() => {
     if (!cuaLiveBusy && !cuaStatus?.activeSession && !cuaStatus?.sessionStarting) return;
@@ -1148,7 +1168,7 @@ export const JinkyCreativeRoutePlanner: React.FC<{ initialBrief: string; project
   const hasMusicStudio = Boolean(routes?.some(route => route.id === 'music-studio'));
   const hasApprovalWorkflow = hasImageStudio || hasRenderStudio || hasGifStory || hasAudioDeck || hasBlender || hasMusicStudio;
 
-  const hasVisibleContent = showBriefControls || hasApprovalWorkflow || Boolean(prepared) || taskProgress.length > 0 || Boolean(taskMessage) || Boolean(taskError) || assets.length > 0 || images.length > 0 || Boolean(dagProposal) || Boolean(dagError);
+  const hasVisibleContent = showBriefControls || hasApprovalWorkflow || Boolean(prepared) || taskProgress.length > 0 || Boolean(taskMessage) || Boolean(taskError) || assets.length > 0 || images.length > 0 || Boolean(dagProposal) || Boolean(dagError) || cuaOpen;
   if (!hasVisibleContent) return null;
 
   const plannerBody = <>
