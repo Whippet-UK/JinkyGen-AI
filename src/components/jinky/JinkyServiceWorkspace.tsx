@@ -1839,10 +1839,10 @@ export const JinkyServiceWorkspace: React.FC = () => {
     setBusyAction('model');
     setError(null);
     setNotice(null);
+    if (resumeMic) setUseMic(false);
     try {
       await switchJinkyVoiceModel(model.path, wasRunning, {
         stop: async () => {
-          if (resumeMic) setUseMic(false);
           const response = await fetch('/api/jinky/stop', { method: 'POST' });
           const data = await readJsonResponse(response);
           if (!response.ok) throw new Error(typeof data.error === 'string' ? data.error : 'Could not stop Jinky for the model switch.');
