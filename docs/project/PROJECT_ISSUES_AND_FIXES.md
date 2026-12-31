@@ -1378,3 +1378,11 @@ Additive record. Prior entries remain in git history.
 - Safety: model resolution remains restricted to the installed model catalogue. No downloads or provider fallback. A runtime not managed by PanelForge is not killed; a failed stop aborts the sequence before selection/restart. If loading fails or times out, the UI reports the failure rather than claiming success.
 - Regression coverage added: successful running-runtime sequence, already-stopped sequence and stop-failure short-circuit.
 - Status: implementation committed; test execution, typecheck, production build and actual Windows local model/voice acceptance remain pending.
+
+
+## JINKY-INVOICE-002 — Invoice dates and unbounded metadata (v1.6.592, 2026-12-31)
+
+- Gap: invoice generation accepted any non-empty date strings and relied mainly on UI input constraints. Direct callers could supply impossible dates, due dates preceding issue dates, or oversized metadata.
+- Fix: validate strict YYYY-MM-DD calendar dates, require due date >= issue date, and enforce generator-level field length bounds for invoice number, seller/customer, payment details and notes.
+- Regression coverage added for invalid calendar dates, date ordering and all new limits.
+- Status: source and tests committed; automated execution, typecheck, production build and Word/LibreOffice rendering remain pending.
