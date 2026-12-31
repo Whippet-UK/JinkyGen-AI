@@ -1,3 +1,7 @@
+## VID-02 — adjustable conversational character — v1.6.575
+
+**Improved, source-level delivery:** the existing Jinky workspace now exposes a persisted Humour selector with Off, Subtle wit and Playful levels. The local prompt builder applies a bounded directive, with explicit constraints for serious/high-stakes topics, accuracy, empathy, truthfulness and safety. This is a conversational style control, not a separate persona or identity. Automated and browser acceptance remain pending.
+
 ## Simulation action schema grammar — v1.6.574
 
 The registered action schema subset is now structurally validated recursively at preview and server ingress. Nested field types, required-key references, count/depth bounds, numeric/string range constraints and allowed keywords are checked before Jinky receives the catalogue. This remains a bounded application-specific schema subset, not full JSON Schema. Runtime acceptance remains pending.
