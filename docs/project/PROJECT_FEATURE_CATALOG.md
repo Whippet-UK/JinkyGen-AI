@@ -1,3 +1,8 @@
+## Jinky MCP capability catalogue and cancellation refinements — v1.6.528
+
+- Dynamic MCP capability descriptors now carry the exact server UUID, tool names and bounded schema summaries used by the local planner. Task cancellation propagates through MCP session initialization and the tool-call request.
+- Added isolated coverage for dynamic allowlisted MCP capability registration, exact server/tool identity and bounded JSON argument validation.
+
 ## Jinky MCP task cancellation — v1.6.527
 
 - Task cancellation now propagates through MCP session initialization and the actual JSON-RPC tool-call fetch. Stopping a task aborts the local MCP request instead of waiting for its full 60-second tool timeout where the endpoint supports request cancellation.
