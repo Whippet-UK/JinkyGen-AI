@@ -477,7 +477,11 @@ export function mergeRagDocumentCollection(
   for (const raw of incoming) {
     const candidate = sanitizeRagDocument(raw);
     if (!candidate) { skipped += 1; continue; }
-    const sameIdIndex = documents.findIndex(doc => doc.id === candidate.id);
+    // IDs are only stable within a scope. A backup from another project must
+    // never replace a same-ID document belonging to a different project.
+    const sameIdIndex = documents.findIndex(doc =>
+      doc.id === candidate.id && doc.scope === candidate.scope && doc.projectId === candidate.projectId,
+    );
     const sameSourceIndex = documents.findIndex(doc =>
       doc.name.toLocaleLowerCase('en-US') === candidate.name.toLocaleLowerCase('en-US') &&
       doc.scope === candidate.scope && doc.projectId === candidate.projectId,
