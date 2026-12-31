@@ -1,3 +1,12 @@
+## Jinky natural-language simulation action proposal bridge — v1.6.564 (2026-12-31)
+
+- **Gap addressed:** the preview action bridge exposed registered actions and accepted explicit JSON, but ordinary Jinky chat did not know which actions were registered and could not prepare a reviewable proposal.
+- **Implementation:** active-preview action metadata is forwarded with the chat request; the server validates bounds and adds it as untrusted context. System instructions constrain proposals to exact IDs and forbid guessed arguments or execution claims. A strict parser accepts only a bounded `jinky-action` JSON block, checks the ID against the current preview's registry and uses only the latest assistant response.
+- **Approval boundary:** the preview offers Load proposal for review; the user must inspect the JSON and separately click Send approved action. This is not auto-execution and does not grant external permissions.
+- **Files / commits:** `server.ts`, `src/components/jinky/JinkyCodePreviewPanel.tsx`, `src/components/jinky/JinkyServiceWorkspace.tsx`, `src/utils/jinkySimulationActions.ts`, `tests/jinky-code-preview.test.ts`; commits 89179aae447f270d190b6ce8ebb8c4b0d1ac5752, c8060ff75ffdf3ab3d678aaf8ab34c7d1a06e9eb, ade129173905d8cefd231d2b34734183c17cee7f, a1d5ef6cc7daac7fd71e3f6b4eab5e158d4e8636, 69dfd0dc8b85ff515a0ed1cf920f8058c8e1d843, a4c38d3f9edd1babcbfdba07f30e44b1b53eb0ff, a204264705b3c807c1a4458db975f4ff61b7bbd4, e000910be27a61b4d13ba75bfa07b0be08f9f9b8, 34f2de735392e7667ec94fb5fe04117b08efe338, bbf7110bc68badb1679918d44f9daee2265cee03.
+- **Tests:** added parser cases for valid structure, malformed IDs, array arguments and size limit. Test execution, TypeScript/build and browser runtime were not performed. Treat as implemented in source, validation pending.
+- **Status:** source-level bridge delivered; end-to-end simulation control acceptance remains open until a generated preview registers actions, Jinky proposes an action from natural language, the user approves it, the handler returns success and a subsequent state snapshot is visible.
+
 ## Jinky simulation shelf persistence — v1.6.563 (2026-12-31)
 
 - Gap: active previews could be reopened from conversation history, but clearing/removing conversation messages also removed the only route to that preview.
