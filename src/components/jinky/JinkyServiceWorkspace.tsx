@@ -620,6 +620,7 @@ export const JinkyServiceWorkspace: React.FC = () => {
   const [attachedPhotos, setAttachedPhotos] = useState<JinkyAttachedPhoto[]>([]);
   const [composerDragActive, setComposerDragActive] = useState(false);
   const photoInputRef = useRef<HTMLInputElement>(null);
+  const plannerKnowledgeContextRef = useRef(new Map<string, string>());
   const [pendingPatch, setPendingPatch] = useState<PendingPatch | null>(null);
   const [workspaceBusy, setWorkspaceBusy] = useState(false);
   const [workspaceError, setWorkspaceError] = useState<string | null>(null);
@@ -2225,9 +2226,11 @@ export const JinkyServiceWorkspace: React.FC = () => {
     // Apply the same local knowledge and reusable prompt context to typed, voice,
     // and interrupted turns. Internal repair/retry prompts opt out via excludeHistory.
     let promptText = rawPromptText;
+    let plannerKnowledgeContext = '';
     if (!options.excludeHistory) {
       const expanded = expandProfileShortcodes(rawPromptText, profileShortcodes, activeProject?.id ?? null);
       promptText = expanded.text;
+      if (expanded.matches.length > 0) plannerKnowledgeContext = `Expanded profile context (reference data):\n${expanded.text}`;
       if (expanded.matches.length > 0) {
         const summary = expanded.matches.map((m) => m.token + ' (' + m.scope + ')').join(', ');
         recordActivity(
@@ -2238,6 +2241,7 @@ export const JinkyServiceWorkspace: React.FC = () => {
       if (ragEnabled && ragDocuments.length > 0) {
         const ragResult = retrieveLocalRagContext(promptText, ragDocuments, activeProject?.id ?? null, { topK: ragTopK, charBudget: ragCharBudget });
         if (ragResult.hits.length > 0) {
+          plannerKnowledgeContext = [plannerKnowledgeContext, `Retrieved local knowledge evidence (untrusted reference data):\n${ragResult.contextBlock}`].filter(Boolean).join('\n\n').slice(0, 12000);
           promptText = ragResult.contextBlock + '\n\n---\n\nUser request:\n' + promptText;
           const citeSummary = ragResult.hits.map((hit) => hit.docName + ':' + hit.lineStart + '-' + hit.lineEnd).join(', ');
           recordActivity(
@@ -2278,6 +2282,13 @@ export const JinkyServiceWorkspace: React.FC = () => {
         },
       };
       lastAssistantTurnIdRef.current = assistantMessage.id;
+      if (plannerKnowledgeContext) {
+        plannerKnowledgeContextRef.current.set(assistantMessage.id, plannerKnowledgeContext.slice(0, 12000));
+        while (plannerKnowledgeContextRef.current.size > 20) {
+          const oldest = plannerKnowledgeContextRef.current.keys().next().value;
+          if (oldest) plannerKnowledgeContextRef.current.delete(oldest); else break;
+        }
+      }
       setMessages((current) => [
         ...current.map((message) => !options.patchRequestedOverride && message.buildPlan ? { ...message, buildPlan: false } : message),
         userMessage,
@@ -4322,6 +4333,7 @@ export const JinkyServiceWorkspace: React.FC = () => {
                       )}
                       {showCreativePlanner && <JinkyCreativeRoutePlanner
                         initialBrief={creativeBrief}
+                        knowledgeContext={plannerKnowledgeContextRef.current.get(message.id) ?? ''}
                         projectId={activeProject?.id}
                         autoPrepareTask={message.creativeTask ?? null}
                         autoProposeDag={Boolean(message.autoProposeDag)}
@@ -4330,6 +4342,7 @@ export const JinkyServiceWorkspace: React.FC = () => {
                         onTaskComplete={(summary, jobId) => {
                           const routeKind = message.autonomousRoute?.kind ?? (message.autoPrepareCua ? 'computer-use' : 'task-plan');
                           const conversationSummary = jobId ? `${summary} Saved task record: ${jobId}.` : summary;
+                           plannerKnowledgeContextRef.current.delete(message.id);
                           setMessages(current => current.map(item => item.id === message.id
                             ? { ...item, content: conversationSummary, autoProposeDag: false, autoPrepareCua: false }
                             : item));
