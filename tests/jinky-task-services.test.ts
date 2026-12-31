@@ -638,11 +638,11 @@ test('local task DAG resolves declared dependency outputs for approved MCP calls
       calls += 1;
       if (toolName === 'resolve_term') {
         assert.deepEqual(args, { term: 'onboarding' });
-        return { query: 'onboarding guide' };
+        return { serverId, tool: toolName, result: { query: 'onboarding guide' } };
       }
       assert.equal(toolName, 'search_docs');
       assert.deepEqual(args, { query: 'onboarding guide' });
-      return { matches: ['onboarding.md'] };
+      return { serverId, tool: toolName, result: { matches: ['onboarding.md'] } };
     },
     planWithLocalModel: async (_prompt, catalogue) => {
       const resolveCapability = catalogue.find(item => item.id.startsWith('mcp-') && item.notes.includes('resolve_term'));
