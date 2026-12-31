@@ -2698,3 +2698,9 @@ Blender-to-Unreal 5.9 game-asset exports now include source object scale and Eul
 - Any skipped/invalid/unreadable file disables pruning for that scan, so incomplete scans cannot delete existing entries. UI reports added/refreshed/removed/skipped counts.
 - Regression tests cover scope isolation and unsafe folder prefixes.
 - Commits: `98cf8673e6b0d941148b476eb50c27254e4d242b`, `39bb0fa488141711bb329a8bc20dcd3a8c59c521`, `52e5b2cec9ab8d39d976bb291fa935736fc4b940`.
+
+
+## 2026-12-31 — Local knowledge indexing feedback
+- Added per-file progress text and a finalisation state during user-triggered indexing.
+- Updated both folder and individual file picker accept filters to include supported Office and iCalendar files; the importer already handled these formats, but the individual picker previously hid them.
+- Commits: `08146aacdf4f6324ef2ce40bba1fd3148b8b6fc0`, `47fcd5ff0b9f07a46870838bcab7659ed0062e0a5`.
