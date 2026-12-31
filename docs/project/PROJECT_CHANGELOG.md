@@ -1,3 +1,12 @@
+## v1.6.566 — 2026-12-31 — Jinky simulation session-state handshake reliability
+
+- Prevented duplicate saved-state restoration when the sandbox reports adapter availability more than once for the same preview instance. The restore request is now sent at most once per preview nonce, avoiding repeated application of non-idempotent simulation restore callbacks.
+- Added a 15-second timeout to explicit session-state saves. A preview that never answers now clears the busy state and shows a retryable timeout message instead of leaving the control stuck indefinitely.
+- Cleared timeout resources on response, preview change and component unmount. Added regression-test source assertions for restore deduplication and timeout cleanup.
+- **Validation:** source and test files committed. Tests, TypeScript, production build and browser runtime were not run. Runtime acceptance remains pending.
+- No dependency, model, provider, credential, external-service or UI redesign changes.
+- **Files changed:** `src/components/jinky/JinkyCodePreviewPanel.tsx`, `tests/jinky-code-preview.test.ts`, and project records.
+
 ## v1.6.565 — 2026-12-31 — Opt-in Jinky simulation session-state persistence
 
 - Extended the isolated preview bridge with `window.PanelForgeJinky.registerStateAdapter(save, restore)`. A simulation can opt in to a compact JSON snapshot and a simulation-specific restore function; existing previews remain compatible and continue to save HTML only.
