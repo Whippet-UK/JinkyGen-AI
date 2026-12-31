@@ -66,7 +66,7 @@ export function parseJinkyTaskPlan(raw: string): unknown {
   // Local reasoning models may emit a <think> block or a short preamble even
   // when JSON-only output is requested. Strip reasoning tags, then isolate one
   // balanced top-level object without interpreting or executing its contents.
-  const withoutThinking = raw.replace(/<think>[\s\S]*?<\/think>/gi, '').trim();
+  const withoutThinking = raw.replace(/^\s*<think>[\s\S]*?<\/think>\s*/i, '').trim();
   const cleaned = withoutThinking.replace(/^\s*```(?:json)?\s*/i, '').replace(/\s*```\s*$/, '').trim();
   let candidate = cleaned;
   try {
