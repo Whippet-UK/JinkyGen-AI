@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { cleanForSpeech, JinkySpeechQueue, StreamingThoughtFilter, MAX_PENDING_VOICE_SENTENCES, MAX_PENDING_VOICE_CHARACTERS } from '../src/utils/jinkyVoice.ts';
+import { cleanForSpeech, JinkySpeechQueue, StreamingThoughtFilter, MAX_PENDING_VOICE_SENTENCES, MAX_PENDING_VOICE_CHARACTERS, readJinkySttResponseBody } from '../src/utils/jinkyVoice.ts';
 
 test('StreamingThoughtFilter skips fenced HTML code blocks split across SSE chunks and emits a short cue', () => {
   const filter = new StreamingThoughtFilter();
@@ -258,4 +258,22 @@ test('Jinky voice model commands resolve only installed local models and reject 
   assert.equal(resolveJinkyVoiceModelCommand('Use model Gemma 4 12B', models).kind, 'matched');
   assert.equal(resolveJinkyVoiceModelCommand('Switch to Qwen 3.5', models).kind, 'ambiguous');
   assert.equal(resolveJinkyVoiceModelCommand('Switch to Qwen 4', models).kind, 'not-found');
+});
+
+
+test('Jinky STT timeout remains visible when response headers arrive but the body stalls', async () => {
+  const stalledResponse = {
+    json: () => Promise.reject(new DOMException('The operation was aborted.', 'AbortError')),
+  };
+  await assert.rejects(
+    readJinkySttResponseBody(stalledResponse, true, false),
+    /speech recognition took too long/i,
+  );
+});
+
+test('Jinky STT still tolerates malformed response JSON when no timeout occurred', async () => {
+  const malformedResponse = {
+    json: () => Promise.reject(new SyntaxError('Invalid JSON')),
+  };
+  assert.equal(await readJinkySttResponseBody(malformedResponse, false, false), null);
 });
