@@ -69,3 +69,11 @@ test('DOCX generators reject incomplete content, invalid quantities and overflow
     description: 'Work', quantity: Number.MAX_VALUE, unitPrice: Number.MAX_VALUE,
   }), /numeric range/);
 });
+
+
+test('document XML strips control characters that are invalid in XML 1.0', () => {
+  const entries = readStoredZip(createEditableDocx('Safe title', 'A\u0000B'));
+  const xml = entries.get('word/document.xml')!;
+  assert.match(xml, /AB/);
+  assert.doesNotMatch(xml, /\u0000/);
+});
