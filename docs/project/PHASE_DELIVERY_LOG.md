@@ -1,3 +1,9 @@
+## v1.6.584 — local STT request timeout (2026-12-31)
+
+- Added a 60-second deadline and AbortController cancellation for local speech-to-text fetches. A stalled request now reports a recoverable timeout and releases the VAD/transcription state so listening can resume.
+- Timer is cleared after fetch resolution/rejection; stop/unmount abort continues to suppress spurious errors.
+- Added timeout-bound test source. Execution and physical runtime acceptance pending.
+
 ## v1.6.583 — TTS echo grace wiring correction (2026-12-31)
 
 - Corrected the microphone transcript gate so the post-playback grace window introduced in v1.6.582 is actually consulted after TTS reports playback completion. Explicit stop/clear commands remain exempt.
