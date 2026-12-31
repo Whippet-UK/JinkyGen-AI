@@ -1898,3 +1898,6 @@ Blender-to-Unreal 5.9 game-asset exports now include source object scale and Eul
 
 - Voice conversation follow-up: mic capture no longer pauses automatically during Jinky TTS. Barge-in is enabled using browser echo cancellation plus recent queued-speech transcript matching to suppress likely self-playback; non-echo speech cancels the current speech queue and follows the existing interruption/new-turn path. Commits: `92c05423b0d84efe57f9b40d851f8c9d9269797a`, `064b3b0ffb241d4539b1849dccd39c53c0e1d6a8`, `36e3de1bcb01ea75434c71f931d66305fe0b81f6`, `a92cab7c6fe6d834814c787f99ec0f6011332867`.
 - This is source-level barge-in behavior; actual room/speaker acoustics and Micstream routing still require the user's eventual local run. Do not claim live full-duplex acceptance.
+
+
+- Voice barge-in refinements: echo history now covers long queued responses, multilingual text normalization is used for playback matching, and playback failure clears the active-speaking state. Commits: `9ef13532c586276ecb0000a1f9ffc04f41803603`, `4886747d1954de26668c41916b29d418b93224f4`, `9d9fc3e1a9a1b63ff6cab0c6b1a3931fdadfc846`.
