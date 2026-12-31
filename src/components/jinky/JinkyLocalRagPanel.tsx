@@ -5,6 +5,7 @@ import {
   convertIcsCalendarToText,
   isAllowedRagFileName,
   mergeRagDocumentCollection,
+  removeMissingRagFolderDocuments,
   MAX_RAG_CHAR_BUDGET,
   MAX_RAG_DOC_BYTES,
   MAX_RAG_DOCUMENTS,
@@ -206,6 +207,10 @@ export const JinkyLocalRagPanel: React.FC<JinkyLocalRagPanelProps> = ({
   const handleUploadFiles = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(event.target.files ?? []);
     event.target.value = '';
+    const folderPaths = files.map(file => file.webkitRelativePath).filter(Boolean);
+    const folderRoots = Array.from(new Set(folderPaths.map(path => path.split('/')[0]).filter(Boolean)));
+    const folderRoot = folderPaths.length === files.length && folderRoots.length === 1 ? folderRoots[0] : null;
+    const seenFolderPaths = new Set<string>();
     if (!files.length) return;
     setError('');
     setFeedback('');
@@ -256,6 +261,7 @@ export const JinkyLocalRagPanel: React.FC<JinkyLocalRagPanelProps> = ({
           continue;
         }
         const upsert = upsertRagDocumentCollection(next, doc);
+        if (folderRoot) seenFolderPaths.add(doc.name);
         if (upsert.status === 'rejected') {
           const reason = upsert.reason === 'document-limit' ? `limit of ${MAX_RAG_DOCUMENTS} documents reached` : `total index limit of ${formatBytes(MAX_RAG_TOTAL_BYTES)} exceeded`;
           warnings.push(`${file.name}: ${reason}.`);
@@ -272,11 +278,19 @@ export const JinkyLocalRagPanel: React.FC<JinkyLocalRagPanelProps> = ({
       }
     }
 
-    if (added + updated > 0) {
-      onChange(next);
-      onActivity?.('Indexed local RAG documents', `${added} added, ${updated} refreshed (${targetScope})`);
+    let removed = 0;
+    // A folder scan is authoritative only when every selected file was read and indexed.
+    // If any item failed validation/extraction, preserve existing entries rather than pruning.
+    if (folderRoot && skipped === 0) {
+      const reconciled = removeMissingRagFolderDocuments(next, folderRoot, seenFolderPaths, targetScope, targetProjectId);
+      next.splice(0, next.length, ...reconciled.documents);
+      removed = reconciled.removed;
     }
-    setFeedback(added + updated > 0 ? `Indexed ${added} new, refreshed ${updated}${skipped ? `, ${skipped} skipped` : ''}.` : '');
+    if (added + updated + removed > 0) {
+      onChange(next);
+      onActivity?.('Indexed local RAG documents', `${added} added, ${updated} refreshed, ${removed} removed (${targetScope})`);
+    }
+    setFeedback(added + updated + removed > 0 ? `Indexed ${added} new, refreshed ${updated}${folderRoot && skipped === 0 ? `, removed ${removed} missing from ${folderRoot}` : ''}${skipped ? `, ${skipped} skipped; existing folder entries were preserved` : ''}.` : (folderRoot && skipped === 0 ? `Folder ${folderRoot} is already in sync.` : ''));
     if (warnings.length) setError(warnings[0]);
   };
 
