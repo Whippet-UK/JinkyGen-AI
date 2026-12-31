@@ -6,7 +6,7 @@ Close the one-way telemetry gap by enabling a running isolated preview to advert
 ### Files changed
 - `src/components/jinky/JinkyCodePreviewPanel.tsx`
 - `server.ts`
-- `tests/jinky-preview-bridge.test.ts`
+- `tests/jinky-code-preview.test.ts` (extended existing suite)
 - `docs/project/PROJECT_CHANGELOG.md`
 - `docs/project/PROJECT_ISSUES_AND_FIXES.md`
 - `docs/project/PHASE_DELIVERY_LOG.md`
