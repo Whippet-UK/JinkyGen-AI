@@ -1,3 +1,10 @@
+## STT MIME metadata type confusion — v1.6.579 (2026-12-31)
+
+- **Observed weakness:** the initial v1.6.577 validator defaulted any non-string MIME metadata to `audio/wav`, conflating malformed supplied metadata with an omitted optional field.
+- **Fix attempt:** only undefined/null metadata defaults to WAV; any other non-string value is rejected as unsupported.
+- **Coverage added:** regression-test source for object-valued MIME metadata.
+- **Status:** source/test changes committed; no test/typecheck/build/runtime execution.
+
 ## Camera/screen capture lifecycle races — v1.6.578 (2026-12-31)
 
 - **Observed weakness:** overlapping asynchronous getUserMedia/getDisplayMedia requests could resolve after Stop or after a newer request. Old track-ended events could also clear the state of a newer stream because the handlers unconditionally nulled the active stream.
