@@ -75,6 +75,8 @@ test('resolves bounded direct-dependency references before creative task executo
         operation: 'run',
         purpose: 'Create the empty AudioDeck project.',
         dependsOn: [],
+        inputAssets: [],
+        outputFormats: ['project'],
         inputs: { name: 'Launch film', productionType: 'narration' },
       },
       {
@@ -117,6 +119,8 @@ test('validates direct dependency bindings for non-MCP creative task nodes', () 
         operation: 'add-scene',
         purpose: 'Add the scene.',
         dependsOn: ['project'],
+        inputAssets: [],
+        outputFormats: ['scene'],
         inputs: { projectId: { jinkyRef: { nodeId: 'project', path: 'project.id' } }, title: 'Opening' },
       },
     ],
