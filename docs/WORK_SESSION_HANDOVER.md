@@ -1,3 +1,10 @@
+## 234. Generated preview schema syntax correction (v1.6.572, 2026-12-31)
+
+- Corrected the object-root schema check in the injected iframe bridge to valid plain JavaScript; the previous TypeScript assertion was invalid in the generated script.
+- Existing VM regression harness covers shim execution and schema registration, but has not been executed.
+- **Validation:** GitHub source/doc writes only; no tests, typecheck, build or browser acceptance performed.
+- **Next:** run the focused Jinky preview bridge tests and project typecheck/build when execution is available, then validate schema-valid and invalid actions in a real browser.
+
 ## 233. Simulation schema envelope hardening (v1.6.571, 2026-12-31)
 
 - Requires `type: object` on registered argument schemas; safely bounds child-side JSON metadata and validates the root type again at server ingress.
