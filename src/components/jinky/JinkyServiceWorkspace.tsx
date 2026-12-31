@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Activity, AppWindow, Bot, Check, ChevronDown, ChevronRight, CircleStop, Clock, Copy, Cpu, ExternalLink, Eye, Globe, HelpCircle, ImagePlus, Mic, MicOff, Play, Radio, RefreshCw, Send, Square, Trash2, Volume2, VolumeX, X } from 'lucide-react';
+import { Activity, AppWindow, Bot, Camera, Check, ChevronDown, ChevronRight, CircleStop, Clock, Copy, Cpu, ExternalLink, Eye, Globe, HelpCircle, ImagePlus, Mic, MicOff, Play, Radio, RefreshCw, Send, Square, Trash2, Volume2, VolumeX, X } from 'lucide-react';
 import { JinkyCodePreviewPanel, extractPreviewArtifact } from './JinkyCodePreviewPanel';
 import { JinkyCreativeRoutePlanner } from './JinkyCreativeRoutePlanner';
 import { JinkyPhotoEditCard } from './JinkyPhotoEditCard';
@@ -622,9 +622,9 @@ export const JinkyServiceWorkspace: React.FC = () => {
   const [workspaceEntries, setWorkspaceEntries] = useState<WorkspaceEntry[]>([]);
   const [workspaceFilePath, setWorkspaceFilePath] = useState('');
   const [workspaceFiles, setWorkspaceFiles] = useState<WorkspaceFile[]>([]);
-  const [attachedPhotos, setAttachedPhotos] = useState<JinkyAttachedPhoto[]>([]);
+  const [attachedPhotos, setAttachedPhotos] = useState<JinkyAttachedPhoto[]>([]);\n  const [cameraStream, setCameraStream] = useState<MediaStream | null>(null);\n  const [cameraError, setCameraError] = useState<string | null>(null);
   const [composerDragActive, setComposerDragActive] = useState(false);
-  const photoInputRef = useRef<HTMLInputElement>(null);
+  const photoInputRef = useRef<HTMLInputElement>(null);\n  const cameraVideoRef = useRef<HTMLVideoElement>(null);
   const plannerKnowledgeContextRef = useRef(new Map<string, string>());
   const [pendingPatch, setPendingPatch] = useState<PendingPatch | null>(null);
   const [workspaceBusy, setWorkspaceBusy] = useState(false);
@@ -675,6 +675,13 @@ export const JinkyServiceWorkspace: React.FC = () => {
     openingMode?: 'play' | 'godot' | 'vscode' | null;
   }>>({});
   const [previewMessageId, setPreviewMessageId] = useState<string | null>(null);
+  useEffect(() => {
+    if (cameraVideoRef.current && cameraStream) cameraVideoRef.current.srcObject = cameraStream;
+  }, [cameraStream]);
+  useEffect(() => () => {
+    cameraStream?.getTracks().forEach((track) => track.stop());
+  }, [cameraStream]);
+
   useEffect(() => { setLiveSimulationState(null); }, [previewMessageId]);
   const [previewLayout, setPreviewLayout] = useState<PreviewLayout>(readStoredPreviewLayout);
   const [resizingWidth, setResizingWidth] = useState(false);
@@ -886,6 +893,72 @@ export const JinkyServiceWorkspace: React.FC = () => {
         nextPhotos.map((p) => `${p.name} (${p.role})`).join(', '),
       );
     }
+  };
+  const startJinkyCamera = async () => {
+    setCameraError(null);
+    if (!navigator.mediaDevices?.getUserMedia) {
+      setCameraError('Camera capture is unavailable in this browser or page context.');
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: false,
+        video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
+      });
+      setCameraStream(stream);
+      recordActivity('Camera enabled', 'Camera is active for an explicitly requested Jinky visual snapshot.');
+    } catch (error) {
+      setCameraError(error instanceof Error ? error.message : 'Camera permission was denied or the camera is unavailable.');
+    }
+  };
+  const stopJinkyCamera = () => {
+    cameraStream?.getTracks().forEach((track) => track.stop());
+    setCameraStream(null);
+    recordActivity('Camera stopped', 'The Jinky camera stream has been stopped.');
+  };
+  const captureJinkyCameraFrame = () => {
+    const video = cameraVideoRef.current;
+    if (!video || video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) {
+      setCameraError('The camera has not produced a frame yet.');
+      return;
+    }
+    if (attachedPhotos.length >= MAX_JINKY_ATTACHED_PHOTOS) {
+      setCameraError(`You can attach up to ${MAX_JINKY_ATTACHED_PHOTOS} images per prompt. Remove one first.`);
+      return;
+    }
+    const width = video.videoWidth;
+    const height = video.videoHeight;
+    if (!width || !height) {
+      setCameraError('The camera frame has no readable dimensions.');
+      return;
+    }
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const context = canvas.getContext('2d');
+    if (!context) {
+      setCameraError('Unable to capture a frame from the camera.');
+      return;
+    }
+    context.drawImage(video, 0, 0, width, height);
+    const dataUrl = canvas.toDataURL('image/jpeg', 0.88);
+    const photo: JinkyAttachedPhoto = {
+      id: crypto.randomUUID(),
+      name: `Camera snapshot ${new Date().toLocaleTimeString()}.jpg`,
+      mimeType: 'image/jpeg',
+      sizeBytes: Math.max(0, Math.round((dataUrl.length - dataUrl.indexOf(',') - 1) * 0.75)),
+      width,
+      height,
+      dataUrl,
+      role: 'base',
+    };
+    setAttachedPhotos((current) => [
+      photo,
+      ...current.map((item) => item.role === 'base' ? { ...item, role: 'style-ref' as const } : item),
+    ].slice(0, MAX_JINKY_ATTACHED_PHOTOS));
+    setCameraError(null);
+    setNotice('Camera snapshot attached. Ask Jinky what she sees or include it in your next request.');
+    recordActivity('Camera snapshot captured', `${width} × ${height} · local image attached to the next Jinky turn.`, 'success');
   };
   const updateAttachedPhotoRole = (id: string, nextRole: JinkyPhotoRole) => {
     setAttachedPhotos((prev) =>
