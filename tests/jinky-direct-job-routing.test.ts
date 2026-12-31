@@ -171,6 +171,12 @@ test('resolveJinkyAutonomousRoute classifies every job mode without auto-executi
   const calendarWrite = resolveJinkyAutonomousRoute('auto-orchestrate', 'Schedule a project review meeting in my calendar.');
   assert.equal(calendarWrite.kind, 'task-plan');
   assert.equal(calendarWrite.requiresApproval, true);
+  const meetingWrite = resolveJinkyAutonomousRoute('auto-orchestrate', 'Schedule a meeting with the project team for Friday.');
+  assert.equal(meetingWrite.kind, 'task-plan');
+  assert.equal(meetingWrite.requiresApproval, true);
+  const reminderWrite = resolveJinkyAutonomousRoute('auto-orchestrate', 'Set a reminder to review the release notes tomorrow.');
+  assert.equal(reminderWrite.kind, 'task-plan');
+  assert.equal(reminderWrite.requiresApproval, true);
   const mixedCalendarWrite = resolveJinkyAutonomousRoute('auto-orchestrate', 'Check my calendar and add a project review event.');
   assert.equal(mixedCalendarWrite.kind, 'task-plan');
   assert.equal(mixedCalendarWrite.readOnly, false);
