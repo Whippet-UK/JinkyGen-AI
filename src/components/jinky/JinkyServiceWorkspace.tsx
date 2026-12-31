@@ -54,6 +54,7 @@ import { createTokenSpeedWatchdog, JINKY_SLOW_TOKEN_SPEED_THRESHOLD, type TokenS
 import { JinkyTaskHistoryPanel } from './JinkyTaskHistoryPanel';
 import { JinkyTaskPlannerPanel } from './JinkyTaskPlannerPanel';
 import { JinkySimulationShelfPanel } from './JinkySimulationShelfPanel';
+import { parseJinkySimulationActionProposal } from '../../utils/jinkySimulationActions';
 import { inferJinkySimulationTitle, loadJinkySimulationShelf, saveJinkySimulationShelfItem, removeJinkySimulationShelfItem, JINKY_SIMULATION_SHELF_KEY, type JinkySavedSimulation } from '../../utils/jinkySimulationShelf';
 import { useInlineConfirm } from '../common/InlineConfirmDialog';
 import {
@@ -3435,6 +3436,16 @@ export const JinkyServiceWorkspace: React.FC = () => {
       : null;
   const activePreviewId = activeSavedSimulation?.id ?? activePreviewMessage?.id ?? null;
   const previewOpen = Boolean(activePreviewId && activePreviewArtifact);
+  const pendingSimulationActionProposal = useMemo(() => {
+    if (!activePreviewId || liveSimulationActions?.previewId !== activePreviewId) return null;
+    for (let index = messages.length - 1; index >= 0; index -= 1) {
+      const message = messages[index];
+      if (message.role !== 'assistant') continue;
+      const proposal = parseJinkySimulationActionProposal(message.content);
+      if (proposal && liveSimulationActions.actions.some(action => action.id === proposal.actionId)) return proposal;
+    }
+    return null;
+  }, [activePreviewId, liveSimulationActions, messages]);
   const sideDocked = previewOpen && previewLayout.dockMode === 'right';
 
   const selectedModelShortName = status?.modelPath
@@ -5765,6 +5776,7 @@ export const JinkyServiceWorkspace: React.FC = () => {
                   }}
                   onRuntimeState={(state) => setLiveSimulationState({ previewId: activePreviewId!, state, capturedAt: new Date().toISOString() })}
                   onSimulationActionsChange={(actions) => setLiveSimulationActions({ previewId: activePreviewId!, actions })}
+                  proposedAction={pendingSimulationActionProposal}
                   onSaveToShelf={(artifact) => {
                     try {
                       const id = activePreviewId ?? ('shelf-' + Date.now().toString(36));
