@@ -1883,7 +1883,7 @@ export const JinkyServiceWorkspace: React.FC = () => {
         if (cancelled) return;
         setNotice(msg);
         recordActivity('Microphone input error', msg, 'error');
-        if (/denied|not allowed|not supported|requested device not found/i.test(msg)) {
+        if (/denied|not allowed|not supported|requested device not found|no microphone input device/i.test(msg)) {
           setUseMic(false);
         }
       },
