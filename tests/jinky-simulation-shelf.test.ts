@@ -4,6 +4,7 @@ import {
   inferJinkySimulationTitle,
   removeJinkySimulationShelfItem,
   saveJinkySimulationShelfItem,
+  saveJinkySimulationRuntimeState,
   type JinkySavedSimulation,
 } from '../src/utils/jinkySimulationShelf.ts';
 
