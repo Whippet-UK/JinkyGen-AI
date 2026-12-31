@@ -2684,3 +2684,9 @@ Blender-to-Unreal 5.9 game-asset exports now include source object scale and Eul
 - New records continue through existing count/byte guards. Invalid and over-limit records are skipped with a visible summary.
 - Added tests for matching-source refresh, renamed-source identity and invalid entries.
 - Commits: `0e575bf38c150f843f0f1c407d5c50b7c4f111cf`, `6f00ac6530eaef5a6a1d5a940714a68ffe9bc4e1`, `b3c4ca60cf64139d94a93554b475a5b47fd9f41b`, `a3028ddfc977a0ba746de92a019188f872592dd9`.
+
+
+## 2026-12-31 — Local knowledge backup scope isolation
+- Hardened `mergeRagDocumentCollection`: stable-ID matching now requires the same scope and project ID. This prevents an imported backup record from overwriting a document in another project due to an ID collision.
+- Same-path matching remains case-insensitive but is also scope/project constrained. Added cross-project collision regression coverage.
+- Commits: `d6f7c9bca63f1758ba0f5ac4c840b22f3c29d161`, `fdbecf691e87d626347653f18e73f22a8536bee7`.
