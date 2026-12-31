@@ -1,6 +1,12 @@
+export interface DocxInvoiceLineItem {
+  description: string;
+  quantity: number;
+  unitPrice: number;
+}
 export interface DocxInvoiceInput {
   invoiceNumber: string; issueDate: string; dueDate?: string; seller: string; customer: string;
-  description: string; quantity: number; unitPrice: number; currency?: string; notes?: string;
+  description?: string; quantity?: number; unitPrice?: number; lineItems?: DocxInvoiceLineItem[];
+  taxRatePercent?: number; paymentDetails?: string; currency?: string; notes?: string;
 }
 const enc = new TextEncoder();
 const XML_ENTITIES: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' };
@@ -32,13 +38,19 @@ export function createEditableDocx(title:string,body:string):Uint8Array {
  return makeDocx(p(title,'Title')+body.split(/\r?\n/).map(line=>p(line)).join(''));
 }
 export function createInvoiceDocx(input:DocxInvoiceInput):Uint8Array {
- if(!input.invoiceNumber.trim()||!input.issueDate.trim()||!input.seller.trim()||!input.customer.trim()||!input.description.trim())throw new Error('Invoice number, date, seller, customer and description are required.');
- if(!Number.isFinite(input.quantity)||input.quantity<=0||!Number.isFinite(input.unitPrice)||input.unitPrice<0)throw new Error('Invoice quantity must be positive and unit price cannot be negative.');
- const currency=input.currency||'GBP',money=(n:number)=>new Intl.NumberFormat('en-GB',{style:'currency',currency}).format(n),total=input.quantity*input.unitPrice;
- if(!Number.isFinite(total))throw new Error('Invoice total is outside the supported numeric range.');
+ if(!input.invoiceNumber.trim()||!input.issueDate.trim()||!input.seller.trim()||!input.customer.trim())throw new Error('Invoice number, date, seller and customer are required.');
+ const items=input.lineItems ?? (input.description?.trim() ? [{description:input.description,quantity:input.quantity ?? 1,unitPrice:input.unitPrice ?? 0}] : []);
+ if(!items.length||items.length>40)throw new Error('Add between 1 and 40 invoice line items.');
+ for(const item of items){if(!item.description.trim()||item.description.length>300)throw new Error('Each line item needs a description of at most 300 characters.');if(!Number.isFinite(item.quantity)||item.quantity<=0||!Number.isFinite(item.unitPrice)||item.unitPrice<0)throw new Error('Invoice quantities must be positive and unit prices cannot be negative.');}
+ const taxRate=input.taxRatePercent ?? 0;
+ if(!Number.isFinite(taxRate)||taxRate<0||taxRate>100)throw new Error('Tax rate must be between 0 and 100 percent.');
+ const currency=input.currency||'GBP',money=(n:number)=>new Intl.NumberFormat('en-GB',{style:'currency',currency}).format(n);
+ const round=(n:number)=>Math.round((n+Number.EPSILON)*100)/100;
+ const amounts=items.map(item=>round(item.quantity*item.unitPrice)),subtotal=round(amounts.reduce((sum,n)=>sum+n,0)),tax=round(subtotal*taxRate/100),total=round(subtotal+tax);
+ if(![...amounts,subtotal,tax,total].every(Number.isFinite))throw new Error('Invoice total is outside the supported numeric range.');
  const cell=(s:string,w:number)=>'<w:tc><w:tcPr><w:tcW w:w="'+w+'" w:type="dxa"/></w:tcPr>'+p(s)+'</w:tc>';
  const tr=(cells:string[])=>'<w:tr>'+cells.map((s,i)=>cell(s,[4400,1100,1700,1826][i])).join('')+'</w:tr>';
- const table='<w:tbl><w:tblPr><w:tblBorders>'+['top','left','bottom','right','insideH','insideV'].map(e=>'<w:'+e+' w:val="single" w:sz="4" w:color="B8C2CC"/>').join('')+'</w:tblBorders></w:tblPr>'+tr(['Description','Qty','Unit price','Amount'])+tr([input.description,String(input.quantity),money(input.unitPrice),money(total)])+'</w:tbl>';
- const body=[p('INVOICE','Title'),p('Invoice number: '+input.invoiceNumber),p('Issue date: '+input.issueDate),...(input.dueDate?[p('Due date: '+input.dueDate)]:[]),p('From: '+input.seller),p('Bill to: '+input.customer),p(''),table,p('Subtotal: '+money(total)),p('Total due: '+money(total),'Subtitle'),...(input.notes?.trim()?[p('Notes: '+input.notes.trim())]:[])].join('');
+ const table='<w:tbl><w:tblPr><w:tblBorders>'+['top','left','bottom','right','insideH','insideV'].map(e=>'<w:'+e+' w:val="single" w:sz="4" w:color="B8C2CC"/>').join('')+'</w:tblBorders></w:tblPr>'+tr(['Description','Qty','Unit price','Amount'])+items.map((item,i)=>tr([item.description,String(item.quantity),money(item.unitPrice),money(amounts[i])])).join('')+'</w:tbl>';
+ const body=[p('INVOICE','Title'),p('Invoice number: '+input.invoiceNumber),p('Issue date: '+input.issueDate),...(input.dueDate?[p('Due date: '+input.dueDate)]:[]),p('From: '+input.seller),p('Bill to: '+input.customer),p(''),table,p('Subtotal: '+money(subtotal)),...(taxRate>0?[p('Tax ('+taxRate+'%): '+money(tax) )]:[]),p('Total due: '+money(total),'Subtitle'),...(input.paymentDetails?.trim()?[p('Payment details: '+input.paymentDetails.trim())]:[]),...(input.notes?.trim()?[p('Notes: '+input.notes.trim())]:[])].join('');
  return makeDocx(body);
 }
