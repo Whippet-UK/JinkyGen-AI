@@ -642,6 +642,7 @@ export const JinkyServiceWorkspace: React.FC = () => {
   const [cameraStream, setCameraStream] = useState<MediaStream | null>(null);
   const [visualInputSource, setVisualInputSource] = useState<'camera' | 'screen' | null>(null);
   const [cameraError, setCameraError] = useState<string | null>(null);
+  const [cameraPendingSource, setCameraPendingSource] = useState<'camera' | 'screen' | null>(null);
   const [composerDragActive, setComposerDragActive] = useState(false);
   const photoInputRef = useRef<HTMLInputElement>(null);
   const cameraVideoRef = useRef<HTMLVideoElement>(null);
@@ -939,6 +940,7 @@ export const JinkyServiceWorkspace: React.FC = () => {
       setVisualInputSource(null);
       setCameraError(source === 'screen' ? 'Screen sharing ended. Start a new share to capture another screen snapshot.' : 'The camera stream ended. Reconnect the camera and start it again.');
     }, { once: true }));
+    setCameraPendingSource(null);
     setVisualInputSource(source);
     setCameraStream(stream);
     if (previousStream && previousStream !== stream) previousStream.getTracks().forEach((track) => track.stop());
@@ -951,6 +953,7 @@ export const JinkyServiceWorkspace: React.FC = () => {
       return;
     }
     const requestId = ++cameraRequestIdRef.current;
+    setCameraPendingSource('camera');
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
         audio: false,
@@ -960,6 +963,7 @@ export const JinkyServiceWorkspace: React.FC = () => {
       recordActivity('Camera enabled', 'Camera is active for an explicitly requested Jinky visual snapshot.');
     } catch (error) {
       if (requestId !== cameraRequestIdRef.current) return;
+      setCameraPendingSource(null);
       setCameraError(error instanceof Error ? error.message : 'Camera permission was denied or the camera is unavailable.');
     }
   };
@@ -970,24 +974,28 @@ export const JinkyServiceWorkspace: React.FC = () => {
       return;
     }
     const requestId = ++cameraRequestIdRef.current;
+    setCameraPendingSource('screen');
     try {
       const stream = await navigator.mediaDevices.getDisplayMedia({ audio: false, video: true });
       if (!activateJinkyVisualStream(stream, 'screen', requestId)) return;
       recordActivity('Read-only screen share enabled', 'The selected screen/window is visible for explicit Jinky snapshots; no mouse or keyboard control is enabled.');
     } catch (error) {
       if (requestId !== cameraRequestIdRef.current) return;
+      setCameraPendingSource(null);
       setCameraError(error instanceof Error ? error.message : 'Screen-share permission was denied or capture is unavailable.');
     }
   };
   const stopJinkyCamera = () => {
+    const pendingSource = cameraPendingSource;
     cameraRequestIdRef.current += 1;
+    setCameraPendingSource(null);
     const activeStream = cameraStreamRef.current;
     cameraStreamRef.current = null;
     activeStream?.getTracks().forEach((track) => track.stop());
     setCameraStream(null);
     setVisualInputSource(null);
     setCameraError(null);
-    recordActivity(visualInputSource === 'screen' ? 'Screen share stopped' : 'Camera stopped', 'The read-only visual input stream has been stopped.');
+    recordActivity(pendingSource === 'screen' ? 'Screen-share request cancelled' : pendingSource === 'camera' ? 'Camera request cancelled' : visualInputSource === 'screen' ? 'Screen share stopped' : 'Camera stopped', pendingSource ? 'The pending browser permission request was invalidated; any stream returned later will be stopped.' : 'The read-only visual input stream has been stopped.');
   };
   const captureJinkyCameraFrame = () => {
     const video = cameraVideoRef.current;
@@ -4837,6 +4845,12 @@ export const JinkyServiceWorkspace: React.FC = () => {
                     ))}
                   </div>
                 )}
+                {cameraPendingSource && !cameraStream && (
+                  <div className="flex items-center justify-between gap-3 border-b border-amber-900/40 bg-amber-950/10 px-3 py-2" role="status">
+                    <span className="text-[10px] text-amber-200">Waiting for {cameraPendingSource === 'screen' ? 'screen-share' : 'camera'} permission…</span>
+                    <button type="button" onClick={stopJinkyCamera} className="rounded border border-amber-800/70 px-2 py-1 text-[10px] text-amber-200 hover:border-amber-500">Cancel request</button>
+                  </div>
+                )}
                 {cameraStream && (
                   <div className="border-b border-cyan-900/60 bg-[#090F16] px-3 py-3">
                     <div className="mb-2 flex items-center justify-between gap-2">
@@ -4909,7 +4923,7 @@ export const JinkyServiceWorkspace: React.FC = () => {
                   <div className="flex items-center gap-2">
                     <button
                       type="button"
-                      disabled={generating || Boolean(cameraStream)}
+                      disabled={generating || Boolean(cameraStream) || Boolean(cameraPendingSource)}
                       onClick={() => void startJinkyCamera()}
                       title="Enable camera after browser permission, then capture a frame for Jinky"
                       className="inline-flex items-center gap-1.5 rounded-lg border border-cyan-800/80 bg-[#10202A] px-2.5 py-1 text-[11px] text-cyan-200 hover:border-cyan-500/60 disabled:opacity-40"
