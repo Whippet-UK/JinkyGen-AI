@@ -1,42 +1,60 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createEditableDocx, createInvoiceDocx } from '../src/utils/jinkyDocxGenerator.ts';
-import { extractOfficeText } from '../src/utils/jinkyOfficeExtraction.ts';
 
-function asDocx(bytes: Uint8Array): File {
-  return {
-    name: 'generated.docx',
-    size: bytes.byteLength,
-    arrayBuffer: async () => bytes.slice().buffer as ArrayBuffer,
-  } as unknown as File;
+function readStoredZip(bytes: Uint8Array): Map<string, string> {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const decoder = new TextDecoder();
+  const entries = new Map<string, string>();
+  let offset = 0;
+  while (offset + 4 <= bytes.byteLength && view.getUint32(offset, true) === 0x04034b50) {
+    const method = view.getUint16(offset + 8, true);
+    const compressedSize = view.getUint32(offset + 18, true);
+    const nameLength = view.getUint16(offset + 26, true);
+    const extraLength = view.getUint16(offset + 28, true);
+    assert.equal(method, 0, 'generator uses ZIP stored entries');
+    const nameStart = offset + 30;
+    const name = decoder.decode(bytes.subarray(nameStart, nameStart + nameLength));
+    const dataStart = nameStart + nameLength + extraLength;
+    entries.set(name, decoder.decode(bytes.subarray(dataStart, dataStart + compressedSize)));
+    offset = dataStart + compressedSize;
+  }
+  assert.ok(offset < bytes.byteLength, 'central directory and end record follow local entries');
+  assert.equal(view.getUint32(offset, true), 0x02014b50);
+  return entries;
 }
 
-test('editable document generator produces a readable DOCX package', async () => {
-  const bytes = createEditableDocx('Project plan', 'Overview\nMilestones & delivery');
-  assert.equal(new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength).getUint32(0, true), 0x04034b50);
-  const extracted = await extractOfficeText(asDocx(bytes), 10000);
-  assert.match(extracted, /Project plan/);
-  assert.match(extracted, /Milestones & delivery/);
+test('editable document generator produces a complete Office Open XML package', () => {
+  const entries = readStoredZip(createEditableDocx('Project plan', 'Overview\nMilestones & delivery'));
+  assert.ok(entries.has('[Content_Types].xml'));
+  assert.ok(entries.has('_rels/.rels'));
+  assert.ok(entries.has('word/document.xml'));
+  assert.ok(entries.has('word/styles.xml'));
+  assert.ok(entries.has('word/_rels/document.xml.rels'));
+  assert.match(entries.get('word/document.xml')!, /Project plan/);
+  assert.match(entries.get('word/document.xml')!, /Milestones &amp; delivery/);
+  assert.match(entries.get('word/document.xml')!, /w:pStyle w:val="Title"/);
 });
 
-test('invoice generator creates editable invoice fields and calculates line totals', async () => {
-  const bytes = createInvoiceDocx({
-    invoiceNumber: 'INV-42', issueDate: '2026-12-31', seller: 'Example Studio',
-    customer: 'Acme Ltd', description: 'Design work', quantity: 3, unitPrice: 125,
-    currency: 'GBP', notes: 'Payment due within 14 days',
-  });
-  const extracted = await extractOfficeText(asDocx(bytes), 10000);
-  assert.match(extracted, /INVOICE/);
-  assert.match(extracted, /INV-42/);
-  assert.match(extracted, /Example Studio/);
-  assert.match(extracted, /Acme Ltd/);
-  assert.match(extracted, /Design work/);
-  assert.match(extracted, /£125\.00/);
-  assert.match(extracted, /£375\.00/);
-  assert.match(extracted, /Payment due within 14 days/);
+test('invoice generator creates editable invoice fields and calculates line totals', () => {
+  const entries = readStoredZip(createInvoiceDocx({
+    invoiceNumber: 'INV-42', issueDate: '2026-12-31', dueDate: '2027-01-14',
+    seller: 'Example Studio', customer: 'Acme Ltd', description: 'Design work',
+    quantity: 3, unitPrice: 125, currency: 'GBP', notes: 'Payment due within 14 days',
+  }));
+  const xml = entries.get('word/document.xml')!;
+  assert.match(xml, /INVOICE/);
+  assert.match(xml, /INV-42/);
+  assert.match(xml, /2027-01-14/);
+  assert.match(xml, /Example Studio/);
+  assert.match(xml, /Acme Ltd/);
+  assert.match(xml, /Design work/);
+  assert.match(xml, /£125\.00/);
+  assert.match(xml, /£375\.00/);
+  assert.match(xml, /Payment due within 14 days/);
 });
 
-test('DOCX generators reject incomplete content and invalid invoice quantities', () => {
+test('DOCX generators reject incomplete content, invalid quantities and overflow', () => {
   assert.throws(() => createEditableDocx(' ', 'body'), /title/);
   assert.throws(() => createEditableDocx('Title', ' '), /body/);
   assert.throws(() => createInvoiceDocx({
