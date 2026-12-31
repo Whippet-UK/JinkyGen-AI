@@ -1,3 +1,9 @@
+## Jinky local-model task planning — v1.6.519
+
+- The All-in-One task planner now asks the currently active local llama.cpp model to produce the bounded task DAG, using only capability operations with registered executors. The response is parsed as data and independently validated against the live capability registry before it can be prepared for approval.
+- Planning remains advisory: no node starts automatically. Existing one-use approval, permission checks, live health/resource preflight, sequential execution and task history remain the execution boundary.
+- If the local model is unavailable, times out or returns an invalid plan, the existing bounded deterministic planner remains available and the UI identifies the fallback and its reason. No cloud model or external API is used.
+
 ## Jinky microphone capture isolation — v1.6.510 (2026-12-30)
 
 - The voice input audio graph now routes its ScriptProcessor output through a zero-gain node before the audio destination. This keeps capture callbacks active without monitoring the live microphone through the speakers; shutdown disconnects the silent node as well.
