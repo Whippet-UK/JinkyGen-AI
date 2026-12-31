@@ -1504,7 +1504,7 @@ export const JinkyServiceWorkspace: React.FC = () => {
     }
   }, [
     jobMode, intentSetting, profileSetting, attachWorkspaceFiles, includeHistory, historyLimit,
-    responseLength, responseStyle, useWebSearch, enableThinking, autoPreview, autoRunGodot, launchCtxSize,
+    responseLength, responseStyle, humourLevel, useWebSearch, enableThinking, autoPreview, autoRunGodot, launchCtxSize,
     launchGpuLayers, launchCpuThreads, launchFlashAttn, launchMmprojPath,
   ]);
 
