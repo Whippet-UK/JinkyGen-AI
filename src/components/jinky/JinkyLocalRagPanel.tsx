@@ -219,7 +219,6 @@ export const JinkyLocalRagPanel: React.FC<JinkyLocalRagPanelProps> = ({
     const targetScope: RagDocumentScope = scope === 'project' && activeProjectId ? 'project' : 'global';
     const targetProjectId = targetScope === 'project' ? activeProjectId : null;
     const next = [...documents];
-    let currentBytes = usedBytes;
     let added = 0;
     let updated = 0;
     let skipped = 0;
