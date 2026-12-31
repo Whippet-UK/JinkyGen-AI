@@ -133,7 +133,10 @@ function resolveMcpTaskArgumentReferences(
     const reference = record.jinkyRef as Record<string, unknown>;
     const nodeId = typeof reference.nodeId === 'string' ? reference.nodeId : '';
     const path = typeof reference.path === 'string' ? reference.path : '';
-    if (!nodeId || !node.dependsOn.includes(nodeId) || !path || path.length > 240) {
+    if (Object.keys(reference).length !== 2 || !Object.prototype.hasOwnProperty.call(reference, 'nodeId') || !Object.prototype.hasOwnProperty.call(reference, 'path')) {
+      throw new Error('A Jinky dependency reference must contain only nodeId and path.');
+    }
+    if (!nodeId || !node.dependsOn.includes(nodeId) || !path || path.length > 240 || !/^[A-Za-z0-9_-]+(?:\.(?:[A-Za-z0-9_-]+)|\[\d{1,4}\])*$/.test(path)) {
       throw new Error('A Jinky dependency reference must point to a declared direct dependency and a bounded result path.');
     }
     const segments = path.replace(/\[(\d{1,4})\]/g, '.$1').split('.').filter(Boolean);
@@ -184,10 +187,15 @@ function validateMcpTaskDependencyReferences(plan: JinkyTaskPlan): string[] {
         return;
       }
       const ref = reference as Record<string, unknown>;
+      if (Object.keys(ref).length !== 2 || !Object.prototype.hasOwnProperty.call(ref, 'nodeId') || !Object.prototype.hasOwnProperty.call(ref, 'path')) {
+        errors.push(`Node "${node.id}" has a malformed Jinky result reference.`);
+        return;
+      }
       const nodeId = typeof ref.nodeId === 'string' ? ref.nodeId : '';
       const path = typeof ref.path === 'string' ? ref.path : '';
       const segments = path.replace(/\[(\d{1,4})\]/g, '.$1').split('.').filter(Boolean);
       if (!nodeId || !node.dependsOn.includes(nodeId) || !path || path.length > 240
+        || !/^[A-Za-z0-9_-]+(?:\.(?:[A-Za-z0-9_-]+)|\[\d{1,4}\])*$/.test(path)
         || !segments.length || segments.length > 12
         || segments.some(segment => !/^[A-Za-z0-9_-]{1,80}$/.test(segment) || ['__proto__', 'prototype', 'constructor'].includes(segment))) {
         errors.push(`Node "${node.id}" must reference a safe result path from one of its declared direct dependencies.`);
