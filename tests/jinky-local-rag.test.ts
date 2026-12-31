@@ -7,6 +7,7 @@ import {
   cosineSimilarity,
   convertIcsCalendarToText,
   isAllowedRagFileName,
+  isRagSourceMetadataUnchanged,
   normalizeRagDocumentCollection,
   MAX_RAG_TOTAL_BYTES,
   retrieveLocalRagContext,
@@ -151,6 +152,21 @@ test('backup merge preserves document identity when an exported source was renam
   assert.equal(result.documents.length, 1);
   assert.equal(result.documents[0].name, 'new-name.md');
   assert.equal(result.documents[0].id, 'renamed-source');
+});
+
+test('source metadata survives sanitisation and skips only exact file metadata matches', () => {
+  const doc = makeDoc({ name: 'src/index.ts', content: 'const value = 1;', sourceSizeBytes: 42, sourceLastModified: 1700000000000 });
+  assert.equal(doc.sourceSizeBytes, 42);
+  assert.equal(doc.sourceLastModified, 1700000000000);
+  assert.equal(isRagSourceMetadataUnchanged(doc, 42, 1700000000000), true);
+  assert.equal(isRagSourceMetadataUnchanged(doc, 43, 1700000000000), false);
+  assert.equal(isRagSourceMetadataUnchanged(doc, 42, 1700000000001), false);
+  const legacy = makeDoc({ name: 'legacy.md', content: 'old backup' });
+  assert.equal(isRagSourceMetadataUnchanged(legacy, 10, 1700000000000), false);
+  const sanitised = sanitizeRagDocument({ ...doc, sourceSizeBytes: -1, sourceLastModified: 'yesterday' });
+  assert.ok(sanitised);
+  assert.equal(sanitised.sourceSizeBytes, undefined);
+  assert.equal(sanitised.sourceLastModified, undefined);
 });
 
 test('folder reconciliation removes only missing paths inside the selected scope', () => {
