@@ -1,3 +1,11 @@
+## 242. Cancel pending camera and screen permission requests (v1.6.580, 2026-12-31)
+
+- Added `cameraPendingSource` state and a visible pending indicator for browser camera and screen-share permission prompts.
+- Added a Cancel request action that invalidates the request generation, clears pending UI and records cancellation accurately. A native browser permission prompt may remain visible, but any stream returned after cancellation is stopped before it can become active.
+- Prevents duplicate Camera/Share screen clicks while a permission request is pending.
+- **Validation:** source/doc writes only; no tests, typecheck, build or browser/device acceptance performed.
+- **Next:** verify permission cancellation and late grant behavior in the target browser, along with rapid source switching and track-ended cleanup.
+
 ## 241. Strict STT MIME metadata typing (v1.6.579, 2026-12-31)
 
 - Corrected the v1.6.577 STT validator so only absent/null MIME metadata defaults to WAV; object/number/other non-string values are rejected with 415.
