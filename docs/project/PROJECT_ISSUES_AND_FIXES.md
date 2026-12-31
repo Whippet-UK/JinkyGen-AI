@@ -1,3 +1,10 @@
+## Simulation action schema enforcement — v1.6.570 (2026-12-31)
+
+- **Gap:** v1.6.569 made schemas available to Jinky but the final UI send path still relied on handler-side validation.
+- **Fix attempt:** added a client-side validator and run it both when loading a proposal and immediately before sending edited JSON. Legacy actions without schemas retain previous behaviour.
+- **Coverage added:** required fields, integer/numeric bounds, enum, unexpected properties and schema-less compatibility.
+- **Status:** source/test changes committed; no test execution, typecheck, build or browser confirmation. Handler validation remains mandatory and authoritative.
+
 ## Typed simulation action arguments — v1.6.569 (2026-12-31)
 
 - **Gap:** registered actions exposed only IDs and descriptions. Jinky had no machine-readable source for argument names, types or required values, so natural-language proposals could be structurally plausible but wrong.
