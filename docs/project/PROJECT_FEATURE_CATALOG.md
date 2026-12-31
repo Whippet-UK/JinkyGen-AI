@@ -1,3 +1,10 @@
+## Jinky managed workspace task integration — v1.6.521
+
+- Added registered task adapters for the active managed project workspace. The local planner can now propose bounded workspace listing, reading, export and quarantine-index operations, plus create/folder/import/update/copy/move/rename/quarantine/restore operations when the active project context is supplied.
+- Read operations use the existing managed workspace path and input validators. Every mutating operation is registered with `project-write` permission and therefore requires the task system's exact one-use approval before dispatch. No shell, arbitrary filesystem path, process execution or network capability is exposed.
+- Project-builder requests now route to the appropriate read or write capability. The active project UUID is passed as trusted route context; the model is explicitly forbidden from inventing project IDs, paths, checksums or file contents.
+- Local DAG planning is cancelled when the requesting client disconnects, and cancellation propagates to the local inference request instead of leaving an abandoned model generation running.
+
 ## Jinky microphone diagnostics and MCP confirmation hardening — v1.6.529
 
 - Voice controls now expose a live microphone input-level meter before speech recognition, helping distinguish an audio-device/Micstream signal problem from a Whisper model/cache problem. Device/permission failures and local Whisper setup failures are reported separately; Whisper setup failures pause repeated capture attempts while preserving working speech output and the repair action.
