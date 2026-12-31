@@ -3426,12 +3426,12 @@ export const JinkyServiceWorkspace: React.FC = () => {
   const activeSavedSimulation = previewMessageId
     ? savedSimulations.find((item) => item.id === previewMessageId) ?? null
     : null;
-  const activePreviewArtifact = activePreviewMessage
-    ? (previewArtifactsById.get(activePreviewMessage.id) ?? null)
-    : activeSavedSimulation
-      ? { html: activeSavedSimulation.html, kindLabel: activeSavedSimulation.kindLabel, characterCount: activeSavedSimulation.characterCount }
+  const activePreviewArtifact = activeSavedSimulation
+    ? { html: activeSavedSimulation.html, kindLabel: activeSavedSimulation.kindLabel, characterCount: activeSavedSimulation.characterCount }
+    : activePreviewMessage
+      ? (previewArtifactsById.get(activePreviewMessage.id) ?? null)
       : null;
-  const activePreviewId = activePreviewMessage?.id ?? activeSavedSimulation?.id ?? null;
+  const activePreviewId = activeSavedSimulation?.id ?? activePreviewMessage?.id ?? null;
   const previewOpen = Boolean(activePreviewId && activePreviewArtifact);
   const sideDocked = previewOpen && previewLayout.dockMode === 'right';
 
