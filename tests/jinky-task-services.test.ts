@@ -652,8 +652,8 @@ test('local task DAG resolves declared dependency outputs for approved MCP calls
       return { serverId, tool: toolName, result: { matches: ['onboarding.md'] } };
     },
     planWithLocalModel: async (_prompt, catalogue) => {
-      const resolveCapability = catalogue.find(item => item.id.startsWith('mcp-') && item.notes.includes('resolve_term'));
-      const searchCapability = catalogue.find(item => item.id.startsWith('mcp-') && item.notes.includes('search_docs'));
+      const resolveCapability = catalogue.find(item => item.id.startsWith('mcp-tool-') && item.notes.includes('resolve_term'));
+      const searchCapability = catalogue.find(item => item.id.startsWith('mcp-tool-') && item.notes.includes('search_docs'));
       assert.ok(resolveCapability && searchCapability, 'the local planner receives both allowlisted MCP capabilities');
       assert.match(resolveCapability.notes, /output schema=\{query: string\}/);
       assert.match(searchCapability.notes, /output schema=\{matches: string\[\]\}/);
