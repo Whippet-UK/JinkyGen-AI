@@ -937,7 +937,7 @@ export const JinkyServiceWorkspace: React.FC = () => {
     cameraStream?.getTracks().forEach((track) => track.stop());
     setCameraStream(null);
     setVisualInputSource(null);
-    recordActivity(visualInputSource === 'screen' ? 'Screen share stopped' : 'Camera stopped', 'The Jinky camera stream has been stopped.');
+    recordActivity(visualInputSource === 'screen' ? 'Screen share stopped' : 'Camera stopped', 'The read-only visual input stream has been stopped.');
   };
   const captureJinkyCameraFrame = () => {
     const video = cameraVideoRef.current;
@@ -4773,7 +4773,7 @@ export const JinkyServiceWorkspace: React.FC = () => {
                   <div className="border-b border-cyan-900/60 bg-[#090F16] px-3 py-3">
                     <div className="mb-2 flex items-center justify-between gap-2">
                       <span className="inline-flex items-center gap-2 text-[11px] font-medium text-cyan-200"><span className="h-2 w-2 animate-pulse rounded-full bg-red-500" /> {visualInputSource === 'screen' ? 'Screen share active · read-only' : 'Camera active'}</span>
-                      <button type="button" onClick={stopJinkyCamera} className="rounded border border-slate-700 px-2 py-1 text-[10px] text-slate-300 hover:border-red-500/60 hover:text-red-200">Stop camera</button>
+                      <button type="button" onClick={stopJinkyCamera} className="rounded border border-slate-700 px-2 py-1 text-[10px] text-slate-300 hover:border-red-500/60 hover:text-red-200">{visualInputSource === 'screen' ? 'Stop sharing' : 'Stop camera'}</button>
                     </div>
                     <video ref={cameraVideoRef} autoPlay playsInline muted className="max-h-56 w-full rounded-lg bg-black object-contain" />
                     <div className="mt-2 flex items-center gap-2">
