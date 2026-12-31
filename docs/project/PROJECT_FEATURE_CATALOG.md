@@ -1,3 +1,9 @@
+## Jinky Computer Use unified task history — v1.6.532
+
+- Explicitly consented live Computer Use sessions now create a standard Jinky task-history record with preflight/running events and a single `computer-use:live-session` node. The final session status, step count and summary are retained through the same task history used by creative and MCP workflows.
+- Completed sessions are recorded as completed, emergency-stopped sessions as cancelled, and blocked/failed sessions as failed. The CUA-specific audit and per-action confirmation system remains authoritative; this adds history linkage only and does not merge or bypass the desktop safety gates.
+- The conversation completion now links to the saved task-history job ID.
+
 ## Jinky multi-step result reporting — v1.6.531
 
 - Completed task responses now include the message from every executed DAG node, labelled with its registered capability and operation, rather than relying on only the first executor's message. Managed workspace file contents/indexes and MCP structured results remain separately rendered with their existing bounds.
