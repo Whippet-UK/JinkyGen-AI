@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   inferJinkySimulationTitle,
+  loadJinkySimulationShelf,
   removeJinkySimulationShelfItem,
   saveJinkySimulationShelfItem,
   saveJinkySimulationRuntimeState,
@@ -42,4 +43,25 @@ test('saves bounded JSON runtime state against an existing shelf item', () => {
   assert.equal(saved[1]?.runtimeState, undefined);
   assert.throws(() => saveJinkySimulationRuntimeState(shelf, 'missing', {}), /Save this simulation/);
   assert.throws(() => saveJinkySimulationRuntimeState(shelf, 'one', { value: 'x'.repeat(12001) }), /12,000/);
+});
+
+test('loads a valid saved runtime snapshot and ignores an oversized optional snapshot', () => {
+  const original = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  const stored = [
+    { ...item('restorable'), runtimeState: { scene: 'night', tick: 42 }, runtimeStateSavedAt: '2026-12-31T01:00:00.000Z' },
+    { ...item('html-only'), runtimeState: { payload: 'x'.repeat(12001) }, runtimeStateSavedAt: '2026-12-31T01:00:00.000Z' },
+  ];
+  Object.defineProperty(globalThis, 'localStorage', {
+    configurable: true,
+    value: { getItem: () => JSON.stringify(stored) },
+  });
+  try {
+    const loaded = loadJinkySimulationShelf();
+    assert.deepEqual(loaded[0]?.runtimeState, { scene: 'night', tick: 42 });
+    assert.equal(loaded[0]?.runtimeStateSavedAt, '2026-12-31T01:00:00.000Z');
+    assert.equal(loaded[1]?.runtimeState, undefined);
+  } finally {
+    if (original) Object.defineProperty(globalThis, 'localStorage', original);
+    else delete (globalThis as { localStorage?: unknown }).localStorage;
+  }
 });
