@@ -239,8 +239,8 @@ export function registerJinkyCuaServices(app: Express, deps: JinkyCuaServiceDeps
 
       return res.status(202).json({
         accepted: true,
+        jobId: taskJobId,
         message: 'Live desktop-control session accepted. Jinky will request approval before high-impact actions.',
-        runtime: await getRuntimeSnapshot(),
       });
     } catch (error) {
       sessionStarting = false;
