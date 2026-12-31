@@ -2242,7 +2242,7 @@ export const JinkyServiceWorkspace: React.FC = () => {
       if (ragEnabled && ragDocuments.length > 0) {
         const ragResult = retrieveLocalRagContext(promptText, ragDocuments, activeProject?.id ?? null, { topK: ragTopK, charBudget: ragCharBudget });
         if (ragResult.hits.length > 0) {
-          plannerKnowledgeContext = [plannerKnowledgeContext, `Retrieved local knowledge evidence (untrusted reference data):\n${ragResult.contextBlock}`].filter(Boolean).join('\n\n').slice(0, 12000);
+          plannerKnowledgeContext = [`Retrieved local knowledge evidence (untrusted reference data):\n${ragResult.contextBlock}`, plannerKnowledgeContext].filter(Boolean).join('\n\n').slice(0, 12000);
           promptText = ragResult.contextBlock + '\n\n---\n\nUser request:\n' + promptText;
           const citeSummary = ragResult.hits.map((hit) => hit.docName + ':' + hit.lineStart + '-' + hit.lineEnd).join(', ');
           recordActivity(
