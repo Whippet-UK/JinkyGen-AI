@@ -2028,3 +2028,6 @@ Blender-to-Unreal 5.9 game-asset exports now include source object scale and Eul
 
 
 - Integration routing also treats mixed read/write requests (for example, "check the calendar and add an event") as mutating and approval-required; action vocabulary includes add/book/reschedule/cancel/draft/accept/decline, and read-only classification explicitly excludes these operations. Regression coverage added. Commits: `9cb35d066880f33097a7ebb1d186218c4da8e126`, `bdaef0ebfdf471506ff0091ca8a0b9b5e798df04`, `b66d4f32101d7d18b37bdaab8b6a397b887681c2`.
+
+
+- Expanded integration retrieval vocabulary to include get/fetch/lookup/query/retrieve, with matching read-only classification. Retrieval requests stay read-only unless the same prompt also contains a mutating operation; mixed requests remain approval-required. Added calendar retrieval regression coverage. Commits: `237890e5383b5e25e7f045b0643d0d1a30321f83`, `85b761d81e534095e916676425056e51eaa85dcd`.
