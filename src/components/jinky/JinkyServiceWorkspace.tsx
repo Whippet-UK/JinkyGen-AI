@@ -42,6 +42,8 @@ import {
   formatKokoroVoiceLabel,
   inferKokoroLangFromVoice,
   normalizeVoiceCommand,
+  looksLikeJinkyVoiceModelCommand,
+  resolveJinkyVoiceModelCommand,
   splitCompletedSentences,
   startMicSilenceMonitor,
 } from '../../utils/jinkyVoice';
@@ -1928,6 +1930,11 @@ export const JinkyServiceWorkspace: React.FC = () => {
           abortRef.current?.abort();
           return;
         }
+        if (looksLikeJinkyVoiceModelCommand(text)) {
+          recordActivity('Voice model command captured', text, 'success');
+          void runInferenceTurnRef.current?.({ promptText: text, clearInput: false });
+          return;
+        }
         if (statusReadyRef.current && !pendingPatchRef.current) {
           recordActivity('Mic transcript captured', text, 'success');
           void runInferenceTurnRef.current?.({ promptText: text, clearInput: false });
@@ -2208,6 +2215,31 @@ export const JinkyServiceWorkspace: React.FC = () => {
   }) => {
     const rawPromptText = options.promptText.trim();
     if (!rawPromptText) return;
+    const modelCommand = resolveJinkyVoiceModelCommand(rawPromptText, status?.availableModels ?? []);
+    if (modelCommand.kind === 'matched') {
+      if (status?.processRunning || status?.ready) {
+        const message = 'Stop Jinky before switching its local model. Your current conversation will remain available.';
+        setNotice(message);
+        recordActivity('Voice model switch deferred', message, 'warn');
+        return;
+      }
+      await selectModel(modelCommand.model.path);
+      if (options.clearInput) setPrompt('');
+      setNotice('Selected ' + modelCommand.model.fileName + '. Start Jinky to load the new local model.');
+      recordActivity('Voice model selected', modelCommand.model.fileName, 'success');
+      return;
+    }
+    if (modelCommand.kind === 'ambiguous') {
+      const names = modelCommand.models.map(model => model.fileName).join(', ');
+      setNotice('I found more than one installed match: ' + names + '. Please say the model size or full name.');
+      recordActivity('Voice model command needs clarification', modelCommand.requested, 'warn');
+      return;
+    }
+    if (modelCommand.kind === 'not-found') {
+      setNotice('I could not match “' + modelCommand.requested + '” to an installed local model. I will not download or substitute another model.');
+      recordActivity('Voice model not found', modelCommand.requested, 'warn');
+      return;
+    }
     const voiceCommand = normalizeVoiceCommand(rawPromptText);
     if (voiceCommand === 'stop_voice') {
       cancelVoiceOutput();
