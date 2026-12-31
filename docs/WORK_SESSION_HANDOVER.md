@@ -20,7 +20,8 @@
 
 ### Truthful status
 - **Source implementation:** committed; latest source commit `7908723bbee23427e4217f2b9212ac028538af81`.
-- **Main head immediately before the latest handover-record update:** `bb38cc010ab9ec9941001d7ffccb5031fa0a3bc8`.
+- **Latest bridge test source commit:** `73e19d88330db9010a4ca3e27df57e35fa45227c`.
+- **Documentation head immediately before this handover update:** `86ce962dd2e8769deac7c5615a5d2e3363a6af1d`.
 - **Automated test/build:** not run in this session.
 - **Browser/runtime:** not run; preview must opt in by registering handlers.
 - **User acceptance:** pending.
