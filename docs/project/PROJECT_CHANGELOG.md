@@ -1,3 +1,10 @@
+## v1.6.590 — 2026-12-31 — Expand editable invoices with multiple lines and tax calculations
+
+- Expanded the local DOCX invoice builder to support up to 40 line items, quantity/unit-price calculations, a manually entered tax percentage, optional payment details and notes.
+- Added two-decimal monetary rounding and validation for line count, descriptions, quantities, prices, tax range and numeric overflow. Existing one-line invoice callers remain compatible.
+- Added regression-test source for multi-line totals, tax, payment details and invalid rates/line counts.
+- **Validation:** GitHub source read-back only. Focused tests, TypeScript, production build and Word/LibreOffice rendering have not been run. Tax treatment and invoice compliance remain the user's responsibility.
+
 ## v1.6.589 — 2026-12-31 — Create editable DOCX documents and invoices locally
 
 - Added a dependency-free Office Open XML package writer that produces editable `.docx` files in the browser without uploading content.
