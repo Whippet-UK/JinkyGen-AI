@@ -455,7 +455,7 @@ export const JinkyTaskHistoryPanel: React.FC<{ refreshToken?: number }> = ({ ref
                     <div className="flex items-center gap-1.5">
                       <button type="button" onClick={() => void togglePlan(job.id)} aria-expanded={expanded} className="inline-flex items-center gap-1 rounded-md border border-slate-700 px-2.5 py-1.5 text-xs text-slate-300 hover:border-red-400/40 hover:text-white">
                         {expanded ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
-                        {expanded ? 'Hide plan' : 'Inspect plan'}
+                        {expanded ? 'Hide details' : 'Inspect run'}
                       </button>
                       {job.status !== 'running' && (
                         <button
