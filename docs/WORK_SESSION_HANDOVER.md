@@ -1,3 +1,12 @@
+## 230. Deterministic generated-simulation restore lifecycle (v1.6.568, 2026-12-31)
+
+- Repository: `Whippet-UK/PanelForge`, branch `main`.
+- Updated `server.ts` Jinky generation instructions to require one authoritative state object, early adapter registration, fresh durable snapshots, strict validation of restored fields/ranges, deterministic application followed by render/report, and visible restore feedback.
+- Explicitly excludes transient timers, DOM nodes and derived state; restore callbacks must not replay counters/events or cause external effects.
+- Added a regression assertion to `tests/jinky-code-preview.test.ts`.
+- **Validation:** source and records committed through GitHub. Tests, TypeScript, build and browser runtime were not executed. Do not claim the tests pass or that generated models universally comply.
+- **Exact next action:** run `npm run test:jinky-code-preview`, then focused shelf tests and project typecheck/build; browser-test a generated stateful simulation through save, reload, restore and action-driven updates.
+
 ## 229. Executable Jinky simulation bridge regression harness (v1.6.567, 2026-12-31)
 
 - Repository: `Whippet-UK/PanelForge`, branch `main`.
