@@ -38,7 +38,7 @@ export function createEditableDocx(title:string,body:string):Uint8Array {
  return makeDocx(p(title,'Title')+body.split(/\r?\n/).map(line=>p(line)).join(''));
 }
 function isValidIsoDate(value:string):boolean {
- if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(value))return false;
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(value))return false;
  const [year,month,day]=value.split('-').map(Number);
  const date=new Date(Date.UTC(year,month-1,day));
  return date.getUTCFullYear()===year&&date.getUTCMonth()===month-1&&date.getUTCDate()===day;
@@ -54,7 +54,9 @@ export function createInvoiceDocx(input:DocxInvoiceInput):Uint8Array {
  for(const item of items){if(!item.description.trim()||item.description.length>300)throw new Error('Each line item needs a description of at most 300 characters.');if(!Number.isFinite(item.quantity)||item.quantity<=0||!Number.isFinite(item.unitPrice)||item.unitPrice<0)throw new Error('Invoice quantities must be positive and unit prices cannot be negative.');}
  const taxRate=input.taxRatePercent ?? 0;
  if(!Number.isFinite(taxRate)||taxRate<0||taxRate>100)throw new Error('Tax rate must be between 0 and 100 percent.');
- const currency=input.currency||'GBP',money=(n:number)=>new Intl.NumberFormat('en-GB',{style:'currency',currency}).format(n);
+ const currency=input.currency||'GBP';
+ if(!['GBP','USD','EUR','AUD','CAD'].includes(currency))throw new Error('Currency must be one of GBP, USD, EUR, AUD or CAD.');
+ const money=(n:number)=>new Intl.NumberFormat('en-GB',{style:'currency',currency}).format(n);
  const round=(n:number)=>Math.round((n+Number.EPSILON)*100)/100;
  const amounts=items.map(item=>round(item.quantity*item.unitPrice)),subtotal=round(amounts.reduce((sum,n)=>sum+n,0)),tax=round(subtotal*taxRate/100),total=round(subtotal+tax);
  if(![...amounts,subtotal,tax,total].every(Number.isFinite))throw new Error('Invoice total is outside the supported numeric range.');
