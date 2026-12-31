@@ -1,3 +1,8 @@
+## v1.6.576 — humour preference persistence correction (2026-12-31)
+
+- Added `humourLevel` to the Jinky UI preference persistence effect dependencies so each selection change triggers local storage serialization.
+- No tests/typecheck/build/browser acceptance performed.
+
 ## v1.6.575 — adjustable conversational character (2026-12-31)
 
 - Added a persisted Jinky Humour selector (Off, Subtle wit, Playful) adjacent to existing reply settings.
