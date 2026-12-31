@@ -1,0 +1,98 @@
+{
+  "id": "f3ca5bc4-bec1-43ef-bf97-3f4841b772b4",
+  "processId": 1104,
+  "summary": "Review this task output.",
+  "capabilityIds": [
+    "review-evidence-test"
+  ],
+  "nodeIds": [
+    "review-node"
+  ],
+  "status": "completed",
+  "createdAt": "2026-12-31T07:11:08.994Z",
+  "updatedAt": "2026-12-31T07:11:09.014Z",
+  "finishedAt": "2026-12-31T07:11:09.014Z",
+  "completedNodeIds": [
+    "review-node"
+  ],
+  "totalNodes": 1,
+  "events": [
+    {
+      "sequence": 1,
+      "at": "2026-12-31T07:11:09.007Z",
+      "stage": "preflight",
+      "nodeId": null,
+      "message": "Checking capability availability and live resource telemetry before dispatch.",
+      "completedNodeIds": [],
+      "totalNodes": 1
+    },
+    {
+      "sequence": 2,
+      "at": "2026-12-31T07:11:09.009Z",
+      "stage": "preflight",
+      "nodeId": null,
+      "message": "RAM demand is not declared; this task cannot be checked against a known estimate.",
+      "completedNodeIds": [],
+      "totalNodes": 1
+    },
+    {
+      "sequence": 3,
+      "at": "2026-12-31T07:11:09.011Z",
+      "stage": "running",
+      "nodeId": "review-node",
+      "message": "Starting review-evidence-test:run.",
+      "completedNodeIds": [],
+      "totalNodes": 1
+    },
+    {
+      "sequence": 4,
+      "at": "2026-12-31T07:11:09.013Z",
+      "stage": "completed",
+      "nodeId": "review-node",
+      "message": "Completed review-evidence-test:run.",
+      "completedNodeIds": [
+        "review-node"
+      ],
+      "totalNodes": 1
+    },
+    {
+      "sequence": 5,
+      "at": "2026-12-31T07:11:09.014Z",
+      "stage": "completed",
+      "nodeId": null,
+      "message": "Task execution completed and local-model output evidence was reviewed. The planned node has a matching recorded output.",
+      "completedNodeIds": [
+        "review-node"
+      ],
+      "totalNodes": 1
+    }
+  ],
+  "errorCode": null,
+  "planSnapshot": {
+    "schemaVersion": 1,
+    "summary": "Review this task output.",
+    "nodes": [
+      {
+        "id": "review-node",
+        "capabilityId": "review-evidence-test",
+        "operation": "run",
+        "purpose": "Produce a result for review.",
+        "dependsOn": [],
+        "inputAssets": [],
+        "outputFormats": [
+          "result"
+        ],
+        "inputs": {}
+      }
+    ]
+  },
+  "nodeOutputs": {
+    "review-node": {
+      "capabilityId": "review-evidence-test",
+      "operation": "run",
+      "recordedAt": "2026-12-31T07:11:09.008Z",
+      "message": "completed output",
+      "assets": []
+    }
+  }
+}

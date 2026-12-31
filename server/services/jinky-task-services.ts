@@ -667,7 +667,7 @@ export function registerJinkyTaskServices(app: Express, deps: JinkyTaskServicesD
           nodes: validatedPlan.plan.nodes.map(node => {
             const capability = getRegisteredCreativeCapability(node.capabilityId);
             return capability?.id.startsWith('mcp-tool-')
-              ? { ...node, purpose: `${capability.purpose} [${capability.notes.slice(0, 300)}] ${node.purpose}`.slice(0, 500) }
+              ? { ...node, purpose: `${capability.purpose} [${capability.notes.slice(0, 120)}] ${node.purpose}`.slice(0, 300) }
               : node;
           }),
         };

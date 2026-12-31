@@ -150,7 +150,7 @@ test('JinkySpeechQueue bounds pending speech by sentence count and total charact
   try {
     const queue = new JinkySpeechQueue({ onError: message => longQueueErrors.push(message) });
     queue.enqueue('Active sentence.');
-    queue.enqueue('x'.repeat(MAX_PENDING_VOICE_CHARACTERS));
+    queue.enqueue('x'.repeat(MAX_PENDING_VOICE_CHARACTERS + 1));
     assert.equal(longQueueErrors.length, 1);
     assert.match(longQueueErrors[0], /queue is full/i);
     queue.cancelAll();

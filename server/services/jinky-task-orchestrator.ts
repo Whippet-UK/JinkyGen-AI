@@ -73,7 +73,7 @@ export function parseJinkyTaskPlan(raw: string): unknown {
     return JSON.parse(candidate);
   } catch {
     const start = cleaned.indexOf('{');
-    if (start < 0) throw new Error('Planner response did not contain a JSON task-plan object.');
+    if (start < 0) throw new Error('Planner response did not contain a valid JSON task-plan object.');
     let depth = 0;
     let inString = false;
     let escaped = false;
