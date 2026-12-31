@@ -1,3 +1,26 @@
+## 222. Jinky chat-to-task orchestration integration (v1.6.558, 2026-12-31)
+
+### Repository checkpoint
+- Repository: `Whippet-UK/PanelForge`, branch `main`.
+- Implementation commits: task planner panel `51c768c8d7d29370949a4b1e27855ff517da8042`; workspace integration `3f8a750e4eb9e2b9bca415043745f86ea9238c33`; project records follow as sequential commits.
+- Files: new `src/components/jinky/JinkyTaskPlannerPanel.tsx`; updated `src/components/jinky/JinkyServiceWorkspace.tsx`; changelog, issue register, phase delivery log, history index and this handover.
+
+### What was built
+- Added an embedded Jinky Task Planner directly in the existing Jinky workspace, adjacent to Task Execution History.
+- User enters a multi-step outcome; Jinky requests a proposal from `/api/jinky/tasks/propose-dag` and displays each node's capability, operation, dependency chain, live health, executor registration and permission class.
+- Proposal is read-only. A separate Prepare approval step obtains the backend's one-use approval ticket. User must explicitly choose Approve & Run or Decline.
+- Approved runs use `/api/jinky/tasks/approve/stream`; job, progress, completion and error events are surfaced in the panel. Completion/terminal outcome triggers Task Execution History refresh.
+- Only the currently selected project ID is included. Existing chat flow, local model architecture, avatar, voice UI and existing collapse control are unchanged.
+
+### Validation and limits
+- GitHub source writes completed on `main`. No local tests, TypeScript check, production build, CI verification, Windows runtime session or real task execution was performed in this batch.
+- Treat as **implemented in source, runtime acceptance pending**. Backend route contracts were inspected directly before integration.
+- CI-001 remains a separate open validation item; this feature batch was not blocked on waiting for it.
+
+### Exact next build target
+- Continue the connected Jinky experience: wire simulation/visualisation runtime state into Jinky conversation so she can answer from actual running simulation state and apply user-requested adjustments through existing guarded studio/task routes. Preserve the existing avatar and local-first model policy. After that, move through the video/PDF gaps in substantial integrated batches.
+- Runtime acceptance when available: submit a brief with multiple registered capabilities; inspect proposal; decline and verify no nodes start; repeat and explicitly approve; verify streamed progress and history record. Then exercise an approval-required external action only in a safe test context.
+
 ## 221. Jinky voice-directed local model selection (v1.6.556, 2026-12-31)
 
 ### Repository checkpoint
