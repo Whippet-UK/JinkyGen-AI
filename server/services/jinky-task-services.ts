@@ -121,6 +121,7 @@ export interface JinkyTaskServicesDeps {
     prompt: string,
     capabilityCatalogue: ReadonlyArray<{ id: string; purpose: string; operations: readonly string[]; permission: string; outputs: readonly string[]; notes: string }>,
     hints: { jobMode?: string; preferredCapabilityId?: string; preferredOperation?: string },
+    signal?: AbortSignal,
   ) => Promise<string>;
   /** Optional post-run evidence review; it never changes execution state or retries actions. */
   reviewWithLocalModel?: (
@@ -486,6 +487,11 @@ export function registerJinkyTaskServices(app: Express, deps: JinkyTaskServicesD
     let proposal = proposeJinkyAllInOneDag(prompt, registeredExecutors);
     let plannerSource: 'local-model' | 'deterministic-fallback' = 'deterministic-fallback';
     let plannerWarning: string | null = null;
+    const plannerController = new AbortController();
+    const abortPlannerOnDisconnect = () => { if (!res.writableEnded) plannerController.abort(); };
+    req.on('aborted', abortPlannerOnDisconnect);
+    res.on('close', abortPlannerOnDisconnect);
+    try {
     if (deps.planWithLocalModel) {
       try {
         const hints = {
@@ -493,7 +499,7 @@ export function registerJinkyTaskServices(app: Express, deps: JinkyTaskServicesD
           ...(typeof req.body?.preferredCapabilityId === 'string' && req.body.preferredCapabilityId.length <= 80 ? { preferredCapabilityId: req.body.preferredCapabilityId } : {}),
           ...(typeof req.body?.preferredOperation === 'string' && req.body.preferredOperation.length <= 80 ? { preferredOperation: req.body.preferredOperation } : {}),
         };
-        const rawPlan = await deps.planWithLocalModel(prompt, capabilityCatalogue, hints);
+        const rawPlan = await deps.planWithLocalModel(prompt, capabilityCatalogue, hints, plannerController.signal);
         const parsedPlan = parseJinkyTaskPlan(rawPlan);
         const validatedPlan = validateJinkyTaskPlan(parsedPlan);
         if (!validatedPlan.ok) throw new Error(validatedPlan.errors.join(' '));
@@ -522,10 +528,12 @@ export function registerJinkyTaskServices(app: Express, deps: JinkyTaskServicesD
         };
         plannerSource = 'local-model';
       } catch (error) {
+        if (plannerController.signal.aborted) return;
         plannerWarning = error instanceof Error ? error.message.slice(0, 500) : 'Local model planning was unavailable or returned an invalid plan.';
         deps.appendDebugLog?.('Jinky / Project tools', 'error', 'Local-model DAG planning was rejected; using the bounded deterministic planner instead.', plannerWarning);
       }
     }
+    if (plannerController.signal.aborted) return;
     const healthByCapability = new Map<string, 'available' | 'unavailable' | 'unknown'>();
     const enrichedReadiness = await Promise.all(proposal.nodeReadiness.map(async item => {
       let health = healthByCapability.get(item.capabilityId);
@@ -543,6 +551,10 @@ export function registerJinkyTaskServices(app: Express, deps: JinkyTaskServicesD
       plannerWarning,
       nodeReadiness: enrichedReadiness,
     });
+    } finally {
+      req.off('aborted', abortPlannerOnDisconnect);
+      res.off('close', abortPlannerOnDisconnect);
+    }
   });
 
   const approve = async (req: Request, res: Response, stream: boolean) => {
