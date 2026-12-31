@@ -2,7 +2,7 @@
 
 - Added `src/utils/jinkyDocxGenerator.ts`, a dependency-free DOCX package writer using ZIP stored entries, CRC32, Office Open XML document/styles/relationship parts and XML escaping.
 - Added local UI to Jinky's existing local knowledge panel: freeform title/body DOCX export and basic invoice export (invoice number, seller, customer, issue/due dates, one line item, quantity, unit price, currency, calculated subtotal/total and notes). No external upload or delivery occurs.
-- Added `tests/jinky-docx-generator.test.ts` and `npm run test:jinky-docx-generator`; tests round-trip through the existing Office extraction utility and check invalid inputs/overflow.
+- Added `tests/jinky-docx-generator.test.ts` and `npm run test:jinky-docx-generator`; tests inspect ZIP local/central directory structure, required Office Open XML parts, XML escaping, invoice totals and invalid inputs. Execution/build/Office-application acceptance remain pending.
 - Invoice output is a starting template, not an accounting product: VAT/tax, payment instructions, legally required details, sequential numbering and delivery are not handled. Verify before issuing.
 - **Validation:** GitHub source read-back only. No tests, TypeScript, production build, browser download or real Word/LibreOffice open/render has been run.
 - **Next:** run the focused test and existing Office extraction tests, then TypeScript/build in a local checkout; verify in Word and LibreOffice. Improve invoice lines/tax/templates only after the basic package is validated. Live authenticated Google Calendar integration remains outstanding; .ics remains a static import. Continue remaining JARVIS video crosswalk items and runtime acceptance. Do not wait on Windows CI.
