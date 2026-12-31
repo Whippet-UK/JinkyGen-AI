@@ -1,3 +1,9 @@
+## Delayed STT result after TTS playback — v1.6.582 (2026-12-31)
+
+- **Observed weakness:** TTS echo history was cleared immediately when playback reported `speaking=false`. Microphone VAD/transcription runs independently and can return a Whisper transcript after playback has already ended, so Jinky could treat its own delayed audio as a new user utterance.
+- **Fix:** retain the bounded spoken-text history for six seconds after playback ends; clear it on expiry when the next transcript is evaluated, or immediately on explicit cancellation/playback error.
+- **Coverage:** added test source for grace-window boundary and cancellation. Execution/runtime validation pending.
+
 ## TTS echo matcher regex escaping — v1.6.581 (2026-12-31)
 
 - **Observed defect:** the TTS echo matcher used doubled backslashes in regex literals (`\\p` and `\\s` in source), so Unicode character classes and whitespace patterns did not operate as intended.
