@@ -1944,3 +1944,6 @@ Blender-to-Unreal 5.9 game-asset exports now include source object scale and Eul
 
 
 - Explicit spoken stop/clear-voice commands now bypass TTS echo suppression, so the user can always interrupt playback with those commands even if the phrase overlaps the currently spoken response. Commit: `69a41ce101b8399a168fb2901242bb21a969611a`.
+
+
+- The microphone controls also show the active input label when only one browser audio device is available, so the user can confirm that the Micstream virtual input is actually selected. Commit: `c19ae3b2e817489ce6ec8f1570ce8ba2d71a32b3`.
