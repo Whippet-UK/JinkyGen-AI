@@ -1102,9 +1102,12 @@ export const JinkyCreativeRoutePlanner: React.FC<{ initialBrief: string; project
       const baseCompletionSummary = isImageGenPlan
         ? `Image Studio completed ${generatedImages.length} sequential image step(s). Each PNG is registered as a versioned shared asset.`
         : customMessage || `Task completed (${outputList.length} node result${outputList.length === 1 ? '' : 's'}).`;
-      const completionSummary = verification
-        ? `${baseCompletionSummary} Local-model review (${verification.status}): ${verification.summary}${verification.checks.length ? ` Checks: ${verification.checks.join(' · ')}` : ''}`
-        : baseCompletionSummary;
+      const workspaceSummary = workspaceDetails.length
+        ? `\n\nWorkspace result details:\n${workspaceDetails.join('\n\n').slice(0, 6000)}`
+        : '';
+      const completionSummary = `${baseCompletionSummary}${workspaceSummary}${verification
+        ? ` Local-model review (${verification.status}): ${verification.summary}${verification.checks.length ? ` Checks: ${verification.checks.join(' · ')}` : ''}`
+        : ''}`;
       setTaskMessage(completionSummary);
       onTaskComplete?.(completionSummary, typeof completedPayload.jobId === 'string' ? completedPayload.jobId : undefined);
       const touchedAudioDeck = planSnapshot.nodes.some(node => node.capabilityId === 'audio-deck');
