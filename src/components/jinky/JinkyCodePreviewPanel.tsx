@@ -103,7 +103,7 @@ export function extractPreviewArtifact(content: string): PreviewArtifact | null 
   return null;
 }
 
-function buildSandboxedPreviewHtml(rawHtml: string, previewId: string): string {
+export function buildSandboxedPreviewHtml(rawHtml: string, previewId: string): string {
   const safeId = escapeHtml(previewId);
   const helperScript = `<script data-panelforge-preview-shim="1">
 (function(){
@@ -511,7 +511,7 @@ export const JinkyCodePreviewPanel: React.FC<JinkyCodePreviewPanelProps> = ({
                     try {
                       const payload = JSON.parse(simulationArgs[action.id] ?? '{}') as unknown;
                       const serialized = JSON.stringify(payload);
-                      if (serialized.length > 4000) throw new Error('Arguments exceed 4,000 characters.');
+                      if (!serialized || serialized.length > 4000) throw new Error('Arguments exceed 4,000 characters.');
                       const commandId = Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
                       iframeRef.current?.contentWindow?.postMessage({
                         source: 'panelforge-jinky-command',
