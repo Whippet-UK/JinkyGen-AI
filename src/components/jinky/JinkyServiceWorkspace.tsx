@@ -55,7 +55,7 @@ import { JinkyTaskHistoryPanel } from './JinkyTaskHistoryPanel';
 import { JinkyTaskPlannerPanel } from './JinkyTaskPlannerPanel';
 import { JinkySimulationShelfPanel } from './JinkySimulationShelfPanel';
 import { parseJinkySimulationActionProposal } from '../../utils/jinkySimulationActions';
-import { inferJinkySimulationTitle, loadJinkySimulationShelf, saveJinkySimulationShelfItem, removeJinkySimulationShelfItem, JINKY_SIMULATION_SHELF_KEY, type JinkySavedSimulation } from '../../utils/jinkySimulationShelf';
+import { inferJinkySimulationTitle, loadJinkySimulationShelf, saveJinkySimulationShelfItem, saveJinkySimulationRuntimeState, removeJinkySimulationShelfItem, JINKY_SIMULATION_SHELF_KEY, type JinkySavedSimulation } from '../../utils/jinkySimulationShelf';
 import { useInlineConfirm } from '../common/InlineConfirmDialog';
 import {
   DEFAULT_JINKY_RESPONSE_STYLE,
@@ -5775,6 +5775,15 @@ export const JinkyServiceWorkspace: React.FC = () => {
                     });
                   }}
                   onRuntimeState={(state) => setLiveSimulationState({ previewId: activePreviewId!, state, capturedAt: new Date().toISOString() })}
+                  initialRuntimeState={activeSavedSimulation?.runtimeState}
+                  onRuntimeStateSaved={(state) => {
+                    try {
+                      setSavedSimulations(current => saveJinkySimulationRuntimeState(current, activePreviewId!, state));
+                      recordActivity('Simulation session state saved', activeSavedSimulation?.title ?? activePreviewId!, 'success');
+                    } catch (cause) {
+                      setNotice(cause instanceof Error ? cause.message : 'Could not save simulation session state.');
+                    }
+                  }}
                   onSimulationActionsChange={handleSimulationActionsChange}
                   proposedAction={pendingSimulationActionProposal}
                   onSaveToShelf={(artifact) => {
