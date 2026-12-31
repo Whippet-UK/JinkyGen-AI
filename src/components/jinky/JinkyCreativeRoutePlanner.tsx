@@ -557,7 +557,8 @@ export const JinkyCreativeRoutePlanner: React.FC<{ initialBrief: string; project
       if (startedAt !== null && Number.isFinite(finishedAt) && finishedAt >= startedAt && !nextStatus.activeSession && !nextStatus.sessionStarting && nextStatus.lastSessionResult) {
         cuaSessionStartedAtRef.current = null;
         const resultSummary = `Computer Use ${nextStatus.lastSessionResult.status}: ${nextStatus.lastSessionResult.summary} (${nextStatus.lastSessionResult.stepsExecuted} steps).`;
-        onTaskComplete?.(resultSummary);
+        if (nextStatus.lastSessionResult.status === 'failed') onTaskFailure?.(resultSummary);
+        else onTaskComplete?.(resultSummary);
       }
       if (nextStatus.lastSessionResult) {
         setCuaStopMessage(`Live CUA ${nextStatus.lastSessionResult.status}: ${nextStatus.lastSessionResult.summary}`);
