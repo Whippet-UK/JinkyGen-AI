@@ -1,3 +1,7 @@
+## Jinky voice barge-in during speech output — v1.6.532
+
+- Microphone capture now remains active while Jinky is speaking, enabling the user to interrupt spoken responses rather than waiting for TTS to finish. Browser echo cancellation is enabled at capture, and recent queued Jinky speech is compared against transcripts to suppress likely playback echoes. A non-echo user transcript cancels the current speech queue and follows the existing interruption path into the next assistant turn.
+
 ## Jinky unified MCP task orchestration — v1.6.530
 
 - Enabled, online, discovered and explicitly allowlisted local MCP tools can now be registered as dynamic Jinky task capabilities. The local task planner receives a relevance-ranked shortlist (bounded to 12 MCP tools) alongside the built-in studio and project-workspace capabilities.
