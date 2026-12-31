@@ -1,3 +1,36 @@
+## v1.6.564 — Jinky natural-language simulation action proposals (2026-12-31)
+
+### Scope
+Connect the current preview's registered action catalogue to local Jinky chat and present a structured, reviewable action proposal while preserving the explicit approval boundary.
+
+### Files changed
+- server.ts
+- src/components/jinky/JinkyCodePreviewPanel.tsx
+- src/components/jinky/JinkyServiceWorkspace.tsx
+- src/utils/jinkySimulationActions.ts (new)
+- tests/jinky-code-preview.test.ts
+- docs/project/PROJECT_CHANGELOG.md
+- docs/project/PROJECT_ISSUES_AND_FIXES.md
+- docs/project/PHASE_DELIVERY_LOG.md
+- docs/history/INDEX.md
+- docs/WORK_SESSION_HANDOVER.md
+- docs/project/PROJECT_FEATURE_CATALOG.md
+- docs/project/JINKY_JARVIS_VIDEO_FEATURE_CROSSWALK.md
+
+### Behavior
+- The active preview reports only bounded action IDs/descriptions to the local Jinky chat route. The server independently validates metadata and places it in an explicitly untrusted context block.
+- System prompt directs Jinky to propose only exact registered action IDs, return a bounded structured JSON block for a clear action and known arguments, and ask instead of guessing missing arguments.
+- The workspace parses only the latest assistant response, requires the proposed ID to exist in the active preview's registry, and presents Load proposal for review.
+- Loading a proposal only populates the JSON editor. The user must review it and explicitly press Send approved action. No generated code, shell, external effects or automatic command execution is enabled.
+
+### Validation / limitations
+- Added parser regression test source. Tests, TypeScript, build and browser runtime were not run in this session.
+- Natural-language proposal generation, argument loading, explicit approval, handler result and follow-up state telemetry still require an end-to-end browser runtime test.
+- No dependency or model changes.
+
+### Source commits
+89179aae447f270d190b6ce8ebb8c4b0d1ac5752, c8060ff75ffdf3ab3d678aaf8ab34c7d1a06e9eb, ade129173905d8cefd231d2b34734183c17cee7f, a1d5ef6cc7daac7fd71e3f6b4eab5e158d4e8636, 69dfd0dc8b85ff515a0ed1cf920f8058c8e1d843, a4c38d3f9edd1babcbfdba07f30e44b1b53eb0ff, a204264705b3c807c1a4458db975f4ff61b7bbd4, e000910be27a61b4d13ba75bfa07b0be08f9f9b8, 34f2de735392e7667ec94fb5fe04117b08efe338, bbf7110bc68badb1679918d44f9daee2265cee03
+
 ## v1.6.563 — Jinky persistent simulation shelf (2026-12-31)
 
 ### Scope
