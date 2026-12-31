@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { validateJinkySimulationActionArguments } from '../../utils/jinkySimulationActions';
 import { AppWindow, Archive, Check, Code, Copy, Download, Eye, Maximize2, Minimize2, PanelBottom, PanelRight, RotateCcw, X } from 'lucide-react';
 
 export interface PreviewArtifact {
@@ -703,7 +704,11 @@ export const JinkyCodePreviewPanel: React.FC<JinkyCodePreviewPanelProps> = ({
                   {proposedAction?.actionId === action.id && (
                     <div className="mt-2 rounded border border-cyan-800/70 bg-cyan-950/30 p-2">
                       <p className="text-[10px] text-cyan-200">Jinky proposed this action from your natural-language request. Review the arguments before sending.</p>
-                      <button type="button" onClick={() => setSimulationArgs(current => ({ ...current, [action.id]: JSON.stringify(proposedAction.arguments, null, 2) }))}
+                      <button type="button" onClick={() => {
+                        const validationError = validateJinkySimulationActionArguments(action.argumentSchema, proposedAction.arguments);
+                        if (validationError) { setSimulationResults(current => [...current.slice(-7), 'Proposal rejected: ' + validationError]); return; }
+                        setSimulationArgs(current => ({ ...current, [action.id]: JSON.stringify(proposedAction.arguments, null, 2) }));
+                      }}
                         className="mt-1 rounded border border-cyan-700 px-2 py-1 text-[10px] font-medium text-cyan-100 hover:bg-cyan-900/50">Load proposal for review</button>
                     </div>
                   )}
@@ -715,6 +720,9 @@ export const JinkyCodePreviewPanel: React.FC<JinkyCodePreviewPanelProps> = ({
                       const payload = JSON.parse(simulationArgs[action.id] ?? '{}') as unknown;
                       const serialized = JSON.stringify(payload);
                       if (!serialized || serialized.length > 4000) throw new Error('Arguments exceed 4,000 characters.');
+                      if (!payload || typeof payload !== 'object' || Array.isArray(payload)) throw new Error('Arguments must be a JSON object.');
+                      const schemaError = validateJinkySimulationActionArguments(action.argumentSchema, payload as Record<string, unknown>);
+                      if (schemaError) throw new Error('Arguments do not match the registered schema: ' + schemaError);
                       const commandId = Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
                       iframeRef.current?.contentWindow?.postMessage({
                         source: 'panelforge-jinky-command',
