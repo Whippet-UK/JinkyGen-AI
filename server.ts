@@ -3591,12 +3591,41 @@ async function startServer() {
       });
     }
 
+    const whisperSize = (process.env.WHISPER_MODEL_SIZE || 'base').trim() || 'base';
+    appendDebugLog('Jinky / llama-server', 'info', `Preparing Faster-Whisper '${whisperSize}' model cache via ${pyCand.label}...`);
+    const whisperCacheScript = [
+      'import os',
+      'from faster_whisper import WhisperModel',
+      "size = (os.environ.get('WHISPER_MODEL_SIZE') or 'base').strip() or 'base'",
+      "local_only = (os.environ.get('WHISPER_LOCAL_ONLY') or '').strip().lower() in {'1', 'true', 'yes'}",
+      "print(f'Preparing Faster-Whisper model: {size} (CPU int8); local-only={local_only}', flush=True)",
+      "WhisperModel(size, device='cpu', compute_type='int8', local_files_only=local_only)",
+      "print(f'Faster-Whisper model {size} is cached and ready.', flush=True)",
+    ].join('; ');
+    const whisperCacheRes = await execFileCapture(
+      pyCand.command,
+      [...pyCand.prefixArgs, '-c', whisperCacheScript],
+      900_000,
+    );
+    if (whisperCacheRes.code !== 0) {
+      const detail = (whisperCacheRes.stderr || whisperCacheRes.stdout || whisperCacheRes.error || '').trim().split(/\\r?\\n/).slice(-8).join(' ');
+      const offlineHint = /offline|local_files_only|cached snapshot|could not locate|not found/i.test(detail)
+        ? ' The model is not cached in this Python environment and downloads appear to be disabled. Check WHISPER_LOCAL_ONLY, HF_HUB_OFFLINE and TRANSFORMERS_OFFLINE, then run setup again while connected.'
+        : '';
+      appendDebugLog('Jinky / llama-server', 'error', `Faster-Whisper '${whisperSize}' model preparation failed.`, detail);
+      return res.status(500).json({
+        error: `Voice packages are installed, but the Faster-Whisper '${whisperSize}' speech model could not be downloaded or loaded using ${pyCand.label}: ${detail || 'unknown error'}.${offlineHint}`,
+        status: await getJinkyVoiceStatus(),
+      });
+    }
+    appendDebugLog('Jinky / llama-server', 'info', `Faster-Whisper '${whisperSize}' model is cached.`);
+
     const restarted = await startJinkyVoiceSidecar({ waitMs: 8000 });
     return res.status(restarted.ok ? 200 : restarted.httpStatus).json({
       ok: restarted.ok,
       status: { ...restarted.status, pythonBin: pyCand.label },
       message: restarted.ok
-        ? `Installed kokoro-onnx, faster-whisper, and numpy using ${pyCand.label}. Jinky voice is ready on CPU.`
+        ? `Installed kokoro-onnx, faster-whisper, and numpy using ${pyCand.label}; downloaded or verified the Faster-Whisper '${whisperSize}' model. Jinky voice is ready on CPU.`
         : restarted.error || 'Packages installed, but the voice sidecar did not restart automatically.',
     });
   });
