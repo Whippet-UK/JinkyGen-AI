@@ -5187,8 +5187,10 @@ Write-Output $changed
         });
         if (!modelsResponse.ok) throw new Error(`The local Jinky model endpoint returned HTTP ${modelsResponse.status}.`);
         const modelsPayload = await modelsResponse.json() as { data?: Array<{ id?: unknown }> };
-        const modelId = modelsPayload.data?.[0]?.id;
-        if (typeof modelId !== 'string' || !modelId.trim()) throw new Error('No active local model is available for the selected-file edit.');
+        let modelId = config.modelAlias;
+        const activeModelId = modelsPayload.data?.[0]?.id;
+        if (typeof activeModelId === 'string' && activeModelId.trim()) modelId = activeModelId.trim();
+        if (!modelId.trim()) throw new Error('No active local model is available for the selected-file edit.');
 
         const response = await fetch(`http://${config.host}:${config.port}/v1/chat/completions`, {
           method: 'POST',
@@ -5262,8 +5264,10 @@ Write-Output $changed
         });
         if (!modelsResponse.ok) throw new Error(`The local Jinky model endpoint returned HTTP ${modelsResponse.status}.`);
         const modelsPayload = await modelsResponse.json() as { data?: Array<{ id?: unknown }> };
-        const modelId = modelsPayload.data?.[0]?.id;
-        if (typeof modelId !== 'string' || !modelId.trim()) throw new Error('No active local model is available for new-file creation.');
+        let modelId = config.modelAlias;
+        const activeModelId = modelsPayload.data?.[0]?.id;
+        if (typeof activeModelId === 'string' && activeModelId.trim()) modelId = activeModelId.trim();
+        if (!modelId.trim()) throw new Error('No active local model is available for new-file creation.');
 
         const response = await fetch(`http://${config.host}:${config.port}/v1/chat/completions`, {
           method: 'POST',
@@ -5397,8 +5401,10 @@ Write-Output $changed
         });
         if (!modelsResponse.ok) throw new Error(`The local Jinky model endpoint returned HTTP ${modelsResponse.status} during output review.`);
         const modelsPayload = await modelsResponse.json() as { data?: Array<{ id?: unknown }> };
-        const modelId = modelsPayload.data?.[0]?.id;
-        if (typeof modelId !== 'string' || !modelId.trim()) throw new Error('The local Jinky model endpoint did not identify an active model for output review.');
+        let modelId = config.modelAlias;
+        const activeModelId = modelsPayload.data?.[0]?.id;
+        if (typeof activeModelId === 'string' && activeModelId.trim()) modelId = activeModelId.trim();
+        if (!modelId.trim()) throw new Error('The local Jinky model endpoint did not identify an active model for output review.');
 
         const response = await fetch(`http://${config.host}:${config.port}/v1/chat/completions`, {
           method: 'POST',
