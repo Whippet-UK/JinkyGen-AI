@@ -442,7 +442,7 @@ export function registerJinkyMcpAdapterServices(app: Express, deps: JinkyMcpAdap
     const allowedTools = server.discoveredTools
       .filter(tool => isMcpToolAllowed(server, tool.name) && isSafeMcpToolForAutonomousPlanning(tool))
       .slice(0, MAX_MCP_ALLOWED_TOOLS);
-    if (!allowedTools.length) return res.status(400).json({ error: 'No discovered tools are currently allowlisted on this server.' });
+    if (!allowedTools.length) return res.status(400).json({ error: 'No safe domain-specific tools are available for autonomous planning. Command and script execution tools must be selected and confirmed manually.' });
     try {
       const proposal = await deps.planToolCall(server.name, prompt, allowedTools);
       if (!proposal.toolName.trim()) return res.json({ ok: false, status: 'clarification', message: proposal.summary.slice(0, 800) });
