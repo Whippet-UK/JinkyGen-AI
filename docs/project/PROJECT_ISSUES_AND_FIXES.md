@@ -1,3 +1,9 @@
+## Local STT request could remain pending indefinitely — v1.6.584 (2026-12-31)
+
+- **Defect:** the browser awaited `/api/jinky/stt` without a deadline. A stalled local sidecar request left `transcribing=true`, preventing later utterances from being captured.
+- **Fix:** abort the individual STT request after 60 seconds, surface a recoverable timeout message, clear the timer in all fetch outcomes, and allow the existing `finally` path to restore listening state. User-initiated stop remains silent.
+- **Validation:** source read-back only; no tests/typecheck/build/device runtime performed.
+
 ## Post-playback echo grace was bypassed — v1.6.583 (2026-12-31)
 
 - **Defect:** transcript handling called the echo detector only when `voiceSpeakingRef.current` was true. This made the v1.6.582 post-playback grace ineffective as soon as the speaking callback changed to false.
