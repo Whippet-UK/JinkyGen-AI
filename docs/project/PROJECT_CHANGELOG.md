@@ -608,3 +608,10 @@
 - Added an explicit generator-level currency allowlist (GBP, USD, EUR, AUD, CAD), preventing unsupported currency codes from reaching Intl.NumberFormat and throwing an opaque runtime exception.
 - Added regression coverage for valid ISO dates, accepted EUR and rejected unsupported currency codes.
 - Validation: committed source/test read-back only. Test execution, typecheck, production build and Word/LibreOffice rendering remain pending; Windows CI was not polled.
+
+
+## Local knowledge backup merge hardening
+- Knowledge backup imports now merge by stable document ID or case-insensitive source path plus scope/project, rather than silently skipping every duplicate ID.
+- Matching sources refresh their indexed content while retaining the existing document ID and original added-at timestamp; renamed exports with a matching ID retain identity.
+- New documents still obey document-count and total-byte limits. Invalid or over-limit records are counted as skipped, and imports report added/refreshed/skipped totals.
+- Added regression coverage for source refresh, renamed source identity and invalid-record skipping.
