@@ -1,3 +1,26 @@
+## v1.6.556 — Jinky voice-directed local model selection (2026-12-31)
+
+### Scope
+Implement the first Jarvis-style voice command within the existing Jinky workspace, reusing its installed local-model inventory and existing model-selection API.
+
+### Files changed
+- `src/utils/jinkyVoice.ts`
+- `src/components/jinky/JinkyServiceWorkspace.tsx`
+- `tests/jinky-voice-code-filter.test.ts`
+- Five project tracking/handover records.
+
+### Behavior and safety
+- Parses explicit model-selection phrasing only; normal questions mentioning model names are not intercepted.
+- Matches only installed model file names/aliases exposed by Jinky.
+- Ambiguous requests ask for model size/full name; unknown models are rejected.
+- Refuses to change model while Jinky is running/ready. When stopped, it selects through the existing local endpoint and asks the user to start Jinky.
+- Does not stop a running inference process, download models, add cloud fallback or change assistant identity.
+
+### Acceptance
+- Source/test changes committed. GitHub workflow validation pending on final main head.
+- User-machine microphone/transcription/selection acceptance pending.
+- This is one connected capability slice, not completion of the broader Jarvis-style build.
+
 ## v1.6.555 — Jinky TypeScript/JSX validation repair (2026-12-31)
 
 ### Intent
