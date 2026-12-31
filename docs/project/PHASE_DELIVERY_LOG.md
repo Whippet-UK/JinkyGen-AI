@@ -1,3 +1,21 @@
+## v1.6.555 — Jinky TypeScript/JSX validation repair (2026-12-31)
+
+### Intent
+Remove the confirmed syntax blockers preventing the existing Jinky app and full Windows validation workflow from compiling.
+
+### Files changed
+- `server.ts`
+- `src/components/jinky/JinkyLocalRagPanel.tsx`
+- `tests/jinky-task-services.test.ts`
+- `docs/project/PROJECT_CHANGELOG.md`
+- `docs/project/PROJECT_ISSUES_AND_FIXES.md`
+- `docs/project/PHASE_DELIVERY_LOG.md`
+- `docs/history/INDEX.md`
+- `docs/WORK_SESSION_HANDOVER.md`
+
+### Status
+Source corrections committed to `main`. No local test/build execution was possible. The Windows workflow on the resulting main head must validate all remaining gates; do not infer success from the source edits.
+
 ## v1.6.554 — 2026-12-31 — CI status and next work recorded
 
 ### Latest verified main and workflow
