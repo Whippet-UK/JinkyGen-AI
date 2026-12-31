@@ -130,6 +130,18 @@ test('backup merge refreshes matching source content without duplicating it', ()
   assert.equal(result.documents[0].content, 'updated plan');
 });
 
+test('backup merge does not let a colliding ID overwrite another project scope', () => {
+  const projectOne = makeDoc({ id: 'shared-export-id', name: 'plan.md', content: 'project one', scope: 'project', projectId: 'one' });
+  const result = mergeRagDocumentCollection([projectOne], [
+    { id: 'shared-export-id', name: 'plan.md', content: 'project two', scope: 'project', projectId: 'two', enabled: true },
+  ]);
+  assert.equal(result.added, 1);
+  assert.equal(result.updated, 0);
+  assert.equal(result.documents.length, 2);
+  assert.equal(result.documents.find(doc => doc.projectId === 'one')?.content, 'project one');
+  assert.equal(result.documents.find(doc => doc.projectId === 'two')?.content, 'project two');
+});
+
 test('backup merge preserves document identity when an exported source was renamed', () => {
   const current = makeDoc({ id: 'renamed-source', name: 'old-name.md', content: 'old text' });
   const result = mergeRagDocumentCollection([current], [
