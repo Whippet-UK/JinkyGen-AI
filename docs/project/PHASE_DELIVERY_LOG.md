@@ -13,6 +13,7 @@ Close the one-way telemetry gap by enabling a running isolated preview to advert
 - `docs/history/INDEX.md`
 - `docs/WORK_SESSION_HANDOVER.md`
 - `docs/project/JINKY_JARVIS_VIDEO_FEATURE_CROSSWALK.md`
+- `docs/project/PROJECT_FEATURE_CATALOG.md`
 
 ### Behavior and boundaries
 - Preview code can register at most 20 named handlers. Parent validates the active iframe source and preview identity; child checks parent source and matching nonce.
