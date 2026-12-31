@@ -81,6 +81,15 @@ test('resolveJinkyAutonomousRoute classifies every job mode without auto-executi
   assert.equal(dag.kind, 'multi-stage-dag');
   assert.equal(dag.requiresApproval, true);
 
+  const desktop = resolveJinkyAutonomousRoute('auto-orchestrate', 'Open Chrome and navigate to my local project dashboard.');
+  assert.equal(desktop.kind, 'computer-use');
+  assert.equal(desktop.capabilityId, 'computer-use');
+  assert.equal(desktop.requiresApproval, true);
+  assert.equal(desktop.readOnly, false);
+
+  const desktopQuestion = resolveJinkyAutonomousRoute('auto-orchestrate', 'How do I open Chrome?');
+  assert.equal(desktopQuestion.kind, 'chat');
+
   const inpaint = resolveJinkyAutonomousRoute('image-editing', 'Mask and remove object from the background.');
   assert.equal(inpaint.kind, 'task-plan');
   assert.equal(inpaint.operation, 'inpaint');
