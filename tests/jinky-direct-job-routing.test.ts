@@ -90,6 +90,7 @@ test('resolveJinkyAutonomousRoute classifies every job mode without auto-executi
 
   const desktopQuestion = resolveJinkyAutonomousRoute('auto-orchestrate', 'How do I open Chrome?');
   assert.equal(desktopQuestion.kind, 'chat');
+  assert.equal(resolveJinkyAutonomousRoute('auto-orchestrate', 'Can you tell me how to open Chrome?').kind, 'chat');
 
   const inpaint = resolveJinkyAutonomousRoute('image-editing', 'Mask and remove object from the background.');
   assert.equal(inpaint.kind, 'task-plan');
