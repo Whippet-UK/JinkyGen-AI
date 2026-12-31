@@ -1,3 +1,7 @@
+## Jinky exact task-input approval review — v1.6.529
+
+- The approval panel now exposes the exact JSON inputs for each planned operation in an expandable, bounded preview. This makes MCP server/tool arguments and managed workspace paths/content visible before the user approves execution.
+
 ## Jinky MCP capability catalogue and cancellation refinements — v1.6.528
 
 - Dynamic MCP capability descriptors now carry the exact server UUID, tool names and bounded schema summaries used by the local planner. Task cancellation propagates through MCP session initialization and the tool-call request.
