@@ -1,3 +1,10 @@
+## v1.6.569 — 2026-12-31 — Typed simulation action contracts
+
+- Extended the sandbox action registration API with an optional bounded JSON Schema-style argument contract; schemas are JSON-cloned and capped at 2,000 characters.
+- Preview validates and displays published schemas, carries them into the active action catalogue, and sends the schema context to Jinky so natural-language proposals can use real field names, types, required fields and declared bounds.
+- Server validates the schema envelope and size before including it as untrusted catalogue metadata. Existing three-argument registerAction calls remain compatible.
+- Added VM regression assertions for schema publication. Automated tests, typecheck, build and browser runtime were not executed.
+
 ## v1.6.568 — 2026-12-31 — Deterministic generated-simulation persistence guidance
 
 - Strengthened Jinky's simulation-generation contract with a concrete state lifecycle: one authoritative state object, early adapter registration, fresh durable snapshots, strict field/range validation, deterministic restore, rerender/report, and explicit restored-state feedback.
