@@ -153,6 +153,26 @@ test('backup merge preserves document identity when an exported source was renam
   assert.equal(result.documents[0].id, 'renamed-source');
 });
 
+test('folder reconciliation removes only missing paths inside the selected scope', () => {
+  const docs = [
+    makeDoc({ id: 'keep', name: 'ProjectA/src/keep.ts', scope: 'project', projectId: 'alpha' }),
+    makeDoc({ id: 'stale', name: 'ProjectA/src/stale.ts', scope: 'project', projectId: 'alpha' }),
+    makeDoc({ id: 'other-project', name: 'ProjectA/src/stale.ts', scope: 'project', projectId: 'beta' }),
+    makeDoc({ id: 'other-folder', name: 'ProjectB/src/stale.ts', scope: 'project', projectId: 'alpha' }),
+    makeDoc({ id: 'global', name: 'ProjectA/src/stale.ts', scope: 'global', projectId: null }),
+  ];
+  const result = removeMissingRagFolderDocuments(docs, 'ProjectA', new Set(['ProjectA/src/keep.ts']), 'project', 'alpha');
+  assert.equal(result.removed, 1);
+  assert.deepEqual(result.documents.map(doc => doc.id), ['keep', 'other-project', 'other-folder', 'global']);
+});
+
+test('folder reconciliation rejects unsafe prefixes and preserves all documents', () => {
+  const docs = [makeDoc({ id: 'one', name: 'ProjectA/one.md' })];
+  const result = removeMissingRagFolderDocuments(docs, '../', new Set(), 'global', null);
+  assert.equal(result.removed, 0);
+  assert.deepEqual(result.documents, docs);
+});
+
 test('normalizeRagDocumentCollection deduplicates IDs and enforces the total byte budget', () => {
   const first = makeDoc({ id: 'same-id', name: 'first.md', content: 'first source' });
   const duplicate = makeDoc({ id: 'same-id', name: 'duplicate.md', content: 'duplicate source' });
