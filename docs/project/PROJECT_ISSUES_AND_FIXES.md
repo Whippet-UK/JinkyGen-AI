@@ -1,3 +1,10 @@
+## TTS echo matcher regex escaping — v1.6.581 (2026-12-31)
+
+- **Observed defect:** the TTS echo matcher used doubled backslashes in regex literals (`\\p` and `\\s` in source), so Unicode character classes and whitespace patterns did not operate as intended.
+- **Impact:** while Jinky was speaking, its own playback could be transcribed as user speech and incorrectly trigger barge-in or a new request.
+- **Fix:** moved matching into `isLikelyJinkyTtsEcho` in `src/utils/jinkyVoice.ts`, using Unicode letter/number classes and normalized whitespace. Workspace now calls the shared helper against the current bounded spoken-text history.
+- **Coverage:** added focused unit-test source. No test/typecheck/build/audio runtime execution performed.
+
 ## Pending camera/screen permission request cancellation — v1.6.580 (2026-12-31)
 
 - **Observed UX gap:** the previous lifecycle fix handled Stop during a pending permission request, but the UI only displayed Stop after a stream existed. A user could not cancel/invalidate a request from Jinky while the browser's native permission prompt was open.
