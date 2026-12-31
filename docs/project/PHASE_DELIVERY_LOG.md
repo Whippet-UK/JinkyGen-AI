@@ -1,3 +1,10 @@
+## v1.6.569 — typed Jinky simulation action contracts (2026-12-31)
+
+- Updated sandbox action registration to accept optional bounded JSON Schema-style argument metadata.
+- Preview and workspace now retain and display schema metadata; server passes validated catalogue metadata to Jinky with instructions to ground proposals in declared constraints only.
+- Backward-compatible with existing action handlers that register only ID, description and callback.
+- Added a VM regression assertion for schema publication. No test, typecheck, build or browser run was performed.
+
 ## v1.6.568 — Jinky generated simulation restore lifecycle (2026-12-31)
 
 - **Files uploaded:** `server.ts`, `tests/jinky-code-preview.test.ts`, `docs/project/PROJECT_CHANGELOG.md`, `docs/project/PROJECT_ISSUES_AND_FIXES.md`, `docs/project/PHASE_DELIVERY_LOG.md`, `docs/history/INDEX.md`, `docs/WORK_SESSION_HANDOVER.md`.
