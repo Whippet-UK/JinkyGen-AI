@@ -205,7 +205,7 @@ export function registerJinkyCuaServices(app: Express, deps: JinkyCuaServiceDeps
             const jobStatus = result.status === 'completed' ? 'completed' : result.status === 'stopped' ? 'cancelled' : 'failed';
             await finishJinkyTaskJob(taskJobId, jobStatus, {
               completedNodeIds: result.status === 'completed' ? ['desktop-session'] : [],
-              errorCode: result.status === 'completed' ? null : `cua-${result.status}`,
+              errorCode: result.status === 'completed' ? undefined : `cua-${result.status}`,
               message: `Computer Use ${result.status}: ${result.summary}`,
             });
           } catch {
