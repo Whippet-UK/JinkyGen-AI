@@ -2083,3 +2083,6 @@ Blender-to-Unreal 5.9 game-asset exports now include source object scale and Eul
 
 
 - CUA polling now remains active after a session is accepted even if the first status snapshot fails, and continues through transient status errors. It stops only on a final result or a confirmed loss of session state; a vanished session is surfaced as interrupted rather than silently abandoned. Commit: `35af2962cc25c3db067a2dc667babf47e159a232`.
+
+
+- Natural-language productivity questions such as “what’s on my calendar?” and “when is my next meeting?” now route as read-only integration requests, alongside explicit check/search/get phrasing. Mutating verbs continue to override read-only classification. Commits: `4b67ab804baee81a41fc9a751a7970874a5d5f1b`, `162457859f1d5210a197cefbebda6bd0455c9c18`.
