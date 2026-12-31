@@ -8,6 +8,7 @@ import { listJinkyMcpTaskTools, registerJinkyMcpAdapterServices, runJinkyMcpTool
 import {
   isMcpToolAllowed,
   parseMcpPayloadText,
+  postMcpJsonRpc,
   sanitizeMcpServerInput,
   sanitizeMcpToolNames,
   validateLocalMcpEndpoint,
@@ -136,5 +137,31 @@ test('local Jinky MCP planner sees only allowlisted tools and returns a proposal
   } finally {
     await new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
     await fs.rm(storageDir, { recursive: true, force: true });
+  }
+});
+
+
+test('MCP RPC distinguishes request timeout from explicit task cancellation', async () => {
+  const app = express();
+  app.use(express.json());
+  app.post('/mcp', (_req, res) => {
+    setTimeout(() => { if (!res.headersSent) res.json({ jsonrpc: '2.0', id: 1, result: { ok: true } }); }, 150);
+  });
+  const server = app.listen(0, '127.0.0.1');
+  try {
+    await new Promise<void>(resolve => server.once('listening', resolve));
+    const address = server.address();
+    if (!address || typeof address === 'string') throw new Error('MCP timeout test server did not bind.');
+    const endpoint = `http://127.0.0.1:${address.port}/mcp`;
+    await assert.rejects(
+      postMcpJsonRpc(endpoint, 'tools/call', {}, 1, { timeoutMs: 15 }),
+      (error: any) => error?.name === 'TimeoutError',
+    );
+    const controller = new AbortController();
+    const request = postMcpJsonRpc(endpoint, 'tools/call', {}, 1, { timeoutMs: 1000, signal: controller.signal });
+    controller.abort();
+    await assert.rejects(request, (error: any) => error?.name === 'AbortError');
+  } finally {
+    await new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
   }
 });
