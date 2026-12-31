@@ -620,3 +620,9 @@
 ## Local knowledge backup scope isolation
 - Stable-ID matching during backup merge is now constrained to the same scope and project. A same-ID record from another project is imported independently instead of overwriting the existing project's document.
 - Added regression coverage for cross-project ID collisions.
+
+
+## Explicit folder refresh and stale-file reconciliation
+- Re-selecting one folder through the existing folder picker now refreshes changed files and removes indexed paths no longer present, but only within that selected folder and the active scope/project.
+- Reconciliation is skipped if any selected file is unsupported, unreadable, invalid or rejected by index limits. This avoids treating a partial scan as authoritative and deleting valid existing knowledge.
+- The UI reports added, refreshed, removed and skipped counts. Added scoped-reconciliation and unsafe-prefix tests.
