@@ -294,6 +294,7 @@ export const JinkyCreativeRoutePlanner: React.FC<{ initialBrief: string; project
     if (!clean) return;
     setDagBusy(true);
     setDagError('');
+    setTaskVerification(null);
     try {
       const response = await fetch('/api/jinky/tasks/propose-dag', {
         method: 'POST',
@@ -323,6 +324,7 @@ export const JinkyCreativeRoutePlanner: React.FC<{ initialBrief: string; project
     setTaskBusy(true);
     setTaskError('');
     setTaskMessage('');
+    setTaskVerification(null);
     try {
       const response = await fetch('/api/jinky/tasks/prepare', {
         method: 'POST',
@@ -1099,6 +1101,7 @@ export const JinkyCreativeRoutePlanner: React.FC<{ initialBrief: string; project
     setTaskError('');
     setLastBlockedPlan(null);
     setTaskProgress([]);
+    setTaskVerification(null);
     setTaskJobId('');
     setTaskMessage(approved ? 'Approval accepted. Checking resources and local studio health…' : 'Declining the task…');
     try {
