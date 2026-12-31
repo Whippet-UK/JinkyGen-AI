@@ -241,3 +241,21 @@ test('JinkySpeechQueue clears only waiting speech and preserves active synthesis
     globalThis.fetch = originalFetch;
   }
 });
+
+
+test('Jinky voice model commands resolve only installed local models and reject ambiguous family names', async () => {
+  const { looksLikeJinkyVoiceModelCommand, resolveJinkyVoiceModelCommand } = await import('../src/utils/jinkyVoice.ts');
+  const models = [
+    { path: 'C:/models/Qwen3.5-4B-Instruct-Q4_K_M.gguf', fileName: 'Qwen3.5-4B-Instruct-Q4_K_M.gguf', alias: 'Qwen 3.5 4B' },
+    { path: 'C:/models/Qwen3.5-9B-Instruct-Q4_K_M.gguf', fileName: 'Qwen3.5-9B-Instruct-Q4_K_M.gguf', alias: 'Qwen 3.5 9B' },
+    { path: 'C:/models/Gemma-4-12B.gguf', fileName: 'Gemma-4-12B.gguf', alias: 'Gemma 4 12B' },
+  ];
+  assert.equal(looksLikeJinkyVoiceModelCommand('Switch to Qwen 3.5 4B'), true);
+  assert.equal(looksLikeJinkyVoiceModelCommand('What do you think of Qwen 3.5?'), false);
+  assert.equal(resolveJinkyVoiceModelCommand('Switch to Qwen 3.5 4B', models).kind, 'matched');
+  const matched = resolveJinkyVoiceModelCommand('Switch to Qwen 3.5 4B', models);
+  assert.equal(matched.kind === 'matched' ? matched.model.path : '', models[0].path);
+  assert.equal(resolveJinkyVoiceModelCommand('Use model Gemma 4 12B', models).kind, 'matched');
+  assert.equal(resolveJinkyVoiceModelCommand('Switch to Qwen 3.5', models).kind, 'ambiguous');
+  assert.equal(resolveJinkyVoiceModelCommand('Switch to Qwen 4', models).kind, 'not-found');
+});
