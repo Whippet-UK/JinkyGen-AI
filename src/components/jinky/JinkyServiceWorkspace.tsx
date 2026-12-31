@@ -5713,7 +5713,7 @@ export const JinkyServiceWorkspace: React.FC = () => {
           </div>
           </div>
 
-          {previewOpen && activePreviewMessage && activePreviewArtifact && (
+          {previewOpen && activePreviewId && activePreviewArtifact && (
             <>
               {sideDocked && (
                 <div
