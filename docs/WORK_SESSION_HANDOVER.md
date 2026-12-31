@@ -1904,3 +1904,6 @@ Blender-to-Unreal 5.9 game-asset exports now include source object scale and Eul
 
 
 - The local voice readiness/test utterance is also tracked by echo suppression, so it cannot be mistaken for a user interruption during its own playback. Commit: `3cb23a89c6ee5668981ccf0a5d279b3d26360a36`.
+
+
+- MCP safety refinement: the unified autonomous planner catalogue excludes command/shell/process/script-execution tools, while retaining safe domain-specific metadata/search tools. The standalone manual MCP planner applies the same safe-tool filter; direct calls remain explicit, allowlist-gated and confirmation-gated. The UI explains when no safe autonomous tools are available. The MCP adapter regression expectation was aligned with that filter. Commits: `ed7f1f001a9b`, `3ff3227ad3f7`, `ba4318abebe9`, `672709453df8f00f5df00c8a9bd72d8680e195c5`.
