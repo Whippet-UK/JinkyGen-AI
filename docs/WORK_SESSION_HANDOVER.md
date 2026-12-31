@@ -1,3 +1,11 @@
+## 244. Delayed TTS echo transcription race (v1.6.582, 2026-12-31)
+
+- The microphone's VAD/Whisper request can complete after Kokoro playback reports that it has stopped. Clearing the echo history at that instant left delayed transcripts unfiltered and could cause Jinky to interrupt itself.
+- Added `JINKY_TTS_ECHO_GRACE_MS` (6 seconds) and `isJinkyTtsEchoWindowActive`. The workspace retains recent bounded spoken text through that post-playback window; expiry is enforced when a transcript arrives. Explicit cancellation and playback errors clear both history and grace state immediately.
+- Extended `tests/jinky-tts-echo.test.ts` with deterministic window-boundary and cancellation cases.
+- **Validation:** source/doc writes only; no tests, typecheck, build, browser or physical microphone/TTS acceptance performed.
+- **Next:** verify delayed STT results no longer cause self-interruption and that genuine speech still interrupts during playback and after it.
+
 ## 243. TTS echo matcher correctness correction (v1.6.581, 2026-12-31)
 
 - Found and fixed doubled backslashes in the component-local TTS echo regexes. The intended Unicode property matching and whitespace normalization were not being applied as intended.
