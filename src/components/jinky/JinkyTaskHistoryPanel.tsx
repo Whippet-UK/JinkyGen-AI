@@ -101,7 +101,7 @@ const nodeStateClasses: Record<ResumeNode['state'], string> = {
   'not-started': 'text-slate-300',
 };
 
-export const JinkyTaskHistoryPanel: React.FC = () => {
+export const JinkyTaskHistoryPanel: React.FC<{ refreshToken?: number }> = ({ refreshToken = 0 }) => {
   const [jobs, setJobs] = useState<TaskJob[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -139,7 +139,7 @@ export const JinkyTaskHistoryPanel: React.FC = () => {
     }
   }, []);
 
-  useEffect(() => { void refresh(); }, [refresh]);
+  useEffect(() => { void refresh(); }, [refresh, refreshToken]);
 
   const clearHistory = async () => {
     setClearing(true);
