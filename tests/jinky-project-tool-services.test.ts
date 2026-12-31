@@ -362,3 +362,80 @@ test('workspace text import is approval-gated and export is local, bounded and c
     await fs.rm(root, { recursive: true, force: true });
   }
 });
+
+
+test('local Jinky file editing returns a proposal only and preserves one-use versioned approval', async () => {
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'panelforge-jinky-ai-edit-'));
+  const previousRoot = process.env.JINKY_PROJECTS_DIR;
+  process.env.JINKY_PROJECTS_DIR = root;
+  const app = express();
+  app.use(express.json({ limit: '256kb' }));
+  let plannerCalls = 0;
+  registerJinkyProjectToolServices(app, {
+    isLocalRequest: () => true,
+    planWorkspaceUpdate: async (instruction, filePath, currentContent, currentSha256) => {
+      plannerCalls += 1;
+      assert.equal(instruction, 'Add a short introduction at the top.');
+      assert.equal(filePath, 'README.md');
+      assert.equal(currentContent, '# Project\n\nExisting content.\n');
+      assert.match(currentSha256, /^[a-f0-9]{64}$/);
+      return { status: 'ready', message: 'Added a concise introduction while preserving the existing section.', content: '# Project\n\nA short introduction.\n\nExisting content.\n' };
+    },
+  });
+  const server = app.listen(0, '127.0.0.1');
+  try {
+    await new Promise<void>(resolve => server.once('listening', resolve));
+    const address = server.address();
+    if (!address || typeof address === 'string') throw new Error('Test server did not bind to a TCP port.');
+    const project = await createJinkyProjectRecord({ name: 'Local AI edit test' });
+    const workspace = await getJinkyProjectWorkspaceRoot(project.id);
+    const filePath = path.join(workspace, 'README.md');
+    const original = '# Project\n\nExisting content.\n';
+    await fs.writeFile(filePath, original, 'utf8');
+    const base = `http://127.0.0.1:${address.port}/api/jinky/projects/${project.id}/tools/`;
+
+    const proposalResponse = await fetch(base + 'plan-update', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ path: 'README.md', instruction: 'Add a short introduction at the top.' }),
+    });
+    assert.equal(proposalResponse.status, 200);
+    const proposalPayload = await proposalResponse.json() as any;
+    assert.equal(proposalPayload.ok, true);
+    assert.equal(proposalPayload.proposal.path, 'README.md');
+    assert.equal(proposalPayload.proposal.proposedContent, '# Project\n\nA short introduction.\n\nExisting content.\n');
+    assert.equal(await fs.readFile(filePath, 'utf8'), original);
+    assert.equal(plannerCalls, 1);
+
+    const preparedResponse = await fetch(base + 'prepare', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        tool: 'workspace.update',
+        input: {
+          path: proposalPayload.proposal.path,
+          content: proposalPayload.proposal.proposedContent,
+          expectedSha256: proposalPayload.proposal.originalSha256,
+        },
+      }),
+    });
+    assert.equal(preparedResponse.status, 201);
+    const prepared = await preparedResponse.json() as { approvalId: string };
+    assert.equal(await fs.readFile(filePath, 'utf8'), original);
+
+    const approved = await fetch(base + 'approve', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ approvalId: prepared.approvalId, approved: true }),
+    });
+    assert.equal(approved.status, 200);
+    assert.equal(await fs.readFile(filePath, 'utf8'), proposalPayload.proposal.proposedContent);
+
+    const sensitive = await fetch(base + 'plan-update', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ path: 'secrets.json', instruction: 'Update this file.' }),
+    });
+    assert.equal(sensitive.status, 400);
+  } finally {
+    await new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
+    if (previousRoot === undefined) delete process.env.JINKY_PROJECTS_DIR; else process.env.JINKY_PROJECTS_DIR = previousRoot;
+    await fs.rm(root, { recursive: true, force: true });
+  }
+});
