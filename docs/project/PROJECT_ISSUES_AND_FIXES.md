@@ -1,3 +1,10 @@
+## Multi-line invoices and tax calculations missing — v1.6.590 (2026-12-31)
+
+- **Gap:** the initial DOCX invoice builder supported only one line and had no tax calculation or payment-details field.
+- **Fix:** added up to 40 editable line items, per-line quantity/unit-price calculations, manually entered tax percentage, optional payment details and notes. Totals use two-decimal rounding; invalid line counts, descriptions, quantities, prices, tax rates and numeric overflow are rejected. Existing single-line generator input remains supported.
+- **Validation:** regression-test source covers multiple lines, tax totals, payment details and invalid inputs. Tests, TypeScript, build and Office-app rendering have not been run.
+- **Limitations:** this is not accounting/tax software. It does not determine applicable tax rates, validate tax registration, issue sequential numbers, or submit/send invoices.
+
 ## Editable document and invoice creation missing — v1.6.589 (2026-12-31)
 
 - **Gap:** Jinky could extract text from DOCX/PPTX/XLSX and export a JSON knowledge backup, but had no user-facing editable Word document or invoice creation path.
