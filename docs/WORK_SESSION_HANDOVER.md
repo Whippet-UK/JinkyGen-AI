@@ -2086,3 +2086,33 @@ Blender-to-Unreal 5.9 game-asset exports now include source object scale and Eul
 
 
 - Natural-language productivity questions such as “what’s on my calendar?” and “when is my next meeting?” now route as read-only integration requests, alongside explicit check/search/get phrasing. Mutating verbs continue to override read-only classification. Commits: `4b67ab804baee81a41fc9a751a7970874a5d5f1b`, `162457859f1d5210a197cefbebda6bd0455c9c18`.
+
+
+## Jinky Jarvis prompt-pack resume checkpoint — 2026-12-31
+
+- User confirmed that the intended Jinky direction is the twelve-stage "Build Jarvis with Claude Opus 5.6" prompt pack already supplied in this conversation. This is a user-directed follow-on target to track separately; it does not silently reopen or rewrite the completed PanelForge roadmap/Phase 23 baseline. Preserve the existing local inference engine and current Jinky architecture. No paid provider, new model, credentials, or dependency is approved by this checkpoint.
+- Repository checkpoint reviewed before this documentation update: branch `main`, head `ef7ea978956f7d46463a1657c73a2e75c1726524` (2026-12-31 02:37:48 UTC). Recent mainline work already includes unified Jinky task history/progress, consented Computer Use history and resilient polling, plus natural-language productivity routing. Do not rebuild those foundations.
+- Existing foundations relevant to the prompt pack: local knowledge/RAG, curated persistent memory notes and a bounded local knowledge relationship map; local Kokoro TTS and Faster-Whisper STT sidecar; microphone device selection/recovery, RMS/VAD capture, voice interruption and echo suppression; bounded task planning/approval and consent-gated Computer Use. These are source/history observations, not proof of complete prompt-pack acceptance.
+
+### Speech-to-text status — important distinction
+
+- **Implemented in source:** `src/utils/jinkyVoice.ts` captures microphone audio, performs local RMS/silence-based utterance detection, resamples/encodes WAV and posts it to `/api/jinky/stt`. `tools/jinky_voice_sidecar.py` uses Faster-Whisper on CPU (`int8`, default model `base`) and returns transcript text. The server exposes STT readiness/loading/error diagnostics; the voice setup endpoint installs the Python packages and prepares/caches the configured Whisper model. If Whisper cannot load, the microphone is paused and the UI explains that setup is required.
+- **The earlier proxy-abort fix is in source:** v1.6.94 changed the TTS and STT proxy cancellation listener from `req.close` to `res.close`, separating client disconnects from timeouts. The issue register records VOICE-001/002 as fixed, and the user confirmed Kokoro speech playback. That confirmation is about **text-to-speech playback**, not proof that speech-to-text recognition worked end to end.
+- **Not confirmed:** no current repository evidence or user confirmation establishes that a real Windows microphone utterance was transcribed by Whisper and delivered to Jinky successfully after setup. Treat live STT as **implemented, runtime acceptance pending**, not as fixed/verified.
+- **Prompt 02 parity gap:** the PDF specifies browser `webkitSpeechRecognition` and a named `FINISH_MS = 900` buffer that joins recognition-finalized fragments across mid-sentence pauses. Current PanelForge uses local Faster-Whisper plus VAD; the capture code finalizes after about 1.4 seconds of silence and dispatches each transcript directly. There is no equivalent 900 ms cross-utterance aggregation in the inspected path. This is a real specification difference and a likely follow-up if pauses split the user's sentences; do not replace the existing local Whisper architecture without an explicit design decision.
+
+### Jarvis prompt-pack crosswalk state
+
+| Prompt | Current evidence/status |
+|---|---|
+| 01 Galaxy and brain | Partial foundations: local knowledge/RAG, curated notes and relationship map exist. Full 3D force-graph viewer and prompt-specific grounded chat flow not yet cross-checked. |
+| 02 Speech both ways | Partial: local TTS/STT and microphone capture exist. STT Windows acceptance pending; 900 ms phrase aggregation/wake-word parity not established. |
+| 03 Butler character | Existing assistant/persona behavior needs source-level parity check against the single shared persona, source-node display and truthful model identity requirements. |
+| 04 Growth and preflight | Persistent local notes/memory foundations exist; voice `remember that` capture, live graph insertion and prompt-pack preflight not yet verified. |
+| 05–08 Simulation window, builder, conversation and shelf | Detailed source/test crosswalk still pending. Do not infer delivery from the general creative orchestration baseline. |
+| 09 Camera and 10 Bench | Detailed source/test crosswalk still pending; paid Higgsfield or external Sculta integration is not approved by this checkpoint. |
+| 11 Hands | Existing consent-gated Computer Use and safety controls exist; exact prompt-pack model/drive protocol and acceptance still need comparison. |
+| 12 Jigsaw | Specific canvas jigsaw and end-to-end solve-through-real-drive acceptance not yet verified. |
+
+- **Immediate next actions:** (1) establish live STT acceptance using the existing status diagnostics and a short spoken phrase, recording exact status/error and transcript result; (2) if it fails, capture the sidecar/STT diagnostic and fix that path before adding features; (3) add/test a bounded 900 ms phrase-join buffer if needed to meet Prompt 02; (4) complete the remaining prompt-by-prompt source/test crosswalk and update statuses only with evidence.
+- **This checkpoint changed documentation only.** No application source, dependency, model, credential, or user machine setting was changed. No test, Windows runtime, microphone, or audio playback validation was run in this session.
