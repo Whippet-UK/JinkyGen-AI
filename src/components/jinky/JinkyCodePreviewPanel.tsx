@@ -130,6 +130,15 @@ function buildSandboxedPreviewHtml(rawHtml: string, previewId: string): string {
     try { Object.defineProperty(window, 'localStorage', { value: storageShim, configurable: true }); } catch (_) {}
     try { Object.defineProperty(window, 'sessionStorage', { value: storageShim, configurable: true }); } catch (_) {}
   }
+  window.PanelForgeJinky = {
+    reportState: function(state) {
+      try {
+        var json = JSON.stringify(state);
+        if (typeof json !== 'string' || json.length > 12000) throw new Error('Simulation state must serialize to 12,000 characters or fewer.');
+        window.parent.postMessage({ source: 'panelforge-jinky-preview', previewId: previewId, type: 'simulation-state', state: JSON.parse(json) }, '*');
+      } catch (err) { reportError('Simulation state was not shared: ' + (err && err.message ? err.message : String(err))); }
+    }
+  };
   window.addEventListener('error', function(event) {
     var msg = event && event.message ? event.message : 'Uncaught script error';
     if (event && typeof event.lineno === 'number' && event.lineno > 0) msg += ' (line ' + event.lineno + ')';
@@ -171,7 +180,7 @@ interface JinkyCodePreviewPanelProps {
   isParentResizing?: boolean;
   canFixWithJinky?: boolean;
   onAskJinkyToFix?: (errors: string[]) => void;
-  onClose: () => void;
+  onClose: () => void;\n  onRuntimeState?: (state: unknown) => void;
 }
 
 export const JinkyCodePreviewPanel: React.FC<JinkyCodePreviewPanelProps> = ({
@@ -231,7 +240,7 @@ export const JinkyCodePreviewPanel: React.FC<JinkyCodePreviewPanelProps> = ({
     const expectedId = previewId + ':' + String(reloadNonce);
     const onMessage = (event: MessageEvent) => {
       if (event.source !== iframeRef.current?.contentWindow) return;
-      const data = event.data as { source?: unknown; previewId?: unknown; message?: unknown } | null;
+      const data = event.data as { source?: unknown; previewId?: unknown; message?: unknown; type?: unknown; state?: unknown } | null;
       if (!data || data.source !== 'panelforge-jinky-preview' || data.previewId !== expectedId) return;
       if (typeof data.message !== 'string' || !data.message.trim()) return;
       setRuntimeErrors((current) => {
@@ -241,7 +250,7 @@ export const JinkyCodePreviewPanel: React.FC<JinkyCodePreviewPanelProps> = ({
     };
     window.addEventListener('message', onMessage);
     return () => window.removeEventListener('message', onMessage);
-  }, [previewId, reloadNonce]);
+  }, [previewId, reloadNonce, onRuntimeState]);
 
   useEffect(() => {
     if (!resizingHeight) return;
