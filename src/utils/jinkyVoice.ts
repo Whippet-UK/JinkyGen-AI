@@ -666,6 +666,8 @@ export async function startMicSilenceMonitor(options: {
   onTranscript: (text: string) => void;
   onError: (message: string) => void;
   onLevel?: (rms: number) => void;
+  deviceId?: string;
+  onDevices?: (devices: Array<{ deviceId: string; label: string }>, activeDeviceId: string) => void;
 }): Promise<MicCaptureController> {
   if (!navigator.mediaDevices?.getUserMedia) {
     throw new Error('Microphone capture is not supported in this browser.');
@@ -674,6 +676,7 @@ export async function startMicSilenceMonitor(options: {
   try {
     stream = await navigator.mediaDevices.getUserMedia({
       audio: {
+        ...(options.deviceId ? { deviceId: { exact: options.deviceId } } : {}),
         echoCancellation: true,
         noiseSuppression: true,
         autoGainControl: true,
@@ -719,6 +722,25 @@ export async function startMicSilenceMonitor(options: {
     await audioCtx.close().catch(() => undefined);
     throw error;
   }
+  const microphoneTrack = stream.getAudioTracks()[0];
+  const activeDeviceId = microphoneTrack?.getSettings().deviceId || '';
+  const reportInputDevices = async () => {
+    try {
+      const devices = await navigator.mediaDevices.enumerateDevices();
+      options.onDevices?.(
+        devices.filter(device => device.kind === 'audioinput').map((device, index) => ({
+          deviceId: device.deviceId,
+          label: device.label || `Microphone ${index + 1}`,
+        })),
+        activeDeviceId,
+      );
+    } catch {
+      // Device enumeration is diagnostic only; active capture remains available.
+    }
+  };
+  await reportInputDevices();
+  navigator.mediaDevices.addEventListener('devicechange', reportInputDevices);
+
   const source = audioCtx.createMediaStreamSource(stream);
   const processor = audioCtx.createScriptProcessor(2048, 1, 1);
   // ScriptProcessor needs an output connection to keep onaudioprocess firing in
@@ -857,7 +879,6 @@ export async function startMicSilenceMonitor(options: {
     }
   };
 
-  const microphoneTrack = stream.getAudioTracks()[0];
   const handleTrackEnded = () => {
     if (!stopped) options.onError('The microphone was disconnected or disabled. Reconnect it and start listening again.');
   };
@@ -877,6 +898,7 @@ export async function startMicSilenceMonitor(options: {
       if (stopped) return;
       stopped = true;
       microphoneTrack?.removeEventListener('ended', handleTrackEnded);
+      navigator.mediaDevices.removeEventListener('devicechange', reportInputDevices);
       audioCtx.removeEventListener('statechange', handleAudioContextStateChange);
       activeTranscription?.abort();
       activeTranscription = null;
