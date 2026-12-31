@@ -334,3 +334,62 @@ test('POST /api/jinky/tasks/propose-dag returns dependency-ordered stages enrich
 });
 
 
+
+
+test('DAG planner passes autonomous route hints to the local model and validates its returned plan', async () => {
+  const unregisterCapability = registerCreativeCapability({
+    id: 'planner-hint-test', purpose: 'Local planner hint integration test', operations: ['run'], outputs: ['result'],
+    accepts: ['text'], dependencies: [], execution: 'in-process', resource: 'low',
+    resourceDemand: { canRunSequentially: true }, availability: 'implemented',
+    permission: 'read', notes: 'Test-only local planner capability.',
+  });
+  const unregisterExecutor = registerJinkyTaskExecutor('planner-hint-test', 'run', async () => ({ message: 'planned' }));
+  let receivedHints: any = null;
+  const app = express();
+  app.use(express.json());
+  app.use((req, _res, next) => {
+    const address = (req.socket.remoteAddress ?? '').replace(/^::ffff:/, '');
+    (req as any).isLoopback = address === '127.0.0.1' || address === '::1';
+    next();
+  });
+  registerJinkyTaskServices(app, {
+    isLocalRequest: req => Boolean((req as any).isLoopback),
+    planWithLocalModel: async (_prompt, catalogue, hints) => {
+      receivedHints = hints;
+      assert.ok(catalogue.some(item => item.id === 'planner-hint-test' && item.operations.includes('run')));
+      return JSON.stringify({
+        schemaVersion: 1,
+        summary: 'Run the requested registered operation.',
+        nodes: [{ id: 'run-step', capabilityId: 'planner-hint-test', operation: 'run', purpose: 'Execute the approved test operation.', outputFormats: ['result'], inputs: {} }],
+      });
+    },
+  });
+  const server = app.listen(0, '127.0.0.1');
+  await new Promise<void>(resolve => server.once('listening', resolve));
+  const address = server.address();
+  if (!address || typeof address === 'string') throw new Error('Test server did not bind a TCP port.');
+  try {
+    const response = await fetch(`http://127.0.0.1:${address.port}/api/jinky/tasks/propose-dag`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        prompt: 'Inspect the current workspace.',
+        jobMode: 'auto-orchestrate',
+        preferredCapabilityId: 'planner-hint-test',
+        preferredOperation: 'run',
+      }),
+    });
+    assert.equal(response.status, 200);
+    const payload = await response.json() as any;
+    assert.equal(payload.plannerSource, 'local-model');
+    assert.equal(payload.nodeReadiness[0].capabilityId, 'planner-hint-test');
+    assert.deepEqual(receivedHints, {
+      jobMode: 'auto-orchestrate',
+      preferredCapabilityId: 'planner-hint-test',
+      preferredOperation: 'run',
+    });
+  } finally {
+    unregisterExecutor();
+    unregisterCapability();
+    await new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
+  }
+});
