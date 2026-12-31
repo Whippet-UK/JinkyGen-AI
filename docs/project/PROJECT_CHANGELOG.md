@@ -1,3 +1,11 @@
+## v1.6.555 — 2026-12-31 — Repair Jinky TypeScript/JSX validation blockers
+
+- Corrected unescaped apostrophes inside single-quoted Jinky system-prompt strings in `server.ts` and the structured-task integration test. These malformed strings caused the TypeScript parser to emit cascading errors later in the server file.
+- Removed a stray duplicate concept-node JSX fragment from the Local RAG knowledge graph. The valid mapped node list and edge list remain; this removes the unmatched JSX closing tokens that prevented the component from parsing.
+- No runtime behavior, model, provider, credential, dependency or configuration was intentionally changed. No avatar/UI redesign was made; the existing collapse control and wireframe avatar are preserved.
+- **Validation:** source-level inspection and GitHub commits only. A fresh Windows Actions run on the resulting main head is required; TypeScript, AudioDeck tests, remaining regression tests and production build are not yet verified.
+- **Files changed:** `server.ts`, `src/components/jinky/JinkyLocalRagPanel.tsx`, `tests/jinky-task-services.test.ts`, and the five project tracking records.
+
 ## v1.6.554 — 2026-12-31 — Record latest CI result and complete Jinky work queue
 
 - Rechecked main at `30ea25782bf49844a4955d8e0624dfe976a1c8c2` and completed Windows Actions run [52893166597](https://github.com/Whippet-UK/PanelForge/actions/runs/52893166597). The v1.6.553 WAV-fixture correction is validated: all 7 Voice Generator backend tests pass; all 10 GIF FFmpeg engine tests pass; Python syntax checks pass; locked npm dependencies and FFmpeg install succeed.
