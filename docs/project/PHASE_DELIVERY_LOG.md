@@ -3854,3 +3854,10 @@ Separate visual understanding of a user-selected screen/window from computer con
 - **Delivered in source:** restore handshake deduplication by preview nonce; 15-second session-save timeout; timeout cleanup on response, preview/content change and unmount; source-level regression assertions.
 - **Not changed:** models, dependencies, credentials, external providers, Gina_AI, existing avatar/collapse UI, or other studios.
 - **Validation:** GitHub writes confirmed. No tests, typecheck, build or browser runtime were executed. Runtime acceptance remains pending.
+
+## v1.6.567 — Executable Jinky simulation bridge regression harness (2026-12-31)
+
+- **Files uploaded:** `tests/jinky-code-preview.test.ts`; `docs/project/PROJECT_CHANGELOG.md`; `docs/project/PROJECT_ISSUES_AND_FIXES.md`; `docs/project/PHASE_DELIVERY_LOG.md`; `docs/history/INDEX.md`; `docs/WORK_SESSION_HANDOVER.md`.
+- **Delivered:** isolated Node VM harness executes the injected sandbox shim and exercises save, restore, telemetry, explicit registered action dispatch/result, late adapter registration and non-parent message rejection.
+- **Dependencies/runtime:** no package changes; no application runtime, model, provider, credential or UI changes.
+- **Validation:** GitHub source writes confirmed. Tests, typecheck, production build and browser iframe runtime were not executed. Test acceptance remains pending.
