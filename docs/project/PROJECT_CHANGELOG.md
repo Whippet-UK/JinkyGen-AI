@@ -311,3 +311,12 @@
 - **Files changed:** `src/components/jinky/JinkyTaskPlannerPanel.tsx` (new), `src/components/jinky/JinkyServiceWorkspace.tsx`, `docs/project/PROJECT_CHANGELOG.md`, `docs/project/PROJECT_ISSUES_AND_FIXES.md`, `docs/project/PHASE_DELIVERY_LOG.md`, `docs/history/INDEX.md`, `docs/WORK_SESSION_HANDOVER.md`.
 - **Dependencies:** none changed.
 
+
+
+## v1.6.559 — 2026-12-31 — Live simulation telemetry bridge into Jinky conversation
+
+- Added a sandbox-to-parent `window.PanelForgeJinky.reportState(snapshot)` bridge to Jinky Live App Preview. Messages are accepted only from the currently displayed iframe and matching preview nonce; runtime snapshots are JSON-serialised and capped at 12,000 characters.
+- The Jinky workspace retains the latest snapshot from the active preview and includes it with the next `/api/jinky/chat` request. The local chat route validates shape/size and injects the snapshot as explicitly untrusted runtime evidence, instructing Jinky to answer only from reported values and never claim an action occurred without execution evidence.
+- Updated Jinky's generation instructions so new interactive simulations publish compact telemetry at startup and when state changes. This makes state-grounded follow-up Q&A possible without scraping pixels or guessing simulation internals.
+- **Limit:** this is a one-way telemetry/context bridge. It does not yet provide a general command channel for changing arbitrary running simulations; supported changes still need explicit, registered actions. Existing preview content must opt in by calling the bridge. No local build, automated test or runtime session was run; source implementation only.
+- **Files changed:** `src/components/jinky/JinkyCodePreviewPanel.tsx`, `src/components/jinky/JinkyServiceWorkspace.tsx`, `server.ts`, project records and video crosswalk. No dependencies/models/providers/credentials changed.
