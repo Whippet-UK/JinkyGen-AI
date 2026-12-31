@@ -130,6 +130,32 @@ function buildSandboxedPreviewHtml(rawHtml: string, previewId: string): string {
     try { Object.defineProperty(window, 'localStorage', { value: storageShim, configurable: true }); } catch (_) {}
     try { Object.defineProperty(window, 'sessionStorage', { value: storageShim, configurable: true }); } catch (_) {}
   }
+  var actionHandlers = Object.create(null);
+  function publishActions() {
+    var actions = Object.keys(actionHandlers).map(function(id) { return actionHandlers[id].metadata; });
+    window.parent.postMessage({ source: 'panelforge-jinky-preview', previewId: previewId, type: 'simulation-actions', actions: actions }, '*');
+  }
+  window.addEventListener('message', function(event) {
+    if (event.source !== window.parent) return;
+    var data = event.data;
+    if (!data || data.source !== 'panelforge-jinky-command' || data.previewId !== previewId) return;
+    if (typeof data.commandId !== 'string' || typeof data.actionId !== 'string') return;
+    var entry = actionHandlers[data.actionId];
+    if (!entry) return;
+    try {
+      var payloadJson = JSON.stringify(data.payload);
+      if (typeof payloadJson !== 'string' || payloadJson.length > 4000) throw new Error('Command arguments exceed 4,000 characters.');
+      Promise.resolve(entry.handler(JSON.parse(payloadJson))).then(function(result) {
+        var resultJson = JSON.stringify(result === undefined ? { ok: true } : result);
+        if (typeof resultJson !== 'string' || resultJson.length > 4000) throw new Error('Action result exceeds 4,000 characters.');
+        window.parent.postMessage({ source: 'panelforge-jinky-preview', previewId: previewId, type: 'simulation-command-result', commandId: data.commandId, ok: true, result: JSON.parse(resultJson) }, '*');
+      }).catch(function(err) {
+        window.parent.postMessage({ source: 'panelforge-jinky-preview', previewId: previewId, type: 'simulation-command-result', commandId: data.commandId, ok: false, error: String(err && err.message ? err.message : err).slice(0, 500) }, '*');
+      });
+    } catch (err) {
+      window.parent.postMessage({ source: 'panelforge-jinky-preview', previewId: previewId, type: 'simulation-command-result', commandId: data.commandId, ok: false, error: String(err && err.message ? err.message : err).slice(0, 500) }, '*');
+    }
+  });
   window.PanelForgeJinky = {
     reportState: function(state) {
       try {
@@ -137,6 +163,14 @@ function buildSandboxedPreviewHtml(rawHtml: string, previewId: string): string {
         if (typeof json !== 'string' || json.length > 12000) throw new Error('Simulation state must serialize to 12,000 characters or fewer.');
         window.parent.postMessage({ source: 'panelforge-jinky-preview', previewId: previewId, type: 'simulation-state', state: JSON.parse(json) }, '*');
       } catch (err) { reportError('Simulation state was not shared: ' + (err && err.message ? err.message : String(err))); }
+    },
+    registerAction: function(id, description, handler) {
+      if (typeof id !== 'string' || !/^[a-z][a-z0-9._-]{0,63}$/.test(id)) throw new Error('Action id must be a lowercase identifier.');
+      if (typeof description !== 'string' || !description.trim() || description.length > 120) throw new Error('Action description must be 1–120 characters.');
+      if (typeof handler !== 'function') throw new Error('Action handler must be a function.');
+      actionHandlers[id] = { metadata: { id: id, description: description.trim() }, handler: handler };
+      publishActions();
+      return function() { delete actionHandlers[id]; publishActions(); };
     }
   };
   window.addEventListener('error', function(event) {
@@ -204,6 +238,9 @@ export const JinkyCodePreviewPanel: React.FC<JinkyCodePreviewPanelProps> = ({
   const [reloadNonce, setReloadNonce] = useState(0);
   const [copied, setCopied] = useState(false);
   const [runtimeErrors, setRuntimeErrors] = useState<string[]>([]);
+  const [simulationActions, setSimulationActions] = useState<Array<{ id: string; description: string }>>([]);
+  const [simulationArgs, setSimulationArgs] = useState<Record<string, string>>({});
+  const [simulationResults, setSimulationResults] = useState<string[]>([]);
   const [resizingHeight, setResizingHeight] = useState(false);
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
   const copyTimerRef = useRef<number | null>(null);
@@ -223,6 +260,9 @@ export const JinkyCodePreviewPanel: React.FC<JinkyCodePreviewPanelProps> = ({
 
   useEffect(() => {
     setRuntimeErrors([]);
+    setSimulationActions([]);
+    setSimulationArgs({});
+    setSimulationResults([]);
   }, [previewId, reloadNonce, artifact.html]);
 
   useEffect(() => () => {
@@ -242,16 +282,33 @@ export const JinkyCodePreviewPanel: React.FC<JinkyCodePreviewPanelProps> = ({
     const expectedId = previewId + ':' + String(reloadNonce);
     const onMessage = (event: MessageEvent) => {
       if (event.source !== iframeRef.current?.contentWindow) return;
-      const data = event.data as { source?: unknown; previewId?: unknown; message?: unknown; type?: unknown; state?: unknown } | null;
+      const data = event.data as { source?: unknown; previewId?: unknown; message?: unknown; type?: unknown; state?: unknown; actions?: unknown; commandId?: unknown; ok?: unknown; result?: unknown; error?: unknown } | null;
       if (!data || data.source !== 'panelforge-jinky-preview' || data.previewId !== expectedId) return;
       if (data.type === 'simulation-state') {
         try {
           const serialized = JSON.stringify(data.state);
           if (!serialized || serialized.length > 12000) return;
           onRuntimeState?.(JSON.parse(serialized) as unknown);
-        } catch {
-          return;
-        }
+        } catch { return; }
+        return;
+      }
+      if (data.type === 'simulation-actions') {
+        if (!Array.isArray(data.actions)) return;
+        const safeActions = data.actions.filter((item): item is { id: string; description: string } =>
+          Boolean(item) && typeof item === 'object' &&
+          typeof (item as { id?: unknown }).id === 'string' &&
+          /^[a-z][a-z0-9._-]{0,63}$/.test((item as { id: string }).id) &&
+          typeof (item as { description?: unknown }).description === 'string' &&
+          (item as { description: string }).description.length <= 120,
+        ).slice(0, 20);
+        setSimulationActions(safeActions);
+        return;
+      }
+      if (data.type === 'simulation-command-result') {
+        const detail = data.ok === true
+          ? 'Simulation action completed: ' + String(data.commandId ?? '') + ' · ' + JSON.stringify(data.result ?? {}).slice(0, 300)
+          : 'Simulation action failed: ' + String(data.error ?? 'Unknown error').slice(0, 300);
+        setSimulationResults(current => [...current.slice(-7), detail]);
         return;
       }
       if (typeof data.message !== 'string' || !data.message.trim()) return;
@@ -438,6 +495,42 @@ export const JinkyCodePreviewPanel: React.FC<JinkyCodePreviewPanelProps> = ({
           </div>
         )}
 
+        {simulationActions.length > 0 && viewMode === 'preview' && (
+          <section className="mt-3 rounded-lg border border-cyan-900/60 bg-[#090D12] p-3" aria-label="Registered simulation controls">
+            <div className="text-xs font-semibold text-cyan-200">Simulation controls</div>
+            <p className="mt-1 text-[10px] text-slate-500">These actions are registered by this preview. Sending an action is an explicit instruction to the running simulation; review its arguments before sending.</p>
+            <div className="mt-2 space-y-2">
+              {simulationActions.map(action => (
+                <div key={action.id} className="rounded border border-slate-800 p-2">
+                  <div className="text-xs text-slate-200">{action.description}</div>
+                  <div className="mt-1 font-mono text-[10px] text-slate-500">{action.id}</div>
+                  <textarea aria-label={action.id + ' arguments as JSON'} value={simulationArgs[action.id] ?? '{}'}
+                    onChange={event => setSimulationArgs(current => ({ ...current, [action.id]: event.target.value }))}
+                    rows={2} maxLength={4000} className="mt-2 w-full rounded border border-slate-700 bg-[#0E1218] p-2 font-mono text-[10px] text-slate-200" />
+                  <button type="button" onClick={() => {
+                    try {
+                      const payload = JSON.parse(simulationArgs[action.id] ?? '{}') as unknown;
+                      const serialized = JSON.stringify(payload);
+                      if (serialized.length > 4000) throw new Error('Arguments exceed 4,000 characters.');
+                      const commandId = Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
+                      iframeRef.current?.contentWindow?.postMessage({
+                        source: 'panelforge-jinky-command',
+                        previewId: previewId + ':' + String(reloadNonce),
+                        commandId,
+                        actionId: action.id,
+                        payload,
+                      }, '*');
+                      setSimulationResults(current => [...current.slice(-7), 'Sent approved action: ' + action.id + ' (' + commandId + ').']);
+                    } catch (cause) {
+                      setSimulationResults(current => [...current.slice(-7), cause instanceof Error ? cause.message : 'Invalid JSON arguments.']);
+                    }
+                  }} className="mt-2 rounded bg-cyan-800 px-2 py-1.5 text-[10px] font-semibold text-white hover:bg-cyan-700">Send approved action</button>
+                </div>
+              ))}
+            </div>
+            {simulationResults.length > 0 && <div className="mt-2 space-y-1" aria-live="polite">{simulationResults.map((item, index) => <p key={index} className="text-[10px] text-slate-400">{item}</p>)}</div>}
+          </section>
+        )}
         <div
           className={expanded ? 'mt-3 flex-1 min-h-0 overflow-hidden rounded-lg border border-slate-800 bg-[#0D1016]' : 'overflow-hidden rounded-lg border border-slate-800 bg-[#0D1016]'}
           style={expanded ? undefined : { height: heightPx }}
