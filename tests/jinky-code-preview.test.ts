@@ -3,7 +3,7 @@ import { Script } from 'node:vm';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildSandboxedPreviewHtml, extractPreviewArtifact } from '../src/components/jinky/JinkyCodePreviewPanel.tsx';
-import { parseJinkySimulationActionProposal, validateJinkySimulationActionArguments } from '../src/utils/jinkySimulationActions.ts';
+import { parseJinkySimulationActionProposal, sanitizeJinkySimulationActionCatalog, validateJinkySimulationActionArguments } from '../src/utils/jinkySimulationActions.ts';
 
 
 function createPreviewBridge(previewId = 'bridge-test:0') {
@@ -238,4 +238,24 @@ test('rejects malformed and oversized simulation argument schemas at registratio
   const bridge = createPreviewBridge();
   assert.throws(() => bridge.window.PanelForgeJinky.registerAction('bad-schema', 'Bad schema', () => ({}), { type: 'string' }), /must describe a JSON object/);
   assert.throws(() => bridge.window.PanelForgeJinky.registerAction('large-schema', 'Large schema', () => ({}), { type: 'object', note: 'x'.repeat(2100) }), /2,000 characters or fewer/);
+});
+
+
+test('sanitizes the simulation action catalogue consistently and rejects ambiguous entries', () => {
+  const valid = sanitizeJinkySimulationActionCatalog([
+    { id: 'set-count', description: ' Set the count ', argumentSchema: { type: 'object', properties: { count: { type: 'integer' } }, required: ['count'] } },
+    { id: 'reset', description: 'Reset simulation' },
+  ]);
+  assert.equal(valid.ok, true);
+  if (valid.ok) {
+    assert.deepEqual(valid.actions.map(action => action.id), ['set-count', 'reset']);
+    assert.equal(valid.actions[0].description, 'Set the count');
+  }
+  assert.equal(sanitizeJinkySimulationActionCatalog({}).ok, false);
+  assert.equal(sanitizeJinkySimulationActionCatalog([{ id: 'duplicate', description: 'One' }, { id: 'duplicate', description: 'Two' }]).ok, false);
+  assert.equal(sanitizeJinkySimulationActionCatalog([{ id: 'bad schema', description: 'Bad' }]).ok, false);
+  assert.equal(sanitizeJinkySimulationActionCatalog([{ id: 'bad-schema', description: 'Bad', argumentSchema: { type: 'string' } }]).ok, false);
+  assert.equal(sanitizeJinkySimulationActionCatalog([{ id: 'large-schema', description: 'Large', argumentSchema: { type: 'object', note: 'x'.repeat(2100) } }]).ok, false);
+  assert.equal(sanitizeJinkySimulationActionCatalog(Array.from({ length: 21 }, (_, index) => ({ id: 'action-' + index, description: 'Action' }))).ok, false);
+  assert.equal(sanitizeJinkySimulationActionCatalog([{ id: 'empty-description', description: '  ' }]).ok, false);
 });
