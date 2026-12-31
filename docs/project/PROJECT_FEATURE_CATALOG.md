@@ -1,3 +1,9 @@
+## Jinky microphone diagnostics and MCP confirmation hardening — v1.6.529
+
+- Voice controls now expose a live microphone input-level meter before speech recognition, helping distinguish an audio-device/Micstream signal problem from a Whisper model/cache problem. Device/permission failures and local Whisper setup failures are reported separately; Whisper setup failures pause repeated capture attempts while preserving working speech output and the repair action.
+- Opening or launching Blender/Unreal from Auto Orchestrate routes to the consent-gated Computer Use flow; requests to use Blender for a creative task remain in the registered studio/task planner.
+- MCP tool confirmations now elevate potentially destructive or externally consequential tool names/descriptions to a high-impact confirmation style. All calls still require explicit confirmation.
+
 ## Jinky local-model MCP integration planning — v1.6.528
 
 - The Local MCP Server Adapter now includes an "Ask Jinky" planner for enabled servers with discovered, explicitly allowlisted tools. The active local model sees only the server's currently allowed tool names, descriptions and schema summaries, and proposes one tool plus JSON arguments.
