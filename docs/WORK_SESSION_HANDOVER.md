@@ -1792,3 +1792,11 @@ Blender-to-Unreal 5.9 game-asset exports now include source object scale and Eul
 - The existing SHA-256 compare, one-use approval, durable version backup, path/extension restrictions, sensitive-file exclusions and 128 KB write limit remain authoritative. The AI planner has a smaller context-aware input bound and no shell/network/extra-file capability.
 - Added project-tool service coverage proving the proposal leaves the file unchanged and only the separate approved update writes it.
 - Commits: `b7ace260afd3007f4ae42bae2b80d82db544a208`, `62bd1849873110603e0333d648a6eff350512323`, `bdbf3778c7f8b1aa699ec689613357b0fce95c60`, `5be98ba1c5c7ba86071fb1ca1974a6480acc5730`, `5877bd8317eb8c07bdade54c31c7b140bcea6904`, `68cda2da00eafdaf1f3bd200fad59cfdd060d88b`, `6f63a8fe0918f621446dcd9ebfa84b79d6d70254`, `d73d8b3f397480a3623a4257393ef87acde85c1c`.
+
+
+## Jinky local-model workspace file create/edit workflows — 2026-12-31
+
+- Extended the Workspace Browser beyond AI-assisted edits of an existing selected file: users can now ask Jinky to draft a new text file at a chosen relative path. The server checks project-local path/extension rules, existing-file collisions and parent-folder existence before asking the active local model for a complete proposal.
+- Both create and edit are proposal-only. The user reviews the generated full contents in the existing editor and must then use the existing one-use `workspace.create` or `workspace.update` approval flow. Existing hash compare, version backup, sensitive-file exclusions and path restrictions remain unchanged.
+- Added project-tool tests for no-write-before-approval, existing destination conflict, and file creation/edit only after the one-use approval.
+- Commits: `ce678601ade7ecc0c117ec9a23b3b09952dda803`, `39d259d732d9a97ab1f1c1b1983453344726195b`, `4241a50008041f407fd9afee5d471d4dd563f584`, `b353a2497706dc4c686481b9982e2ff29d420e53`, `61d98cf3b3f8879e7588bcd71c04c784f437f9c5`, `ce35d8df542111252837a839ba57081a048f5596`, `f6097335ab1e43be21b00236830d0384b55f3d11`, `9d2be2418344bd9bfc9be45d1d9f0ca69d241f16`.
