@@ -1,6 +1,12 @@
 ## v1.6.573 — simulation action catalogue validation (2026-12-31)
 
 - Introduced a shared catalogue sanitizer and wired it into both the sandbox preview message receiver and `/api/jinky/chat` request boundary.
+- Consistently rejects duplicate/invalid IDs, malformed descriptions, invalid or oversized schemas, >20 entries and >4,000-character total catalogues; valid descriptions are trimmed.
+- Added regression test source. Tests/typecheck/build/browser acceptance not run.
+
+## v1.6.573 — simulation action catalogue validation (2026-12-31)
+
+- Introduced a shared catalogue sanitizer and wired it into both the sandbox preview message receiver and `/api/jinky/chat` request boundary.
 - Consistently rejects duplicate/invalid IDs, malformed descriptions, invalid or oversized schemas, >20 entries and >4,000-character total catalogues; valid descriptions are normalized once.
 - Added regression test source. Tests/typecheck/build/browser acceptance not run.
 
