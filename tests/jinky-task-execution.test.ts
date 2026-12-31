@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { registerCreativeCapability } from '../server/services/jinky-capability-registry.ts';
-import { validateJinkyTaskPlan } from '../server/services/jinky-task-orchestrator.ts';
+import { validateJinkyTaskPlan, type JinkyTaskPlan } from '../server/services/jinky-task-orchestrator.ts';
 import { executeJinkyTaskPlan, JinkyTaskExecutionError, registerJinkyTaskExecutor } from '../server/services/jinky-task-execution.ts';
 import { validateJinkyTaskDependencyReferences } from '../server/services/jinky-task-dependency-bindings.ts';
 
@@ -58,6 +58,7 @@ test('executes dependency order sequentially and passes exact dependency results
 
 test('resolves bounded direct-dependency references before creative task executors validate inputs', async () => {
   const projectId = '123e4567-e89b-42d3-a456-426614174000';
+  const sceneId = '223e4567-e89b-42d3-a456-426614174000';
   const unregisterProjectCapability = capability('audio-deck-create-project');
   const unregisterSceneCapability = capability('audio-deck-add-scene');
   const unregisterProjectExecutor = registerJinkyTaskExecutor('audio-deck-create-project', 'run', async () => ({
@@ -65,7 +66,7 @@ test('resolves bounded direct-dependency references before creative task executo
   }));
   const unregisterSceneExecutor = registerJinkyTaskExecutor('audio-deck-add-scene', 'run', async task => {
     assert.deepEqual(task.inputs, { projectId, title: 'Opening scene' });
-    return { scene: { id: '223e4567-e89b-42d3-a456-426614174000' } };
+    return { scene: { id: sceneId } };
   });
   try {
     const result = await executeJinkyTaskPlan(preview([
@@ -76,7 +77,7 @@ test('resolves bounded direct-dependency references before creative task executo
         purpose: 'Create the empty AudioDeck project.',
         dependsOn: [],
         inputAssets: [],
-        outputFormats: ['project'],
+        outputFormats: ['result'],
         inputs: { name: 'Launch film', productionType: 'narration' },
       },
       {
@@ -91,7 +92,7 @@ test('resolves bounded direct-dependency references before creative task executo
         },
       },
     ]), { approvedNodeIds: ['create-project', 'add-scene'] });
-    assert.equal((result.outputs['add-scene'] as any).scene.id, '223e4567-e89-42d3-a456-426614174000');
+    assert.equal((result.outputs['add-scene'] as any).scene.id, sceneId);
   } finally {
     unregisterSceneExecutor();
     unregisterProjectExecutor();
@@ -101,8 +102,8 @@ test('resolves bounded direct-dependency references before creative task executo
 });
 
 test('validates direct dependency bindings for non-MCP creative task nodes', () => {
-  const plan = {
-    schemaVersion: 1 as const,
+  const plan: JinkyTaskPlan = {
+    schemaVersion: 1,
     summary: 'Create an AudioDeck project and add a scene.',
     nodes: [
       {
@@ -111,6 +112,8 @@ test('validates direct dependency bindings for non-MCP creative task nodes', () 
         operation: 'create-project',
         purpose: 'Create the project.',
         dependsOn: [],
+        inputAssets: [],
+        outputFormats: ['project'],
         inputs: { name: 'Launch film', productionType: 'narration' },
       },
       {
@@ -130,7 +133,7 @@ test('validates direct dependency bindings for non-MCP creative task nodes', () 
     ...plan,
     nodes: [plan.nodes[0], { ...plan.nodes[1], dependsOn: [] }],
   };
-  assert.match(validateJinkyTaskDependencyReferences(undeclared).join(' '), /declared direct dependency/);
+  assert.match(validateJinkyTaskDependencyReferences(undeclared).join(' '), /declared direct dependenc(?:y|ies)/);
 });
 
 test('stops after a node failure and never starts its dependants', async () => {

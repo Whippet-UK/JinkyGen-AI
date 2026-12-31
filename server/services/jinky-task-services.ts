@@ -599,7 +599,7 @@ export function registerJinkyTaskServices(app: Express, deps: JinkyTaskServicesD
     const allCapabilities = listRegisteredCreativeCapabilities();
     const promptLower = prompt.toLowerCase();
     const promptTerms = new Set<string>((promptLower.match(/[a-z0-9]{3,}/g) ?? [])
-      .filter(term => !['the', 'and', 'for', 'with', 'that', 'from', 'into', 'please', 'help', 'make', 'this', 'then'].includes(term)));
+      .filter((term: string) => !['the', 'and', 'for', 'with', 'that', 'from', 'into', 'please', 'help', 'make', 'this', 'then'].includes(term)));
     // Expand common user phrasing into provider/tool vocabulary so the right
     // live MCP capabilities are visible even when tool names use API terminology.
     const addPromptAliases = (pattern: RegExp, aliases: string[]) => {

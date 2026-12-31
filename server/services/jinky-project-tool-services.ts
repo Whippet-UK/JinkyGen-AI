@@ -71,7 +71,8 @@ export function registerJinkyProjectToolServices(app: Express, deps: JinkyProjec
       if (source.truncated || (source.sourceBytes ?? Buffer.byteLength(source.content, 'utf8')) > 24 * 1024 || Buffer.byteLength(source.content, 'utf8') > 24 * 1024) {
         return res.status(413).json({ error: 'AI-assisted editing is limited to complete UTF-8 text files up to 24 KB. Use the manual editor for larger files.' });
       }
-      const proposal = await deps.planWorkspaceUpdate(instruction, source.path, source.content, source.sha256, controller.signal);
+      const sourcePath = source.path as string;
+      const proposal = await deps.planWorkspaceUpdate(instruction, sourcePath, source.content, source.sha256, controller.signal);
       if (controller.signal.aborted) return;
       if (proposal.status === 'clarification') {
         return res.json({ ok: false, status: 'clarification', message: proposal.message.slice(0, 800) });

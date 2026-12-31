@@ -50,6 +50,7 @@ import {
   switchJinkyVoiceModel,
   splitCompletedSentences,
   startMicSilenceMonitor,
+  type JinkyLocalModelChoice,
 } from '../../utils/jinkyVoice';
 import { ModelLicenseNotice } from '../common/ModelLicenseNotice';
 import { WireframeVoiceAvatar } from '../WireframeVoiceAvatar';
@@ -1833,7 +1834,7 @@ export const JinkyServiceWorkspace: React.FC = () => {
     }
   };
 
-  const switchModelFromVoice = async (model: JinkyModelOption, resumeMic: boolean) => {
+  const switchModelFromVoice = async (model: JinkyLocalModelChoice, resumeMic: boolean) => {
     const wasRunning = Boolean(status?.processRunning || status?.ready);
     let serviceStopped = !wasRunning;
     setBusyAction('model');

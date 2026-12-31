@@ -525,14 +525,14 @@ export function removeMissingRagFolderDocuments(
   scope: RagDocumentScope,
   projectId: string | null,
 ): { documents: RagDocument[]; removed: number } {
-  const prefix = folderPrefix.replace(/\\\\/g, '/').replace(/^\\/+|\\/+$/g, '');
-  if (!prefix || prefix.includes('..') || prefix.includes('\\0')) {
+  const prefix = folderPrefix.replace(/\\/g, '/').replace(/^\/+|\/+$/g, '');
+  if (!prefix || prefix.includes('..') || prefix.includes('\0')) {
     return { documents: [...existing], removed: 0 };
   }
-  const normalizedSeen = new Set(Array.from(seenPaths, path => path.replace(/\\\\/g, '/').toLocaleLowerCase('en-US')));
+  const normalizedSeen = new Set(Array.from(seenPaths, path => path.replace(/\\/g, '/').toLocaleLowerCase('en-US')));
   let removed = 0;
   const documents = existing.filter(doc => {
-    const path = doc.name.replace(/\\\\/g, '/');
+    const path = doc.name.replace(/\\/g, '/');
     const inSelectedFolder = path.startsWith(prefix + '/') && doc.scope === scope && doc.projectId === projectId;
     if (!inSelectedFolder || normalizedSeen.has(path.toLocaleLowerCase('en-US'))) return true;
     removed += 1;
@@ -659,7 +659,7 @@ export function convertIcsCalendarToText(source: string): string {
     const [, year, month, day, hour, minute, second, utc] = match;
     if (!hour) return `${year}-${month}-${day}${params.some(param => /^VALUE=DATE$/i.test(param)) ? ' (all-day)' : ''}`;
     const timezone = params.find(param => /^TZID=/i.test(param))?.slice(5).replace(/^"|"$/g, '');
-    return `${year}-${month}-${day} ${hour}:${minute}${second ? ':' + second : ''}${utc ? ' UTC' : timezone ? ' (' + timezone + ')' : ''}`;
+    return `${year}-${month}-${day} ${hour}:${minute}${second && second !== '00' ? ':' + second : ''}${utc ? ' UTC' : timezone ? ' (' + timezone + ')' : ''}`;
   };
   const events: string[] = [];
   let current: string[] | null = null;

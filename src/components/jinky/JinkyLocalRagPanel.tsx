@@ -21,7 +21,16 @@ import {
   type RagRetrievalMode,
 } from '../../utils/jinkyLocalRag';
 import { extractOfficeText, isSupportedOfficeFileName, MAX_OFFICE_ARCHIVE_BYTES } from '../../utils/jinkyOfficeExtraction';
-import { createEditableDocx, createInvoiceDocx } from '../../utils/jinkyDocxGenerator';
+import {
+  INVOICE_TAX_PRESETS,
+  createEditableDocx,
+  createInvoiceDocx,
+  formatSequentialInvoiceNumber,
+  loadInvoiceNumberState,
+  saveInvoiceNumberState,
+  type InvoiceNumberState,
+  type InvoiceTemplateId,
+} from '../../utils/jinkyDocxGenerator';
 import { InfoTooltip } from '../help/InfoTooltip';
 import { useInlineConfirm } from '../common/InlineConfirmDialog';
 
@@ -79,17 +88,32 @@ export const JinkyLocalRagPanel: React.FC<JinkyLocalRagPanelProps> = ({
   const [error, setError] = useState('');
   const [docTitle, setDocTitle] = useState('Project document');
   const [docBody, setDocBody] = useState('');
-  const [invoiceNumber, setInvoiceNumber] = useState('INV-001');
+  const [invoiceCounter, setInvoiceCounter] = useState<InvoiceNumberState>(() => loadInvoiceNumberState());
+  const [invoiceNumber, setInvoiceNumber] = useState(() => {
+    const initial = loadInvoiceNumberState();
+    return formatSequentialInvoiceNumber(initial.prefix, initial.nextSequence, { includeYear: initial.includeYear });
+  });
   const [invoiceDate, setInvoiceDate] = useState(new Date().toISOString().slice(0, 10));
   const [invoiceDueDate, setInvoiceDueDate] = useState('');
   const [invoiceSeller, setInvoiceSeller] = useState('');
+  const [invoiceSellerAddress, setInvoiceSellerAddress] = useState('');
+  const [invoiceSellerReg, setInvoiceSellerReg] = useState('');
+  const [invoiceSellerTaxId, setInvoiceSellerTaxId] = useState('');
   const [invoiceCustomer, setInvoiceCustomer] = useState('');
+  const [invoiceCustomerAddress, setInvoiceCustomerAddress] = useState('');
+  const [invoiceCustomerTaxId, setInvoiceCustomerTaxId] = useState('');
+  const [invoicePurchaseOrder, setInvoicePurchaseOrder] = useState('');
+  const [invoiceTemplate, setInvoiceTemplate] = useState<InvoiceTemplateId>('modern');
+  const [invoiceTaxPresetId, setInvoiceTaxPresetId] = useState('custom');
+  const [invoiceTaxLabel, setInvoiceTaxLabel] = useState('Tax');
+  const [invoiceReverseCharge, setInvoiceReverseCharge] = useState(false);
   const [invoiceLines, setInvoiceLines] = useState([{ id: 1, description: '', quantity: '1', unitPrice: '0' }]);
   const [nextInvoiceLineId, setNextInvoiceLineId] = useState(2);
   const [invoiceTaxRate, setInvoiceTaxRate] = useState('0');
   const [invoicePaymentDetails, setInvoicePaymentDetails] = useState('');
   const [invoiceCurrency, setInvoiceCurrency] = useState('GBP');
   const [invoiceNotes, setInvoiceNotes] = useState('');
+  const activeTaxPreset = INVOICE_TAX_PRESETS.find(preset => preset.id === invoiceTaxPresetId) ?? INVOICE_TAX_PRESETS[0];
   const invoicePreviewSubtotal = invoiceLines.reduce((sum, line) => {
     const quantity = Number(line.quantity), unitPrice = Number(line.unitPrice);
     return sum + (Number.isFinite(quantity) && Number.isFinite(unitPrice) ? Math.round((quantity * unitPrice + Number.EPSILON) * 100) / 100 : 0);
@@ -99,6 +123,26 @@ export const JinkyLocalRagPanel: React.FC<JinkyLocalRagPanelProps> = ({
   const invoicePreviewMoney = (amount: number) => new Intl.NumberFormat('en-GB', { style: 'currency', currency: invoiceCurrency }).format(amount);
   const invoiceLinesValid = invoiceLines.length > 0 && invoiceLines.every(line => line.description.trim() && Number.isFinite(Number(line.quantity)) && Number(line.quantity) > 0 && Number.isFinite(Number(line.unitPrice)) && Number(line.unitPrice) >= 0);
   const invoiceTaxValid = Number.isFinite(invoicePreviewTaxRate) && invoicePreviewTaxRate >= 0 && invoicePreviewTaxRate <= 100;
+  const applyTaxPreset = (presetId: string) => {
+    setInvoiceTaxPresetId(presetId);
+    const preset = INVOICE_TAX_PRESETS.find(item => item.id === presetId);
+    if (!preset) return;
+    setInvoiceTaxLabel(preset.taxLabel);
+    setInvoiceReverseCharge(Boolean(preset.reverseCharge));
+    if (preset.id !== 'custom') {
+      setInvoiceTaxRate(String(preset.ratePercent));
+      if (preset.defaultCurrency) setInvoiceCurrency(preset.defaultCurrency);
+    }
+    if (preset.legalNote && !invoiceNotes.includes(preset.legalNote)) {
+      setInvoiceNotes(prev => (prev.trim() ? `${prev.trim()}\n${preset.legalNote}` : preset.legalNote!));
+    }
+  };
+  const bumpInvoiceSequence = () => {
+    const nextState: InvoiceNumberState = { ...invoiceCounter, nextSequence: invoiceCounter.nextSequence + 1 };
+    setInvoiceCounter(nextState);
+    saveInvoiceNumberState(nextState);
+    setInvoiceNumber(formatSequentialInvoiceNumber(nextState.prefix, nextState.nextSequence, { includeYear: nextState.includeYear }));
+  };
 
   const visibleDocs = useMemo(
     () =>
@@ -616,49 +660,95 @@ export const JinkyLocalRagPanel: React.FC<JinkyLocalRagPanelProps> = ({
       )}
 
       <div className="rounded border border-slate-800 bg-[#0D1016] p-2 space-y-2">
-        <div className="flex items-center justify-between gap-2">
-          <div className="rounded border border-slate-800 bg-[#0D1016] p-2 space-y-2">
-        <div className="flex items-center justify-between gap-2">
-      <div className="rounded border border-slate-800 bg-[#0D1016] p-2 space-y-2">
-        <div><h4 className="text-[11px] font-semibold text-slate-200">Create editable Office files</h4><p className="text-[9px] text-slate-500">Generate genuine DOCX files locally. Nothing is uploaded or sent.</p></div>
+        <div>
+          <h4 className="text-[11px] font-semibold text-slate-200">Create editable Office files</h4>
+          <p className="text-[9px] text-slate-500">Generate genuine DOCX files locally with tax presets, legal details, sequential numbering and templates. Nothing is uploaded or sent.</p>
+        </div>
         <input value={docTitle} maxLength={180} onChange={e => setDocTitle(e.target.value)} placeholder="Document title" className="w-full rounded border border-slate-700 bg-[#0B0F15] px-2 py-1 text-[10px] text-slate-100" />
         <textarea value={docBody} onChange={e => setDocBody(e.target.value)} rows={4} maxLength={100000} placeholder="Write or paste document content…" className="w-full rounded border border-slate-700 bg-[#0B0F15] px-2 py-1 text-[10px] text-slate-100" />
-        <button type="button" disabled={!docTitle.trim() || !docBody.trim()} onClick={() => { try { const bytes=createEditableDocx(docTitle,docBody); const url=URL.createObjectURL(new Blob([bytes.buffer as ArrayBuffer],{type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'})); const a=document.createElement('a'); a.href=url; a.download=(docTitle.replace(/[^a-z0-9-_]+/gi,'-').replace(/^-|-$/g,'')||'document')+'.docx'; a.click(); URL.revokeObjectURL(url); setFeedback('Created editable DOCX document locally.'); onActivity?.('Created editable DOCX document',docTitle); } catch(cause) { setError(cause instanceof Error?cause.message:'Could not create DOCX document.'); } }} className="rounded border border-sky-500/40 bg-sky-500/10 px-2 py-1 text-[10px] text-sky-100 disabled:opacity-40">Create DOCX document</button>
+        <button type="button" disabled={!docTitle.trim() || !docBody.trim()} onClick={() => { try { const bytes = createEditableDocx(docTitle, docBody); const url = URL.createObjectURL(new Blob([bytes.buffer as ArrayBuffer], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' })); const a = document.createElement('a'); a.href = url; a.download = (docTitle.replace(/[^a-z0-9-_]+/gi, '-').replace(/^-|-$/g, '') || 'document') + '.docx'; a.click(); URL.revokeObjectURL(url); setFeedback('Created editable DOCX document locally.'); onActivity?.('Created editable DOCX document', docTitle); } catch (cause) { setError(cause instanceof Error ? cause.message : 'Could not create DOCX document.'); } }} className="rounded border border-sky-500/40 bg-sky-500/10 px-2 py-1 text-[10px] text-sky-100 disabled:opacity-40">Create DOCX document</button>
+
         <div className="border-t border-slate-800 pt-2 space-y-1.5">
-          <h5 className="text-[10px] font-semibold text-slate-200">Invoice</h5>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h5 className="text-[10px] font-semibold text-slate-200">Invoice</h5>
+            <div className="flex items-center gap-1.5">
+              <label className="text-[9px] text-slate-400">Template</label>
+              <select value={invoiceTemplate} onChange={e => setInvoiceTemplate(e.target.value as InvoiceTemplateId)} aria-label="Invoice template" className="rounded border border-slate-700 bg-[#0B0F15] px-1.5 py-0.5 text-[9px] text-slate-100">
+                <option value="modern">Modern</option>
+                <option value="classic">Classic</option>
+                <option value="minimal">Minimal</option>
+              </select>
+            </div>
+          </div>
+
           <div className="grid gap-1.5 sm:grid-cols-2">
-            <input value={invoiceNumber} maxLength={80} onChange={e=>setInvoiceNumber(e.target.value)} placeholder="Invoice number" className="rounded border border-slate-700 bg-[#0B0F15] px-2 py-1 text-[10px] text-slate-100"/>
-            <input type="date" value={invoiceDate} onChange={e=>setInvoiceDate(e.target.value)} aria-label="Invoice issue date" className="rounded border border-slate-700 bg-[#0B0F15] px-2 py-1 text-[10px] text-slate-100"/>
-            <input type="date" value={invoiceDueDate} onChange={e=>setInvoiceDueDate(e.target.value)} aria-label="Optional invoice due date" className="rounded border border-slate-700 bg-[#0B0F15] px-2 py-1 text-[10px] text-slate-100"/>
-            <input value={invoiceSeller} maxLength={180} onChange={e=>setInvoiceSeller(e.target.value)} placeholder="Seller / your business" className="rounded border border-slate-700 bg-[#0B0F15] px-2 py-1 text-[10px] text-slate-100"/>
-            <input value={invoiceCustomer} maxLength={180} onChange={e=>setInvoiceCustomer(e.target.value)} placeholder="Bill to / customer" className="rounded border border-slate-700 bg-[#0B0F15] px-2 py-1 text-[10px] text-slate-100"/>
+            <div className="flex gap-1">
+              <input value={invoiceNumber} maxLength={80} onChange={e => setInvoiceNumber(e.target.value)} placeholder="Invoice number" aria-label="Invoice number" className="flex-1 rounded border border-slate-700 bg-[#0B0F15] px-2 py-1 text-[10px] text-slate-100" />
+              <button type="button" onClick={bumpInvoiceSequence} title="Advance sequential invoice number" className="rounded border border-slate-700 px-2 py-1 text-[9px] text-sky-300 hover:bg-slate-800">Next #</button>
+            </div>
+            <input value={invoicePurchaseOrder} maxLength={80} onChange={e => setInvoicePurchaseOrder(e.target.value)} placeholder="Optional PO / reference" aria-label="Purchase order reference" className="rounded border border-slate-700 bg-[#0B0F15] px-2 py-1 text-[10px] text-slate-100" />
+            <input type="date" value={invoiceDate} onChange={e => setInvoiceDate(e.target.value)} aria-label="Invoice issue date" className="rounded border border-slate-700 bg-[#0B0F15] px-2 py-1 text-[10px] text-slate-100" />
+            <input type="date" value={invoiceDueDate} onChange={e => setInvoiceDueDate(e.target.value)} aria-label="Optional invoice due date" className="rounded border border-slate-700 bg-[#0B0F15] px-2 py-1 text-[10px] text-slate-100" />
+
+            <div className="space-y-1 rounded border border-slate-800/80 bg-[#0B0F15]/60 p-1.5">
+              <div className="text-[9px] font-semibold text-slate-400">Seller (From)</div>
+              <input value={invoiceSeller} maxLength={180} onChange={e => setInvoiceSeller(e.target.value)} placeholder="Seller / business name" className="w-full rounded border border-slate-700 bg-[#0B0F15] px-2 py-1 text-[10px] text-slate-100" />
+              <textarea value={invoiceSellerAddress} maxLength={400} rows={2} onChange={e => setInvoiceSellerAddress(e.target.value)} placeholder="Registered address (optional)" className="w-full rounded border border-slate-700 bg-[#0B0F15] px-2 py-1 text-[10px] text-slate-100" />
+              <div className="grid grid-cols-2 gap-1">
+                <input value={invoiceSellerReg} maxLength={80} onChange={e => setInvoiceSellerReg(e.target.value)} placeholder="Company Reg No." className="rounded border border-slate-700 bg-[#0B0F15] px-2 py-1 text-[9px] text-slate-100" />
+                <input value={invoiceSellerTaxId} maxLength={80} onChange={e => setInvoiceSellerTaxId(e.target.value)} placeholder="VAT / Tax ID" className="rounded border border-slate-700 bg-[#0B0F15] px-2 py-1 text-[9px] text-slate-100" />
+              </div>
+            </div>
+
+            <div className="space-y-1 rounded border border-slate-800/80 bg-[#0B0F15]/60 p-1.5">
+              <div className="text-[9px] font-semibold text-slate-400">Customer (Bill to)</div>
+              <input value={invoiceCustomer} maxLength={180} onChange={e => setInvoiceCustomer(e.target.value)} placeholder="Customer / company name" className="w-full rounded border border-slate-700 bg-[#0B0F15] px-2 py-1 text-[10px] text-slate-100" />
+              <textarea value={invoiceCustomerAddress} maxLength={400} rows={2} onChange={e => setInvoiceCustomerAddress(e.target.value)} placeholder="Billing address (optional)" className="w-full rounded border border-slate-700 bg-[#0B0F15] px-2 py-1 text-[10px] text-slate-100" />
+              <input value={invoiceCustomerTaxId} maxLength={80} onChange={e => setInvoiceCustomerTaxId(e.target.value)} placeholder="Customer VAT / Tax ID (optional)" className="w-full rounded border border-slate-700 bg-[#0B0F15] px-2 py-1 text-[9px] text-slate-100" />
+            </div>
+
             <div className="sm:col-span-2 space-y-1.5">
-              <div className="flex items-center justify-between"><span className="text-[10px] font-semibold text-slate-300">Line items</span><button type="button" disabled={invoiceLines.length>=40} onClick={()=>{setInvoiceLines(lines=>[...lines,{id:nextInvoiceLineId,description:'',quantity:'1',unitPrice:'0'}]);setNextInvoiceLineId(id=>id+1);}} className="rounded border border-slate-700 px-2 py-1 text-[9px] text-sky-300 disabled:opacity-40">Add line</button></div>
-              {invoiceLines.map((line,index)=><div key={line.id} className="grid grid-cols-12 gap-1.5">
-                <input value={line.description} maxLength={300} onChange={e=>setInvoiceLines(lines=>lines.map(item=>item.id===line.id?{...item,description:e.target.value}:item))} placeholder={`Description ${index+1}`} aria-label={`Invoice line ${index+1} description`} className="col-span-6 rounded border border-slate-700 bg-[#0B0F15] px-2 py-1 text-[10px] text-slate-100"/>
-                <input type="number" min="0.001" step="any" value={line.quantity} onChange={e=>setInvoiceLines(lines=>lines.map(item=>item.id===line.id?{...item,quantity:e.target.value}:item))} aria-label={`Invoice line ${index+1} quantity`} className="col-span-2 rounded border border-slate-700 bg-[#0B0F15] px-2 py-1 text-[10px] text-slate-100"/>
-                <input type="number" min="0" step="0.01" value={line.unitPrice} onChange={e=>setInvoiceLines(lines=>lines.map(item=>item.id===line.id?{...item,unitPrice:e.target.value}:item))} aria-label={`Invoice line ${index+1} unit price`} className="col-span-3 rounded border border-slate-700 bg-[#0B0F15] px-2 py-1 text-[10px] text-slate-100"/>
-                <button type="button" disabled={invoiceLines.length===1} onClick={()=>setInvoiceLines(lines=>lines.filter(item=>item.id!==line.id))} aria-label={`Remove invoice line ${index+1}`} className="col-span-1 text-rose-300 disabled:opacity-30">×</button>
+              <div className="flex items-center justify-between"><span className="text-[10px] font-semibold text-slate-300">Line items</span><button type="button" disabled={invoiceLines.length >= 40} onClick={() => { setInvoiceLines(lines => [...lines, { id: nextInvoiceLineId, description: '', quantity: '1', unitPrice: '0' }]); setNextInvoiceLineId(id => id + 1); }} className="rounded border border-slate-700 px-2 py-1 text-[9px] text-sky-300 disabled:opacity-40">Add line</button></div>
+              {invoiceLines.map((line, index) => <div key={line.id} className="grid grid-cols-12 gap-1.5">
+                <input value={line.description} maxLength={300} onChange={e => setInvoiceLines(lines => lines.map(item => item.id === line.id ? { ...item, description: e.target.value } : item))} placeholder={`Description ${index + 1}`} aria-label={`Invoice line ${index + 1} description`} className="col-span-6 rounded border border-slate-700 bg-[#0B0F15] px-2 py-1 text-[10px] text-slate-100" />
+                <input type="number" min="0.001" step="any" value={line.quantity} onChange={e => setInvoiceLines(lines => lines.map(item => item.id === line.id ? { ...item, quantity: e.target.value } : item))} aria-label={`Invoice line ${index + 1} quantity`} className="col-span-2 rounded border border-slate-700 bg-[#0B0F15] px-2 py-1 text-[10px] text-slate-100" />
+                <input type="number" min="0" step="0.01" value={line.unitPrice} onChange={e => setInvoiceLines(lines => lines.map(item => item.id === line.id ? { ...item, unitPrice: e.target.value } : item))} aria-label={`Invoice line ${index + 1} unit price`} className="col-span-3 rounded border border-slate-700 bg-[#0B0F15] px-2 py-1 text-[10px] text-slate-100" />
+                <button type="button" disabled={invoiceLines.length === 1} onClick={() => setInvoiceLines(lines => lines.filter(item => item.id !== line.id))} aria-label={`Remove invoice line ${index + 1}`} className="col-span-1 text-rose-300 disabled:opacity-30">×</button>
               </div>)}
             </div>
-            <select value={invoiceCurrency} onChange={e=>setInvoiceCurrency(e.target.value)} className="rounded border border-slate-700 bg-[#0B0F15] px-2 py-1 text-[10px] text-slate-100"><option value="GBP">GBP (£)</option><option value="USD">USD ($)</option><option value="EUR">EUR (€)</option><option value="AUD">AUD ($)</option><option value="CAD">CAD ($)</option></select>
-            <input type="number" min="0" max="100" step="0.01" value={invoiceTaxRate} onChange={e=>setInvoiceTaxRate(e.target.value)} aria-label="Tax rate percentage" placeholder="Tax rate %" className="rounded border border-slate-700 bg-[#0B0F15] px-2 py-1 text-[10px] text-slate-100"/>
-            <input value={invoicePaymentDetails} maxLength={1000} onChange={e=>setInvoicePaymentDetails(e.target.value)} placeholder="Optional payment details" className="rounded border border-slate-700 bg-[#0B0F15] px-2 py-1 text-[10px] text-slate-100 sm:col-span-2"/>
-            <input value={invoiceNotes} maxLength={2000} onChange={e=>setInvoiceNotes(e.target.value)} placeholder="Optional notes / payment terms" className="rounded border border-slate-700 bg-[#0B0F15] px-2 py-1 text-[10px] text-slate-100 sm:col-span-2"/>
+
+            <select value={invoiceTaxPresetId} onChange={e => applyTaxPreset(e.target.value)} aria-label="Tax jurisdiction preset" className="rounded border border-slate-700 bg-[#0B0F15] px-2 py-1 text-[10px] text-slate-100 sm:col-span-2">
+              {INVOICE_TAX_PRESETS.map(preset => <option key={preset.id} value={preset.id}>{preset.label}</option>)}
+            </select>
+            <select value={invoiceCurrency} onChange={e => setInvoiceCurrency(e.target.value)} aria-label="Invoice currency" className="rounded border border-slate-700 bg-[#0B0F15] px-2 py-1 text-[10px] text-slate-100"><option value="GBP">GBP (£)</option><option value="USD">USD ($)</option><option value="EUR">EUR (€)</option><option value="AUD">AUD ($)</option><option value="CAD">CAD ($)</option></select>
+            <div className="flex gap-1">
+              <input value={invoiceTaxLabel} maxLength={32} onChange={e => setInvoiceTaxLabel(e.target.value)} aria-label="Tax label" placeholder="Label" className="w-20 rounded border border-slate-700 bg-[#0B0F15] px-2 py-1 text-[10px] text-slate-100" />
+              <input type="number" min="0" max="100" step="0.01" value={invoiceTaxRate} onChange={e => { setInvoiceTaxPresetId('custom'); setInvoiceTaxRate(e.target.value); }} aria-label="Tax rate percentage" placeholder="Tax %" className="flex-1 rounded border border-slate-700 bg-[#0B0F15] px-2 py-1 text-[10px] text-slate-100" />
+            </div>
+            <label className="sm:col-span-2 flex items-center gap-1.5 text-[9px] text-slate-300">
+              <input type="checkbox" checked={invoiceReverseCharge} onChange={e => setInvoiceReverseCharge(e.target.checked)} className="rounded border-slate-600" />
+              Include cross-border B2B reverse-charge notice
+            </label>
+            <input value={invoicePaymentDetails} maxLength={1000} onChange={e => setInvoicePaymentDetails(e.target.value)} placeholder="Optional payment details (bank sort code / IBAN / account)" className="rounded border border-slate-700 bg-[#0B0F15] px-2 py-1 text-[10px] text-slate-100 sm:col-span-2" />
+            <textarea value={invoiceNotes} maxLength={2000} rows={2} onChange={e => setInvoiceNotes(e.target.value)} placeholder="Optional notes / payment terms" className="rounded border border-slate-700 bg-[#0B0F15] px-2 py-1 text-[10px] text-slate-100 sm:col-span-2" />
             <div className="sm:col-span-2 rounded border border-slate-700/70 bg-[#0B0F15] p-2 text-[10px]">
               <div className="flex justify-between text-slate-400"><span>Subtotal</span><span>{invoicePreviewMoney(invoicePreviewSubtotal)}</span></div>
-              <div className="flex justify-between text-slate-400"><span>Tax ({invoiceTaxValid ? invoicePreviewTaxRate : 0}%)</span><span>{invoicePreviewMoney(invoicePreviewTax)}</span></div>
-              <div className="mt-1 flex justify-between border-t border-slate-700 pt-1 font-semibold text-slate-100"><span>Total due (preview)</span><span>{invoicePreviewMoney(invoicePreviewSubtotal + invoicePreviewTax)}</span></div>
+              <div className="flex justify-between text-slate-400"><span>{invoiceTaxLabel || 'Tax'} ({invoiceTaxValid ? invoicePreviewTaxRate : 0}%)</span><span>{invoicePreviewMoney(invoicePreviewTax)}</span></div>
+              <div className="mt-1 flex justify-between border-t border-slate-700 pt-1 font-semibold text-slate-100"><span>Total due (preview · {invoiceTemplate})</span><span>{invoicePreviewMoney(invoicePreviewSubtotal + invoicePreviewTax)}</span></div>
               {!invoiceLinesValid || !invoiceTaxValid ? <p className="mt-1 text-amber-300">Complete every line with a valid quantity and price, and enter a tax rate from 0 to 100.</p> : null}
             </div>
           </div>
-          <button type="button" disabled={!invoiceNumber.trim()||!invoiceDate||!invoiceSeller.trim()||!invoiceCustomer.trim()||!invoiceLinesValid||!invoiceTaxValid} onClick={() => { try { const bytes=createInvoiceDocx({invoiceNumber,issueDate:invoiceDate,dueDate:invoiceDueDate||undefined,seller:invoiceSeller,customer:invoiceCustomer,lineItems:invoiceLines.map(line=>({description:line.description,quantity:Number(line.quantity),unitPrice:Number(line.unitPrice)})),taxRatePercent:Number(invoiceTaxRate),currency:invoiceCurrency,paymentDetails:invoicePaymentDetails,notes:invoiceNotes}); const url=URL.createObjectURL(new Blob([bytes.buffer as ArrayBuffer],{type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'})); const a=document.createElement('a'); a.href=url; a.download=(invoiceNumber.replace(/[^a-z0-9-_]+/gi,'-')||'invoice')+'.docx'; a.click(); URL.revokeObjectURL(url); setFeedback('Created editable invoice DOCX locally. Check applicable tax treatment and payment details before issue.'); onActivity?.('Created editable invoice DOCX',invoiceNumber); } catch(cause) { setError(cause instanceof Error?cause.message:'Could not create invoice.'); } }} className="rounded border border-emerald-500/40 bg-emerald-500/10 px-2 py-1 text-[10px] text-emerald-100 disabled:opacity-40">Create invoice DOCX</button>
-          <p className="text-[9px] text-amber-300/80">Supports up to 40 lines and a manually entered tax rate. Tax rules, registration details, payment references and invoice numbering still require review; this is not tax/accounting software.</p>
-</div>
+          <button type="button" disabled={!invoiceNumber.trim() || !invoiceDate || !invoiceSeller.trim() || !invoiceCustomer.trim() || !invoiceLinesValid || !invoiceTaxValid} onClick={() => { try { const bytes = createInvoiceDocx({ invoiceNumber, issueDate: invoiceDate, dueDate: invoiceDueDate || undefined, seller: invoiceSeller, sellerAddress: invoiceSellerAddress || undefined, sellerRegistration: invoiceSellerReg || undefined, sellerTaxId: invoiceSellerTaxId || undefined, customer: invoiceCustomer, customerAddress: invoiceCustomerAddress || undefined, customerTaxId: invoiceCustomerTaxId || undefined, purchaseOrder: invoicePurchaseOrder || undefined, lineItems: invoiceLines.map(line => ({ description: line.description, quantity: Number(line.quantity), unitPrice: Number(line.unitPrice) })), taxRatePercent: Number(invoiceTaxRate), taxLabel: invoiceTaxLabel || 'Tax', taxJurisdiction: activeTaxPreset.jurisdiction || undefined, reverseCharge: invoiceReverseCharge, template: invoiceTemplate, currency: invoiceCurrency, paymentDetails: invoicePaymentDetails, notes: invoiceNotes }); const url = URL.createObjectURL(new Blob([bytes.buffer as ArrayBuffer], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' })); const a = document.createElement('a'); a.href = url; a.download = (invoiceNumber.replace(/[^a-z0-9-_]+/gi, '-') || 'invoice') + '.docx'; a.click(); URL.revokeObjectURL(url); const createdNum = invoiceNumber; bumpInvoiceSequence(); setFeedback(`Created ${createdNum}.docx (${invoiceTemplate}) locally and advanced sequence number.`); onActivity?.('Created editable invoice DOCX', createdNum); } catch (cause) { setError(cause instanceof Error ? cause.message : 'Could not create invoice.'); } }} className="rounded border border-emerald-500/40 bg-emerald-500/10 px-2 py-1 text-[10px] text-emerald-100 disabled:opacity-40">Create invoice DOCX</button>
+          <p className="text-[9px] text-amber-300/80">Local-only invoice builder with presets, legal fields, templates and sequential numbering. Verify applicable tax treatment with an accountant before issuing.</p>
+        </div>
       </div>
 
-          <div><h4 className="text-[11px] font-semibold text-slate-200">Persistent memory notes</h4>
-            <p className="text-[9px] text-slate-500">Curated notes stored in the local knowledge index and available to retrieval.</p></div>
+      <div className="rounded border border-slate-800 bg-[#0D1016] p-2 space-y-2">
+        <div className="flex items-center justify-between gap-2">
+          <div>
+            <h4 className="text-[11px] font-semibold text-slate-200">Persistent memory notes</h4>
+            <p className="text-[9px] text-slate-500">Curated notes stored in the local knowledge index and available to retrieval.</p>
+          </div>
           <span className="text-[9px] text-slate-500">{memoryDocuments.length} in this scope</span>
         </div>
         <div className="grid gap-1.5 sm:grid-cols-[180px_1fr]">
@@ -683,8 +773,12 @@ export const JinkyLocalRagPanel: React.FC<JinkyLocalRagPanelProps> = ({
         </div>}
       </div>
 
-      <div><h4 className="text-[11px] font-semibold text-slate-200">Knowledge relationships</h4>
-            <p className="text-[9px] text-slate-500">Local co-occurrence map · {knowledgeGraph.nodes.length} concepts · {knowledgeGraph.edges.length} links</p></div>
+      <div className="rounded border border-slate-800 bg-[#0D1016] p-2 space-y-2">
+        <div className="flex items-center justify-between gap-2">
+          <div>
+            <h4 className="text-[11px] font-semibold text-slate-200">Knowledge relationships</h4>
+            <p className="text-[9px] text-slate-500">Local co-occurrence map · {knowledgeGraph.nodes.length} concepts · {knowledgeGraph.edges.length} links</p>
+          </div>
           <span className="text-[9px] text-slate-500">Enabled, in-scope sources</span>
         </div>
         {knowledgeGraph.nodes.length ? <div className="space-y-2">

@@ -8,8 +8,10 @@ import {
   convertIcsCalendarToText,
   isAllowedRagFileName,
   isRagSourceMetadataUnchanged,
+  mergeRagDocumentCollection,
   normalizeRagDocumentCollection,
   MAX_RAG_TOTAL_BYTES,
+  removeMissingRagFolderDocuments,
   retrieveLocalRagContext,
   sanitizeRagDocument,
   upsertRagDocumentCollection,
@@ -17,9 +19,10 @@ import {
   type RagDocument,
 } from '../src/utils/jinkyLocalRag.ts';
 
-function makeDoc(overrides: Partial<RagDocument> & { name: string; content: string }): RagDocument {
+function makeDoc(overrides: Partial<RagDocument> & { name: string; content?: string }): RagDocument {
   const clean = sanitizeRagDocument({
     id: overrides.id ?? `doc-${overrides.name}`,
+    content: overrides.content ?? 'Sample document content.',
     scope: overrides.scope ?? 'global',
     projectId: overrides.projectId ?? null,
     enabled: overrides.enabled ?? true,
@@ -198,7 +201,7 @@ test('normalizeRagDocumentCollection deduplicates IDs and enforces the total byt
   const later = makeDoc({ id: 'later', name: 'later.md', content: 'later source' });
   const bounded = normalizeRagDocumentCollection([first, duplicate, ...fullDocs, later]);
   assert.equal(bounded[0].id, 'same-id');
-  assert.equal(bounded.filter(doc => doc.id.startsWith('large-')).length, 9);
+  assert.equal(bounded.filter(doc => doc.id.startsWith('large-')).length, 10);
   assert.equal(bounded.at(-1)?.id, 'later');
   assert.ok(bounded.reduce((sum, doc) => sum + doc.sizeBytes, 0) <= MAX_RAG_TOTAL_BYTES);
 });
@@ -247,7 +250,7 @@ test('retrieval avoids filling context with overlapping chunks from the same sou
   const repeatedPassages = Array.from({ length: 15 }, (_, index) =>
     `Section ${index + 1}: turbine calibration reference ${'detail '.repeat(35)}`,
   );
-  const doc = makeDoc({ name: 'long-manual.md', content: repeatedPassages.join('\\n') });
+  const doc = makeDoc({ name: 'long-manual.md', content: repeatedPassages.join('\n') });
   const result = retrieveLocalRagContext('turbine calibration', [doc], null, { topK: 6, mode: 'lexical' });
   assert.ok(result.hits.length >= 2);
   for (let i = 0; i < result.hits.length; i += 1) {

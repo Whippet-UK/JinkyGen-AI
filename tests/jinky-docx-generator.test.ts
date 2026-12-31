@@ -1,6 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createEditableDocx, createInvoiceDocx } from '../src/utils/jinkyDocxGenerator.ts';
+import {
+  INVOICE_TAX_PRESETS,
+  createEditableDocx,
+  createInvoiceDocx,
+  formatSequentialInvoiceNumber,
+} from '../src/utils/jinkyDocxGenerator.ts';
 
 function readStoredZip(bytes: Uint8Array): Map<string, string> {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
@@ -34,9 +39,9 @@ test('editable document generator produces a complete Office Open XML package', 
   assert.match(entries.get('word/document.xml')!, /Project plan/);
   assert.match(entries.get('word/document.xml')!, /Milestones &amp; delivery/);
   assert.match(entries.get('word/document.xml')!, /w:pStyle w:val="Title"/);
-  const controlSafe = readStoredZip(createEditableDocx('Safe title', 'A\\u0000B')).get('word/document.xml')!;
+  const controlSafe = readStoredZip(createEditableDocx('Safe title', 'A\u0000B')).get('word/document.xml')!;
   assert.match(controlSafe, /AB/);
-  assert.doesNotMatch(controlSafe, /\\u0000/);
+  assert.doesNotMatch(controlSafe, /\u0000/);
 });
 
 test('invoice generator creates editable invoice fields and calculates line totals', () => {
@@ -61,11 +66,11 @@ test('DOCX generators reject incomplete content, invalid quantities and overflow
   assert.throws(() => createEditableDocx(' ', 'body'), /title/);
   assert.throws(() => createEditableDocx('Title', ' '), /body/);
   assert.throws(() => createInvoiceDocx({
-    invoiceNumber: 'INV', issueDate: 'today', seller: 'Seller', customer: 'Buyer',
+    invoiceNumber: 'INV', issueDate: '2026-12-31', seller: 'Seller', customer: 'Buyer',
     description: 'Work', quantity: 0, unitPrice: 10,
-  }), /quantity/);
+  }), /quantities/);
   assert.throws(() => createInvoiceDocx({
-    invoiceNumber: 'INV', issueDate: 'today', seller: 'Seller', customer: 'Buyer',
+    invoiceNumber: 'INV', issueDate: '2026-12-31', seller: 'Seller', customer: 'Buyer',
     description: 'Work', quantity: Number.MAX_VALUE, unitPrice: Number.MAX_VALUE,
   }), /numeric range/);
 });
@@ -127,4 +132,43 @@ test('invoice generator accepts real ISO dates and rejects unsupported currencie
   assert.doesNotThrow(() => createInvoiceDocx(base));
   assert.doesNotThrow(() => createInvoiceDocx({ ...base, currency: 'EUR' }));
   assert.throws(() => createInvoiceDocx({ ...base, currency: 'XXX' }), /Currency must be one of/);
+});
+
+test('invoice generator supports legal details, tax labels, reverse charge and templates', () => {
+  const xml = readStoredZip(createInvoiceDocx({
+    invoiceNumber: formatSequentialInvoiceNumber('PF', 7, { year: 2026 }),
+    issueDate: '2026-12-31',
+    seller: 'PanelForge Ltd',
+    sellerAddress: '10 High Street\nLondon EC1A 1AA',
+    sellerRegistration: '12345678',
+    sellerTaxId: 'GB123456789',
+    customer: 'Euro Client GmbH',
+    customerAddress: 'Unter den Linden 1\nBerlin',
+    customerTaxId: 'DE987654321',
+    purchaseOrder: 'PO-2026-99',
+    lineItems: [{ description: 'Consulting', quantity: 1, unitPrice: 500 }],
+    taxRatePercent: 0,
+    taxLabel: 'VAT',
+    taxJurisdiction: 'Cross-border B2B',
+    reverseCharge: true,
+    template: 'modern',
+    currency: 'EUR',
+  })).get('word/document.xml')!;
+  assert.match(xml, /PF-2026-0007/);
+  assert.match(xml, /TAX INVOICE|INVOICE — PF-2026-0007/);
+  assert.match(xml, /Company Reg No: 12345678/);
+  assert.match(xml, /VAT \/ Tax ID: GB123456789/);
+  assert.match(xml, /DE987654321/);
+  assert.match(xml, /PO-2026-99/);
+  assert.match(xml, /Reverse charge/);
+  assert.ok(INVOICE_TAX_PRESETS.some(p => p.id === 'uk-vat-20' && p.ratePercent === 20));
+  assert.equal(formatSequentialInvoiceNumber('INV', 42, { includeYear: false }), 'INV-0042');
+  for (const template of ['classic', 'modern', 'minimal'] as const) {
+    const pkg = readStoredZip(createInvoiceDocx({
+      invoiceNumber: 'INV-TPL', issueDate: '2026-12-31', seller: 'S', customer: 'C',
+      description: 'Item', quantity: 1, unitPrice: 10, template,
+    }));
+    assert.ok(pkg.has('word/styles.xml'));
+    assert.ok(pkg.has('word/document.xml'));
+  }
 });

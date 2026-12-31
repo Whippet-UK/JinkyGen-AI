@@ -24,10 +24,10 @@ export function resolveJinkyTaskArgumentReferences(
     if (Object.keys(reference).length !== 2 || !Object.prototype.hasOwnProperty.call(reference, 'nodeId') || !Object.prototype.hasOwnProperty.call(reference, 'path')) {
       throw new Error('A Jinky dependency reference must contain only nodeId and path.');
     }
-    if (!nodeId || !node.dependsOn.includes(nodeId) || !path || path.length > 240 || !/^[A-Za-z0-9_-]+(?:\\.(?:[A-Za-z0-9_-]+)|\\[\\d{1,4}\\])*$/.test(path)) {
+    if (!nodeId || !node.dependsOn.includes(nodeId) || !path || path.length > 240 || !/^[A-Za-z0-9_-]+(?:\.(?:[A-Za-z0-9_-]+)|\[\d{1,4}\])*$/.test(path)) {
       throw new Error('A Jinky dependency reference must point to a declared direct dependency and a bounded result path.');
     }
-    const segments = path.replace(/\\[(\\d{1,4})\\]/g, '.$1').split('.').filter(Boolean);
+    const segments = path.replace(/\[(\d{1,4})\]/g, '.$1').split('.').filter(Boolean);
     if (!segments.length || segments.length > 12 || segments.some(segment =>
       !/^[A-Za-z0-9_-]{1,80}$/.test(segment) || ['__proto__', 'prototype', 'constructor'].includes(segment)
     )) {
@@ -35,7 +35,7 @@ export function resolveJinkyTaskArgumentReferences(
     }
     let resolved: unknown = dependencyResults.get(nodeId);
     for (const segment of segments) {
-      if (Array.isArray(resolved) && /^\\d+$/.test(segment)) {
+      if (Array.isArray(resolved) && /^\d+$/.test(segment)) {
         resolved = resolved[Number(segment)];
       } else if (resolved && typeof resolved === 'object' && Object.prototype.hasOwnProperty.call(resolved, segment)) {
         resolved = (resolved as Record<string, unknown>)[segment];
@@ -78,9 +78,9 @@ export function validateJinkyTaskDependencyReferences(plan: JinkyTaskPlan): stri
       }
       const nodeId = typeof ref.nodeId === 'string' ? ref.nodeId : '';
       const path = typeof ref.path === 'string' ? ref.path : '';
-      const segments = path.replace(/\\[(\\d{1,4})\\]/g, '.$1').split('.').filter(Boolean);
+      const segments = path.replace(/\[(\d{1,4})\]/g, '.$1').split('.').filter(Boolean);
       if (!nodeId || !node.dependsOn.includes(nodeId) || !path || path.length > 240
-        || !/^[A-Za-z0-9_-]+(?:\\.(?:[A-Za-z0-9_-]+)|\\[\\d{1,4}\\])*$/.test(path)
+        || !/^[A-Za-z0-9_-]+(?:\.(?:[A-Za-z0-9_-]+)|\[\d{1,4}\])*$/.test(path)
         || !segments.length || segments.length > 12
         || segments.some(segment => !/^[A-Za-z0-9_-]{1,80}$/.test(segment) || ['__proto__', 'prototype', 'constructor'].includes(segment))) {
         errors.push(`Node "${node.id}" must reference a safe result path from one of its declared direct dependencies.`);

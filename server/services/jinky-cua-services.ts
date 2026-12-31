@@ -198,7 +198,7 @@ export function registerJinkyCuaServices(app: Express, deps: JinkyCuaServiceDeps
             await recordJinkyTaskNodeOutput(taskJobId, 'desktop-session', {
               capabilityId: 'computer-use',
               operation: 'live-session',
-              recordedAt: lastSessionFinishedAt,
+              recordedAt: new Date().toISOString(),
               message: `${result.status}: ${result.summary} (${result.stepsExecuted} steps).`,
               assets: [],
             });

@@ -792,11 +792,10 @@ export function isLikelyJinkyTtsEcho(transcript: string, spokenTexts: readonly s
     .replace(/\s+/g, ' ');
   const text = normalize(transcript);
   if (!text) return false;
-  const compactText = text.replace(/\s/g, '');
-  if (compactText.length >= 8 && spokenTexts.some((spoken) => normalize(spoken).includes(text))) return true;
-
   const words = text.split(' ').filter(Boolean);
   if (words.length < 3) return false;
+  const compactText = text.replace(/\s/g, '');
+  if (compactText.length >= 8 && spokenTexts.some((spoken) => normalize(spoken).includes(text))) return true;
   return spokenTexts.some((spoken) => {
     const spokenWords = normalize(spoken).split(' ').filter(Boolean);
     let cursor = 0;
