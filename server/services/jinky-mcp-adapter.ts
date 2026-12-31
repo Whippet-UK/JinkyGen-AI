@@ -25,6 +25,7 @@ export interface McpDiscoveredTool {
   name: string;
   description: string;
   inputSchemaSummary: string;
+  outputSchemaSummary?: string;
 }
 
 export interface McpServerConfig {
@@ -149,6 +150,7 @@ function loadConfig(configPath: string): McpConfigFile {
                 name: t.name,
                 description: typeof t.description === 'string' ? t.description.slice(0, 240) : '',
                 inputSchemaSummary: typeof t.inputSchemaSummary === 'string' ? t.inputSchemaSummary.slice(0, 240) : 'object',
+                outputSchemaSummary: typeof t.outputSchemaSummary === 'string' ? t.outputSchemaSummary.slice(0, 360) : '',
               }))
           : [],
       });
@@ -415,6 +417,7 @@ export function registerJinkyMcpAdapterServices(app: Express, deps: JinkyMcpAdap
           name: String(t.name),
           description: typeof t.description === 'string' ? t.description.slice(0, 240) : '',
           inputSchemaSummary: summarizeInputSchema(t.inputSchema),
+           outputSchemaSummary: summarizeInputSchema(t.outputSchema),
         }));
     server.allowedTools = server.allowedTools.filter(name =>
       server.discoveredTools.some(tool => tool.name === name && isSafeMcpTool(tool))
@@ -521,6 +524,7 @@ export interface JinkyMcpTaskTool {
   toolName: string;
   description: string;
   inputSchemaSummary: string;
+  outputSchemaSummary: string;
 }
 
 /** Live snapshot of tools that are enabled, discovered, online and explicitly allowlisted. */
@@ -538,6 +542,7 @@ export function listJinkyMcpTaskTools(storageDir = path.join(process.cwd(), 'ser
         toolName: tool.name,
         description: tool.description.slice(0, 240),
         inputSchemaSummary: tool.inputSchemaSummary.slice(0, 360),
+        outputSchemaSummary: (tool.outputSchemaSummary ?? '').slice(0, 360),
       })));
 }
 
