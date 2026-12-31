@@ -78,7 +78,7 @@ export function refreshJinkyMcpTaskExecutors(): void {
         resourceDemand: { estimatedRamMb: 64, canRunSequentially: true },
         availability: 'implemented',
         permission: 'external-write',
-        notes: sorted.map(tool => `${tool.toolName}: ${tool.description}. Input schema: ${tool.inputSchemaSummary}`).join(' | ').slice(0, 1800)
+        notes: `serverId: ${serverId}. ` + sorted.map(tool => `${tool.toolName}: ${tool.description}. Input schema: ${tool.inputSchemaSummary}`).join(' | ').slice(0, 1760)
           + ' Every call requires explicit one-use task approval. The exact server and tool are rechecked against the live enabled, online and allowlisted configuration at dispatch.',
       }));
       for (const [operation, tool] of operations) {
