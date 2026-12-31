@@ -631,3 +631,8 @@
 ## Local knowledge indexing UX
 - Added live per-file indexing progress text for large folder/file selections and finalisation feedback.
 - Expanded both folder and individual-file picker filters to expose supported iCalendar and Office formats, matching the importer’s actual supported types.
+
+
+## Incremental local knowledge indexing
+- Persisted source file size and last-modified metadata on imported RAG documents. During explicit re-selection, matching path/scope/project files with identical metadata skip file reading and Office/ICS extraction; changed files and legacy backups without metadata are re-read and refreshed.
+- Metadata is a fast-change hint, not a content hash; same-size edits with preserved timestamps can evade detection. No background folder access or scheduling was added.
