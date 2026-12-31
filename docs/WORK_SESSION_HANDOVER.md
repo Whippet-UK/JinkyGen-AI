@@ -1841,3 +1841,6 @@ Blender-to-Unreal 5.9 game-asset exports now include source object scale and Eul
 
 
 - Auto Orchestrate now recognises explicit managed project/workspace/file/folder actions, not only the dedicated Project Builder mode. It routes those actions to the local planner when the active project context is available; instructional questions remain conversational. Commits: `633b10e8c04c56bf1eba8fba47b53ad4a655b588`, `5afc135f3d639b4a7b2075365a45df729037f292`, `b665ea45bd8c81d0609a1f8c595def1fee1dbc70`.
+
+
+- Voice follow-up: microphone capture now accepts a selected browser audio-input device, enumerates available input devices after permission, refreshes on device-change events, and exposes a selector beside the live input-level meter. This lets the user explicitly choose a Micstream virtual device rather than relying on Windows' default input. The STT cache bootstrap issue is still distinct from audio-device selection; no live mic success is claimed. Commits: `fa27ce9e4824f211ce7e4c5aff4a0f6c17afca7e`, `9eea1bd68b2e6aa2c5e30c2a02902ae52b288726`, `edd2ba56de84ac7d44f14cb8e6305361f55047ef`, `ed116a66eaf9d8fd280b48f67378c19c2d134789`. Also corrected the microphone level callback's TypeScript option declaration in `23c22d87977ab6165a1208d90303ce506927692d`.
