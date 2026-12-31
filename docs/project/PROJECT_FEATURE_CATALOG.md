@@ -1,3 +1,7 @@
+## Jinky MCP task cancellation — v1.6.527
+
+- Task cancellation now propagates through MCP session initialization and the actual JSON-RPC tool-call fetch. Stopping a task aborts the local MCP request instead of waiting for its full 60-second tool timeout where the endpoint supports request cancellation.
+
 ## Jinky approved MCP task integration — v1.6.526
 
 - Enabled, online, discovered and explicitly allowlisted local MCP tools are now exposed as dynamic Jinky task capabilities. The local planner receives the exact tool names and bounded input-schema summaries and can propose calls as nodes in a multi-stage task plan.
