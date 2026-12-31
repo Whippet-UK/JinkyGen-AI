@@ -1,3 +1,8 @@
+## Jinky autonomous conversation-to-planner routing — v1.6.520
+
+- Supported autonomous task routes from ordinary Jinky conversations now open the All-in-One planner automatically. The active local model receives the registered executable capability catalogue and proposes a bounded plan; the same validation, live readiness, resource checks, task history and explicit approval path are used.
+- Informational chat and explicitly selected General Chat remain conversational and do not trigger tool execution. Direct creative routes and multi-stage workflow routes retain their existing specialised handling.
+
 ## Jinky local-model task planning — v1.6.519
 
 - The All-in-One task planner now asks the currently active local llama.cpp model to produce the bounded task DAG, using only capability operations with registered executors. The response is parsed as data and independently validated against the live capability registry before it can be prepared for approval.
