@@ -1,3 +1,9 @@
+## v1.6.576 — 2026-12-31 — Persist conversational character changes immediately
+
+- Added the new `humourLevel` state to the Jinky preferences persistence effect dependency list. Changing Off/Subtle wit/Playful now triggers the same local preference save as the other workspace controls.
+- This corrects a stale persistence dependency in v1.6.575; no runtime acceptance or automated test execution was performed.
+- **File changed:** `src/components/jinky/JinkyServiceWorkspace.tsx`, plus project records.
+
 ## v1.6.575 — 2026-12-31 — Adjustable Jinky conversational character
 
 - Added a persisted Humour preference with Off, Subtle wit and Playful levels to the existing Jinky workspace settings; no new assistant or mode was introduced.
