@@ -320,3 +320,12 @@
 - Updated Jinky's generation instructions so new interactive simulations publish compact telemetry at startup and when state changes. This makes state-grounded follow-up Q&A possible without scraping pixels or guessing simulation internals.
 - **Limit:** this is a one-way telemetry/context bridge. It does not yet provide a general command channel for changing arbitrary running simulations; supported changes still need explicit, registered actions. Existing preview content must opt in by calling the bridge. No local build, automated test or runtime session was run; source implementation only.
 - **Files changed:** `src/components/jinky/JinkyCodePreviewPanel.tsx`, `src/components/jinky/JinkyServiceWorkspace.tsx`, `server.ts`, project records and video crosswalk. No dependencies/models/providers/credentials changed.
+
+
+## v1.6.560 — 2026-12-31 — Consent-driven Jinky camera snapshots
+
+- Added a Camera control to the existing Jinky composer. Camera access starts only after the user clicks the control and grants the browser permission; audio capture is disabled. The active preview displays a clear live indicator and a Stop camera control.
+- Added explicit Capture frame for Jinky. A captured JPEG is attached to the existing photo attachment pipeline and is sent only with the user's next submitted prompt, reusing existing local vision/projector handling and image limits. No continuous camera frames are streamed or retained automatically.
+- Camera tracks are stopped on user request and component cleanup. Unsupported browser context, denied permission and frame-capture failures are surfaced in the composer.
+- **Validation:** source changes committed only; no browser/device runtime, camera permission, vision-model or local build/test verification performed. This is explicit snapshot-based camera input, not an always-on camera feed.
+- **Files:** `src/components/jinky/JinkyServiceWorkspace.tsx` and project records/crosswalk. No dependency/model/provider/credential changes.
