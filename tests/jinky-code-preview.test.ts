@@ -36,7 +36,7 @@ function createPreviewBridge(previewId = 'bridge-test:0') {
     };
   };
   const html = buildSandboxedPreviewHtml('<!doctype html><html><head></head><body></body></html>', previewId);
-  const shim = html.match(/<script data-panelforge-preview-shim="1">([\\s\\S]*?)<\\/script>/);
+  const shim = html.match(/<script data-panelforge-preview-shim="1">([\s\S]*?)<\/script>/);
   assert.ok(shim, 'preview shim script should be present');
   new Script(shim[1]).runInNewContext({ window: windowStub });
   return {
