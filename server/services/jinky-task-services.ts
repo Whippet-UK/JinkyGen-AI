@@ -67,7 +67,7 @@ import { registerJinkyGifStoryExportExecutor } from './jinky-gif-story-export-ad
 import { registerJinkyGifStoryCancelExportExecutor } from './jinky-gif-story-cancel-adapter.ts';
 import { registerJinkyGifStoryInterpolateExecutor } from './jinky-gif-story-interpolate-adapter.ts';
 import { executeJinkyTaskPlan, JinkyTaskExecutionError, listRegisteredJinkyTaskExecutors, registerJinkyTaskExecutor } from './jinky-task-execution.ts';
-import { listJinkyMcpTaskTools, runJinkyMcpToolApproved } from './jinky-mcp-adapter.ts';
+import { listJinkyMcpTaskTools, runJinkyMcpToolApproved, type JinkyMcpTaskTool } from './jinky-mcp-adapter.ts';
 import { consumeJinkyTaskApproval, prepareJinkyTaskApproval } from './jinky-task-approval-services.ts';
 import { appendJinkyTaskJobProgress, clearJinkyTaskJobs, createJinkyTaskJob, deleteJinkyTaskJob, finishJinkyTaskJob, getJinkyTaskJob, listJinkyTaskJobs, recordJinkyTaskNodeOutput, sanitizeJinkyNodeOutputSummary } from './jinky-task-job-store.ts';
 
@@ -116,7 +116,7 @@ let gifStoryExportExecutorUnregister: (() => void) | null = null;
 let gifStoryCancelExportExecutorUnregister: (() => void) | null = null;
 let gifStoryInterpolateExecutorUnregister: (() => void) | null = null;
 let projectWorkspaceExecutorsUnregister: (() => void) | null = null;
-const mcpTaskCapabilityDisposers = new Map<string, { fingerprint: string; dispose: () => void }>();
+const mcpTaskCapabilityDisposers = new Map<string, { fingerprint: string; execute: typeof runJinkyMcpToolApproved; dispose: () => void }>();
 
 /** Keep the DAG registry aligned with the currently online, enabled and allowlisted MCP tools. */
 function validateJinkyMcpTaskPlan(plan: unknown): string[] {
@@ -143,15 +143,18 @@ function validateJinkyMcpTaskPlan(plan: unknown): string[] {
   return errors;
 }
 
-function syncJinkyMcpTaskCapabilities(): void {
-  const tools = listJinkyMcpTaskTools();
+function syncJinkyMcpTaskCapabilities(
+  getTools: () => JinkyMcpTaskTool[] = listJinkyMcpTaskTools,
+  executeTool: typeof runJinkyMcpToolApproved = runJinkyMcpToolApproved,
+): void {
+  const tools = getTools();
   const currentIds = new Set<string>();
   for (const tool of tools) {
     const fingerprint = JSON.stringify(tool);
     const capabilityId = `mcp-${createHash('sha1').update(`${tool.serverId}\\0${tool.toolName}\\0${tool.inputSchemaSummary}\\0${tool.description}`).digest('hex').slice(0, 20)}`;
     currentIds.add(capabilityId);
     const current = mcpTaskCapabilityDisposers.get(capabilityId);
-    if (current?.fingerprint === fingerprint) continue;
+    if (current?.fingerprint === fingerprint && current.execute === executeTool) continue;
     current?.dispose();
     mcpTaskCapabilityDisposers.delete(capabilityId);
     const unregisterCapability = registerCreativeCapability({
@@ -183,6 +186,7 @@ function syncJinkyMcpTaskCapabilities(): void {
     });
     mcpTaskCapabilityDisposers.set(capabilityId, {
       fingerprint,
+      execute: executeTool,
       dispose: () => { unregisterExecutor(); unregisterCapability(); },
     });
   }
@@ -204,6 +208,9 @@ export interface JinkyTaskServicesDeps {
     hints: { jobMode?: string; preferredCapabilityId?: string; preferredOperation?: string; projectId?: string },
     signal?: AbortSignal,
   ) => Promise<string>;
+  /** Injectable MCP registry/executor adapters for the unified task planner. */
+  listMcpTaskTools?: () => JinkyMcpTaskTool[];
+  executeMcpTool?: typeof runJinkyMcpToolApproved;
   /** Optional post-run evidence review; it never changes execution state or retries actions. */
   reviewWithLocalModel?: (
     plan: JinkyTaskPlan,
@@ -214,7 +221,7 @@ export interface JinkyTaskServicesDeps {
 /** Local-only task preview and explicit one-use execution approval gateway. */
 export function registerJinkyTaskServices(app: Express, deps: JinkyTaskServicesDeps): void {
   if (!projectWorkspaceExecutorsUnregister) projectWorkspaceExecutorsUnregister = registerJinkyProjectWorkspaceTaskExecutors();
-  syncJinkyMcpTaskCapabilities();
+  syncJinkyMcpTaskCapabilities(deps.listMcpTaskTools, deps.executeMcpTool);
   if (!audioDeckExecutorUnregister) audioDeckExecutorUnregister = registerJinkyAudioDeckTaskExecutor();
   if (!audioDeckSummaryExecutorUnregister) audioDeckSummaryExecutorUnregister = registerJinkyAudioDeckProjectSummaryExecutor();
   if (!audioDeckJobStatusExecutorUnregister) audioDeckJobStatusExecutorUnregister = registerJinkyAudioDeckJobStatusExecutor();
