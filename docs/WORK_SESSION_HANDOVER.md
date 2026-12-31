@@ -2605,3 +2605,14 @@ Blender-to-Unreal 5.9 game-asset exports now include source object scale and Eul
 - **Not changed:** local inference architecture, models, credentials, providers, dependencies, Windows settings or microphone permissions.
 - **Validation:** GitHub writes only. No local tests/typecheck/build or Windows sidecar/microphone test was run. The new Windows Actions run must be checked on the final main SHA; do not claim success while pending.
 - **Exact next action:** monitor the validation workflow for the resulting main head; if it fails, inspect the exact failing step/log and fix only evidence-backed regressions. Then run/confirm the delayed-response-body case and verify on Windows that a real spoken phrase reaches Jinky after Whisper is loaded. Keep VOICE-003 open until end-to-end transcription is confirmed.
+
+
+## Voice-directed local model switching checkpoint — v1.6.587 (2026-12-31)
+
+- Scope: continue the Jinky Jarvis-style completion objective; do not spend time waiting on Windows Actions. The user explicitly prefers focused build/test/build work rather than a Windows CI gate.
+- Main source commits: utility sequencing 3cadd908dca66757dfe7f06e046d9b5ced1162fc; regression tests 4914ad9bba76602c2f70db99a31398f2e49a8ae5; workspace integration 189232bbf886b79611b0497cd84bde6315d88ae8; microphone pause correction c2daef2daba2750add83ad88ce917a23774a11ca.
+- Changed: voice model commands now pause mic capture, stop the managed local runtime, verify process exit, select the exact installed GGUF, restart Jinky, wait for ready status, restart the local voice sidecar and resume capture. Conversation state remains in the existing workspace. Externally managed runtimes are not killed; a failed stop aborts the switch.
+- Tests added: ordered lifecycle success, no redundant stop when already stopped, and no later steps after a stop failure.
+- Not run: automated tests, TypeScript validation, production build, Windows Actions or physical microphone/local-model acceptance. Do not claim validation success.
+- Next build priority: audit and complete VID-08/VID-09/VID-12 as a connected personal-workflow batch: verify the actual Google Calendar connector, authorised local second-brain retrieval and editable document/invoice creation; wire only existing authenticated/local capabilities that are truly available, with approval before external writes or delivery. Then progress to browser/desktop workflow verification. Do not revisit the simulation action bridge: current source and executable VM test harness already implement registered allowlisted actions, state save/restore and telemetry (v1.6.566–567), though tests/runtime remain unexecuted.
+- Open acceptance: real spoken switch between two already-installed models; voice sidecar recovery; local STT delayed-body test; browser camera/screen permission and local vision; simulation iframe protocol. These are runtime checks, not reasons to block the next source implementation batch.
