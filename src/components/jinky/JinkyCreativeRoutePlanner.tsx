@@ -303,7 +303,9 @@ export const JinkyCreativeRoutePlanner: React.FC<{ initialBrief: string; project
       }
       setDagProposal(payload);
     } catch (cause) {
-      setDagError(cause instanceof Error ? cause.message : 'All-in-One DAG proposal failed.');
+      const message = cause instanceof Error ? cause.message : 'All-in-One DAG proposal failed.';
+      setDagError(message);
+      onTaskFailure?.(message);
     } finally {
       setDagBusy(false);
     }
@@ -324,7 +326,9 @@ export const JinkyCreativeRoutePlanner: React.FC<{ initialBrief: string; project
       setPrepared(payload as PreparedTask);
       setTaskMessage('Multi-stage DAG prepared for review. Nothing starts until you explicitly approve.');
     } catch (cause) {
-      setTaskError(cause instanceof Error ? cause.message : 'Failed to prepare DAG.');
+      const message = cause instanceof Error ? cause.message : 'Failed to prepare DAG.';
+      setTaskError(message);
+      onTaskFailure?.(message);
     } finally {
       setTaskBusy(false);
     }
@@ -1106,7 +1110,9 @@ export const JinkyCreativeRoutePlanner: React.FC<{ initialBrief: string; project
       }
       await executeApprovedTicket(payload.approvalId, payload.preview.plan, true);
     } catch (error) {
-      setTaskError(error instanceof Error ? error.message : 'The task could not be completed.');
+      const message = error instanceof Error ? error.message : 'The task could not be completed.';
+      setTaskError(message);
+      onTaskFailure?.(message);
     } finally {
       setTaskBusy(false);
     }
