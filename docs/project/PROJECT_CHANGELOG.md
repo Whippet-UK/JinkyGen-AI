@@ -1,3 +1,10 @@
+## v1.6.578 — 2026-12-31 — Make camera and screen capture lifecycle race-safe
+
+- Added a request-generation guard for asynchronous camera and screen-share permission prompts. If the user stops capture, starts another source, or closes Jinky before a pending permission request resolves, the late stream is stopped instead of becoming an orphaned active capture.
+- Track-ended handlers now clear the UI only when their stream is still the active stream, preventing an older camera/screen event from clearing a newer stream. Replacing a source stops the previous stream; unmount invalidates pending requests and stops the active stream.
+- Existing user-initiated permissions, visible source state, read-only screen sharing and snapshot-only image attachment are preserved. No tests/typecheck/build/browser device acceptance were run.
+- **File changed:** `src/components/jinky/JinkyServiceWorkspace.tsx`, plus project records.
+
 ## v1.6.577 — 2026-12-31 — Harden local microphone transcription ingress
 
 - Added shared validation for local STT request payloads: requires non-empty canonical base64, caps encoded audio at 8 MiB, accepts WAV MIME types only, and normalizes the forwarded MIME type.
