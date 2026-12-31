@@ -1,3 +1,8 @@
+## v1.6.579 — 2026-12-31 — Reject malformed STT MIME metadata
+
+- Tightened the STT payload validator so a present non-string MIME field is rejected with 415 instead of being treated as if the caller omitted it and silently defaulting to WAV.
+- Added regression-test source for object-valued MIME metadata. This is a small follow-up to v1.6.577; no dependencies changed. Tests/typecheck/build/runtime acceptance not performed.
+
 ## v1.6.578 — 2026-12-31 — Make camera and screen capture lifecycle race-safe
 
 - Added a request-generation guard for asynchronous camera and screen-share permission prompts. If the user stops capture, starts another source, or closes Jinky before a pending permission request resolves, the late stream is stopped instead of becoming an orphaned active capture.
