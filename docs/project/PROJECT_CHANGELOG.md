@@ -554,3 +554,12 @@
 - **Validation:** GitHub source writes only; automated tests, typecheck, production build and Windows microphone/sidecar acceptance have not yet run. CI on the resulting main head must pass before this change is called validated.
 - **Affected files:** `src/utils/jinkyVoice.ts`, `tests/jinky-voice-code-filter.test.ts`, `docs/project/PROJECT_CHANGELOG.md`, `docs/project/PROJECT_ISSUES_AND_FIXES.md`, `docs/project/PHASE_DELIVERY_LOG.md`, `docs/history/INDEX.md`, `docs/WORK_SESSION_HANDOVER.md`.
 - **Dependencies:** none changed.
+
+
+## v1.6.587 — 2026-12-31 — Complete voice-directed local model switching
+
+- Completed the existing explicit voice model command path. A recognised request now pauses microphone capture, stops the PanelForge-managed local inference process, verifies that it has exited, selects only the uniquely matched installed GGUF, restarts Jinky, waits for the model-ready status, restarts the local voice sidecar and resumes microphone capture.
+- The existing conversation remains in the Jinky workspace across the runtime restart. No model is downloaded, no cloud provider is substituted, and an externally managed runtime is not forcibly terminated.
+- Added sequencing regression tests for the running-runtime path, already-stopped path and stop failure. The sequence will not select/restart/resume after a failed stop.
+- Validation: source and test files committed through GitHub. Tests, typecheck and production build were not run in this session; Windows Actions was deliberately not used as a gate. Real local model/voice acceptance remains pending.
+- Affected files: src/components/jinky/JinkyServiceWorkspace.tsx, src/utils/jinkyVoice.ts, tests/jinky-voice-code-filter.test.ts. No dependencies/models/providers changed.
