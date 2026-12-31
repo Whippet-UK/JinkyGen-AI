@@ -1,3 +1,4 @@
+- **v1.6.568 (2026-12-31):** Jinky simulation generation guidance now prescribes early adapter registration, validated durable snapshots, deterministic restore, rerender/report and no replayed side effects; regression assertion added. See Git history for exact diff. Runtime validation pending.
 - **v1.6.565 (2026-12-31):** Added opt-in sandbox simulation state adapters, explicit Save session state, bounded JSON snapshot persistence in the local shelf, and adapter-handshake restore on reopen. Simulations without adapters remain HTML-only; tests/runtime pending.
 
 - **v1.6.564 (2026-12-31):** Connected registered active-preview actions to local Jinky chat; added strict structured `jinky-action` proposal parsing and a review-only Load proposal control. User still explicitly approves/sends JSON; tests/runtime pending.
