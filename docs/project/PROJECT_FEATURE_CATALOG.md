@@ -1,3 +1,9 @@
+## Jinky local-model MCP integration planning — v1.6.528
+
+- The Local MCP Server Adapter now includes an "Ask Jinky" planner for enabled servers with discovered, explicitly allowlisted tools. The active local model sees only the server's currently allowed tool names, descriptions and schema summaries, and proposes one tool plus JSON arguments.
+- The server independently rechecks the tool against the current enabled server and allowlist and bounds the argument payload. Planning never invokes the tool; the proposal is placed into the existing argument editor, where the user can review/edit it and use the existing explicit Confirm & Run step.
+- Disabled servers, undiscovered tools, unallowlisted tools, remote endpoints and arbitrary command execution remain inaccessible. No automatic MCP tool invocation or cloud model fallback was added.
+
 ## Jinky local-model new-file creation — v1.6.527
 
 - The Project Workspace Browser now supports asking the active local model to draft one new UTF-8 text file at a user-specified relative path. The server verifies the destination is inside the managed workspace, that the parent folder exists, and that no file already occupies the path.
