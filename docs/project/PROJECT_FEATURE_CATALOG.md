@@ -1,3 +1,7 @@
+## Jinky MCP timeout and cancellation distinction — v1.6.530
+
+- MCP JSON-RPC calls now distinguish an actual request timeout from a user/task cancellation. A timeout is reported as a timeout failure; explicit cancellation remains an abort, preserving accurate task recovery and status reporting.
+
 ## Jinky exact task-input approval review — v1.6.529
 
 - The approval panel now exposes the exact JSON inputs for each planned operation in an expandable, bounded preview. This makes MCP server/tool arguments and managed workspace paths/content visible before the user approves execution.
