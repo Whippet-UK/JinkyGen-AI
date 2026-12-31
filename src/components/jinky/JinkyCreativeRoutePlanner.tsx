@@ -175,6 +175,7 @@ type CuaRuntimeStatus = {
   sessionStarting?: boolean;
   lastSessionResult?: { status: string; summary: string; stepsExecuted: number } | null;
   lastSessionFinishedAt?: string | null;
+  lastSessionJobId?: string | null;
   pendingConfirmations?: CuaPendingConfirmation[];
   drivers: {
     screenCapture: CuaDriverStatus;
@@ -568,7 +569,7 @@ export const JinkyCreativeRoutePlanner: React.FC<{ initialBrief: string; project
         cuaSessionStartedAtRef.current = null;
         const resultSummary = `Computer Use ${nextStatus.lastSessionResult.status}: ${nextStatus.lastSessionResult.summary} (${nextStatus.lastSessionResult.stepsExecuted} steps).`;
         if (nextStatus.lastSessionResult.status === 'failed') onTaskFailure?.(resultSummary);
-        else onTaskComplete?.(resultSummary);
+        else onTaskComplete?.(resultSummary, nextStatus.lastSessionJobId ?? undefined);
       }
       if (nextStatus.lastSessionResult) {
         setCuaStopMessage(`Live CUA ${nextStatus.lastSessionResult.status}: ${nextStatus.lastSessionResult.summary}`);
