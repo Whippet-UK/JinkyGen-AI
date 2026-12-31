@@ -1,3 +1,7 @@
+## Jinky Computer Use accepted-session reliability — v1.6.542
+
+- The live CUA endpoint acknowledges an accepted session with its task job ID without awaiting a follow-up runtime probe. Runtime status is refreshed separately, so a diagnostic snapshot failure cannot falsely report that an already-started desktop session failed to start.
+
 ## Jinky live task-history updates — v1.6.541
 
 - Task history refreshes when a DAG or consented Computer Use job is created and again when it reaches a final state. Running records and their bounded event timelines therefore appear while work is in progress, without relying on a manual refresh.
