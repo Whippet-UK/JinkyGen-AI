@@ -2041,3 +2041,6 @@ Blender-to-Unreal 5.9 game-asset exports now include source object scale and Eul
 
 
 - Productivity routing now also recognises meetings, appointments, reminders and to-do requests. Schedule/book/set/remind actions are treated as writes and require approval, including when combined with read-only calendar checks. Commits: `9df666b9cd4c1cff273e679c96db2f7d82d2fea7`, `14e4dd1a2ecab0fa68236cbab3ffafa29cdbb5cd`.
+
+
+- Unified CUA task history also captures up to 25 safe action-type/outcome progress events from the session audit, without copying screen text, rationale, coordinates, frames or detailed audit payloads. The detailed CUA audit remains separate and authoritative. Commits: `ff3734c1e22b6a001c6615c3925ae9634aeb1748`, `2c7ad01efde2bb177c6c69152a3dd06c909283d3`.
