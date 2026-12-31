@@ -1,3 +1,7 @@
+## Jinky live task progress polling — v1.6.543
+
+- The unified task-history view polls while any task record is running and stops automatically once all jobs reach final states. The bounded execution timeline updates during Computer Use and multi-stage task execution rather than only after completion.
+
 ## Jinky Computer Use accepted-session reliability — v1.6.542
 
 - The live CUA endpoint acknowledges an accepted session with its task job ID without awaiting a follow-up runtime probe. Runtime status is refreshed separately, so a diagnostic snapshot failure cannot falsely report that an already-started desktop session failed to start.
