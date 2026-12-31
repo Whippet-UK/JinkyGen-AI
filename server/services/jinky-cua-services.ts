@@ -32,6 +32,7 @@ import { createCuaDriverAdapters, ensureCuaDriverDaemon, inspectCuaDriverRuntime
 import type { CuaScreenCaptureAdapter } from './cua/cua-screen-capture.ts';
 import type { CuaInputExecutor } from './cua/cua-input-executor.ts';
 import type { CuaAccessibilityAdapter } from './cua/cua-accessibility.ts';
+import { appendJinkyTaskJobProgress, createJinkyTaskJob, finishJinkyTaskJob, recordJinkyTaskNodeOutput } from './jinky-task-job-store.ts';
 
 export interface JinkyCuaServiceDeps {
   isLocalRequest: (req: Request) => boolean;
@@ -40,6 +41,7 @@ export interface JinkyCuaServiceDeps {
 let sessionStarting = false;
 let lastSessionResult: CuaSessionResult | null = null;
 let lastSessionFinishedAt: string | null = null;
+let lastSessionJobId: string | null = null;
 
 export function registerJinkyCuaServices(app: Express, deps: JinkyCuaServiceDeps): void {
   const localOnly = (req: Request, res: import('express').Response): boolean => {
@@ -70,6 +72,7 @@ export function registerJinkyCuaServices(app: Express, deps: JinkyCuaServiceDeps
       sessionStarting,
       lastSessionResult,
       lastSessionFinishedAt,
+      lastSessionJobId,
       pendingConfirmations: listPendingCuaConfirmations(),
     };
   };
@@ -102,6 +105,7 @@ export function registerJinkyCuaServices(app: Express, deps: JinkyCuaServiceDeps
     }
 
     sessionStarting = true;
+    let taskJobId: string | null = null;
     try {
       const driverInfo = await inspectCuaDriverRuntime();
       let capture: CuaScreenCaptureAdapter;
@@ -131,11 +135,34 @@ export function registerJinkyCuaServices(app: Express, deps: JinkyCuaServiceDeps
 
       lastSessionResult = null;
       lastSessionFinishedAt = null;
+      lastSessionJobId = null;
       const maxSteps = Number.isFinite(Number(req.body?.maxSteps))
         ? Math.max(1, Math.min(25, Math.floor(Number(req.body.maxSteps))))
         : 12;
       const monitorId = typeof req.body?.monitorId === 'string' ? req.body.monitorId.slice(0, 120) : 'primary';
-
+      const taskJob = await createJinkyTaskJob({
+        summary: `Computer Use: ${goal}`,
+        capabilityIds: ['computer-use'],
+        nodeIds: ['desktop-session'],
+      });
+      taskJobId = taskJob.id;
+      lastSessionJobId = taskJob.id;
+      await appendJinkyTaskJobProgress(taskJob.id, {
+        stage: 'preflight',
+        nodeId: 'desktop-session',
+        capabilityId: 'computer-use',
+        message: 'Desktop runtime is ready; starting the explicitly consented session.',
+        completedNodeIds: [],
+        totalNodes: 1,
+      });
+      await appendJinkyTaskJobProgress(taskJob.id, {
+        stage: 'running',
+        nodeId: 'desktop-session',
+        capabilityId: 'computer-use',
+        message: 'Computer Use session started. High-impact actions remain individually approval-gated.',
+        completedNodeIds: [],
+        totalNodes: 1,
+      });
       void runCuaSession({
         goal,
         maxSteps,
@@ -154,10 +181,32 @@ export function registerJinkyCuaServices(app: Express, deps: JinkyCuaServiceDeps
             reasons,
           });
         },
-      }).then((result) => {
+      }).then(async (result) => {
         lastSessionResult = result;
         lastSessionFinishedAt = new Date().toISOString();
-      }).catch((error) => {
+        if (taskJobId) {
+          try {
+            await recordJinkyTaskNodeOutput(taskJobId, 'desktop-session', {
+              capabilityId: 'computer-use',
+              operation: 'live-session',
+              recordedAt: lastSessionFinishedAt,
+              message: `${result.status}: ${result.summary} (${result.stepsExecuted} steps).`,
+              assets: [],
+            });
+            const jobStatus = result.status === 'completed' ? 'completed' : result.status === 'stopped' ? 'cancelled' : 'failed';
+            await finishJinkyTaskJob(taskJobId, jobStatus, {
+              completedNodeIds: result.status === 'completed' ? ['desktop-session'] : [],
+              errorCode: result.status === 'completed' ? null : `cua-${result.status}`,
+              message: `Computer Use ${result.status}: ${result.summary}`,
+            });
+          } catch {
+            await finishJinkyTaskJob(taskJobId, 'failed', {
+              errorCode: 'cua-history-write-failed',
+              message: 'Computer Use finished, but its unified task-history record could not be fully saved.',
+            }).catch(() => undefined);
+          }
+        }
+      }).catch(async (error) => {
         lastSessionResult = {
           sessionId: getActiveCuaSession()?.sessionId ?? 'unknown',
           status: 'failed',
@@ -166,6 +215,10 @@ export function registerJinkyCuaServices(app: Express, deps: JinkyCuaServiceDeps
           auditEntries: listCuaAuditEntries(50),
         };
         lastSessionFinishedAt = new Date().toISOString();
+        if (taskJobId) await finishJinkyTaskJob(taskJobId, 'failed', {
+          errorCode: 'cua-session-failed',
+          message: lastSessionResult.summary,
+        }).catch(() => undefined);
       }).finally(() => {
         sessionStarting = false;
       });
@@ -177,6 +230,7 @@ export function registerJinkyCuaServices(app: Express, deps: JinkyCuaServiceDeps
       });
     } catch (error) {
       sessionStarting = false;
+      if (taskJobId) await finishJinkyTaskJob(taskJobId, 'failed', { errorCode: 'cua-session-start-failed', message: error instanceof Error ? error.message : 'Could not start computer-use session.' }).catch(() => undefined);
       return res.status(500).json({ error: error instanceof Error ? error.message : 'Could not start computer-use session.' });
     }
   });
