@@ -188,6 +188,10 @@ test('connected-route catalogue reports exact registered executors instead of ca
     assert.equal(operation('gif-story-control', 'cancel-export'), true);
     assert.equal(operation('website-builder', 'web-app'), true);
     assert.equal(operation('game-builder', 'game'), true);
+    assert.equal(operation('project-workspace-read', 'list'), true);
+    assert.equal(operation('project-workspace-read', 'read'), true);
+    assert.equal(operation('project-workspace-write', 'create'), true);
+    assert.equal(operation('project-workspace-write', 'update'), true);
     assert.ok(['available', 'unavailable'].includes(capability('image-studio').health), 'Image Studio has an authoritative live health probe');
     assert.equal(capability('website-builder').health, 'unknown', 'Website Builder has no health probe and must not be assumed healthy');
   } finally {
@@ -490,6 +494,53 @@ test('local-model DAG planning is cancelled when the requesting client disconnec
     assert.equal(plannerAborted, true);
   } finally {
     controller.abort();
+    await new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
+  }
+});
+
+
+test('managed project workspace writes are exposed as approval-gated registered task operations', async () => {
+  const app = express();
+  app.use(express.json());
+  app.use((req, _res, next) => {
+    const address = (req.socket.remoteAddress ?? '').replace(/^::ffff:/, '');
+    (req as any).isLoopback = address === '127.0.0.1' || address === '::1';
+    next();
+  });
+  registerJinkyTaskServices(app, { isLocalRequest: req => Boolean((req as any).isLoopback) });
+  const server = app.listen(0, '127.0.0.1');
+  await new Promise<void>(resolve => server.once('listening', resolve));
+  const address = server.address();
+  if (!address || typeof address === 'string') throw new Error('Test server did not bind a TCP port.');
+  try {
+    const response = await fetch(`http://127.0.0.1:${address.port}/api/jinky/tasks/prepare`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        plan: {
+          schemaVersion: 1,
+          summary: 'Create a project workspace note.',
+          nodes: [{
+            id: 'create-note',
+            capabilityId: 'project-workspace-write',
+            operation: 'create',
+            purpose: 'Create the user-requested note in the active managed project.',
+            outputFormats: ['workspace-change'],
+            inputs: {
+              projectId: '123e4567-e89b-42d3-a456-426614174000',
+              tool: 'workspace.create',
+              input: { path: 'notes/brief.md', content: '# Project brief\n' },
+            },
+          }],
+        },
+      }),
+    });
+    assert.equal(response.status, 201);
+    const payload = await response.json() as any;
+    assert.deepEqual(payload.preview.approvalsRequired.map((item: any) => item.nodeId), ['create-note']);
+    assert.equal(payload.preview.approvalsRequired[0].permission, 'project-write');
+    assert.equal(payload.preview.plan.nodes[0].inputs.tool, 'workspace.create');
+  } finally {
     await new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
   }
 });
