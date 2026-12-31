@@ -381,6 +381,7 @@ test('DAG planner passes autonomous route hints to the local model and validates
         preferredCapabilityId: 'planner-hint-test',
         preferredOperation: 'run',
         projectId: '123e4567-e89b-42d3-a456-426614174000',
+        knowledgeContext: 'Retrieved project evidence: onboarding checklist and deployment notes.',
       }),
     });
     assert.equal(response.status, 200);
@@ -392,6 +393,7 @@ test('DAG planner passes autonomous route hints to the local model and validates
       preferredCapabilityId: 'planner-hint-test',
       preferredOperation: 'run',
       projectId: '123e4567-e89b-42d3-a456-426614174000',
+      knowledgeContext: 'Retrieved project evidence: onboarding checklist and deployment notes.',
     });
   } finally {
     unregisterExecutor();
