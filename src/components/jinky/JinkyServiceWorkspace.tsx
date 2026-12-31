@@ -3307,7 +3307,7 @@ export const JinkyServiceWorkspace: React.FC = () => {
               type="button"
               onClick={() => setUseMic((current) => !current)}
               aria-pressed={useMic}
-              title="Future-proof Whisper STT microphone input (CPU int8 base model)"
+              title="Microphone input with voice interruption while Jinky is speaking"
               className={'inline-flex items-center gap-1.5 rounded-md border px-3 py-2 text-xs whitespace-nowrap transition-colors ' + (useMic ? 'border-amber-500/50 bg-amber-500/15 text-amber-200' : 'border-slate-700 text-slate-300 hover:bg-slate-800')}
             >
               {useMic ? <Mic className="h-3.5 w-3.5" /> : <MicOff className="h-3.5 w-3.5" />}
