@@ -345,7 +345,7 @@ export function resolveJinkyAutonomousRoute(jobMode: JinkyDirectJobMode, prompt:
   // they clearly name a resource Jinky can inspect or operate. Questions and
   // generic information requests stay conversational.
   const asksForManagedAction = /\b(inspect|review|check|read|list|find|search|create|update|edit|delete|remove|organize|summarize|analyse|analyze|compare|verify|build|generate|export|import|run|execute)\b/i.test(clean);
-  const namesManagedResource = /\b(project|workspace|file|folder|document|spreadsheet|presentation|code|repository|github|asset|studio|blender|unreal|audio|video|image|website|game|task|process|app|application)\b/i.test(clean);
+  const namesManagedResource = /\b(asset|studio|blender|unreal|audio|video|image|website|game|task|process|app|application|gif|render|music|streaminject|audiodeck)\b/i.test(clean);
   if (jobMode === 'auto-orchestrate' && !isInstructionalQuestion && asksForManagedAction && namesManagedResource) {
     const readOnlyIntent = /\b(inspect|review|check|read|list|find|search|summarize|analyse|analyze|compare|verify)\b/i.test(clean)
       && !/\b(create|update|edit|delete|remove|organize|build|generate|export|import|run|execute|write|save|move|rename)\b/i.test(clean);
