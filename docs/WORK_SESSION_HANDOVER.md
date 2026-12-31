@@ -1,3 +1,11 @@
+## 239. Local microphone transcription ingress hardening (v1.6.577, 2026-12-31)
+
+- Added `validateJinkySttAudioPayload` in `src/utils/jinkyVoice.ts`: requires non-empty canonical base64, limits encoded audio to 8 MiB, accepts `audio/wav` and `audio/x-wav`, and forwards canonical `audio/wav`.
+- `/api/jinky/stt` now validates the payload and checks decoded RIFF/WAVE header bytes before forwarding it to the local voice sidecar. Invalid payloads return 400, unsupported MIME returns 415, and over-limit audio returns 413.
+- Added `tests/jinky-voice-stt.test.ts` source. No dependencies changed.
+- **Validation:** GitHub source/doc writes only. Tests, typecheck, build, browser capture and actual Windows Faster-Whisper acceptance were not run.
+- **Next:** verify the local voice sidecar accepts the WAV contract on the user's machine; continue with browser/runtime acceptance and remaining JARVIS parity.
+
 ## 238. Humour preference persistence correction (v1.6.576, 2026-12-31)
 
 - Fixed the React preferences effect dependency list: `humourLevel` is now included alongside `responseStyle` and other persisted settings, ensuring changing the selector triggers local preference storage.
