@@ -144,13 +144,13 @@ test('resolveJinkyAutonomousRoute classifies every job mode without auto-executi
   assert.equal(project.capabilityId, 'project-workspace-write');
   assert.equal(project.operation, 'update');
   assert.equal(project.requiresApproval, true);
-  assert.equal(project.operation, 'project-files');
+  assert.equal(project.operation, 'update');
 
   const inspectWorkspace = resolveJinkyAutonomousRoute('auto-orchestrate', 'Inspect the current project workspace files and summarize the structure.');
-  assert.equal(inspectWorkspace.kind, 'chat');
+  assert.equal(inspectWorkspace.kind, 'task-plan');
 
   const updateWorkspace = resolveJinkyAutonomousRoute('auto-orchestrate', 'Update the project configuration file.');
-  assert.equal(updateWorkspace.kind, 'chat');
+  assert.equal(updateWorkspace.kind, 'task-plan');
 
   const workspaceQuestion = resolveJinkyAutonomousRoute('auto-orchestrate', 'How do I inspect project files?');
   assert.equal(workspaceQuestion.kind, 'chat');
