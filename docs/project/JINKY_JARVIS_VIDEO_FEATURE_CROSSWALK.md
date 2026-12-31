@@ -156,3 +156,8 @@ The uploaded chat-history file is a 193 KB, 5,700+ line chronological record. It
 ## v1.6.559 source update — simulation context bridge
 
 VID-03 is now partially implemented in source: live previews can publish structured runtime state to Jinky's next chat turn through the sandbox bridge. This is not full simulation parity: existing previews must opt in, and the parent cannot yet issue controlled changes to the running simulation. VID-06 is correspondingly partial; speech-to-text acceptance and bidirectional simulation control remain outstanding. No runtime acceptance is claimed.
+
+
+## v1.6.560 source update — explicit camera snapshots
+
+VID-04 now has a user-consented camera snapshot path in the Jinky composer. It is not always-on: the user starts the camera, sees the live preview/indicator, captures a still and submits it through the existing local vision route. Runtime acceptance and continuous video understanding remain open.
