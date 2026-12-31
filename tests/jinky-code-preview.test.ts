@@ -28,6 +28,11 @@ test('sandboxed preview exposes a bounded, explicitly registered simulation acti
   const html = buildSandboxedPreviewHtml('<!doctype html><html><head></head><body></body></html>', 'preview-1:0');
   assert.match(html, /reportState: function\(state\)/);
   assert.match(html, /registerAction: function\(id, description, handler\)/);
+  assert.match(html, /registerStateAdapter: function\(save, restore\)/);
+  assert.match(html, /request-simulation-state-save/);
+  assert.match(html, /restore-simulation-state/);
+  assert.match(html, /simulation-state-save-result/);
+  assert.match(html, /simulation-state-restore-result/);
   assert.match(html, /simulation-actions/);
   assert.match(html, /simulation-command-result/);
   assert.match(html, /request-simulation-actions/);
