@@ -197,7 +197,7 @@ type CuaRuntimeStatus = {
   approvalNote: string;
 };
 
-export const JinkyCreativeRoutePlanner: React.FC<{ initialBrief: string; projectId?: string; knowledgeContext?: string; autoPrepareImage?: boolean; autoPrepareTask?: JinkyDirectCreativeJob | null; autoProposeDag?: boolean; autonomousRoute?: JinkyAutonomousRoute | null; showBriefControls?: boolean; autoPrepareCua?: boolean; onTaskComplete?: (summary: string, jobId?: string) => void; onTaskFailure?: (message: string) => void }> = ({ initialBrief, projectId, knowledgeContext = '', autoPrepareImage = false, autoPrepareTask = null, autoProposeDag = false, autonomousRoute = null, showBriefControls = false, autoPrepareCua = false, onTaskComplete, onTaskFailure }) => {
+export const JinkyCreativeRoutePlanner: React.FC<{ initialBrief: string; projectId?: string; knowledgeContext?: string; autoPrepareImage?: boolean; autoPrepareTask?: JinkyDirectCreativeJob | null; autoProposeDag?: boolean; autonomousRoute?: JinkyAutonomousRoute | null; showBriefControls?: boolean; autoPrepareCua?: boolean; onTaskStarted?: (jobId?: string) => void; onTaskComplete?: (summary: string, jobId?: string) => void; onTaskFailure?: (message: string) => void }> = ({ initialBrief, projectId, knowledgeContext = '', autoPrepareImage = false, autoPrepareTask = null, autoProposeDag = false, autonomousRoute = null, showBriefControls = false, autoPrepareCua = false, onTaskStarted, onTaskComplete, onTaskFailure }) => {
   const [brief, setBrief] = useState(initialBrief);
   const [generationPrompts, setGenerationPrompts] = useState<string[]>([initialBrief]);
   const [routes, setRoutes] = useState<ReturnType<typeof planCreativeRequest> | null>(() => planCreativeRequest(initialBrief));
@@ -660,6 +660,7 @@ export const JinkyCreativeRoutePlanner: React.FC<{ initialBrief: string; project
         throw new Error(payload?.summary || payload?.error || 'Live CUA session could not start.');
       }
       setCuaStopMessage(payload?.message || 'Live CUA session accepted. Jinky is working on the desktop task.');
+      onTaskStarted?.(typeof payload?.runtime?.lastSessionJobId === 'string' ? payload.runtime.lastSessionJobId : undefined);
       setCuaLiveConsent(false);
       await loadCuaStatus(false);
     } catch (error) {
@@ -1036,6 +1037,7 @@ export const JinkyCreativeRoutePlanner: React.FC<{ initialBrief: string; project
         const payload = JSON.parse(data);
         if (event === 'job') {
           if (typeof payload.jobId === 'string') setTaskJobId(payload.jobId);
+          onTaskStarted?.(typeof payload.jobId === 'string' ? payload.jobId : undefined);
         } else if (event === 'progress') {
           setTaskProgress(current => [...current.slice(-39), payload as TaskProgress]);
           setTaskMessage(payload.message || 'Task is running…');
