@@ -228,3 +228,48 @@ test('deleteJinkyTaskJob and clearJinkyTaskJobs remove finished jobs while keepi
 });
 
 
+
+
+test('Computer Use session outcomes can be retained in the unified task history', async () => {
+  const { recordJinkyTaskNodeOutput } = await import('../server/services/jinky-task-job-store.ts');
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'panelforge-cua-task-history-'));
+  const previous = process.env.JINKY_TASK_HISTORY_DIR;
+  process.env.JINKY_TASK_HISTORY_DIR = directory;
+  try {
+    const job = await createJinkyTaskJob({
+      summary: 'Computer Use: Open the project in Blender.',
+      capabilityIds: ['computer-use'],
+      nodeIds: ['desktop-session'],
+    });
+    await appendJinkyTaskJobProgress(job.id, {
+      stage: 'preflight', nodeId: 'desktop-session', capabilityId: 'computer-use',
+      message: 'Desktop runtime ready; starting the consented session.',
+      completedNodeIds: [], totalNodes: 1,
+    });
+    await appendJinkyTaskJobProgress(job.id, {
+      stage: 'running', nodeId: 'desktop-session', capabilityId: 'computer-use',
+      message: 'Computer Use session running.',
+      completedNodeIds: [], totalNodes: 1,
+    });
+    await recordJinkyTaskNodeOutput(job.id, 'desktop-session', {
+      capabilityId: 'computer-use',
+      operation: 'live-session',
+      recordedAt: new Date().toISOString(),
+      message: 'completed: Blender is open and ready (3 steps).',
+      assets: [],
+    });
+    await finishJinkyTaskJob(job.id, 'completed', {
+      completedNodeIds: ['desktop-session'],
+      message: 'Computer Use completed: Blender is open and ready.',
+    });
+    const stored = await getJinkyTaskJob(job.id);
+    assert.equal(stored?.status, 'completed');
+    assert.deepEqual(stored?.completedNodeIds, ['desktop-session']);
+    assert.equal(stored?.nodeOutputs?.['desktop-session']?.capabilityId, 'computer-use');
+    assert.equal(stored?.nodeOutputs?.['desktop-session']?.operation, 'live-session');
+  } finally {
+    if (previous === undefined) delete process.env.JINKY_TASK_HISTORY_DIR;
+    else process.env.JINKY_TASK_HISTORY_DIR = previous;
+    await fs.rm(directory, { recursive: true, force: true });
+  }
+});
