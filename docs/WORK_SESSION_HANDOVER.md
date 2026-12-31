@@ -1,3 +1,11 @@
+## 248. Import exported calendar snapshots into local Jinky knowledge (v1.6.588, 2026-12-31)
+
+- Extended the local RAG filename allowlist to include .ics.
+- Added convertIcsCalendarToText: unfolds RFC-style folded lines, decodes common escaped text, extracts VEVENT summaries, start/end timestamps, locations, descriptions, organisers and recurrence-rule metadata. Labels the output as an exported snapshot, not live data.
+- Wired the local RAG file importer to convert .ics before indexing. Added tests for extraction, escaped text, folded lines, malformed/empty calendars and extension acceptance.
+- Validation: GitHub source read-back only. No tests, typecheck, build, browser import or retrieval acceptance executed.
+- Next: add a real authenticated Google Calendar read-only path only if the target desktop app has a supported OAuth/token handoff; keep all event writes behind explicit confirmation. Then implement editable document/invoice output and validate actual Office compatibility. Also run the focused local-RAG test suite, npm run lint and npm run build in a runnable checkout. Do not wait on Windows CI.
+
 ## 247. Keep STT timeout active through response parsing (v1.6.585, 2026-12-31)
 
 - Corrected the v1.6.584 timeout scope: `fetch()` can resolve after headers while `response.json()` is still pending. The 60-second timer now remains active until the response body is consumed and parsed.
