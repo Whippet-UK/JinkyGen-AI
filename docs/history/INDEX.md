@@ -1,3 +1,7 @@
+## 2026-12-31 — v1.6.548 Jinky Jarvis companion-video feature scope
+
+- Recorded the user's clarification that the PDF is the twelve-stage foundation while the linked demonstration video supplies additional feature requirements. Added VID-01–VID-06 crosswalk for voice-directed model switching, adjustable persona, live simulation Q&A, camera vision, shared-screen understanding and continuous interaction. No application source or dependencies changed. Also recorded the preceding main-head Windows CI failure caused by missing NumPy in the Python test environment.
+
 ## 2026-12-31 — v1.6.547 Jinky Whisper STT model download repair
 
 - Fixed the explicit voice repair setup path to override offline/cache-only flags and permit fetching a missing Faster-Whisper model; retained local-only runtime behaviour. Kept the install control visible when the sidecar script exists. Source-level attempt only; Windows model download and microphone acceptance remain pending.
