@@ -304,6 +304,7 @@ export const JinkyCreativeRoutePlanner: React.FC<{ initialBrief: string; project
           ...(autonomousRoute?.jobMode ? { jobMode: autonomousRoute.jobMode } : {}),
           ...(autonomousRoute?.capabilityId ? { preferredCapabilityId: autonomousRoute.capabilityId } : {}),
           ...(autonomousRoute?.operation ? { preferredOperation: autonomousRoute.operation } : {}),
+          ...(projectId ? { projectId } : {}),
         }),
       });
       const payload = await response.json();
