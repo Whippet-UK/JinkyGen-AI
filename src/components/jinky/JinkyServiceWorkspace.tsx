@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Activity, AppWindow, Bot, Camera, Check, ChevronDown, ChevronRight, CircleStop, Clock, Copy, Cpu, ExternalLink, Eye, Globe, HelpCircle, ImagePlus, Mic, MicOff, Play, Radio, RefreshCw, Send, Square, Trash2, Volume2, VolumeX, X } from 'lucide-react';
+import { Activity, AppWindow, Bot, Camera, Check, ChevronDown, Monitor, ChevronRight, CircleStop, Clock, Copy, Cpu, ExternalLink, Eye, Globe, HelpCircle, ImagePlus, Mic, MicOff, Play, Radio, RefreshCw, Send, Square, Trash2, Volume2, VolumeX, X } from 'lucide-react';
 import { JinkyCodePreviewPanel, extractPreviewArtifact } from './JinkyCodePreviewPanel';
 import { JinkyCreativeRoutePlanner } from './JinkyCreativeRoutePlanner';
 import { JinkyPhotoEditCard } from './JinkyPhotoEditCard';
@@ -624,6 +624,7 @@ export const JinkyServiceWorkspace: React.FC = () => {
   const [workspaceFiles, setWorkspaceFiles] = useState<WorkspaceFile[]>([]);
   const [attachedPhotos, setAttachedPhotos] = useState<JinkyAttachedPhoto[]>([]);
   const [cameraStream, setCameraStream] = useState<MediaStream | null>(null);
+  const [visualInputSource, setVisualInputSource] = useState<'camera' | 'screen' | null>(null);
   const [cameraError, setCameraError] = useState<string | null>(null);
   const [composerDragActive, setComposerDragActive] = useState(false);
   const photoInputRef = useRef<HTMLInputElement>(null);
@@ -908,16 +909,35 @@ export const JinkyServiceWorkspace: React.FC = () => {
         audio: false,
         video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
       });
+      stream.getVideoTracks().forEach((track) => track.addEventListener('ended', () => { setCameraStream(null); setVisualInputSource(null); }));
+      setVisualInputSource('camera');
       setCameraStream(stream);
       recordActivity('Camera enabled', 'Camera is active for an explicitly requested Jinky visual snapshot.');
     } catch (error) {
       setCameraError(error instanceof Error ? error.message : 'Camera permission was denied or the camera is unavailable.');
     }
   };
+  const startJinkyScreenShare = async () => {
+    setCameraError(null);
+    if (!navigator.mediaDevices?.getDisplayMedia) {
+      setCameraError('Read-only screen sharing is unavailable in this browser or page context.');
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getDisplayMedia({ audio: false, video: true });
+      stream.getVideoTracks().forEach((track) => track.addEventListener('ended', () => { setCameraStream(null); setVisualInputSource(null); }));
+      setVisualInputSource('screen');
+      setCameraStream(stream);
+      recordActivity('Read-only screen share enabled', 'The selected screen/window is visible for explicit Jinky snapshots; no mouse or keyboard control is enabled.');
+    } catch (error) {
+      setCameraError(error instanceof Error ? error.message : 'Screen-share permission was denied or capture is unavailable.');
+    }
+  };
   const stopJinkyCamera = () => {
     cameraStream?.getTracks().forEach((track) => track.stop());
     setCameraStream(null);
-    recordActivity('Camera stopped', 'The Jinky camera stream has been stopped.');
+    setVisualInputSource(null);
+    recordActivity(visualInputSource === 'screen' ? 'Screen share stopped' : 'Camera stopped', 'The Jinky camera stream has been stopped.');
   };
   const captureJinkyCameraFrame = () => {
     const video = cameraVideoRef.current;
@@ -4752,7 +4772,7 @@ export const JinkyServiceWorkspace: React.FC = () => {
                 {cameraStream && (
                   <div className="border-b border-cyan-900/60 bg-[#090F16] px-3 py-3">
                     <div className="mb-2 flex items-center justify-between gap-2">
-                      <span className="inline-flex items-center gap-2 text-[11px] font-medium text-cyan-200"><span className="h-2 w-2 animate-pulse rounded-full bg-red-500" /> Camera active · local preview only</span>
+                      <span className="inline-flex items-center gap-2 text-[11px] font-medium text-cyan-200"><span className="h-2 w-2 animate-pulse rounded-full bg-red-500" /> {visualInputSource === 'screen' ? 'Screen share active · read-only' : 'Camera active'}</span>
                       <button type="button" onClick={stopJinkyCamera} className="rounded border border-slate-700 px-2 py-1 text-[10px] text-slate-300 hover:border-red-500/60 hover:text-red-200">Stop camera</button>
                     </div>
                     <video ref={cameraVideoRef} autoPlay playsInline muted className="max-h-56 w-full rounded-lg bg-black object-contain" />
@@ -4828,6 +4848,16 @@ export const JinkyServiceWorkspace: React.FC = () => {
                     >
                       <Camera className="h-3.5 w-3.5" />
                       <span>Camera</span>
+                    </button>
+                    <button
+                      type="button"
+                      disabled={generating || Boolean(cameraStream)}
+                      onClick={() => void startJinkyScreenShare()}
+                      title="Share a screen or window for read-only visual understanding; no desktop controls are enabled"
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700/80 bg-[#141923] px-2.5 py-1 text-[11px] text-slate-200 hover:border-cyan-500/60 hover:text-cyan-200 disabled:opacity-40"
+                    >
+                      <Monitor className="h-3.5 w-3.5" />
+                      <span>Share screen</span>
                     </button>
                     <button
                       type="button"
