@@ -4749,6 +4749,20 @@ export const JinkyServiceWorkspace: React.FC = () => {
                     ))}
                   </div>
                 )}
+                {cameraStream && (
+                  <div className="border-b border-cyan-900/60 bg-[#090F16] px-3 py-3">
+                    <div className="mb-2 flex items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-2 text-[11px] font-medium text-cyan-200"><span className="h-2 w-2 animate-pulse rounded-full bg-red-500" /> Camera active · local preview only</span>
+                      <button type="button" onClick={stopJinkyCamera} className="rounded border border-slate-700 px-2 py-1 text-[10px] text-slate-300 hover:border-red-500/60 hover:text-red-200">Stop camera</button>
+                    </div>
+                    <video ref={cameraVideoRef} autoPlay playsInline muted className="max-h-56 w-full rounded-lg bg-black object-contain" />
+                    <div className="mt-2 flex items-center gap-2">
+                      <button type="button" onClick={captureJinkyCameraFrame} disabled={attachedPhotos.length >= MAX_JINKY_ATTACHED_PHOTOS} className="rounded-md bg-cyan-700 px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-cyan-600 disabled:opacity-40">Capture frame for Jinky</button>
+                      <span className="text-[10px] text-slate-500">Frames are sent only when you submit the prompt.</span>
+                    </div>
+                  </div>
+                )}
+                {cameraError && <p className="border-b border-red-900/50 bg-red-950/20 px-3 py-2 text-[10px] text-red-300" role="alert">{cameraError}</p>}
                 <textarea
                   ref={promptInputRef}
                   value={prompt}
@@ -4805,6 +4819,16 @@ export const JinkyServiceWorkspace: React.FC = () => {
                 />
                 <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-800/60 px-2.5 py-2">
                   <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={generating || Boolean(cameraStream)}
+                      onClick={() => void startJinkyCamera()}
+                      title="Enable camera after browser permission, then capture a frame for Jinky"
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-cyan-800/80 bg-[#10202A] px-2.5 py-1 text-[11px] text-cyan-200 hover:border-cyan-500/60 disabled:opacity-40"
+                    >
+                      <Camera className="h-3.5 w-3.5" />
+                      <span>Camera</span>
+                    </button>
                     <button
                       type="button"
                       disabled={generating || attachedPhotos.length >= MAX_JINKY_ATTACHED_PHOTOS}
