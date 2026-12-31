@@ -44,5 +44,6 @@ test('parses only bounded, allowlist-ready Jinky simulation action proposals', (
   assert.deepEqual(proposal, { actionId: 'set-weather', arguments: { weather: 'rain', intensity: 0.4 } });
   assert.equal(parseJinkySimulationActionProposal('```jinky-action\n{"actionId":"unknown action","arguments":{}}\n```'), null);
   assert.equal(parseJinkySimulationActionProposal('```jinky-action\n{"actionId":"set-weather","arguments":[]}\n```'), null);
-  assert.equal(parseJinkySimulationActionProposal('```jinky-action\n{"actionId":"set-weather","arguments":{}}\n```' + 'x'.repeat(4100)), null);
+  const oversized = '```jinky-action\n{"actionId":"set-weather","arguments":{"value":"' + 'x'.repeat(4100) + '"}}\n```';
+  assert.equal(parseJinkySimulationActionProposal(oversized), null);
 });
