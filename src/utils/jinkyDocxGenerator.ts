@@ -37,8 +37,18 @@ export function createEditableDocx(title:string,body:string):Uint8Array {
  if(!body.trim()||body.length>100000)throw new Error('Document body must be between 1 and 100,000 characters.');
  return makeDocx(p(title,'Title')+body.split(/\r?\n/).map(line=>p(line)).join(''));
 }
+function isValidIsoDate(value:string):boolean {
+ if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(value))return false;
+ const [year,month,day]=value.split('-').map(Number);
+ const date=new Date(Date.UTC(year,month-1,day));
+ return date.getUTCFullYear()===year&&date.getUTCMonth()===month-1&&date.getUTCDate()===day;
+}
 export function createInvoiceDocx(input:DocxInvoiceInput):Uint8Array {
  if(!input.invoiceNumber.trim()||!input.issueDate.trim()||!input.seller.trim()||!input.customer.trim())throw new Error('Invoice number, date, seller and customer are required.');
+ if(input.invoiceNumber.length>80||input.seller.length>180||input.customer.length>180)throw new Error('Invoice number must be at most 80 characters and seller/customer names at most 180 characters.');
+ if(!isValidIsoDate(input.issueDate))throw new Error('Invoice issue date must be a real date in YYYY-MM-DD format.');
+ if(input.dueDate!==undefined&&input.dueDate!==''&&(!isValidIsoDate(input.dueDate)||input.dueDate<input.issueDate))throw new Error('Invoice due date must be a real date on or after the issue date.');
+ if((input.paymentDetails?.length??0)>1000||(input.notes?.length??0)>2000)throw new Error('Payment details are limited to 1,000 characters and notes to 2,000 characters.');
  const items=input.lineItems ?? (input.description?.trim() ? [{description:input.description,quantity:input.quantity ?? 1,unitPrice:input.unitPrice ?? 0}] : []);
  if(!items.length||items.length>40)throw new Error('Add between 1 and 40 invoice line items.');
  for(const item of items){if(!item.description.trim()||item.description.length>300)throw new Error('Each line item needs a description of at most 300 characters.');if(!Number.isFinite(item.quantity)||item.quantity<=0||!Number.isFinite(item.unitPrice)||item.unitPrice<0)throw new Error('Invoice quantities must be positive and unit prices cannot be negative.');}
