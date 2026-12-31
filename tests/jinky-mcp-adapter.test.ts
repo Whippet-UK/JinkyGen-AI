@@ -4,7 +4,7 @@ import express from 'express';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { registerJinkyMcpAdapterServices } from '../server/services/jinky-mcp-adapter.ts';
+import { listJinkyMcpTaskTools, registerJinkyMcpAdapterServices, runJinkyMcpToolApproved } from '../server/services/jinky-mcp-adapter.ts';
 import {
   isMcpToolAllowed,
   parseMcpPayloadText,
@@ -108,6 +108,8 @@ test('local Jinky MCP planner sees only allowlisted tools and returns a proposal
     assert.deepEqual(payload.proposal.arguments, { query: 'onboarding guide' });
     assert.deepEqual(observedTools, ['search_docs']);
     assert.equal(plannerCalls, 1);
+    assert.deepEqual(listJinkyMcpTaskTools(storageDir).map(tool => tool.toolName), ['search_docs']);
+    await assert.rejects(runJinkyMcpToolApproved('local-docs', 'search_docs', { query: 'test' }, false, storageDir), /Explicit task approval is required/);
 
     const disallowedApp = express();
     disallowedApp.use(express.json());
