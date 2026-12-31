@@ -2187,8 +2187,13 @@ export const JinkyCreativeRoutePlanner: React.FC<{ initialBrief: string; project
       )}
       {assets.map(asset => {
         const key = `${asset.assetId}:${asset.version}`;
+        const verified = verifyResults[key];
         return <div key={key} className="mt-2 rounded border border-emerald-900/60 p-2">
           <p className="break-all text-[10px] text-emerald-200">Saved in Creative Asset Registry: {asset.name} · v{asset.version} · {asset.assetId} · SHA-256 {asset.sha256}</p>
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            <button type="button" disabled={verifyBusyKey === key} onClick={() => void verifyRegistryAsset(asset.assetId, asset.version)} className="rounded border border-slate-600 px-2 py-1 text-[10px] text-slate-200 disabled:opacity-40">{verifyBusyKey === key ? 'Verifying…' : 'Verify SHA-256 integrity'}</button>
+            {verified && <span className={verified.valid ? 'text-[10px] text-emerald-300' : 'text-[10px] text-rose-300'}>{verified.valid ? 'Integrity verified' : verified.reason || 'Integrity check failed'}</span>}
+          </div>
           {projectId
             ? <button type="button" disabled={Boolean(projectLinkBusyId)} onClick={() => linkAssetToProject(asset)} className="mt-2 rounded border border-slate-600 px-2 py-1 text-[10px] text-slate-200 disabled:opacity-40">{projectLinkBusyId === key ? 'Linking…' : 'Link this exact version to active project'}</button>
             : <p className="mt-2 text-[10px] text-slate-400">No active project. The asset remains available in the shared registry.</p>}
