@@ -2293,3 +2293,11 @@ Blender-to-Unreal 5.9 game-asset exports now include source object scale and Eul
 - **Not done:** no general parent-to-simulation command API, no generic introspection of existing previews, and no live runtime test. This is one-way telemetry/context, not full Jarvis simulation control. No tests/build run in this session.
 - **Next:** add an explicit, allowlisted command contract for simulation variables/actions, with preview identity checks and visible approval for consequential changes; then test Q&A and adjustments against a deterministic sample simulation. Continue VID-04 camera and VID-05 read-only screen understanding after this connected simulation loop.
 
+## 224. Consent-driven camera snapshots (v1.6.560, 2026-12-31)
+
+- Added camera controls directly to the existing Jinky composer in `src/components/jinky/JinkyServiceWorkspace.tsx`.
+- `getUserMedia` is invoked only from the Camera button; video only, browser permission required. A visible active indicator, preview, Capture frame for Jinky and Stop camera controls are provided. Captured JPEGs use the existing attached-photo contract and are sent only when the user submits a prompt; existing local vision projector checks are reused.
+- Camera tracks stop on Stop and component unmount. Permission/capture failures are surfaced in the composer.
+- **Limit:** snapshot-based input only, not continuous live video analysis. No browser/device runtime, camera permission or local model test was run. Validate on the user's Windows/browser with a vision-capable installed model.
+- **Next build:** add a consented read-only screen understanding mode separate from Computer Use, then finish the simulation command bridge and remaining voice/tool integration. Preserve existing CUA confirmation requirements.
+
