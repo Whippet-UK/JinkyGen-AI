@@ -1,3 +1,7 @@
+## Jinky Whisper model setup correction — v1.6.547
+
+- The explicit Install / Repair Voice & Mic action now forces online model resolution for the configured Faster-Whisper STT model, regardless of cache-only/offline settings used during ordinary inference. This addresses the reported missing cached snapshot error at source level; successful download and live microphone transcription still require Windows runtime acceptance. Kokoro TTS is a separate path and was already user-confirmed working.
+
 ## Jinky Jarvis prompt-pack and local speech-to-text status — v1.6.546
 
 - The existing voice path includes local Faster-Whisper CPU-int8 STT, microphone capture/utterance detection, selected-device recovery, model setup/cache preparation and explicit STT readiness/error reporting. The shared TTS/STT proxy-abort fix is implemented. These source changes do not prove live Windows STT acceptance; only Kokoro TTS playback is explicitly user-confirmed in the earlier voice issue records.
