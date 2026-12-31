@@ -1913,3 +1913,6 @@ Blender-to-Unreal 5.9 game-asset exports now include source object scale and Eul
 
 
 - Follow-up: the MCP dependency-flow integration test now also submits a deliberately undeclared reference and confirms approval preparation rejects it before any MCP call. Commit: `74ce80d9f4fc8904e48cf5f3b09b85a2ac4ca1b2`.
+
+
+- Workspace task result rendering now also includes bounded quarantine-index records and tolerates file/folder index entries that expose a name rather than a path. Commit: `7c3014e13f03c59a0d735096ab8efc1316f34e10`.
