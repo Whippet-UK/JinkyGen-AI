@@ -1,3 +1,8 @@
+## Jinky Jarvis prompt-pack and local speech-to-text status — v1.6.546
+
+- The existing voice path includes local Faster-Whisper CPU-int8 STT, microphone capture/utterance detection, selected-device recovery, model setup/cache preparation and explicit STT readiness/error reporting. The shared TTS/STT proxy-abort fix is implemented. These source changes do not prove live Windows STT acceptance; only Kokoro TTS playback is explicitly user-confirmed in the earlier voice issue records.
+- Prompt 02 parity remains partial: the current local Whisper/VAD path does not implement the requested 900 ms cross-fragment phrase buffer. See VOICE-003 and the current work-session handover for the test and next action.
+
 ## Jinky natural-language productivity questions — v1.6.545
 
 - Calendar, meeting, inbox and contact questions phrased as “what’s on…”, “when is…”, “who…”, “show” or “view” are recognised as read-only integration requests. Any accompanying send/schedule/invite/edit/delete action still takes precedence and requires approval.
