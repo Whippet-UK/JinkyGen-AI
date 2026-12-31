@@ -566,6 +566,7 @@ export function registerJinkyTaskServices(app: Express, deps: JinkyTaskServicesD
     if (!prompt || prompt.length > 6000) {
       return res.status(400).json({ ok: false, error: 'A creative brief between 1 and 6000 characters is required.' });
     }
+    syncJinkyMcpTaskCapabilities();
     const registeredExecutors = listRegisteredJinkyTaskExecutors();
     const executorKeys = new Set(registeredExecutors.map(item => `${item.capabilityId}:${item.operation}`));
     const capabilityCatalogue = listRegisteredCreativeCapabilities().map(capability => ({
