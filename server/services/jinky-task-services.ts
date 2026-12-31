@@ -265,7 +265,7 @@ function syncJinkyMcpTaskCapabilities(
       resourceDemand: { estimatedRamMb: 64, canRunSequentially: true },
       availability: 'implemented',
       permission: 'external-write',
-      notes: `MCP serverId=${tool.serverId}; exact toolName=${tool.toolName}; input schema=${tool.inputSchemaSummary}; description=${tool.description}. node.inputs must be the exact JSON argument object for this tool. The server and tool are rechecked against the live allowlist at execution.`,
+      notes: `MCP serverId=${tool.serverId}; endpoint=${tool.endpoint}; exact toolName=${tool.toolName}; input schema=${tool.inputSchemaSummary}; description=${tool.description}. node.inputs must be the exact JSON argument object for this tool. The server and tool are rechecked against the live allowlist at execution.`,
       healthCheck: async () => getTools().some(item =>
         item.serverId === tool.serverId && item.endpoint === tool.endpoint && item.toolName === tool.toolName &&
         item.inputSchemaSummary === tool.inputSchemaSummary && item.description === tool.description
@@ -759,6 +759,8 @@ export function registerJinkyTaskServices(app: Express, deps: JinkyTaskServicesD
             executorRegistered: executorKeys.has(`${node.capabilityId}:${node.operation}`),
             permission: capability.permission,
             availability: capability.availability,
+            capabilityPurpose: capability.purpose,
+            capabilityNotes: capability.notes.slice(0, 800),
           };
         });
         proposal = {
