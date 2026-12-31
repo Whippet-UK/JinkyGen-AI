@@ -55,6 +55,48 @@ test('executes dependency order sequentially and passes exact dependency results
   } finally { unregisterExecutor(); unregisterCapability(); }
 });
 
+test('resolves bounded direct-dependency references before creative task executors validate inputs', async () => {
+  const projectId = '123e4567-e89b-42d3-a456-426614174000';
+  const unregisterProjectCapability = capability('audio-deck-create-project');
+  const unregisterSceneCapability = capability('audio-deck-add-scene');
+  const unregisterProjectExecutor = registerJinkyTaskExecutor('audio-deck-create-project', 'run', async () => ({
+    project: { id: projectId },
+  }));
+  const unregisterSceneExecutor = registerJinkyTaskExecutor('audio-deck-add-scene', 'run', async task => {
+    assert.deepEqual(task.inputs, { projectId, title: 'Opening scene' });
+    return { scene: { id: '223e4567-e89b-42d3-a456-426614174000' } };
+  });
+  try {
+    const result = await executeJinkyTaskPlan(preview([
+      {
+        id: 'create-project',
+        capabilityId: 'audio-deck-create-project',
+        operation: 'run',
+        purpose: 'Create the empty AudioDeck project.',
+        dependsOn: [],
+        inputs: { name: 'Launch film', productionType: 'narration' },
+      },
+      {
+        id: 'add-scene',
+        capabilityId: 'audio-deck-add-scene',
+        operation: 'run',
+        purpose: 'Add the opening scene to the new project.',
+        dependsOn: ['create-project'],
+        inputs: {
+          projectId: { jinkyRef: { nodeId: 'create-project', path: 'project.id' } },
+          title: 'Opening scene',
+        },
+      },
+    ]), { approvedNodeIds: ['create-project', 'add-scene'] });
+    assert.equal(result.outputs['add-scene'].scene.id, '223e4567-e89-42d3-a456-426614174000');
+  } finally {
+    unregisterSceneExecutor();
+    unregisterProjectExecutor();
+    unregisterSceneCapability();
+    unregisterProjectCapability();
+  }
+});
+
 test('stops after a node failure and never starts its dependants', async () => {
   const unregisterCapability = capability();
   const seen: string[] = [];
