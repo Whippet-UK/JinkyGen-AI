@@ -1,3 +1,7 @@
+## Jinky microphone device recovery — v1.6.531
+
+- If a selected microphone/virtual input disappears or its browser device ID becomes stale, Jinky falls back to the OS default input, re-enumerates devices and updates the selector to the actual active track. The user can then select the replacement Micstream device without being permanently stuck on a stale ID.
+
 ## Jinky MCP timeout and cancellation distinction — v1.6.530
 
 - MCP JSON-RPC calls now distinguish an actual request timeout from a user/task cancellation. A timeout is reported as a timeout failure; explicit cancellation remains an abort, preserving accurate task recovery and status reporting.
