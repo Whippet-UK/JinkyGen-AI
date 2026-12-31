@@ -1,3 +1,8 @@
+## v1.6.579 — reject malformed STT MIME metadata (2026-12-31)
+
+- Changed STT MIME normalization to default only when the field is absent/null; present non-string values now return 415.
+- Added regression test source for malformed MIME metadata. Automated execution and runtime acceptance not performed.
+
 ## v1.6.578 — race-safe camera and screen-share lifecycle (2026-12-31)
 
 - Added generation checks around asynchronous camera and screen-share permission requests; late results after Stop/newer request/unmount are immediately stopped.
