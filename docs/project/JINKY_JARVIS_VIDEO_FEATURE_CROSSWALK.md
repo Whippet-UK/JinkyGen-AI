@@ -1,3 +1,7 @@
+## Simulation action schema grammar — v1.6.574
+
+The registered action schema subset is now structurally validated recursively at preview and server ingress. Nested field types, required-key references, count/depth bounds, numeric/string range constraints and allowed keywords are checked before Jinky receives the catalogue. This remains a bounded application-specific schema subset, not full JSON Schema. Runtime acceptance remains pending.
+
 ## Simulation action catalogue boundary — v1.6.573
 
 The preview message receiver and local chat server now share one strict catalogue sanitizer for action IDs, descriptions, optional schemas, duplicate detection and size/count limits. Malformed catalogues are rejected instead of being silently truncated/filtered. Runtime acceptance remains pending.
