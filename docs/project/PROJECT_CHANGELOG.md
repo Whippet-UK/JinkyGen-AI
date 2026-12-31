@@ -329,3 +329,11 @@
 - Camera tracks are stopped on user request and component cleanup. Unsupported browser context, denied permission and frame-capture failures are surfaced in the composer.
 - **Validation:** source changes committed only; no browser/device runtime, camera permission, vision-model or local build/test verification performed. This is explicit snapshot-based camera input, not an always-on camera feed.
 - **Files:** `src/components/jinky/JinkyServiceWorkspace.tsx` and project records/crosswalk. No dependency/model/provider/credential changes.
+
+
+## v1.6.561 — 2026-12-31 — Read-only screen snapshots for Jinky
+
+- Added a separate Share screen control using the browser's `getDisplayMedia` permission picker. It captures video only, displays a visible active/read-only status, and has an explicit Stop sharing control. Browser-level share termination also clears the active state.
+- Reuses the same explicit Capture frame for Jinky action and existing local image attachment/vision path. The selected screen/window is never controlled: no mouse/keyboard injection, CUA session or desktop action is started by this feature.
+- **Validation:** source-only implementation; no browser runtime, share-permission, multi-monitor, or local vision-model test was run. Snapshot-only, not continuous screen streaming.
+- **Files:** `src/components/jinky/JinkyServiceWorkspace.tsx` and project records/crosswalk. No dependencies/models/providers/credentials changed.
