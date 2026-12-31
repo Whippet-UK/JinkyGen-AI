@@ -1,3 +1,9 @@
+## v1.6.568 — Jinky generated simulation restore lifecycle (2026-12-31)
+
+- **Files uploaded:** `server.ts`, `tests/jinky-code-preview.test.ts`, `docs/project/PROJECT_CHANGELOG.md`, `docs/project/PROJECT_ISSUES_AND_FIXES.md`, `docs/project/PHASE_DELIVERY_LOG.md`, `docs/history/INDEX.md`, `docs/WORK_SESSION_HANDOVER.md`.
+- **Delivery:** strengthened simulation generation instructions for deterministic, validated session restore and added regression source coverage.
+- **Validation:** GitHub writes only. Tests, typecheck, build and browser acceptance were not run.
+
 ## v1.6.565 — Jinky simulation session-state save/restore (2026-12-31)
 
 ### Scope
