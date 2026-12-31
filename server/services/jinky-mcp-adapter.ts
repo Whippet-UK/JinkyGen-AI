@@ -165,6 +165,7 @@ export interface McpRpcOptions {
   timeoutMs?: number;
   notification?: boolean;
   label?: string;
+  signal?: AbortSignal;
 }
 
 export interface McpRpcResponse {
@@ -214,6 +215,9 @@ export async function postMcpJsonRpc(
   options: McpRpcOptions = {},
 ): Promise<McpRpcResponse> {
   const controller = new AbortController();
+  const abortFromRequest = () => controller.abort();
+  if (options.signal?.aborted) controller.abort();
+  else options.signal?.addEventListener('abort', abortFromRequest, { once: true });
   const timer = setTimeout(() => controller.abort(), options.timeoutMs ?? MCP_TIMEOUT_MS);
   try {
     const headers: Record<string, string> = {
@@ -256,13 +260,14 @@ export async function postMcpJsonRpc(
     return { result: parsed.result, sessionId };
   } finally {
     clearTimeout(timer);
+    options.signal?.removeEventListener('abort', abortFromRequest);
   }
 }
 
 export async function initializeMcpSession(
   endpoint: string,
   clientName: string,
-  options: { timeoutMs?: number; label?: string } = {},
+  options: { timeoutMs?: number; label?: string; signal?: AbortSignal } = {},
 ): Promise<McpSessionContext> {
   const init = await postMcpJsonRpc(
     endpoint,
@@ -273,7 +278,7 @@ export async function initializeMcpSession(
       clientInfo: { name: clientName, version: '1.0.0' },
     },
     1,
-    { timeoutMs: options.timeoutMs, label: options.label },
+    { timeoutMs: options.timeoutMs, label: options.label, signal: options.signal },
   );
   const initResult = init.result && typeof init.result === 'object' ? (init.result as { protocolVersion?: unknown }) : null;
   const protocolVersion =
@@ -293,6 +298,7 @@ export async function initializeMcpSession(
         timeoutMs: options.timeoutMs,
         notification: true,
         label: options.label,
+        signal: options.signal,
       },
     );
   } catch {
@@ -498,6 +504,7 @@ export interface JinkyMcpTaskTool {
 
 /** Live snapshot of tools that are enabled, discovered, online and explicitly allowlisted. */
 export function listJinkyMcpTaskTools(storageDir = path.join(process.cwd(), 'server', 'storage')): JinkyMcpTaskTool[] {
+  if (signal?.aborted) throw new DOMException('MCP tool call cancelled.', 'AbortError');
   const config = loadConfig(path.join(storageDir, 'jinky-mcp-config.json'));
   return config.servers
     .filter(server => server.enabled && server.lastHealth === 'online')
@@ -520,6 +527,7 @@ export async function runJinkyMcpToolApproved(
   args: Record<string, unknown>,
   approved: boolean,
   storageDir = path.join(process.cwd(), 'server', 'storage'),
+  signal?: AbortSignal,
 ): Promise<{ serverId: string; tool: string; result: unknown }> {
   if (approved !== true) throw new Error('Explicit task approval is required before invoking an MCP tool.');
   if (!args || typeof args !== 'object' || Array.isArray(args) || Buffer.byteLength(JSON.stringify(args), 'utf8') > 16 * 1024) {
@@ -530,7 +538,7 @@ export async function runJinkyMcpToolApproved(
   if (!server || !server.enabled || server.lastHealth !== 'online' || !isMcpToolAllowed(server, toolName)) {
     throw new Error('The MCP server or tool is no longer enabled, online and allowlisted.');
   }
-  const session = await initializeMcpSession(server.endpoint, 'PanelForge-Jinky');
+  const session = await initializeMcpSession(server.endpoint, 'PanelForge-Jinky', { signal, timeoutMs: MCP_TOOL_CALL_TIMEOUT_MS });
   const { result } = await postMcpJsonRpc(
     server.endpoint,
     'tools/call',
@@ -540,7 +548,9 @@ export async function runJinkyMcpToolApproved(
       sessionId: session.sessionId,
       protocolVersion: session.protocolVersion,
       timeoutMs: MCP_TOOL_CALL_TIMEOUT_MS,
+      signal,
     },
   );
+  if (signal?.aborted) throw new DOMException('MCP tool call cancelled.', 'AbortError');
   return { serverId: server.id, tool: toolName, result };
 }
