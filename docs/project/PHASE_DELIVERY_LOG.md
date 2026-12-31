@@ -3972,3 +3972,11 @@ Separate visual understanding of a user-selected screen/window from computer con
 - **Delivered:** isolated Node VM harness executes the injected sandbox shim and exercises save, restore, telemetry, explicit registered action dispatch/result, late adapter registration and non-parent message rejection.
 - **Dependencies/runtime:** no package changes; no application runtime, model, provider, credential or UI changes.
 - **Validation:** GitHub source writes confirmed. Tests, typecheck, production build and browser iframe runtime were not executed. Test acceptance remains pending.
+
+
+## v1.6.586 — Jinky STT response-body timeout correction (2026-12-31)
+
+- **Files uploaded:** `src/utils/jinkyVoice.ts`; `tests/jinky-voice-code-filter.test.ts`; `docs/project/PROJECT_CHANGELOG.md`; `docs/project/PROJECT_ISSUES_AND_FIXES.md`; `docs/project/PHASE_DELIVERY_LOG.md`; `docs/history/INDEX.md`; `docs/WORK_SESSION_HANDOVER.md`.
+- **Delivered in source:** preserve the 60-second local STT timeout when response headers arrive but JSON body consumption stalls; retain malformed-JSON fallback for non-timeout cases; add regression coverage for both.
+- **Dependencies/models/providers:** none changed.
+- **Validation:** GitHub writes confirmed. Tests, typecheck, production build and Windows microphone/sidecar acceptance not yet run. CI result pending.
