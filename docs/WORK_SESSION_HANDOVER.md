@@ -2065,3 +2065,6 @@ Blender-to-Unreal 5.9 game-asset exports now include source object scale and Eul
 
 
 - The always-mounted task-history panel now refreshes automatically after autonomous or Computer Use jobs complete, fail, stop or are blocked. The CUA result callback runs only after its history record reaches final state, so the refreshed list reflects the persisted outcome. Commits: `b13b4c8bfe53619e3168c5e9e6c617bdb28320fb`, `d0acc666c78d9669d7d412a8b117c8cedab4f8df`, `1d5e89e3b2d6390089fdba4afd8f5850b26811ad`.
+
+
+- Expanded task-history records now render their bounded execution event timeline when inspected. This exposes creative DAG progress and the safe Computer Use action-type/outcome events in the same history view, without exposing detailed CUA audit payloads. Commit: `5b4b03aaab14a765bcd990079b9c21b97edd21e6`.
