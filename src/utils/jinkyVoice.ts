@@ -735,6 +735,7 @@ export function validateJinkySttAudioPayload(audioBase64Value: unknown, mimeType
 
 
 export const JINKY_TTS_ECHO_GRACE_MS = 6_000;
+export const JINKY_STT_REQUEST_TIMEOUT_MS = 60_000;
 
 export function isJinkyTtsEchoWindowActive(isSpeaking: boolean, graceUntil: number, now = Date.now()): boolean {
   return isSpeaking || (Number.isFinite(graceUntil) && graceUntil > 0 && now <= graceUntil);
@@ -919,12 +920,27 @@ export async function startMicSilenceMonitor(options: {
       const audioBase64 = encodeMono16kWavBase64(resampled);
       const controller = new AbortController();
       activeTranscription = controller;
-      const resp = await fetch('/api/jinky/stt', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ audioBase64, mimeType: 'audio/wav' }),
-        signal: controller.signal,
-      });
+      let timedOut = false;
+      const timeoutId = window.setTimeout(() => {
+        timedOut = true;
+        controller.abort();
+      }, JINKY_STT_REQUEST_TIMEOUT_MS);
+      let resp: Response;
+      try {
+        resp = await fetch('/api/jinky/stt', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ audioBase64, mimeType: 'audio/wav' }),
+          signal: controller.signal,
+        });
+      } catch (error) {
+        if (timedOut && !stopped) {
+          throw new Error('Local speech recognition took too long and was cancelled. Check that the Faster-Whisper service is responding, then try speaking again.');
+        }
+        throw error;
+      } finally {
+        window.clearTimeout(timeoutId);
+      }
       if (stopped) return;
       const data = await resp.json().catch(() => null) as { text?: string; error?: string } | null;
       if (!resp.ok) {
