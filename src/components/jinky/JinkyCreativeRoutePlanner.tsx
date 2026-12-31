@@ -1072,9 +1072,12 @@ export const JinkyCreativeRoutePlanner: React.FC<{ initialBrief: string; project
           return [`FILE: ${result.path}\n${result.content.slice(0, 12000)}${truncationNote}`];
         }
         if (Array.isArray(result?.files) || Array.isArray(result?.folders)) {
-          const files = Array.isArray(result.files) ? result.files.slice(0, 120).map((item: any) => `FILE ${item.path} (${item.size} bytes)`) : [];
-          const folders = Array.isArray(result.folders) ? result.folders.slice(0, 80).map((item: string) => `DIR  ${item}`) : [];
+          const files = Array.isArray(result.files) ? result.files.slice(0, 120).map((item: any) => `FILE ${item.path ?? item.name ?? 'unknown'} (${item.size ?? 'unknown'} bytes)`) : [];
+          const folders = Array.isArray(result.folders) ? result.folders.slice(0, 80).map((item: any) => `DIR  ${typeof item === 'string' ? item : item.path ?? item.name ?? JSON.stringify(item)}`) : [];
           return [`WORKSPACE INDEX\n${[...folders, ...files].join('\n')}`];
+        }
+        if (Array.isArray(result?.records)) {
+          return [`WORKSPACE QUARANTINE\n${result.records.slice(0, 80).map((record: unknown) => JSON.stringify(record).slice(0, 800)).join('\n')}`];
         }
         return [];
       });
