@@ -268,6 +268,7 @@ export const JinkyCreativeRoutePlanner: React.FC<{ initialBrief: string; project
   const [cuaLiveMaxSteps, setCuaLiveMaxSteps] = useState(8);
   const [cuaLiveConsent, setCuaLiveConsent] = useState(false);
   const [cuaLiveBusy, setCuaLiveBusy] = useState(false);
+  const [cuaSessionTracking, setCuaSessionTracking] = useState(false);
   const [cuaConfirmBusyId, setCuaConfirmBusyId] = useState<string | null>(null);
   const cuaSessionStartedAtRef = useRef<number | null>(null);
   const [dagBusy, setDagBusy] = useState(false);
@@ -567,9 +568,15 @@ export const JinkyCreativeRoutePlanner: React.FC<{ initialBrief: string; project
       const finishedAt = nextStatus.lastSessionFinishedAt ? Date.parse(nextStatus.lastSessionFinishedAt) : Number.NaN;
       if (startedAt !== null && Number.isFinite(finishedAt) && finishedAt >= startedAt && !nextStatus.activeSession && !nextStatus.sessionStarting && nextStatus.lastSessionResult) {
         cuaSessionStartedAtRef.current = null;
+        setCuaSessionTracking(false);
         const resultSummary = `Computer Use ${nextStatus.lastSessionResult.status}: ${nextStatus.lastSessionResult.summary} (${nextStatus.lastSessionResult.stepsExecuted} steps).`;
         if (nextStatus.lastSessionResult.status === 'completed') onTaskComplete?.(resultSummary, nextStatus.lastSessionJobId ?? undefined);
         else onTaskFailure?.(resultSummary);
+      }
+      if (startedAt !== null && !nextStatus.activeSession && !nextStatus.sessionStarting && !nextStatus.lastSessionResult && (!Number.isFinite(finishedAt) || finishedAt < startedAt)) {
+        cuaSessionStartedAtRef.current = null;
+        setCuaSessionTracking(false);
+        onTaskFailure?.('The Computer Use session disappeared before Jinky received a final result. Check the saved task history for an interrupted-session record.');
       }
       if (nextStatus.lastSessionResult) {
         setCuaStopMessage(`Live CUA ${nextStatus.lastSessionResult.status}: ${nextStatus.lastSessionResult.summary}`);
@@ -660,11 +667,13 @@ export const JinkyCreativeRoutePlanner: React.FC<{ initialBrief: string; project
         throw new Error(payload?.summary || payload?.error || 'Live CUA session could not start.');
       }
       setCuaStopMessage(payload?.message || 'Live CUA session accepted. Jinky is working on the desktop task.');
+      setCuaSessionTracking(true);
       onTaskStarted?.(typeof payload?.jobId === 'string' ? payload.jobId : undefined);
       setCuaLiveConsent(false);
       await loadCuaStatus(false);
     } catch (error) {
       cuaSessionStartedAtRef.current = null;
+      setCuaSessionTracking(false);
       const message = error instanceof Error ? error.message : 'Live CUA session failed.';
       setCuaError(message);
       onTaskFailure?.(message);
@@ -703,12 +712,12 @@ export const JinkyCreativeRoutePlanner: React.FC<{ initialBrief: string; project
   }, [autoPrepareCua, initialBrief]);
 
   useEffect(() => {
-    if (!cuaLiveBusy && !cuaStatus?.activeSession && !cuaStatus?.sessionStarting) return;
+    if (!cuaLiveBusy && !cuaSessionTracking && !cuaStatus?.activeSession && !cuaStatus?.sessionStarting) return;
     const timer = window.setInterval(() => {
       void loadCuaStatus(false);
     }, 1500);
     return () => window.clearInterval(timer);
-  }, [cuaLiveBusy, cuaStatus?.activeSession?.sessionId, cuaStatus?.sessionStarting]);
+  }, [cuaLiveBusy, cuaSessionTracking, cuaStatus?.activeSession?.sessionId, cuaStatus?.sessionStarting]);
 
   const checkStudiosHealth = async () => {
     setStudioHealthBusy(true);
