@@ -1,3 +1,10 @@
+## Typed simulation action arguments — v1.6.569 (2026-12-31)
+
+- **Gap:** registered actions exposed only IDs and descriptions. Jinky had no machine-readable source for argument names, types or required values, so natural-language proposals could be structurally plausible but wrong.
+- **Fix:** added optional bounded JSON Schema-style metadata to registerAction, surfaced it in the preview controls and active chat catalogue, and instructed Jinky to use only declared constraints. Existing registrations without schemas remain supported; they do not gain invented constraints.
+- **Safety:** schema is JSON-only, object-shaped and capped at 2,000 characters; it remains untrusted metadata. The user must still explicitly approve every command.
+- **Validation:** VM test source extended; tests/build/runtime not executed.
+
 ## Generated simulation restore consistency — v1.6.568 (2026-12-31)
 
 - **Observed gap:** the bridge exposed a safe save/restore contract, but generation guidance described it at a high level without prescribing ordering or deterministic restore behaviour. Generated simulations could therefore register late, restore only part of their state, or replay transient effects.
