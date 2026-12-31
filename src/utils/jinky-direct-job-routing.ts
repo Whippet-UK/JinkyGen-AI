@@ -332,15 +332,29 @@ export function resolveJinkyAutonomousRoute(jobMode: JinkyDirectJobMode, prompt:
   }
 
   if (jobMode === 'project-builder') {
+    const readOnlyIntent = /\b(list|read|inspect|show|find|search|summari[sz]e|review|compare|verify)\b/i.test(clean)
+      && !/\b(create|update|edit|delete|remove|write|save|move|rename|copy|import|restore|quarantine)\b/i.test(clean);
+    const preferredOperation = readOnlyIntent
+      ? (/\b(quarantine|deleted|removed)\b/i.test(clean) ? 'quarantine-list' : /\b(file|document|contents?|read)\b/i.test(clean) ? 'read' : 'list')
+      : (/\b(move)\b/i.test(clean) ? 'move'
+        : /\b(rename)\b/i.test(clean) ? 'rename'
+          : /\b(copy)\b/i.test(clean) ? 'copy'
+            : /\b(import)\b/i.test(clean) ? 'import'
+              : /\b(folder|directory)\b/i.test(clean) ? 'mkdir'
+                : /\b(update|edit|modify|replace)\b/i.test(clean) ? 'update'
+                  : /\b(delete|remove|archive|quarantine)\b/i.test(clean) ? 'quarantine'
+                    : 'create');
     return {
       kind: 'task-plan',
       jobMode,
       directJob: null,
-      capabilityId: 'project-workspace',
-      operation: 'project-files',
-      requiresApproval: true,
-      readOnly: false,
-      reason: 'Approval-gated managed project workspace operation.',
+      capabilityId: readOnlyIntent ? 'project-workspace-read' : 'project-workspace-write',
+      operation: preferredOperation,
+      requiresApproval: !readOnlyIntent,
+      readOnly: readOnlyIntent,
+      reason: readOnlyIntent
+        ? 'Read-only managed project workspace operation.'
+        : 'Managed project workspace changes require explicit one-use approval.',
     };
   }
 
