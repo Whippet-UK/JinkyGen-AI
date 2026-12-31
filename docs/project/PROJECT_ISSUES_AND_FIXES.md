@@ -1,3 +1,9 @@
+## Generated preview schema syntax defect — v1.6.572 (2026-12-31)
+
+- **Observed defect:** a TypeScript-only type assertion was inserted into the JavaScript string injected into the sandbox. That syntax is invalid in the browser runtime and would prevent bridge initialization.
+- **Fix attempt:** replaced it with a plain JavaScript property check. The existing VM harness executes the injected script and schema registration tests cover the affected path.
+- **Status:** correction committed; test execution and browser acceptance pending.
+
 ## Simulation action schema envelope hardening — v1.6.571 (2026-12-31)
 
 - **Observed defect:** v1.6.570's source-level regression assertion still expected the old three-parameter function declaration, and schema acceptance did not require an object root. Child message serialization also needed a guarded path for malformed/cyclic metadata.
