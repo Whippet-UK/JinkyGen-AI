@@ -1,3 +1,9 @@
+## Jinky conversational Computer Use routing — v1.6.522
+
+- Auto Orchestrate now recognises explicit desktop/browser manipulation requests and opens the existing CUA live-session workflow with the requested goal prefilled. Informational questions remain normal chat; no desktop input is sent automatically.
+- The user must explicitly tick the live-session consent control and start the session. High-impact actions continue to pause for separate approval; emergency stop, redaction, bounded steps and audit remain active.
+- CUA session outcomes now flow back into the originating Jinky conversation and project history. The high-impact confirmation client now posts to the actual singular `/api/jinky/cua/confirmation` route with the confirmation ID in its JSON body, matching the server contract.
+
 ## Jinky integrated task lifecycle and microphone capture — v1.6.521
 
 - Autonomous task completion and failure now flow back into the originating Jinky assistant message, activity history and active project event history. The planner remains embedded in the same turn so the user sees the proposal, approval boundary, live execution progress and final outcome together.
