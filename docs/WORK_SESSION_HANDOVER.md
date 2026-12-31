@@ -1,3 +1,27 @@
+## 226. Jinky natural-language simulation action proposals (v1.6.564, 2026-12-31)
+
+### Repository state
+- Repository: Whippet-UK/PanelForge, branch main.
+- Source commits: 89179aae447f270d190b6ce8ebb8c4b0d1ac5752, c8060ff75ffdf3ab3d678aaf8ab34c7d1a06e9eb, ade129173905d8cefd231d2b34734183c17cee7f, a1d5ef6cc7daac7fd71e3f6b4eab5e158d4e8636, 69dfd0dc8b85ff515a0ed1cf920f8058c8e1d843, a4c38d3f9edd1babcbfdba07f30e44b1b53eb0ff, a204264705b3c807c1a4458db975f4ff61b7bbd4, e000910be27a61b4d13ba75bfa07b0be08f9f9b8, 34f2de735392e7667ec94fb5fe04117b08efe338, bbf7110bc68badb1679918d44f9daee2265cee03.
+- Files: `server.ts`, `src/components/jinky/JinkyCodePreviewPanel.tsx`, `src/components/jinky/JinkyServiceWorkspace.tsx`, new `src/utils/jinkySimulationActions.ts`, and `tests/jinky-code-preview.test.ts`; project tracking records updated in this batch.
+
+### Delivered in source
+- The active preview's registered action IDs/descriptions are passed into the next local Jinky chat request, only when the preview identity matches.
+- The server bounds the catalogue to 20 actions, validates lowercase IDs and descriptions, and limits serialized metadata to 4,000 characters.
+- Jinky is instructed to use only exact registered IDs, produce a fenced `jinky-action` JSON proposal only when arguments are clear, ask when arguments are missing, and never claim the action ran.
+- The client parser rejects malformed/oversized proposals. It considers only the latest assistant message and only accepts an action ID currently registered by the active preview.
+- The preview offers **Load proposal for review**. This only fills the existing JSON editor; the user must review it and explicitly click **Send approved action**. Handler results remain visible in the preview.
+
+### Remaining / acceptance
+1. Run the focused preview/action parser test, TypeScript check and production build.
+2. In a browser, generate a simulation that registers at least one safe action and reports state; ask Jinky in natural language to adjust it; verify a structured proposal appears; load and review the arguments; explicitly send; verify the handler result and updated state in a subsequent chat.
+3. Test missing arguments, unknown action IDs, malformed/oversized JSON and preview switching/reload so stale proposals cannot be used.
+4. Continue safe opt-in simulation state save/restore, voice/STT acceptance and the remaining reference-video/PDF gaps.
+
+### Truthful status
+- Source and regression-test changes committed. Tests/build/browser runtime were not run in this batch.
+- This adds a structured proposal-and-review path, not autonomous execution. It is not yet runtime-verified or user-accepted.
+
 ## 225. Jinky persistent simulation shelf (v1.6.563, 2026-12-31)
 
 ### Repository state
