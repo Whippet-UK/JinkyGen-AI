@@ -208,3 +208,12 @@ test('parses only bounded, allowlist-ready Jinky simulation action proposals', (
   const oversized = '```jinky-action\n{"actionId":"set-weather","arguments":{"value":"' + 'x'.repeat(4100) + '"}}\n```';
   assert.equal(parseJinkySimulationActionProposal(oversized), null);
 });
+
+test('Jinky generation guidance specifies a deterministic simulation save/restore lifecycle', () => {
+  const serverSource = readFileSync(new URL('../server.ts', import.meta.url), 'utf8');
+  assert.match(serverSource, /initialise one authoritative state object/);
+  assert.match(serverSource, /register the adapter before starting asynchronous setup/);
+  assert.match(serverSource, /validate every field and allowed range/);
+  assert.match(serverSource, /must not increment counters, replay events, or trigger external effects/);
+  assert.match(serverSource, /Keep transient animation timers, DOM nodes and derived values out of the snapshot/);
+});
