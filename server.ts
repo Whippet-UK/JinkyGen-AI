@@ -3077,7 +3077,7 @@ async function startServer() {
         serializedState,
         'Answer questions about the simulation using only this reported state. If the requested detail is absent, say so. Do not claim to have changed the simulation unless an actual supported action has been performed.',
         '</untrusted_live_simulation_state>',
-      ].join('\\n');
+      ].join('\n');
     }
 
     let workspaceContext: Array<{
