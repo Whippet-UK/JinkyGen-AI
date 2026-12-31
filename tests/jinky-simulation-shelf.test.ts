@@ -33,3 +33,12 @@ test('infers a readable simulation title from its HTML document', () => {
   assert.equal(inferJinkySimulationTitle('<html><head><title>  Solar System Demo </title></head></html>'), 'Solar System Demo');
   assert.equal(inferJinkySimulationTitle('<html></html>', 'My fallback'), 'My fallback');
 });
+test('saves bounded JSON runtime state against an existing shelf item', () => {
+  const shelf = [item('one'), item('two')];
+  const saved = saveJinkySimulationRuntimeState(shelf, 'one', { level: 4, paused: true }, '2026-12-31T01:00:00.000Z');
+  assert.deepEqual(saved[0]?.runtimeState, { level: 4, paused: true });
+  assert.equal(saved[0]?.runtimeStateSavedAt, '2026-12-31T01:00:00.000Z');
+  assert.equal(saved[1]?.runtimeState, undefined);
+  assert.throws(() => saveJinkySimulationRuntimeState(shelf, 'missing', {}), /Save this simulation/);
+  assert.throws(() => saveJinkySimulationRuntimeState(shelf, 'one', { value: 'x'.repeat(12001) }), /12,000/);
+});
