@@ -1,3 +1,7 @@
+## Jinky productivity-to-MCP vocabulary mapping — v1.6.538
+
+- The local task planner expands user-facing productivity language into common provider/API synonyms before selecting relevant dynamic MCP capabilities (meeting/schedule → calendar/event; email/send → mail/message/inbox; contacts → people/address-book; drive/documents → file/storage; chat apps → message/channel). This affects capability visibility only; exact live tool identity, allowlisting, schema validation and approval remain authoritative.
+
 ## Jinky Computer Use outcome reporting — v1.6.537
 
 - Only a CUA session with status `completed` is reported as a successful autonomous task. Emergency-stopped, blocked, unavailable and failed sessions remain non-success outcomes and align with the unified task-history status.
