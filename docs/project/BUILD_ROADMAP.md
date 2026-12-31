@@ -263,3 +263,11 @@ The current handover records source-backed foundations and the per-prompt audit 
 ### Jinky speech input defect follow-up — 2026-12-31
 
 The user confirmed Kokoro TTS works but speaking to Jinky fails with a missing cached Faster-Whisper snapshot / outgoing traffic disabled error. This is a delivered-feature defect, not a new build phase. v1.6.547 changes the explicit install action to permit the requested model download; keep runtime acceptance open until a real Windows download and spoken-transcript-to-Jinky test passes.
+
+### Jinky Jarvis broader companion-video requirements — 2026-12-31
+
+The user clarified that the twelve-prompt PDF is the foundation, not the complete Jarvis/Jinky target. The companion video demonstrates additional capabilities and is a second requirements source. The initial video feature crosswalk is in `docs/project/JINKY_JARVIS_VIDEO_FEATURE_CROSSWALK.md` (VID-01–VID-06: voice-directed model switching, adjustable persona/humour, live visualisation Q&A, camera visual input, shared-screen understanding, and continuous voice/visualisation interaction). These are not yet implementation claims: audit current source/tests/runtime before deciding whether each is already delivered or a gap.
+
+This is a separately user-directed Jinky follow-on. It does not silently reopen or rewrite the completed PanelForge baseline. Preserve local inference, existing CUA consent/safety and existing studio integrations. No paid provider, new model, credential or dependency is approved. The video crosswalk is an initial requirements capture; direct frame-by-frame review and full source parity audit remain outstanding.
+
+**CI note:** Windows Actions run `52890053078` for main head `fbb9d5ac70ad42aa92372602cc3df3e83c176eb0` failed before TypeScript/build because three Python voice-generator tests could not import NumPy. Resolve the CI environment prerequisite and rerun before treating that head as CI-validated.
