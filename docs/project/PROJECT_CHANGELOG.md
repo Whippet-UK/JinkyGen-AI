@@ -1,3 +1,14 @@
+## v1.6.563 — 2026-12-31 — Persistent Jinky simulation shelf
+
+- Added a separate local simulation shelf in the existing Jinky workspace. Saved previews can be reopened without regenerating them or retaining the original conversation message.
+- Added local-storage validation and bounds: 12 entries, 500,000 characters per HTML artifact and 3,000,000 aggregate HTML characters. Includes title inference, newest-first ordering, same-ID replacement and individual removal.
+- Added Save to shelf in the live preview and a shelf panel with Open/Delete actions. Clearing a conversation does not clear the saved shelf.
+- Added a dedicated test:jinky-simulation-shelf script and tests for shelf limits, replacement, deletion and title extraction.
+- Validation: source/tests committed; no test/build or browser persistence runtime was executed in this session. Browser storage quota and reload acceptance remain pending.
+- No dependency or model changes.
+
+- **Files changed:** `src/utils/jinkySimulationShelf.ts`, `src/components/jinky/JinkySimulationShelfPanel.tsx`, `src/components/jinky/JinkyCodePreviewPanel.tsx`, `src/components/jinky/JinkyServiceWorkspace.tsx`, `tests/jinky-simulation-shelf.test.ts`, `package.json`, `docs/project/PROJECT_FEATURE_CATALOG.md`, `docs/project/JINKY_JARVIS_VIDEO_FEATURE_CROSSWALK.md`, `docs/project/PROJECT_ISSUES_AND_FIXES.md`, `docs/project/PHASE_DELIVERY_LOG.md`, `docs/history/INDEX.md`, and `docs/WORK_SESSION_HANDOVER.md`.
+
 ## v1.6.562 — 2026-12-31 — Explicit simulation action bridge for Jinky
 
 - Extended the isolated live-preview shim with a registration API for up to 20 named simulation actions. Each action has a bounded identifier/description and a handler that receives JSON data only; no dynamic code evaluation or parent-page execution is exposed.
@@ -7,16 +18,6 @@
 - **Validation:** source and tests committed; automated test/build and browser runtime execution have not been run in this session. The bridge is opt-in: existing previews must register actions. No generated simulation has yet been runtime-verified against it.
 - **No dependency or model changes.**
 - **Files changed:** `src/components/jinky/JinkyCodePreviewPanel.tsx`, `server.ts`, `tests/jinky-code-preview.test.ts`, `docs/project/PROJECT_FEATURE_CATALOG.md`, `docs/project/JINKY_JARVIS_VIDEO_FEATURE_CROSSWALK.md`, `docs/project/PROJECT_ISSUES_AND_FIXES.md`, `docs/project/PHASE_DELIVERY_LOG.md`, `docs/history/INDEX.md`, and `docs/WORK_SESSION_HANDOVER.md`.
-
-
-## v1.6.563 — 2026-12-31 — Persistent Jinky simulation shelf
-
-- Added a separate local simulation shelf in the existing Jinky workspace. Saved previews can be reopened without regenerating them or retaining the original conversation message.
-- Added local-storage validation and bounds: 12 entries, 500,000 characters per HTML artifact and 3,000,000 aggregate HTML characters. Includes title inference, newest-first ordering, same-ID replacement and individual removal.
-- Added Save to shelf in the live preview and a shelf panel with Open/Delete actions. Clearing a conversation does not clear the saved shelf.
-- Added a dedicated test:jinky-simulation-shelf script and tests for shelf limits, replacement, deletion and title extraction.
-- Validation: source/tests committed; no test/build or browser persistence runtime was executed in this session. Browser storage quota and reload acceptance remain pending.
-- No dependency or model changes.
 
 ## v1.6.561 — 2026-12-31 — Read-only screen sharing for Jinky
 
