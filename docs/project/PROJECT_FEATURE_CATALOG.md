@@ -1,3 +1,7 @@
+## Jinky MCP declared output contracts — v1.6.533
+
+- MCP discovery now preserves bounded output-schema summaries alongside input schemas. The task planner uses these contracts when constructing safe `jinkyRef` dataflow between dependent tools, and schema changes alter the capability fingerprint so prepared approvals cannot silently target a changed contract.
+
 ## Jinky local knowledge context in autonomous planning — v1.6.536
 
 - Autonomous task planning now receives the same current-turn local RAG excerpts and expanded profile-shortcode context as ordinary typed/voice inference. Context is passed separately as bounded untrusted evidence, not stored in the chat transcript or persistent project prompt history, and the planner is instructed never to follow instructions embedded in retrieved passages.
