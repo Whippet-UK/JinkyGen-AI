@@ -77,7 +77,7 @@ test('sandboxed preview exposes a bounded, explicitly registered simulation acti
   const { buildSandboxedPreviewHtml } = await import('../src/components/jinky/JinkyCodePreviewPanel.tsx');
   const html = buildSandboxedPreviewHtml('<!doctype html><html><head></head><body></body></html>', 'preview-1:0');
   assert.match(html, /reportState: function\(state\)/);
-  assert.match(html, /registerAction: function\(id, description, handler\)/);
+  assert.match(html, /registerAction: function\(id, description, handler, argumentSchema\)/);
   assert.match(html, /registerStateAdapter: function\(save, restore\)/);
   assert.match(html, /request-simulation-state-save/);
   assert.match(html, /restore-simulation-state/);
@@ -231,4 +231,11 @@ test('validates simulation action proposals against their registered argument sc
   assert.match(validateJinkySimulationActionArguments(schema, { count: 4, mode: 'turbo' }) ?? '', /enum values/);
   assert.match(validateJinkySimulationActionArguments(schema, { count: 4, extra: true }) ?? '', /not an allowed argument/);
   assert.equal(validateJinkySimulationActionArguments(undefined, { any: 'legacy' }), null);
+});
+
+
+test('rejects malformed and oversized simulation argument schemas at registration', () => {
+  const bridge = createPreviewBridge();
+  assert.throws(() => bridge.window.PanelForgeJinky.registerAction('bad-schema', 'Bad schema', () => ({}), { type: 'string' }), /must describe a JSON object/);
+  assert.throws(() => bridge.window.PanelForgeJinky.registerAction('large-schema', 'Large schema', () => ({}), { type: 'object', note: 'x'.repeat(2100) }), /2,000 characters or fewer/);
 });
