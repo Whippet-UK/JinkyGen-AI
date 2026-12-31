@@ -16,7 +16,7 @@ test('saves simulations newest-first, replaces the same identity and caps the sh
   for (let i = 0; i < 14; i += 1) shelf = saveJinkySimulationShelfItem(shelf, item('sim-' + i));
   assert.equal(shelf.length, 12);
   assert.equal(shelf[0].id, 'sim-13');
-  assert.equal(shelf.at(-1)?.id, 'sim-2');
+  assert.equal(shelf[shelf.length - 1]?.id, 'sim-2');
   shelf = saveJinkySimulationShelfItem(shelf, item('sim-13', '<html>updated</html>'));
   assert.equal(shelf.length, 12);
   assert.equal(shelf[0].html, '<html>updated</html>');
