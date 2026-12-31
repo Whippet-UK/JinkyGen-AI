@@ -389,10 +389,10 @@ test('iCalendar import preserves TZID wall-clock times and marks all-day events'
     'END:VEVENT', 'END:VCALENDAR',
   ].join('\n');
   const text = convertIcsCalendarToText(ics);
-  assert.match(text, /Start: 2027-01-15 09:30 \\(America\\/New_York\\)/);
-  assert.match(text, /End: 2027-01-15 10:30 \\(America\\/New_York\\)/);
-  assert.match(text, /Start: 2027-01-18 \\(all-day\\)/);
-  assert.match(text, /End: 2027-01-19 \\(all-day\\)/);
+  assert.match(text, /Start: 2027-01-15 09:30 \(America\/New_York\)/);
+  assert.match(text, /End: 2027-01-15 10:30 \(America\/New_York\)/);
+  assert.match(text, /Start: 2027-01-18 \(all-day\)/);
+  assert.match(text, /End: 2027-01-19 \(all-day\)/);
 });
 
 test('iCalendar extension is accepted by the local knowledge file filter', () => {
