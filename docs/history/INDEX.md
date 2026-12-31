@@ -1,3 +1,4 @@
+- v1.6.590 (2026-12-31): Expanded local DOCX invoices to support multiple line items, manually entered tax percentage, payment details and calculated totals; regression-test source added. Runtime/build/Office validation pending.
 - v1.6.589 (2026-12-31): Added local editable DOCX document and basic invoice generation, with round-trip test source and a dedicated test script. Not runtime/build/Office validated.
 - v1.6.588 (2026-12-31): Added local .ics calendar snapshot import into Jinky RAG, with readable event summaries and parser regression tests. Not a live calendar integration; execution/build/browser validation pending.
 - **v1.6.585 (2026-12-31):** Extended the local STT timeout through response JSON parsing, not just fetch headers. Runtime acceptance pending.
