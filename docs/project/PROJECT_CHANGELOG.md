@@ -1,3 +1,12 @@
+## v1.6.567 — 2026-12-31 — Executable Jinky simulation bridge regression harness
+
+- Replaced source-string-only confidence for the sandbox protocol with isolated Node VM tests that execute the actual injected preview shim using a controlled parent-window/message harness.
+- Added lifecycle coverage for state-adapter registration, session save, snapshot restore, state telemetry after a registered action, action result delivery, queued restore when the adapter registers late, and rejection of messages from a non-parent window.
+- Kept the harness dependency-free using Node's built-in `node:vm`; the existing `test:jinky-code-preview` script already targets this suite.
+- **Validation:** test source and GitHub writes inspected. The test command itself was not executed, and TypeScript/build/browser runtime remain unverified. Do not treat the new tests as passing until run in the project environment.
+- No application runtime, dependencies, models, providers, credentials, external services or UI were changed.
+- **Files changed:** `tests/jinky-code-preview.test.ts` and project records.
+
 ## v1.6.566 — 2026-12-31 — Jinky simulation session-state handshake reliability
 
 - Prevented duplicate saved-state restoration when the sandbox reports adapter availability more than once for the same preview instance. The restore request is now sent at most once per preview nonce, avoiding repeated application of non-idempotent simulation restore callbacks.
