@@ -2301,3 +2301,10 @@ Blender-to-Unreal 5.9 game-asset exports now include source object scale and Eul
 - **Limit:** snapshot-based input only, not continuous live video analysis. No browser/device runtime, camera permission or local model test was run. Validate on the user's Windows/browser with a vision-capable installed model.
 - **Next build:** add a consented read-only screen understanding mode separate from Computer Use, then finish the simulation command bridge and remaining voice/tool integration. Preserve existing CUA confirmation requirements.
 
+## 225. Read-only screen snapshots (v1.6.561, 2026-12-31)
+
+- Added `Share screen` in the Jinky composer using browser `getDisplayMedia({ audio: false, video: true })`. The user chooses a screen/window in the native browser picker; the UI shows a visible read-only active state and explicit Stop sharing control.
+- Explicit snapshots reuse `captureJinkyCameraFrame` and the existing attached-photo/local vision path. Browser-level track termination clears the active state. This path does not start CUA, inject input or control the selected desktop.
+- **Limit:** still-frame snapshots only, not continuous video analysis. No browser/device runtime acceptance performed.
+- **Next:** build the explicit simulation command bridge (state telemetry already reaches follow-up chat) and the remaining continuous voice/STT integration. Then continue the other VID-07–VID-14 requirements in priority order.
+
