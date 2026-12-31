@@ -2508,7 +2508,7 @@ async function startServer() {
       if (!response.ok) return res.status(502).json({ error: 'Local model returned HTTP ' + response.status + '.' });
       const result = await response.json() as { choices?: Array<{ message?: { content?: string } }> };
       const raw = result.choices?.[0]?.message?.content?.trim() || '';
-        const cleaned = raw.replace(/<think>[\s\S]*?<\/think>/gi, '').trim();
+        const cleaned = raw.replace(/^\s*<think>[\s\S]*?<\/think>\s*/i, '').trim();
       let draft: any;
       try { draft = JSON.parse(cleaned); } catch { return res.status(422).json({ error: 'Model did not return valid JSON. Try a simpler brief.' }); }
       if (!draft || typeof draft.title !== 'string' || !draft.title.trim() || draft.title.length > 500 ||
@@ -5234,7 +5234,7 @@ Write-Output $changed
         const payload = await response.json() as { choices?: Array<{ message?: { content?: unknown } }> };
         const raw = payload.choices?.[0]?.message?.content;
         if (typeof raw !== 'string' || !raw.trim()) throw new Error('The local Jinky file editor returned no proposal.');
-        const cleaned = raw.replace(/<think>[\s\S]*?<\/think>/gi, '').trim();
+        const cleaned = raw.replace(/^\s*<think>[\s\S]*?<\/think>\s*/i, '').trim();
         const start = cleaned.indexOf('{');
         const end = cleaned.lastIndexOf('}');
         if (start < 0 || end <= start) throw new Error('The local Jinky file editor did not return the required JSON proposal.');
@@ -5308,7 +5308,7 @@ Write-Output $changed
         const payload = await response.json() as { choices?: Array<{ message?: { content?: unknown } }> };
         const raw = payload.choices?.[0]?.message?.content;
         if (typeof raw !== 'string' || !raw.trim()) throw new Error('The local Jinky file creator returned no proposal.');
-        const cleaned = raw.replace(/<think>[\s\S]*?<\/think>/gi, '').trim();
+        const cleaned = raw.replace(/^\s*<think>[\s\S]*?<\/think>\s*/i, '').trim();
         const start = cleaned.indexOf('{');
         const end = cleaned.lastIndexOf('}');
         if (start < 0 || end <= start) throw new Error('The local Jinky file creator did not return the required JSON proposal.');
@@ -5449,7 +5449,7 @@ Write-Output $changed
         const payload = await response.json() as { choices?: Array<{ message?: { content?: unknown } }> };
         const raw = payload.choices?.[0]?.message?.content;
         if (typeof raw !== 'string' || !raw.trim()) throw new Error('The local Jinky model returned no output-review summary.');
-        const cleaned = raw.replace(/<think>[\\s\\S]*?<\\/think>/gi, '').replace(/^\\s*```(?:json)?\\s*/i, '').replace(/\\s*```\\s*$/, '').trim();
+        const cleaned = raw.replace(/^\s*<think>[\s\S]*?<\/think>\s*/i, '').trim();
         const start = cleaned.indexOf('{');
         const end = cleaned.lastIndexOf('}');
         if (start < 0 || end <= start) throw new Error('The local Jinky output reviewer did not return JSON.');
