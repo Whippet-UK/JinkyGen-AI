@@ -1,3 +1,13 @@
+## 229. Executable Jinky simulation bridge regression harness (v1.6.567, 2026-12-31)
+
+- Repository: `Whippet-UK/PanelForge`, branch `main`.
+- Commits: bridge VM test implementation `355bfe4a3c86a10c5f529105ccbb610e0d7fda2e`; typing/cross-realm assertion correction `a51b5421c2ddcfcf927833962a3c361b19efc995`; shim extraction regex correction `a7512e99f17aa582c91408771da337fb7c3d4dcd`.
+- Changed `tests/jinky-code-preview.test.ts`: added a dependency-free Node `vm` harness that executes the actual injected preview shim against a controlled parent-window message bridge.
+- Added protocol lifecycle tests for state adapter registration, save response, restore response, state telemetry after an allowlisted action, action result delivery, queued restore when the adapter registers late, and rejection of messages from a non-parent window. The suite now contains nine top-level tests.
+- No app runtime, dependency, model, provider, credential, external-service or UI changes. Existing `test:jinky-code-preview` package script already targets this file.
+- **Validation:** GitHub writes confirmed; test source inspected. The test command, TypeScript, production build and browser runtime were not executed. No test pass is claimed.
+- **Exact next action:** run `npm run test:jinky-code-preview`; fix any failing assertions or TypeScript issues, then run the focused simulation shelf tests and typecheck/build. After that, exercise the real browser iframe lifecycle and generated stateful simulation end to end.
+
 ## 228. Jinky simulation state handshake reliability (v1.6.566, 2026-12-31)
 
 - Repository: `Whippet-UK/PanelForge`, branch `main`.
