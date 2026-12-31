@@ -645,6 +645,8 @@ export const JinkyServiceWorkspace: React.FC = () => {
   const [composerDragActive, setComposerDragActive] = useState(false);
   const photoInputRef = useRef<HTMLInputElement>(null);
   const cameraVideoRef = useRef<HTMLVideoElement>(null);
+  const cameraStreamRef = useRef<MediaStream | null>(null);
+  const cameraRequestIdRef = useRef(0);
   const plannerKnowledgeContextRef = useRef(new Map<string, string>());
   const [pendingPatch, setPendingPatch] = useState<PendingPatch | null>(null);
   const [workspaceBusy, setWorkspaceBusy] = useState(false);
@@ -698,10 +700,14 @@ export const JinkyServiceWorkspace: React.FC = () => {
   const [previewMessageId, setPreviewMessageId] = useState<string | null>(null);
   useEffect(() => {
     if (cameraVideoRef.current && cameraStream) cameraVideoRef.current.srcObject = cameraStream;
+    if (cameraVideoRef.current && !cameraStream) cameraVideoRef.current.srcObject = null;
   }, [cameraStream]);
   useEffect(() => () => {
-    cameraStream?.getTracks().forEach((track) => track.stop());
-  }, [cameraStream]);
+    cameraRequestIdRef.current += 1;
+    const activeStream = cameraStreamRef.current;
+    cameraStreamRef.current = null;
+    activeStream?.getTracks().forEach((track) => track.stop());
+  }, []);
 
   useEffect(() => { setLiveSimulationState(null); }, [previewMessageId]);
   useEffect(() => {
@@ -919,22 +925,41 @@ export const JinkyServiceWorkspace: React.FC = () => {
       );
     }
   };
+  const activateJinkyVisualStream = (stream: MediaStream, source: 'camera' | 'screen', requestId: number): boolean => {
+    if (requestId !== cameraRequestIdRef.current) {
+      stream.getTracks().forEach((track) => track.stop());
+      return false;
+    }
+    const previousStream = cameraStreamRef.current;
+    cameraStreamRef.current = stream;
+    stream.getVideoTracks().forEach((track) => track.addEventListener('ended', () => {
+      if (cameraStreamRef.current !== stream) return;
+      cameraStreamRef.current = null;
+      setCameraStream(null);
+      setVisualInputSource(null);
+      setCameraError(source === 'screen' ? 'Screen sharing ended. Start a new share to capture another screen snapshot.' : 'The camera stream ended. Reconnect the camera and start it again.');
+    }, { once: true }));
+    setVisualInputSource(source);
+    setCameraStream(stream);
+    if (previousStream && previousStream !== stream) previousStream.getTracks().forEach((track) => track.stop());
+    return true;
+  };
   const startJinkyCamera = async () => {
     setCameraError(null);
     if (!navigator.mediaDevices?.getUserMedia) {
       setCameraError('Camera capture is unavailable in this browser or page context.');
       return;
     }
+    const requestId = ++cameraRequestIdRef.current;
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
         audio: false,
         video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
       });
-      stream.getVideoTracks().forEach((track) => track.addEventListener('ended', () => { setCameraStream(null); setVisualInputSource(null); }));
-      setVisualInputSource('camera');
-      setCameraStream(stream);
+      if (!activateJinkyVisualStream(stream, 'camera', requestId)) return;
       recordActivity('Camera enabled', 'Camera is active for an explicitly requested Jinky visual snapshot.');
     } catch (error) {
+      if (requestId !== cameraRequestIdRef.current) return;
       setCameraError(error instanceof Error ? error.message : 'Camera permission was denied or the camera is unavailable.');
     }
   };
@@ -944,20 +969,24 @@ export const JinkyServiceWorkspace: React.FC = () => {
       setCameraError('Read-only screen sharing is unavailable in this browser or page context.');
       return;
     }
+    const requestId = ++cameraRequestIdRef.current;
     try {
       const stream = await navigator.mediaDevices.getDisplayMedia({ audio: false, video: true });
-      stream.getVideoTracks().forEach((track) => track.addEventListener('ended', () => { setCameraStream(null); setVisualInputSource(null); }));
-      setVisualInputSource('screen');
-      setCameraStream(stream);
+      if (!activateJinkyVisualStream(stream, 'screen', requestId)) return;
       recordActivity('Read-only screen share enabled', 'The selected screen/window is visible for explicit Jinky snapshots; no mouse or keyboard control is enabled.');
     } catch (error) {
+      if (requestId !== cameraRequestIdRef.current) return;
       setCameraError(error instanceof Error ? error.message : 'Screen-share permission was denied or capture is unavailable.');
     }
   };
   const stopJinkyCamera = () => {
-    cameraStream?.getTracks().forEach((track) => track.stop());
+    cameraRequestIdRef.current += 1;
+    const activeStream = cameraStreamRef.current;
+    cameraStreamRef.current = null;
+    activeStream?.getTracks().forEach((track) => track.stop());
     setCameraStream(null);
     setVisualInputSource(null);
+    setCameraError(null);
     recordActivity(visualInputSource === 'screen' ? 'Screen share stopped' : 'Camera stopped', 'The read-only visual input stream has been stopped.');
   };
   const captureJinkyCameraFrame = () => {
