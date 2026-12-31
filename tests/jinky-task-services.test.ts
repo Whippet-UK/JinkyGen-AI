@@ -614,6 +614,7 @@ test('local task DAG resolves declared dependency outputs for approved MCP calls
       toolName: 'resolve_term',
       description: 'Resolve a short phrase into the canonical document search query.',
       inputSchemaSummary: '{term: string}',
+      outputSchemaSummary: '{query: string}',
     },
     {
       serverId: 'docs-server',
@@ -622,6 +623,7 @@ test('local task DAG resolves declared dependency outputs for approved MCP calls
       toolName: 'search_docs',
       description: 'Search the local document collection.',
       inputSchemaSummary: '{query: string}',
+      outputSchemaSummary: '{matches: string[]}',
     },
   ];
   let calls = 0;
