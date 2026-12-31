@@ -1838,3 +1838,6 @@ Blender-to-Unreal 5.9 game-asset exports now include source object scale and Eul
 
 
 - Follow-up hardening: workspace operations are now validated with `validateProjectToolInput` during both DAG proposal and approval-ticket preparation. Approval is bound to the active project UUID; a missing project context or cross-project node is rejected. This catches missing checksums and malformed tool arguments before the user approves. Added regression coverage for incomplete update checksums and cross-project targeting. Commits: `2846179cfd66e7ba24c1f8f327e90beb05a1b727`, `541380fd03da4039d424d258dcac1d47d4bd3672`, `4e1f58c6ba090320511bc64f1fdc3cfa1ecd6ade`, `3bdfc46c3ec1a3ab84dbe7f029654b9c7a428faf`, `e81d7f53c6c4c2542249ed432d1a2b42028a0910`, `06382a4ba2a1f176df83d107610bce7601ce0d9`, `81c38abe8e357e79a68d4e14e4e497397ad21ee0`.
+
+
+- Auto Orchestrate now recognises explicit managed project/workspace/file/folder actions, not only the dedicated Project Builder mode. It routes those actions to the local planner when the active project context is available; instructional questions remain conversational. Commits: `633b10e8c04c56bf1eba8fba47b53ad4a655b588`, `5afc135f3d639b4a7b2075365a45df729037f292`, `b665ea45bd8c81d0609a1f8c595def1fee1dbc70`.
