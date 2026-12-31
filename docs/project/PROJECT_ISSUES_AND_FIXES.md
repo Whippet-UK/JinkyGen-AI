@@ -1148,3 +1148,11 @@ Additive record. Prior entries remain in git history.
 - **Implementation (v1.6.560):** added user-initiated `getUserMedia` camera start (video only), visible active state, explicit frame capture to JPEG, attachment to the existing Jinky photo pipeline, and Stop/cleanup handling. The frame is sent only when the user submits a chat prompt; the existing local vision projector readiness and honesty behavior remain in force.
 - **Safety/privacy:** no camera starts automatically; browser permission is required; no audio track; visible indicator and stop action; no continuous background frame upload.
 - **Status:** **implemented in source; device/browser runtime acceptance pending.** Test permission grant/denial, capture, attach/send to a local vision-capable model, stop, and unmount cleanup. Do not claim continuous live video understanding.
+
+
+## JINKY-SCREEN-001 — Read-only screen understanding was not distinct from Computer Use (2026-12-31)
+
+- **Observed gap:** screen capture existed within consent-gated Computer Use, but there was no separate read-only share-to-chat path.
+- **Implementation (v1.6.561):** added a direct user-initiated `getDisplayMedia` picker in the Jinky composer, video-only capture, visible read-only active indicator, explicit frame snapshot, and stop handling. Snapshots reuse the same local photo/vision pipeline as camera frames. Browser stop ends the stream and clears UI state.
+- **Safety:** no CUA start, no keyboard/mouse injection and no automatic action. Sharing requires the browser's picker/permission and frames are sent only after explicit capture and prompt submission.
+- **Status:** **implemented in source; browser/device runtime acceptance pending.** This is read-only snapshots, not continuous shared-screen video analysis.
