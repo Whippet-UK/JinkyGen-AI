@@ -3,7 +3,8 @@ export interface DocxInvoiceInput {
   description: string; quantity: number; unitPrice: number; currency?: string; notes?: string;
 }
 const enc = new TextEncoder();
-const esc = (v: unknown) => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]!));
+const XML_ENTITIES: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' };
+const esc = (v: unknown) => String(v ?? '').replace(/[&<>"']/g, character => XML_ENTITIES[character]);
 function crc32(a: Uint8Array): number { let c=0xffffffff; for(const b of a){c^=b;for(let i=0;i<8;i++)c=(c>>>1)^((c&1)?0xedb88320:0);} return (c^0xffffffff)>>>0; }
 function zip(files: Array<[string,string]>): Uint8Array {
  const locals:Uint8Array[]=[]; const centrals:Uint8Array[]=[]; let offset=0;
