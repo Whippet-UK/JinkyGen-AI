@@ -33,12 +33,12 @@ The companion video shows or describes the following beyond the PDF's explicit p
 
 | ID | Additional demonstrated capability | What the demonstration establishes | PanelForge audit status |
 |---|---|---|---|
-| VID-01 | Voice-directed model switching | The user asks JARVIS to switch its active brain from one model to another and receives confirmation. | **Not yet audited end-to-end.** PanelForge has local model discovery/selection foundations; voice-intent switching, runtime handover and truthful confirmation need checking. No new model/provider is approved. |
-| VID-02 | Adjustable conversational character / humour | The assistant's response style or humour level is adjusted as a user-facing behaviour. | **Not yet audited.** Existing persona/system-prompt behaviour must be checked for a user-adjustable control that persists and applies consistently across voice and text. |
-| VID-03 | Ask questions about the live visualisation | The user explores a running simulation (for example, orbit/zoom or adjust the view) and asks contextual questions about the object or phenomenon currently shown. | **Partial concept overlap; exact parity unverified.** PDF simulation controls and chat exist as foundations, but source and runtime must prove the assistant receives the active simulation identity, state and relevant values rather than guessing from generic context. |
+| VID-01 | Voice-directed model switching | The user asks JARVIS to switch its active brain from one model to another and receives confirmation. | **Partial — manual local-model selection exists; voice-directed switching is not evidenced.** The selector requires Jinky to be stopped. No new model/provider is approved. |
+| VID-02 | Adjustable conversational character / humour | The assistant's response style or humour level is adjusted as a user-facing behaviour. | **Partial — bounded response-style profiles exist; a user-adjustable humour/personality control is not evidenced.** |
+| VID-03 | Ask questions about the live visualisation | The user explores a running simulation (for example, orbit/zoom or adjust the view) and asks contextual questions about the object or phenomenon currently shown. | **Not evidenced as delivered.** General image vision and Image Studio do not prove active simulation identity/state reaches follow-up chat. |
 | VID-04 | Camera as visual input / “eyes” | The video describes enabling a camera so JARVIS can see the user and an object being held up, then respond to that visual input. | **Not yet audited.** Existing image/vision helpers are not proof of a live camera capture, consent lifecycle, frame delivery, privacy indicator or conversational grounding. |
-| VID-05 | User-shared screen as visual context | The video demonstrates sharing a screen/window and asking JARVIS to understand what is visible. | **Partial foundation; exact parity unverified.** PanelForge has consent-gated Computer Use and screen capture foundations. A read-only “look at this screen and discuss it” interaction must be distinguished from taking control and must not bypass CUA consent/safety. |
-| VID-06 | Continuous conversational use while interacting with generated content | The demonstration combines spoken requests, visual exploration, spoken explanations and follow-up changes without treating the simulation as a one-shot output. | **Not yet audited as one complete flow.** Test the end-to-end loop across voice, current-project context, simulation state, narration and modification. |
+| VID-05 | User-shared screen as visual context | The video demonstrates sharing a screen/window and asking JARVIS to understand what is visible. | **Partial — consent-gated screen capture exists inside Computer Use.** A separate read-only screen-share conversation path was not evidenced. |
+| VID-06 | Continuous conversational use while interacting with generated content | The demonstration combines spoken requests, visual exploration, spoken explanations and follow-up changes without treating the simulation as a one-shot output. | **Not evidenced end-to-end.** STT runtime acceptance and simulation state/context integration remain outstanding. |
 
 ### Video evidence notes
 
@@ -80,3 +80,26 @@ The video is a product demonstration. Its reported timings, simulation values an
 - Main head at audit start: `fbb9d5ac70ad42aa92372602cc3df3e83c176eb0`
 - This document is an initial requirements capture only. No application source, model, dependency, provider, credential or runtime configuration is changed by this document.
 - The Windows GitHub Actions run for that head completed **failed** before TypeScript/build validation: three Python voice-generator unit tests errored because `numpy` was not installed in the test environment. This is a CI setup/test prerequisite issue, not evidence of a Jinky runtime regression. Track and resolve it before treating that head as CI-validated.
+
+
+## Initial PanelForge source audit — 2026-12-31 (after v1.6.549)
+
+This is a targeted source review, not runtime acceptance. It checks the existing implementation against the six additional video requirements.
+
+| ID | Source evidence found | Updated finding |
+|---|---|---|
+| VID-01 | `src/components/jinky/JinkyServiceWorkspace.tsx` has a local GGUF dropdown and `selectModel()` posts to `/api/jinky/model`. The selector is disabled while the local server is running/ready; the UI instructs the user to stop Jinky before switching. | **Partial — manual local-model selection exists; voice-directed switching is not evidenced.** No paid/cloud provider switching is authorised. |
+| VID-02 | The same workspace exposes **Response Style (Tone Only)**, including Safe Direct and Step-by-step. Its own help text says tone/structure only and cannot bypass safety or approvals. | **Partial — bounded response-style profiles exist; a user-adjustable humour/personality control matching the video is not evidenced.** |
+| VID-03 | `server.ts` passes local vision readiness/model/projector information to Image Studio through `getJinkyVisionSummary`. Chat can send user-attached image pixels when a compatible `--mmproj` projector is loaded. No inspected path supplied the active simulation's identity and live control state to follow-up chat. | **Not evidenced as delivered.** General image vision and Image Studio are not equivalent to grounded Q&A about the running simulation. |
+| VID-04 | The chat path supports explicitly attached image files with a compatible local vision projector. The inspected Jinky workspace has photo attachment support; no live webcam/camera capture lifecycle was found in the reviewed files. | **Not evidenced as live camera input.** Image attachments are not a camera feed. Audit the full UI/runtime before concluding there is no other camera path. |
+| VID-05 | `server/services/jinky-cua-services.ts` exposes a local-only CUA session requiring `confirmed === true`; the CUA orchestrator supplies screen capture and input adapters. | **Partial — consent-gated screen capture exists as part of computer control.** A distinct read-only screen-share/“look at this” conversation mode was not evidenced. Do not bypass the CUA consent boundary. |
+| VID-06 | Local TTS queue and Faster-Whisper STT plumbing exist, but live STT remains unaccepted; simulation context is not shown flowing through the voice/chat loop. | **Not yet evidenced end-to-end.** Requires STT runtime acceptance plus live simulation context/state integration. |
+
+### Source references reviewed
+- [Local model selector and model switch handler](https://github.com/Whippet-UK/PanelForge/blob/main/src/components/jinky/JinkyServiceWorkspace.tsx#L1640-L1680) and [selector UI](https://github.com/Whippet-UK/PanelForge/blob/main/src/components/jinky/JinkyServiceWorkspace.tsx#L3450-L3520).
+- [Response Style (Tone Only) UI](https://github.com/Whippet-UK/PanelForge/blob/main/src/components/jinky/JinkyServiceWorkspace.tsx#L4810-L4845).
+- [Local vision summary passed to Image Studio](https://github.com/Whippet-UK/PanelForge/blob/main/server.ts#L5150-L5185) and [attached-image handling in chat](https://github.com/Whippet-UK/PanelForge/blob/main/server.ts#L3325-L3370).
+- [Consent-gated local Computer Use session](https://github.com/Whippet-UK/PanelForge/blob/main/server/services/jinky-cua-services.ts).
+
+### Audit conclusion
+The source review finds useful partial foundations for model selection, response style, image vision and screen capture, but it does **not** establish parity with the video's voice-directed model switching, humour/personality adjustment, active-simulation Q&A, live camera eyes, read-only screen sharing or continuous simulation conversation. These remain targeted audit/acceptance items. No application source changed in this audit.
