@@ -1,3 +1,4 @@
+- **v1.6.572 (2026-12-31):** Fixed TypeScript-only syntax accidentally embedded in the generated sandbox JavaScript schema check; runtime validation pending.
 - **v1.6.571 (2026-12-31):** Hardened simulation schema registration and server ingress, fixed bridge signature regression assertion and documented the schema-validation capability. Runtime validation pending.
 - **v1.6.570 (2026-12-31):** Enforced registered simulation action argument schemas when loading proposals and immediately before sending; added validator regression cases. Runtime validation pending.
 - **v1.6.569 (2026-12-31):** Added optional bounded JSON Schema-style argument metadata to Jinky simulation actions; preview publishes/displays it and chat grounding uses it for more reliable proposals. Backward-compatible; runtime validation pending.
