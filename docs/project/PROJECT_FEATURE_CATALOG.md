@@ -1,3 +1,7 @@
+## Jinky Computer Use task timeline — v1.6.534
+
+- The unified task-history timeline now records up to the latest 25 CUA action-type/outcome pairs as bounded progress events. It deliberately omits raw screen text, rationale, coordinates, frame data and audit detail; the dedicated CUA audit endpoint remains the detailed safety record.
+
 ## Jinky meeting and reminder integration routing — v1.6.533
 
 - Auto Orchestrate recognises meeting, appointment, reminder and to-do workflows as productivity resources. Schedule/book/set/remind actions are routed as mutating operations requiring explicit task approval; retrieval and inspection remain read-only unless combined with a write.
