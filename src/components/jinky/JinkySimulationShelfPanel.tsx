@@ -29,6 +29,7 @@ export function JinkySimulationShelfPanel({
               <div className="min-w-0">
                 <div className="truncate text-xs font-medium text-slate-200">{item.title}</div>
                 <div className="mt-1 text-[10px] text-slate-500">{item.kindLabel} · {item.characterCount.toLocaleString()} chars · {new Date(item.savedAt).toLocaleDateString()}</div>
+                {item.runtimeState !== undefined && <div className="mt-1 text-[10px] text-emerald-300">Session state saved{item.runtimeStateSavedAt ? ' · ' + new Date(item.runtimeStateSavedAt).toLocaleString() : ''}</div>}
               </div>
               <div className="flex shrink-0 items-center gap-1">
                 <button type="button" onClick={() => onOpen(item)} className="inline-flex items-center gap-1 rounded bg-cyan-800 px-2 py-1.5 text-[10px] font-semibold text-white hover:bg-cyan-700"><Play className="h-3 w-3" /> Open</button>
