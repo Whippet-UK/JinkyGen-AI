@@ -53,9 +53,9 @@ test('cleanForSpeech strips raw unfenced HTML, CSS, and JS lines', () => {
 
 test('JinkySpeechQueue aborts synthesis already dequeued when cancelAll is called', async () => {
   const originalFetch = globalThis.fetch;
-  let capturedSignal: AbortSignal | null = null;
+  const capture = { signal: null as AbortSignal | null };
   globalThis.fetch = ((_input: RequestInfo | URL, init?: RequestInit) => {
-    capturedSignal = init?.signal ?? null;
+    capture.signal = init?.signal ?? null;
     return new Promise<Response>((_resolve, reject) => {
       init?.signal?.addEventListener('abort', () => {
         reject(new DOMException('Aborted', 'AbortError'));
@@ -66,9 +66,9 @@ test('JinkySpeechQueue aborts synthesis already dequeued when cancelAll is calle
   try {
     const queue = new JinkySpeechQueue();
     queue.enqueue('Please speak this sentence.');
-    assert.ok(capturedSignal);
+    assert.ok(capture.signal);
     queue.cancelAll();
-    assert.equal(capturedSignal?.aborted, true);
+    assert.equal(capture.signal?.aborted, true);
   } finally {
     globalThis.fetch = originalFetch;
   }
