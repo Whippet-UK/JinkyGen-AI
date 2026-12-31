@@ -1,3 +1,7 @@
+## Jinky direct studio API precedence — v1.6.536
+
+- When a request names Blender or Unreal and asks for actual scene, asset or game work, Auto Orchestrate prefers the registered studio/task capability even if the prompt also says to open the application. Pure application launches and explicit desktop interaction remain on the consent-gated Computer Use route. This follows the direct-API-before-CUA operating contract.
+
 ## Jinky nested local model discovery — v1.6.535
 
 - The local GGUF model selector now discovers models in the configured model directory and nested folders up to three levels deep, with a 1,200-entry scan bound, symlink exclusion and real-path containment checks. The explicitly configured base model path remains discoverable even when it is outside the scanned folder. Discovery does not move, download, modify or load model files.
