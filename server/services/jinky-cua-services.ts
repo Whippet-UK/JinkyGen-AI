@@ -186,6 +186,16 @@ export function registerJinkyCuaServices(app: Express, deps: JinkyCuaServiceDeps
         lastSessionFinishedAt = new Date().toISOString();
         if (taskJobId) {
           try {
+            for (const entry of result.auditEntries.slice(-25)) {
+              await appendJinkyTaskJobProgress(taskJobId, {
+                stage: 'running',
+                nodeId: 'desktop-session',
+                capabilityId: 'computer-use',
+                message: `Desktop step ${entry.step}: ${entry.actionType} — ${entry.outcome}.`,
+                completedNodeIds: [],
+                totalNodes: 1,
+              });
+            }
             await recordJinkyTaskNodeOutput(taskJobId, 'desktop-session', {
               capabilityId: 'computer-use',
               operation: 'live-session',
