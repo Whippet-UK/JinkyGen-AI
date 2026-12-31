@@ -1,3 +1,9 @@
+## Personal workflow capability audit — v1.6.590 update (2026-12-31)
+
+- **Editable invoices:** the local DOCX builder now supports up to 40 line items, per-line quantity/unit prices, rounded subtotal, optional manually entered tax percentage, total due, payment details and notes. The prior single-line input remains compatible. No tax-rate determination, compliance validation, sequential numbering or delivery is provided. Focused test source exists; execution/build/Office rendering remain pending.
+- **Calendar:** user-exported .ics snapshot ingestion only; secure live Google Calendar OAuth/API access, search, availability and event writes remain unimplemented.
+- **Second brain:** browser-local curated sources and bounded retrieval; no background disk crawler or automatic sync.
+
 ## Personal workflow capability audit — v1.6.589 update (2026-12-31)
 
 - **Editable documents/invoices:** v1.6.589 adds local editable DOCX document generation and a basic one-line invoice builder in `JinkyLocalRagPanel`. Generation is browser-local using a minimal Office Open XML package writer; it does not upload or send documents. Invoice fields include seller/customer, number, issue/due dates, one line item, quantity, unit price, currency, computed subtotal/total and notes. VAT/tax, payment instructions, sequential numbering, multi-line invoices and delivery are not implemented. Test source exists but execution and Word/LibreOffice compatibility are pending.
