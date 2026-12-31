@@ -720,6 +720,8 @@ export const JinkyServiceWorkspace: React.FC = () => {
   const [voiceInstalling, setVoiceInstalling] = useState(false);
   const [voiceCardFeedback, setVoiceCardFeedback] = useState<{ tone: 'info' | 'success' | 'error'; text: string } | null>(null);
   const [micState, setMicState] = useState<'off' | 'listening' | 'recording' | 'transcribing'>('off');
+  const [micLevel, setMicLevel] = useState(0);
+  const micLevelUpdateAtRef = useRef(0);
   const launchSyncedOnceRef = useRef(false);
   const voiceAutoStartAttemptedRef = useRef(false);
   const voiceSidecarStoppedManuallyRef = useRef(false);
@@ -1837,6 +1839,7 @@ export const JinkyServiceWorkspace: React.FC = () => {
       micControllerRef.current?.stop();
       micControllerRef.current = null;
       setMicState('off');
+      setMicLevel(0);
       return;
     }
     let cancelled = false;
@@ -1845,6 +1848,13 @@ export const JinkyServiceWorkspace: React.FC = () => {
       shouldPauseCapture: () => voiceSpeakingRef.current,
       onSpeechStateChange: (state) => {
         if (!cancelled) setMicState(state);
+      },
+      onLevel: (rms) => {
+        if (cancelled) return;
+        const now = Date.now();
+        if (now - micLevelUpdateAtRef.current < 120) return;
+        micLevelUpdateAtRef.current = now;
+        setMicLevel(Math.max(0, Math.min(1, rms * 25)));
       },
       onTranscript: (text) => {
         if (cancelled) return;
@@ -1886,6 +1896,7 @@ export const JinkyServiceWorkspace: React.FC = () => {
         setNotice(speechModelFailure
           ? `${msg} Microphone listening has been paused. Use Install / Repair Voice & Mic to prepare the local speech model, then restart listening.`
           : msg);
+        setMicLevel(0);
         recordActivity('Microphone input error', msg, 'error');
         if (microphoneDeviceFailure || speechModelFailure) setUseMic(false);
       },
@@ -3265,6 +3276,15 @@ export const JinkyServiceWorkspace: React.FC = () => {
                       : 'Mic Input'}
               </span>
             </button>
+            {useMic && (
+              <div className="flex min-w-24 items-center gap-1.5 rounded-md border border-slate-700 px-2 py-2" title="Live microphone signal level before speech recognition">
+                <span className="text-[9px] text-slate-400">Input</span>
+                <div className="h-1.5 w-12 overflow-hidden rounded bg-slate-800">
+                  <div className="h-full rounded bg-cyan-400 transition-[width] duration-100" style={{ width: `${Math.round(micLevel * 100)}%` }} />
+                </div>
+                <span className="w-7 text-right font-mono text-[9px] text-slate-400">{Math.round(micLevel * 100)}%</span>
+              </div>
+            )}
             <button
               type="button"
               onClick={() => setShowVoiceAvatar((current) => !current)}
