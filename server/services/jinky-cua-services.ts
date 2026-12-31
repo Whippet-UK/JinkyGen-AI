@@ -111,12 +111,14 @@ export function registerJinkyCuaServices(app: Express, deps: JinkyCuaServiceDeps
       let capture: CuaScreenCaptureAdapter;
       let input: CuaInputExecutor;
       let accessibility: CuaAccessibilityAdapter;
+      let endDriverSession: (() => Promise<void>) | undefined;
       if (driverInfo.installed && driverInfo.executable) {
         await ensureCuaDriverDaemon(driverInfo.executable);
         const adapters = createCuaDriverAdapters(driverInfo.executable);
         capture = adapters.capture;
         input = adapters.input;
         accessibility = adapters.accessibility;
+        endDriverSession = adapters.endSession;
       } else {
         const probe = await probeCuaNativePackages(true);
         capture = createNativeScreenCaptureAdapter(probe);
@@ -125,6 +127,7 @@ export function registerJinkyCuaServices(app: Express, deps: JinkyCuaServiceDeps
       }
       const vision = resolveConfiguredCuaVisionProvider();
       if (!capture.available || !input.available || input.dryRun || !vision.available) {
+        void endDriverSession?.();
         sessionStarting = false;
         const runtime = await getRuntimeSnapshot();
         return res.status(503).json({
@@ -234,6 +237,7 @@ export function registerJinkyCuaServices(app: Express, deps: JinkyCuaServiceDeps
         }).catch(() => undefined);
         lastSessionFinishedAt = new Date().toISOString();
       }).finally(() => {
+        void endDriverSession?.();
         sessionStarting = false;
       });
 

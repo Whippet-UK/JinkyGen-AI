@@ -58,13 +58,22 @@ export async function resolveCuaDriverExecutable(): Promise<string | null> {
 }
 
 async function runCli(executable: string, args: string[], options: { signal?: AbortSignal; timeoutMs?: number } = {}): Promise<string> {
-  const result = await execFileAsync(executable, args, {
-    windowsHide: true,
-    timeout: options.timeoutMs ?? 20_000,
-    maxBuffer: MAX_CUA_OUTPUT,
-    signal: options.signal,
-  });
-  return String(result.stdout ?? '');
+  try {
+    const result = await execFileAsync(executable, args, {
+      windowsHide: true,
+      timeout: options.timeoutMs ?? 20_000,
+      maxBuffer: MAX_CUA_OUTPUT,
+      signal: options.signal,
+    });
+    return String(result.stdout ?? '');
+  } catch (error) {
+    const err = error as { message?: string; stderr?: string | Buffer; stdout?: string | Buffer };
+    const stderrText = String(err.stderr ?? '').trim();
+    const stdoutText = String(err.stdout ?? '').trim();
+    const detail = [stderrText, stdoutText].filter(Boolean).join(' | ').slice(0, 800);
+    const baseMessage = err.message || 'Cua Driver CLI command failed.';
+    throw new Error(detail ? `${baseMessage} — ${detail}` : baseMessage);
+  }
 }
 
 function parseCliJson(raw: string): Record<string, unknown> {
@@ -150,13 +159,25 @@ export function requiresFreshCaptureAfterAction(type: CuaValidatedAction['type']
   return type === 'type' || type === 'press_key';
 }
 
+/** Attach a shared session label so one-shot `cua-driver call` commands keep capture_id alive across calls. */
+export function buildCuaDriverSessionArgs(sessionId: string, args: Record<string, unknown>): Record<string, unknown> {
+  return { ...args, session: sessionId };
+}
+
 export interface CuaDriverAdapters {
   capture: CuaScreenCaptureAdapter;
   input: CuaInputExecutor;
   accessibility: CuaAccessibilityAdapter;
+  endSession?: () => Promise<void>;
 }
 
 export function createCuaDriverAdapters(executable: string): CuaDriverAdapters {
+  const driverSessionId = `panelforge-${randomUUID()}`;
+  const callSessionTool = (
+    name: string,
+    args: Record<string, unknown>,
+    options: { signal?: AbortSignal; screenshotPath?: string; timeoutMs?: number } = {},
+  ) => callTool(executable, name, buildCuaDriverSessionArgs(driverSessionId, args), options);
   let latestCaptureId: string | null = null;
   let latestCaptureSize = { width: 1920, height: 1080 };
   let activeTitle: string | null = null;
@@ -167,7 +188,7 @@ export function createCuaDriverAdapters(executable: string): CuaDriverAdapters {
     providerName: 'Cua Driver desktop capture',
     unavailableReason: null,
     async listMonitors(): Promise<CuaMonitorDescriptor[]> {
-      const data = await callTool(executable, 'get_desktop_state', { metadata_only: 'display' });
+      const data = await callSessionTool('get_desktop_state', { metadata_only: 'display' });
       const monitors = findValue(data, ['monitors']);
       if (Array.isArray(monitors) && monitors.length) {
         return monitors.map((item, index) => {
@@ -200,8 +221,8 @@ export function createCuaDriverAdapters(executable: string): CuaDriverAdapters {
       try {
         const args = monitorId === 'primary' ? {} : { display_id: monitorId };
         const [data, context] = await Promise.all([
-          callTool(executable, 'get_desktop_state', { ...args, max_image_dimension: 1280 }, { signal, screenshotPath, timeoutMs: 30_000 }),
-          callTool(executable, 'active_context', {}, { signal, timeoutMs: 10_000 }).catch(() => ({})),
+          callSessionTool('get_desktop_state', { ...args, max_image_dimension: 1280 }, { signal, screenshotPath, timeoutMs: 30_000 }),
+          callSessionTool('active_context', {}, { signal, timeoutMs: 10_000 }).catch(() => ({})),
         ]);
         const bytes = await readFile(screenshotPath);
         const sharpModule = await import('sharp');
@@ -296,7 +317,7 @@ export function createCuaDriverAdapters(executable: string): CuaDriverAdapters {
         case 'fail':
           return { executed: false, dryRun: false, detail: `No desktop input needed for ${action.type}.` };
       }
-      const result = await callTool(executable, tool, args, { signal, timeoutMs: 25_000 });
+      const result = await callSessionTool(tool, args, { signal, timeoutMs: 25_000 });
       const effect = findString(result, ['effect', 'status']) ?? 'accepted';
       const verified = findValue(result, ['verified']) === true;
       return { executed: true, dryRun: false, detail: `Cua Driver ${tool} returned effect=${effect}; accessibility read-back verified=${verified}.` };
@@ -308,7 +329,7 @@ export function createCuaDriverAdapters(executable: string): CuaDriverAdapters {
     providerName: 'Cua Driver Windows UI Automation',
     unavailableReason: null,
     async inspect(signal?: AbortSignal): Promise<CuaAccessibilitySnapshot> {
-      const context = await callTool(executable, 'active_context', {}, { signal, timeoutMs: 10_000 }).catch(() => ({}));
+      const context = await callSessionTool('active_context', {}, { signal, timeoutMs: 10_000 }).catch(() => ({}));
       const title = findString(context, ['window_title', 'title', 'active_window_title']);
       const pid = findNumber(context, ['pid', 'process_id']);
       const windowId = findNumber(context, ['window_id', 'id']);
@@ -316,7 +337,7 @@ export function createCuaDriverAdapters(executable: string): CuaDriverAdapters {
         lastAccessibility = { source: 'uia', activeWindowTitle: title, summaryText: '', elementCount: 0 };
         return lastAccessibility;
       }
-      const state = await callTool(executable, 'get_window_state', {
+      const state = await callSessionTool('get_window_state', {
         pid,
         window_id: windowId,
         include_screenshot: false,
@@ -332,5 +353,9 @@ export function createCuaDriverAdapters(executable: string): CuaDriverAdapters {
     },
   };
 
-  return { capture, input, accessibility };
+  const endSession = async (): Promise<void> => {
+    await callTool(executable, 'end_session', { session: driverSessionId }, { timeoutMs: 8_000 }).catch(() => undefined);
+  };
+
+  return { capture, input, accessibility, endSession };
 }
