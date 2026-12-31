@@ -177,7 +177,7 @@ function validateMcpTaskDependencyReferences(plan: JinkyTaskPlan): string[] {
     if (!value || typeof value !== 'object') return;
     const record = value as Record<string, unknown>;
     if (Object.prototype.hasOwnProperty.call(record, 'jinkyRef')) {
-      if (!node.capabilityId.startsWith('mcp-')) {
+      if (!node.capabilityId.startsWith('mcp-tool-')) {
         errors.push(`Node "${node.id}" uses an MCP result reference but is not an MCP tool node.`);
         return;
       }
@@ -222,7 +222,7 @@ function validateJinkyMcpTaskPlan(plan: unknown): string[] {
     if (!rawNode || typeof rawNode !== 'object' || Array.isArray(rawNode)) continue;
     const node = rawNode as Record<string, unknown>;
     const capabilityId = typeof node.capabilityId === 'string' ? node.capabilityId : '';
-    if (!capabilityId.startsWith('mcp-')) continue;
+    if (!capabilityId.startsWith('mcp-tool-')) continue;
     const registered = mcpTaskCapabilityDisposers.get(capabilityId);
     if (!registered || node.operation !== 'call' || !node.inputs || typeof node.inputs !== 'object' || Array.isArray(node.inputs)) {
       errors.push(`Node ${index + 1}: MCP operation is no longer enabled, online and allowlisted, or its arguments are not a JSON object.`);
@@ -247,7 +247,7 @@ function syncJinkyMcpTaskCapabilities(
   const currentIds = new Set<string>();
   for (const tool of tools) {
     const fingerprint = JSON.stringify(tool);
-    const capabilityId = `mcp-${createHash('sha1').update(`${tool.serverId}\\0${tool.endpoint}\\0${tool.toolName}\\0${tool.inputSchemaSummary}\\0${tool.outputSchemaSummary}\\0${tool.description}`).digest('hex').slice(0, 20)}`;
+    const capabilityId = `mcp-tool-${createHash('sha1').update(`${tool.serverId}\\0${tool.endpoint}\\0${tool.toolName}\\0${tool.inputSchemaSummary}\\0${tool.outputSchemaSummary}\\0${tool.description}`).digest('hex').slice(0, 20)}`;
     currentIds.add(capabilityId);
     const current = mcpTaskCapabilityDisposers.get(capabilityId);
     if (current?.fingerprint === fingerprint && current.execute === executeTool) continue;
@@ -689,7 +689,7 @@ export function registerJinkyTaskServices(app: Express, deps: JinkyTaskServicesD
     const promptTerms = new Set((prompt.toLowerCase().match(/[a-z0-9]{3,}/g) ?? [])
       .filter(term => !['the', 'and', 'for', 'with', 'that', 'from', 'into', 'please', 'help', 'make', 'this', 'then'].includes(term)));
     const visibleMcpCapabilityIds = new Set(allCapabilities
-      .filter(capability => capability.id.startsWith('mcp-'))
+      .filter(capability => capability.id.startsWith('mcp-tool-'))
       .map(capability => {
         const purpose = capability.purpose.toLowerCase();
         const notes = capability.notes.toLowerCase();
@@ -701,16 +701,16 @@ export function registerJinkyTaskServices(app: Express, deps: JinkyTaskServicesD
       .slice(0, 12)
       .map(item => item.id));
     const capabilityCatalogue = allCapabilities
-      .filter(capability => !capability.id.startsWith('mcp-') || visibleMcpCapabilityIds.has(capability.id))
+      .filter(capability => !capability.id.startsWith('mcp-tool-') || visibleMcpCapabilityIds.has(capability.id))
       .map(capability => ({
         id: capability.id,
         purpose: capability.purpose.slice(0, 180),
         operations: capability.operations.filter(operation => executorKeys.has(`${capability.id}:${operation}`)).slice(0, 24),
         permission: capability.permission,
         outputs: capability.outputs.slice(0, 12),
-        notes: capability.notes.slice(0, (capability.id.startsWith('mcp-') ? 800 : 200)),
+        notes: capability.notes.slice(0, (capability.id.startsWith('mcp-tool-') ? 800 : 200)),
       })).filter(capability => capability.operations.length > 0);
-    const deterministicExecutors = registeredExecutors.filter(item => !item.capabilityId.startsWith('mcp-'));
+    const deterministicExecutors = registeredExecutors.filter(item => !item.capabilityId.startsWith('mcp-tool-'));
     let proposal = proposeJinkyAllInOneDag(prompt, deterministicExecutors);
     let plannerSource: 'local-model' | 'deterministic-fallback' = 'deterministic-fallback';
     let plannerWarning: string | null = null;
@@ -730,7 +730,7 @@ export function registerJinkyTaskServices(app: Express, deps: JinkyTaskServicesD
         };
         const rawPlan = await deps.planWithLocalModel(prompt, capabilityCatalogue, hints, plannerController.signal);
         const parsedPlan = parseJinkyTaskPlan(rawPlan);
-        const unlistedMcpNodes = parsedPlan.nodes.filter(node => node.capabilityId.startsWith('mcp-') && !visibleMcpCapabilityIds.has(node.capabilityId));
+        const unlistedMcpNodes = parsedPlan.nodes.filter(node => node.capabilityId.startsWith('mcp-tool-') && !visibleMcpCapabilityIds.has(node.capabilityId));
         if (unlistedMcpNodes.length) throw new Error('The local model proposed an MCP tool outside the current relevant allowlisted catalogue.');
         const validatedPlan = validateJinkyTaskPlan(parsedPlan);
         if (!validatedPlan.ok) throw new Error(validatedPlan.errors.join(' '));
@@ -744,7 +744,7 @@ export function registerJinkyTaskServices(app: Express, deps: JinkyTaskServicesD
           ...validatedPlan.plan,
           nodes: validatedPlan.plan.nodes.map(node => {
             const capability = getRegisteredCreativeCapability(node.capabilityId);
-            return capability?.id.startsWith('mcp-')
+            return capability?.id.startsWith('mcp-tool-')
               ? { ...node, purpose: `${capability.purpose} [${capability.notes.slice(0, 300)}] ${node.purpose}`.slice(0, 500) }
               : node;
           }),
