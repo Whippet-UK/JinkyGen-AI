@@ -1973,3 +1973,6 @@ Blender-to-Unreal 5.9 game-asset exports now include source object scale and Eul
 
 
 - Barge-in priority now matches the actual supported voice command union (`stop_voice` and `clear_memory`), avoiding a stale unsupported command literal. Commit: `573eebf6f79f93f867fb70e8c29098d325c90408`.
+
+
+- When the combined planner context reaches its 12,000-character budget, retrieved project/local knowledge evidence is now placed ahead of expanded profile context so relevant indexed documents are not crowded out by profile expansion. Commit: `9c4f2d36be443a5c2bef07f4b2fed0b3bcd401ac`.
