@@ -1,3 +1,9 @@
+## 238. Humour preference persistence correction (v1.6.576, 2026-12-31)
+
+- Fixed the React preferences effect dependency list: `humourLevel` is now included alongside `responseStyle` and other persisted settings, ensuring changing the selector triggers local preference storage.
+- **Validation:** source/doc writes only; no tests, typecheck, build or browser acceptance performed.
+- **Next:** run focused response-style tests and verify preference persistence/reload in the browser; continue remaining Jarvis parity and Windows acceptance.
+
 ## 237. Adjustable Jinky conversational character (v1.6.575, 2026-12-31)
 
 - Added a persisted Humour selector to the existing Jinky workspace: Off, Subtle wit and Playful. It is not a separate assistant/persona mode.
@@ -13,14 +19,6 @@
 - Added regression cases for malformed nested property schemas, unknown required keys, inverted numeric ranges and unsupported keywords.
 - No dependencies changed. **Validation:** GitHub source/doc writes only; tests, typecheck, build and browser runtime not executed.
 - **Next:** run focused action bridge/catalogue tests and TypeScript/build checks when a runnable project environment is available; then complete browser save/reopen/restore/action acceptance.
-
-## 235. Simulation action catalogue boundary consistency (v1.6.573, 2026-12-31)
-
-- Added `sanitizeJinkySimulationActionCatalog` in `src/utils/jinkySimulationActions.ts` and reused it at both the preview iframe message boundary and server chat request boundary.
-- It rejects non-list payloads, >20 actions, invalid/duplicate IDs, blank or >120-character descriptions, non-object/oversized schemas and total catalogues >4,000 serialized characters. Valid descriptions are trimmed. This prevents the preview and model context from silently seeing different allowlists.
-- Added regression cases for valid normalization, malformed payloads, duplicate IDs, invalid/oversized schemas, count cap and blank descriptions.
-- No dependencies changed. **Validation:** GitHub source/doc writes only; tests, typecheck, build and browser runtime not executed.
-- **Next:** execute the focused bridge/catalogue tests and TypeScript/build checks in a runnable project environment; then complete real browser save/reopen/restore/action acceptance. Continue the Jarvis parity backlog after that.
 
 ## 235. Simulation action catalogue boundary consistency (v1.6.573, 2026-12-31)
 
