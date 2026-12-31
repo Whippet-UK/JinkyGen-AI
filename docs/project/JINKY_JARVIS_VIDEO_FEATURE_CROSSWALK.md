@@ -1,3 +1,7 @@
+## Simulation action argument schema — v1.6.570
+
+The active preview may register bounded JSON Schema-style argument metadata alongside an action. Jinky's proposal context includes that metadata; the preview rejects schema-invalid proposals and edited arguments before sending. This improves structured control but does not replace per-handler validation or explicit user approval. Automated and browser validation remain pending.
+
 # Jinky / Jarvis — video feature crosswalk beyond the PDF
 
 **Status:** Initial source-grounded requirements capture, 2026-12-31. This document supplements the twelve-prompt PDF; it does not replace it.
