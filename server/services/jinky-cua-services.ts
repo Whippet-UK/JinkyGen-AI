@@ -302,7 +302,7 @@ export function registerJinkyCuaServices(app: Express, deps: JinkyCuaServiceDeps
       // Official standalone Windows installer; it verifies release checksums and
       // the staged executable signature. No third-party package manager involved.
       const command = "irm https://cua.ai/driver/install.ps1 | iex";
-      const result = await execFileAsync('powershell.exe', ['-NoProfile', '-Command', command], {
+      const result = await execFileAsync('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', command], {
         windowsHide: false,
         timeout: 300_000,
         maxBuffer: 2 * 1024 * 1024,
