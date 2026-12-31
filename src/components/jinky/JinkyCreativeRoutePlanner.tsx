@@ -295,7 +295,12 @@ export const JinkyCreativeRoutePlanner: React.FC<{ initialBrief: string; project
     if (!clean) return;
     setDagBusy(true);
     setDagError('');
+    setDagProposal(null);
+    setPrepared(null);
+    setTaskError('');
+    setTaskMessage('');
     setTaskVerification(null);
+    setTaskOutputPreview('');
     try {
       const response = await fetch('/api/jinky/tasks/propose-dag', {
         method: 'POST',
