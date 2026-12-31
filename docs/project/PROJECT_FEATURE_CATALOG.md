@@ -1,7 +1,8 @@
-## Jinky Jarvis current delivery status — v1.6.562 (2026-12-31)
+## Jinky Jarvis current delivery status — v1.6.563 (2026-12-31)
 
 - **Task orchestration:** embedded Task Planner in the existing Jinky workspace supports capability-checked proposals, one-use approval and streamed execution. End-to-end runtime acceptance remains pending.
-- **Simulation conversation:** active previews can report bounded runtime state into follow-up chat. Since v1.6.562, previews can also register up to 20 named action handlers and expose user-approved JSON commands in the preview controls. Generated previews must opt in; natural-language action proposal cards and runtime verification remain outstanding.
+- **Simulation conversation:** active previews can report bounded runtime state into follow-up chat and register up to 20 named action handlers for explicit user-approved JSON commands. Generated previews must opt in; natural-language action proposal cards and runtime verification remain outstanding.
+- **Simulation persistence:** v1.6.563 adds a browser-local shelf for saving/reopening HTML previews independently of conversation history. It restores the saved HTML, not the running JavaScript heap or simulation session state.
 - **Visual input:** user-initiated camera and read-only screen sharing provide explicit still-frame capture through the existing vision attachment path. These are not continuous video feeds; browser/device acceptance remains pending.
 - **Voice model selection:** explicit voice/typed commands can select already-installed local models when Jinky is stopped. Faster-Whisper microphone/STT acceptance remains pending; Kokoro TTS success does not prove STT.
 - **Readiness:** these are source-level deliveries, not proof of a complete Jarvis-style experience. Simulation shelf/reopen, natural-language simulation action proposal, continuous voice interaction, remaining reference-video/PDF parity and end-to-end user-machine acceptance are still outstanding.
