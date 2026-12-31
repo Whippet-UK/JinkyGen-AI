@@ -509,6 +509,7 @@ export function registerJinkyMcpAdapterServices(app: Express, deps: JinkyMcpAdap
 export interface JinkyMcpTaskTool {
   serverId: string;
   serverName: string;
+  endpoint: string;
   toolName: string;
   description: string;
   inputSchemaSummary: string;
@@ -525,6 +526,7 @@ export function listJinkyMcpTaskTools(storageDir = path.join(process.cwd(), 'ser
       .map(tool => ({
         serverId: server.id,
         serverName: server.name,
+        endpoint: server.endpoint,
         toolName: tool.name,
         description: tool.description.slice(0, 240),
         inputSchemaSummary: tool.inputSchemaSummary.slice(0, 360),
@@ -539,6 +541,7 @@ export async function runJinkyMcpToolApproved(
   approved: boolean,
   storageDir = path.join(process.cwd(), 'server', 'storage'),
   signal?: AbortSignal,
+  expectedEndpoint?: string,
 ): Promise<{ serverId: string; tool: string; result: unknown }> {
   if (approved !== true) throw new Error('Explicit task approval is required before invoking an MCP tool.');
   if (!args || typeof args !== 'object' || Array.isArray(args) || Buffer.byteLength(JSON.stringify(args), 'utf8') > 16 * 1024) {
@@ -549,6 +552,7 @@ export async function runJinkyMcpToolApproved(
   const server = config.servers.find(item => item.id === serverId);
   const discoveredTool = server?.discoveredTools.find(tool => tool.name === toolName);
   if (!server || !server.enabled || server.lastHealth !== 'online' || !isMcpToolAllowed(server, toolName)
+    || (expectedEndpoint !== undefined && server.endpoint !== expectedEndpoint)
     || !discoveredTool || !isSafeMcpTool(discoveredTool)) {
     throw new Error('The MCP server or tool is no longer enabled, online, allowlisted and permitted by the no-arbitrary-command policy.');
   }
