@@ -2053,3 +2053,6 @@ Blender-to-Unreal 5.9 game-asset exports now include source object scale and Eul
 
 
 - CUA status now publishes `lastSessionFinishedAt` only after its unified task-history record has been finalized, preventing the polling UI from announcing completion while the saved job is still running. Commit: `d8feb05d3a45b4279c46670986556403c7ff78dd`.
+
+
+- Desktop routing now prefers registered Blender/Unreal studio task APIs when the request includes actual scene/asset/game work, even if the user also says to open the application. Pure app launches and explicit mouse/keyboard workflows still route to consent-gated CUA; other desktop-only apps remain CUA. Added precedence coverage. Commits: `866b1efe5ec3b930fef45228d5cb941a12360fd0`, `ca39069960775882b6bf72845b39e577ce38ff80`.
