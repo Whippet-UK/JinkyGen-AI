@@ -1,3 +1,7 @@
+## Jinky unified execution timeline UI — v1.6.540
+
+- Inspecting a task-history record now shows its bounded execution timeline, including preflight, node progress and final outcome. Computer Use records include only safe action-type/outcome events; detailed redacted-screen/audit information remains in the dedicated CUA audit view.
+
 ## Jinky automatic task-history refresh — v1.6.539
 
 - The task-history panel refreshes after autonomous and Computer Use task completion or non-success outcomes, so newly persisted jobs and final statuses appear without a manual refresh.
