@@ -1,3 +1,9 @@
+## Jinky full Jarvis requirements scope — v1.6.552
+
+The original chat history confirms two companion-video sources in addition to the twelve-prompt PDF: the local personal-assistant demonstration (`mrgN2-IkTb0`) and the simulation-focused demonstration (`qmP3M8hrPoU`). The crosswalk now covers both. The local-assistant video adds voice-directed local model switching, calendar, invoice/document creation, real browser/desktop workflows, live camera vision, second-brain file recall, connected tools and hardware-aware model choice. The simulation video adds live simulation Q&A and conversational iteration.
+
+User decisions: Jinky is the assistant's name (she/her); use existing local Qwen 3.5/Gemma 4/other installed models only; no Qwen 4 download, Claude dependency or mandatory paid service; focus 3D work on Blender and Unreal Engine 5.9 game assets, not CAD/3D printing; integrate all capabilities into the existing PanelForge Jinky. See `docs/project/JINKY_JARVIS_VIDEO_FEATURE_CROSSWALK.md` for VID-01–VID-14 and evidence/status.
+
 ## Jinky Jarvis video feature audit — v1.6.550
 
 - Source audit found partial foundations: manual local GGUF model selection (not voice-directed), tone-only response profiles (not a humour/personality dial), attached-image vision (not live camera capture), and consent-gated screen capture inside Computer Use (not a separate read-only screen-share mode).
