@@ -114,6 +114,33 @@ test('local hashed n-gram vectors match morphological variants offline and separ
 });
 
 
+test('backup merge refreshes matching source content without duplicating it', () => {
+  const current = makeDoc({ id: 'stable-backup-id', name: 'Docs/plan.md', content: 'old plan', addedAt: '2026-01-01T00:00:00.000Z' });
+  const result = mergeRagDocumentCollection([current], [
+    { id: 'different-export-id', name: 'docs/PLAN.md', content: 'updated plan', scope: 'global', enabled: true },
+    { id: 'new-backup-id', name: 'Docs/risks.md', content: 'risk register', scope: 'global', enabled: true },
+    { id: 'bad', name: '../', content: '', scope: 'global' },
+  ]);
+  assert.equal(result.added, 1);
+  assert.equal(result.updated, 1);
+  assert.equal(result.skipped, 1);
+  assert.equal(result.documents.length, 2);
+  assert.equal(result.documents[0].id, 'stable-backup-id');
+  assert.equal(result.documents[0].addedAt, '2026-01-01T00:00:00.000Z');
+  assert.equal(result.documents[0].content, 'updated plan');
+});
+
+test('backup merge preserves document identity when an exported source was renamed', () => {
+  const current = makeDoc({ id: 'renamed-source', name: 'old-name.md', content: 'old text' });
+  const result = mergeRagDocumentCollection([current], [
+    { id: 'renamed-source', name: 'new-name.md', content: 'new text', scope: 'global', enabled: true },
+  ]);
+  assert.equal(result.updated, 1);
+  assert.equal(result.documents.length, 1);
+  assert.equal(result.documents[0].name, 'new-name.md');
+  assert.equal(result.documents[0].id, 'renamed-source');
+});
+
 test('normalizeRagDocumentCollection deduplicates IDs and enforces the total byte budget', () => {
   const first = makeDoc({ id: 'same-id', name: 'first.md', content: 'first source' });
   const duplicate = makeDoc({ id: 'same-id', name: 'duplicate.md', content: 'duplicate source' });
