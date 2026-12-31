@@ -508,7 +508,12 @@ export function listJinkyMcpTaskTools(storageDir = path.join(process.cwd(), 'ser
   return config.servers
     .filter(server => server.enabled && server.lastHealth === 'online')
     .flatMap(server => server.discoveredTools
-      .filter(tool => isMcpToolAllowed(server, tool.name))
+      .filter(tool => {
+        if (!isMcpToolAllowed(server, tool.name)) return false;
+        const commandLike = /(^|[_\\s.-])(shell|command|exec|execute|spawn|process|powershell|terminal|cmd|script)([_\\s.-]|$)/i.test(tool.name);
+        const arbitraryExecution = /arbitrary (shell|command|code) execution|run arbitrary commands|execute arbitrary commands/i.test(tool.description);
+        return !commandLike && !arbitraryExecution;
+      })
       .slice(0, MAX_MCP_ALLOWED_TOOLS)
       .map(tool => ({
         serverId: server.id,
