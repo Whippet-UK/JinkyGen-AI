@@ -1403,3 +1403,8 @@ Additive record. Prior entries remain in git history.
 ## Local knowledge backup cross-project ID collision
 - Backup merge previously treated IDs as globally unique. A crafted or independently-created backup could reuse an ID from another project and replace its content across scope boundaries.
 - ID matches are now accepted only when scope and project ID also match; path matching remains scoped. Added a regression test proving both projects retain their own content.
+
+
+## Local RAG folder refresh
+- Added explicit folder reconciliation to the user-triggered folder picker. Only paths under the selected top-level folder and matching scope/project are eligible for removal; unrelated folders, projects and global documents are preserved.
+- Missing paths are pruned only after a complete successful scan. Any skipped or failed file prevents pruning, protecting the index from partial scans.
