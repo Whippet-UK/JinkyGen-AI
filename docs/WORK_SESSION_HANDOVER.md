@@ -1,3 +1,27 @@
+## 227. Jinky simulation runtime-state persistence (v1.6.565, 2026-12-31)
+
+### Repository state
+- Repository: Whippet-UK/PanelForge, branch main.
+- Source commits: d07e641165ce3635a83cd770b1ff7dd497f5de72, 97fb798d3d5a1c42933d9202b294fcf9264f1440, e4c992bb73fd862a8f03204231cc96f8c726e749, bb85779c9ff962b5cde121b7d0c420b297cb8d7e, 287c19a87a764b3ada7926366767237e32f9f6e1, b5b13d6a85433be58b22a342e1b082296e178393, 28be8faeeb3eb541bd0f0d7f5a703b4b5828fc03, d82ff590542def164ddc5c62170aef4bc210ae82, ae943983dd91ccf91f37f43bb77325eb3b9716d6, 2bdbb7dc7717543e2dd10a6e2051acdc59d753e1, 35130f26793778dc9c1c46d5464ff224c9890f6f, 697ed3f27e4bb9492bdf9b528f84b0bfc197f800, 523b614c4d6f5daa3e4d086bf24a9b972342e622, 1aec29e6798d01559711e378bedbc83d93f507fa, 1c5db37d0de321ebe10f9db42b0d328713c8c0ba.
+- Files: `server.ts`, `src/components/jinky/JinkyCodePreviewPanel.tsx`, `src/components/jinky/JinkyServiceWorkspace.tsx`, `src/components/jinky/JinkySimulationShelfPanel.tsx`, `src/utils/jinkySimulationShelf.ts`, `tests/jinky-code-preview.test.ts`, `tests/jinky-simulation-shelf.test.ts`; project records updated in this batch.
+
+### Delivered in source
+- The isolated preview exposes `window.PanelForgeJinky.registerStateAdapter(save, restore)`. This is opt-in: each simulation decides what state is safe and meaningful to serialize.
+- The adapter's save callback returns JSON-safe data up to 12,000 characters. A visible Save session state control appears only after adapter registration; the HTML artifact must already be saved to the shelf.
+- The shelf stores an optional snapshot and timestamp. Loader validation ignores malformed/oversized optional snapshots while preserving the HTML artifact.
+- On reopen, the parent asks the preview to publish its action/adapter status. When the state adapter is available, the parent sends the saved snapshot. If restore arrives before adapter registration, the shim queues it and applies it when the adapter registers.
+- Restore callback success/failure is surfaced in the preview; the shelf card indicates saved session state. Jinky's build guidance now describes the adapter contract and HTML-only fallback.
+
+### Remaining / acceptance
+1. Run `npm run test:jinky-simulation-shelf` and the focused preview bridge tests; run the project TypeScript/build commands.
+2. Generate a stateful simulation that registers save/restore; change its state; save HTML and session state; reload the application; reopen from the shelf; verify exact state restoration and a fresh reportState snapshot.
+3. Test an adapter registered after initial page load, invalid/oversized snapshots, failed save/restore callbacks, and simulations without adapters.
+4. Continue remaining simulation/Jarvis runtime acceptance, voice/STT and Computer Use/connected-service gaps.
+
+### Truthful status
+- Source and regression-test changes committed. Tests, TypeScript, production build and browser runtime were not run in this batch.
+- This provides a persistence contract and storage path, not automatic compatibility with every existing simulation. Simulations must implement a safe adapter; runtime restoration and user acceptance remain pending.
+
 ## 226. Jinky natural-language simulation action proposals (v1.6.564, 2026-12-31)
 
 ### Repository state
