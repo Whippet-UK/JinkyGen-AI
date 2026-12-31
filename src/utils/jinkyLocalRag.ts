@@ -575,14 +575,15 @@ export function convertIcsCalendarToText(source: string): string {
   if (!/BEGIN:VCALENDAR/i.test(unfolded)) throw new Error('This is not a valid iCalendar (VCALENDAR) export.');
   const unescape = (value: string) => value
     .replace(/\\n/gi, '\n').replace(/\\,/g, ',').replace(/\\;/g, ';').replace(/\\\\/g, '\\');
-  const displayDate = (value: string | undefined): string => {
+  const displayDate = (value: string | undefined, params: string[] = []): string => {
     if (!value) return '';
     const raw = value.trim();
     const match = raw.match(/^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})?(Z)?)?$/);
     if (!match) return raw;
     const [, year, month, day, hour, minute, second, utc] = match;
-    if (!hour) return `${year}-${month}-${day}`;
-    return `${year}-${month}-${day} ${hour}:${minute}${second ? ':' + second : ''}${utc ? ' UTC' : ''}`;
+    if (!hour) return `${year}-${month}-${day}${params.some(param => /^VALUE=DATE$/i.test(param)) ? ' (all-day)' : ''}`;
+    const timezone = params.find(param => /^TZID=/i.test(param))?.slice(5).replace(/^"|"$/g, '');
+    return `${year}-${month}-${day} ${hour}:${minute}${second ? ':' + second : ''}${utc ? ' UTC' : timezone ? ' (' + timezone + ')' : ''}`;
   };
   const events: string[] = [];
   let current: string[] | null = null;
@@ -590,23 +591,25 @@ export function convertIcsCalendarToText(source: string): string {
     if (/^BEGIN:VEVENT$/i.test(line.trim())) { current = []; continue; }
     if (/^END:VEVENT$/i.test(line.trim())) {
       if (current) {
-        const fields = new Map<string, string>();
+        const fields = new Map<string, { value: string; params: string[] }>();
         for (const entry of current) {
           const split = entry.indexOf(':');
           if (split < 0) continue;
-          const key = entry.slice(0, split).split(';')[0].toUpperCase();
-          if (!fields.has(key)) fields.set(key, unescape(entry.slice(split + 1)));
+          const property = entry.slice(0, split).split(';');
+          const key = property[0].toUpperCase();
+          if (!fields.has(key)) fields.set(key, { value: unescape(entry.slice(split + 1)), params: property.slice(1) });
         }
-        const summary = fields.get('SUMMARY') || 'Untitled event';
+        const fieldValue = (key: string) => fields.get(key)?.value;
+        const summary = fieldValue('SUMMARY') || 'Untitled event';
         const parts = [`Event: ${summary}`];
-        const start = displayDate(fields.get('DTSTART'));
-        const end = displayDate(fields.get('DTEND'));
+        const start = displayDate(fieldValue('DTSTART'), fields.get('DTSTART')?.params);
+        const end = displayDate(fieldValue('DTEND'), fields.get('DTEND')?.params);
         if (start) parts.push(`Start: ${start}`);
         if (end) parts.push(`End: ${end}`);
-        if (fields.has('LOCATION')) parts.push(`Location: ${fields.get('LOCATION')}`);
-        if (fields.has('DESCRIPTION')) parts.push(`Description: ${fields.get('DESCRIPTION')}`);
-        if (fields.has('ORGANIZER')) parts.push(`Organizer: ${fields.get('ORGANIZER')}`);
-        if (fields.has('RRULE')) parts.push(`Recurrence rule: ${fields.get('RRULE')}`);
+        if (fieldValue('LOCATION')) parts.push(`Location: ${fieldValue('LOCATION')}`);
+        if (fieldValue('DESCRIPTION')) parts.push(`Description: ${fieldValue('DESCRIPTION')}`);
+        if (fieldValue('ORGANIZER')) parts.push(`Organizer: ${fieldValue('ORGANIZER')}`);
+        if (fieldValue('RRULE')) parts.push(`Recurrence rule: ${fieldValue('RRULE')}`);
         events.push(parts.join('\n'));
       }
       current = null;
