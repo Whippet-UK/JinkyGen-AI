@@ -1,3 +1,9 @@
+## v1.6.575 — adjustable conversational character (2026-12-31)
+
+- Added a persisted Jinky Humour selector (Off, Subtle wit, Playful) adjacent to existing reply settings.
+- Added server-side allowlisted sanitization and a prompt directive that only shapes conversational delivery; serious/high-stakes subjects, truthfulness, safety and approval boundaries take priority.
+- Added unit test source for values and directive safety. Tests/typecheck/build/browser acceptance not run.
+
 ## v1.6.574 — nested action schema definition validation (2026-12-31)
 
 - Added recursive validation for the supported action argument schema grammar; invalid nested definitions and unsupported schema keywords are rejected before reaching Jinky.
