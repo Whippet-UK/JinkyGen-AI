@@ -362,7 +362,7 @@ export const JinkyMcpAdapterPanel: React.FC<{
                 </div>
               </div>
               {server.lastError && <p className="text-amber-300">{server.lastError}</p>}
-              {server.enabled && server.allowedTools.length > 0 && server.discoveredTools.length > 0 && (
+              {server.enabled && server.lastHealth === 'online' && server.allowedTools.length > 0 && server.discoveredTools.length > 0 && (
                 <div className="rounded border border-cyan-900/60 bg-cyan-950/10 p-2">
                   <p className="text-[10px] font-semibold text-cyan-200">Ask Jinky to use this integration</p>
                   <p className="mt-1 text-[9px] text-slate-400">Jinky can choose only from this server's enabled, allowlisted tools. It prepares arguments for review; nothing runs until you confirm.</p>
