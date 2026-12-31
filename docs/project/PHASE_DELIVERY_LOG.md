@@ -1,3 +1,8 @@
+## v1.6.572 — generated preview schema syntax correction (2026-12-31)
+
+- Replaced a TypeScript-only assertion embedded in generated sandbox JavaScript with a plain JavaScript property check.
+- Existing VM bridge regression test executes the shim and registers a schema; tests were not run.
+
 ## v1.6.571 — simulation schema envelope hardening (2026-12-31)
 
 - Require root object schemas at registration and server ingress; guard child schema serialization and cap it at 2,000 characters.
