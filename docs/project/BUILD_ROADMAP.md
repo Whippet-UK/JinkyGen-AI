@@ -258,3 +258,8 @@ The following are test/acceptance checks only; none means the feature remains un
 The user has separately confirmed the twelve-stage "Build Jarvis with Claude Opus 5.6" prompt pack as an additional Jinky target. Track it as a distinct follow-on crosswalk rather than silently reopening or rewriting the roadmap's completed PanelForge baseline or Phase 23 delivery claim. The existing local inference/model, voice and Computer Use safety architecture remains the integration base. No paid provider, model replacement, new credential or dependency is approved by this note.
 
 The current handover records source-backed foundations and the per-prompt audit state. In particular, local Faster-Whisper STT and setup diagnostics are implemented, but live Windows transcription is not yet confirmed; Prompt 02's 900 ms phrase aggregation is not present in the inspected path. Continue from the exact next actions in `docs/WORK_SESSION_HANDOVER.md` and issue VOICE-003. Do not claim the twelve prompts complete until each stage has been cross-checked against source, tests and required runtime evidence.
+
+
+### Jinky speech input defect follow-up — 2026-12-31
+
+The user confirmed Kokoro TTS works but speaking to Jinky fails with a missing cached Faster-Whisper snapshot / outgoing traffic disabled error. This is a delivered-feature defect, not a new build phase. v1.6.547 changes the explicit install action to permit the requested model download; keep runtime acceptance open until a real Windows download and spoken-transcript-to-Jinky test passes.
