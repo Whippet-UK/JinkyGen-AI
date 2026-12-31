@@ -335,6 +335,8 @@ class VoiceEngineState:
             "sttLoaded": self._whisper is not None,
             "whisperInstalled": whisper_installed,
             "whisperModel": WHISPER_MODEL_SIZE,
+            "whisperModelRepo": f"Systran/faster-whisper-{WHISPER_MODEL_SIZE}" if re.fullmatch(r"(tiny|base|small|medium|large-v[123]|large-v3-turbo)", WHISPER_MODEL_SIZE) else None,
+            "whisperLocalOnly": WHISPER_LOCAL_ONLY,
             "whisperComputeType": "int8",
             "error": error,
             "sttError": self._stt_error,
