@@ -1,3 +1,9 @@
+## v1.6.591 — 2026-12-31 — Add live invoice total preview and form validation
+
+- Added an in-form subtotal, tax and total-due preview that updates as invoice lines, quantities, prices, tax rate or currency change.
+- Export now remains disabled until every line item and the tax rate are valid, avoiding avoidable export-time errors from blank/invalid rows.
+- Source updated; no browser interaction, test, TypeScript or production build has been run.
+
 ## v1.6.590 — 2026-12-31 — Expand editable invoices with multiple lines and tax calculations
 
 - Expanded the local DOCX invoice builder to support up to 40 line items, quantity/unit-price calculations, a manually entered tax percentage, optional payment details and notes.
