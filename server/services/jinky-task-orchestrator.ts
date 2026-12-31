@@ -62,11 +62,43 @@ function onlyKeys(value: Record<string, unknown>, allowed: Set<string>): boolean
 export function parseJinkyTaskPlan(raw: string): unknown {
   if (typeof raw !== 'string' || !raw.trim()) throw new Error('Planner returned no task plan.');
   if (raw.length > MAX_JINKY_TASK_PLAN_JSON_CHARS) throw new Error('Task plan exceeded the size limit.');
-  const cleaned = raw.replace(/^\s*```(?:json)?\s*/i, '').replace(/\s*```\s*$/, '').trim();
-  let parsed: unknown;
-  try { parsed = JSON.parse(cleaned); }
-  catch { throw new Error('Planner response was not valid JSON.'); }
-  return parsed;
+
+  // Local reasoning models may emit a <think> block or a short preamble even
+  // when JSON-only output is requested. Strip reasoning tags, then isolate one
+  // balanced top-level object without interpreting or executing its contents.
+  const withoutThinking = raw.replace(/<think>[\\s\\S]*?<\\/think>/gi, '').trim();
+  const cleaned = withoutThinking.replace(/^\s*```(?:json)?\s*/i, '').replace(/\s*```\s*$/, '').trim();
+  let candidate = cleaned;
+  try {
+    return JSON.parse(candidate);
+  } catch {
+    const start = cleaned.indexOf('{');
+    if (start < 0) throw new Error('Planner response did not contain a JSON task-plan object.');
+    let depth = 0;
+    let inString = false;
+    let escaped = false;
+    let end = -1;
+    for (let index = start; index < cleaned.length; index += 1) {
+      const char = cleaned[index];
+      if (inString) {
+        if (escaped) escaped = false;
+        else if (char === '\\\\') escaped = true;
+        else if (char === '"') inString = false;
+        continue;
+      }
+      if (char === '"') inString = true;
+      else if (char === '{') depth += 1;
+      else if (char === '}') {
+        depth -= 1;
+        if (depth === 0) { end = index + 1; break; }
+        if (depth < 0) break;
+      }
+    }
+    if (end < 0) throw new Error('Planner response contained an incomplete JSON task-plan object.');
+    candidate = cleaned.slice(start, end);
+    try { return JSON.parse(candidate); }
+    catch { throw new Error('Planner response was not valid JSON.'); }
+  }
 }
 
 function isSafeTaskInputValue(value: unknown, depth = 0): boolean {
