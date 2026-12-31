@@ -1,3 +1,10 @@
+## 241. Strict STT MIME metadata typing (v1.6.579, 2026-12-31)
+
+- Corrected the v1.6.577 STT validator so only absent/null MIME metadata defaults to WAV; object/number/other non-string values are rejected with 415.
+- Added regression-test source for an object-valued MIME field.
+- **Validation:** GitHub source/doc writes only; no tests, typecheck, build or microphone runtime acceptance performed.
+- **Next:** execute the focused STT tests and verify the local sidecar/browser microphone flow on Windows.
+
 ## 240. Camera and screen-share lifecycle race correction (v1.6.578, 2026-12-31)
 
 - Added `cameraRequestIdRef` to invalidate late `getUserMedia`/`getDisplayMedia` results after Stop, a newer source request or unmount.
