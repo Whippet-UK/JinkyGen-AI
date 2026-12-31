@@ -3688,3 +3688,18 @@ Give Jinky grounded awareness of an interactive simulation running in her existi
 - Implemented a one-way runtime telemetry path; no new model/provider/dependency or credential.
 - Existing previews require an explicit `window.PanelForgeJinky.reportState(...)` call. General bidirectional simulation control is not implemented by this increment.
 - No local tests/build or live Windows runtime acceptance was performed. Treat as implemented in source, runtime acceptance pending.
+
+
+## v1.6.560 — Consent-driven camera input for Jinky
+
+### Intent
+Provide Jinky with a direct visual input path from the user's camera while preserving explicit permission and local image handling.
+
+### Files changed
+- `src/components/jinky/JinkyServiceWorkspace.tsx` — camera stream lifecycle, visible camera panel, explicit frame capture, photo attachment and cleanup.
+- Project changelog, issue register, history index, handover and Jarvis video crosswalk.
+
+### Delivery and limits
+- Camera activation is a direct user action and relies on browser permission; video only, no microphone audio. A user-triggered JPEG snapshot is added to the existing attachment flow and only sent with the next submitted prompt.
+- Existing local vision model/projector checks are reused. No new provider/model/dependency/credential.
+- Source implementation only; no device/browser runtime or build/test performed. This is snapshot capture, not continuous video streaming.
