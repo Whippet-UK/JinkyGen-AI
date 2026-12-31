@@ -1,3 +1,23 @@
+## v1.6.552 — 2026-12-31 — Full Jarvis conversation history and source reconciliation (DOCUMENTATION ONLY)
+
+### Intent
+Use the user's original chronological chat-history file to recover the full target, explicit constraints, prior implementation batches and both companion-video references.
+
+### Files updated
+- `docs/project/JINKY_JARVIS_VIDEO_FEATURE_CROSSWALK.md`
+- `docs/project/PROJECT_CHANGELOG.md`
+- `docs/WORK_SESSION_HANDOVER.md`
+- `docs/project/PROJECT_FEATURE_CATALOG.md`
+- `docs/project/PHASE_DELIVERY_LOG.md`
+- `docs/history/INDEX.md`
+
+### Findings
+- The history contains two videos, not one: original local-assistant demo `mrgN2-IkTb0`, later simulation demo `qmP3M8hrPoU`.
+- Added eight requirements from the first video (VID-07–VID-14) and corrected source hierarchy.
+- Recovered user constraints on Jinky identity, existing local models, local-first operation, Blender/UE 5.9 game asset focus, CAD/3D-print exclusion, integration into existing Jinky and substantial Jinky-only implementation batches.
+- Captured prior implementation history through v1.6.517 and directed future work to verify current source/tests/runtime rather than redo recorded deliveries.
+- Documentation-only; no application source or dependency changed and no runtime acceptance claimed.
+
 ## v1.6.551 — 2026-12-31 — Windows CI SciPy prerequisite (SOURCE CHANGE / CI VALIDATION PENDING)
 
 ### Intent
