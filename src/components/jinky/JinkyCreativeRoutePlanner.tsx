@@ -655,11 +655,11 @@ export const JinkyCreativeRoutePlanner: React.FC<{ initialBrief: string; project
     setCuaConfirmBusyId(id);
     setCuaError('');
     try {
-      const res = await fetch(`/api/jinky/cua/confirmations/${encodeURIComponent(id)}`, {
+      const res = await fetch('/api/jinky/cua/confirmation', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         cache: 'no-store',
-        body: JSON.stringify({ approved }),
+        body: JSON.stringify({ id, approved }),
       });
       const payload = await res.json();
       if (!res.ok) throw new Error(payload?.error || 'Could not submit CUA confirmation.');
