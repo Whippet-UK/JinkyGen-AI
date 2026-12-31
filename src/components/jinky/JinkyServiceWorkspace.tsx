@@ -2347,6 +2347,13 @@ export const JinkyServiceWorkspace: React.FC = () => {
         autoProposeDag: true,
       };
       lastAssistantTurnIdRef.current = assistantMessage.id;
+      if (plannerKnowledgeContext) {
+        plannerKnowledgeContextRef.current.set(assistantMessage.id, plannerKnowledgeContext.slice(0, 12000));
+        while (plannerKnowledgeContextRef.current.size > 20) {
+          const oldest = plannerKnowledgeContextRef.current.keys().next().value;
+          if (oldest) plannerKnowledgeContextRef.current.delete(oldest); else break;
+        }
+      }
       setMessages((current) => [
         ...current.map((message) => !options.patchRequestedOverride && message.buildPlan ? { ...message, buildPlan: false } : message),
         userMessage,
