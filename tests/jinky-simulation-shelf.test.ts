@@ -62,6 +62,6 @@ test('loads a valid saved runtime snapshot and ignores an oversized optional sna
     assert.equal(loaded[1]?.runtimeState, undefined);
   } finally {
     if (original) Object.defineProperty(globalThis, 'localStorage', original);
-    else delete (globalThis as { localStorage?: unknown }).localStorage;
+    else Reflect.deleteProperty(globalThis, 'localStorage');
   }
 });
