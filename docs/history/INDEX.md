@@ -1,3 +1,4 @@
+- **v1.6.581 (2026-12-31):** Fixed doubled regex escaping in TTS echo matching, extracted a pure Unicode-aware helper and added focused regression tests. Runtime acceptance pending.
 - **v1.6.580 (2026-12-31):** Added visible pending camera/screen permission state and Cancel request control; late permission grants after cancellation are stopped by the request-generation guard. Browser acceptance pending.
 - **v1.6.579 (2026-12-31):** Tightened local STT validation to reject present non-string MIME metadata rather than silently treating it as omitted WAV metadata. Runtime validation pending.
 - **v1.6.578 (2026-12-31):** Fixed asynchronous camera/screen permission races, stale track-ended handlers, stream replacement cleanup and pending-stream cleanup on unmount. Browser/device acceptance pending.
