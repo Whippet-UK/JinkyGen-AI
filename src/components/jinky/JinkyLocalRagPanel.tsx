@@ -622,7 +622,6 @@ export const JinkyLocalRagPanel: React.FC<JinkyLocalRagPanelProps> = ({
           <div className="grid gap-2 sm:grid-cols-2">
             <div className="max-h-40 overflow-auto space-y-1">{knowledgeGraph.nodes.slice(0,20).map(node =>
               <button type="button" key={node.id} onClick={() => setSelectedGraphNode(node.id)} aria-pressed={selectedGraphNode === node.id} className={"flex w-full justify-between gap-2 rounded border px-2 py-1 text-left text-[10px] " + (selectedGraphNode === node.id ? "border-amber-400/50 bg-amber-500/10" : "border-slate-800")}><span className="truncate text-slate-200">{node.label}</span><span className="text-slate-500">{node.mentions}</span></button>)}</div>
-              <div key={node.id} className="flex justify-between gap-2 rounded border border-slate-800 px-2 py-1 text-[10px]"><span className="truncate text-slate-200">{node.label}</span><span className="text-slate-500">{node.mentions}</span></div>)}</div>
             <div className="max-h-40 overflow-auto space-y-1">{knowledgeGraph.edges.slice(0,20).map(edge =>
               <div key={edge.source+edge.target} className="rounded border border-slate-800 px-2 py-1 text-[10px]"><div className="text-sky-200">{edge.source} ↔ {edge.target}</div><div className="text-slate-500">{edge.weight} shared chunks · evidence: {edge.sources.slice(0,2).join(', ')}</div></div>)}</div>
           </div>
