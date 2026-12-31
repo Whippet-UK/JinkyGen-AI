@@ -1901,3 +1901,6 @@ Blender-to-Unreal 5.9 game-asset exports now include source object scale and Eul
 
 
 - Voice barge-in refinements: echo history now covers long queued responses, multilingual text normalization is used for playback matching, and playback failure clears the active-speaking state. Commits: `9ef13532c586276ecb0000a1f9ffc04f41803603`, `4886747d1954de26668c41916b29d418b93224f4`, `9d9fc3e1a9a1b63ff6cab0c6b1a3931fdadfc846`.
+
+
+- The local voice readiness/test utterance is also tracked by echo suppression, so it cannot be mistaken for a user interruption during its own playback. Commit: `3cb23a89c6ee5668981ccf0a5d279b3d26360a36`.
