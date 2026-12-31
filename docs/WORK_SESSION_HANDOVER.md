@@ -2080,3 +2080,6 @@ Blender-to-Unreal 5.9 game-asset exports now include source object scale and Eul
 
 
 - While any Jinky task is running, the task-history panel now refreshes its bounded event timeline every three seconds. Polling stops automatically when no records are running, so CUA and multi-stage creative progress becomes visible during execution without permanent background polling. Commit: `26f9e604ad9f475cf9819e59932f5fdded35e1c8`.
+
+
+- CUA polling now remains active after a session is accepted even if the first status snapshot fails, and continues through transient status errors. It stops only on a final result or a confirmed loss of session state; a vanished session is surfaced as interrupted rather than silently abandoned. Commit: `35af2962cc25c3db067a2dc667babf47e159a232`.
