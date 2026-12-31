@@ -603,14 +603,23 @@ test('managed project workspace writes are exposed as approval-gated registered 
 });
 
 
-test('local task DAG can plan and execute an allowlisted MCP integration only after one-use approval', async () => {
-  const mcpTool = {
-    serverId: 'docs-server',
-    serverName: 'Local Docs',
-    toolName: 'search_docs',
-    description: 'Search the local document collection.',
-    inputSchemaSummary: '{query: string}',
-  };
+test('local task DAG resolves declared dependency outputs for approved MCP calls', async () => {
+  const tools = [
+    {
+      serverId: 'docs-server',
+      serverName: 'Local Docs',
+      toolName: 'resolve_term',
+      description: 'Resolve a short phrase into the canonical document search query.',
+      inputSchemaSummary: '{term: string}',
+    },
+    {
+      serverId: 'docs-server',
+      serverName: 'Local Docs',
+      toolName: 'search_docs',
+      description: 'Search the local document collection.',
+      inputSchemaSummary: '{query: string}',
+    },
+  ];
   let calls = 0;
   let plannedCapabilityId = '';
   const app = express();
@@ -622,31 +631,47 @@ test('local task DAG can plan and execute an allowlisted MCP integration only af
   });
   registerJinkyTaskServices(app, {
     isLocalRequest: req => Boolean((req as any).isLoopback),
-    listMcpTaskTools: () => [mcpTool],
+    listMcpTaskTools: () => tools,
     executeMcpTool: async (serverId, toolName, args, approved) => {
       assert.equal(serverId, 'docs-server');
-      assert.equal(toolName, 'search_docs');
-      assert.deepEqual(args, { query: 'onboarding guide' });
       assert.equal(approved, true);
       calls += 1;
+      if (toolName === 'resolve_term') {
+        assert.deepEqual(args, { term: 'onboarding' });
+        return { query: 'onboarding guide' };
+      }
+      assert.equal(toolName, 'search_docs');
+      assert.deepEqual(args, { query: 'onboarding guide' });
       return { matches: ['onboarding.md'] };
     },
     planWithLocalModel: async (_prompt, catalogue) => {
-      const capability = catalogue.find(item => item.id.startsWith('mcp-') && item.notes.includes('search_docs'));
-      assert.ok(capability, 'the local planner receives the relevant allowlisted MCP capability');
-      plannedCapabilityId = capability.id;
+      const resolveCapability = catalogue.find(item => item.id.startsWith('mcp-') && item.notes.includes('resolve_term'));
+      const searchCapability = catalogue.find(item => item.id.startsWith('mcp-') && item.notes.includes('search_docs'));
+      assert.ok(resolveCapability && searchCapability, 'the local planner receives both allowlisted MCP capabilities');
+      plannedCapabilityId = searchCapability.id;
       return JSON.stringify({
         schemaVersion: 1,
-        summary: 'Search the local documentation for the onboarding guide.',
-        nodes: [{
-          id: 'search-onboarding',
-          capabilityId: capability.id,
-          operation: 'call',
-          purpose: 'Search the local docs for the onboarding guide.',
-          dependsOn: [],
-          outputFormats: ['mcp-result'],
-          inputs: { query: 'onboarding guide' },
-        }],
+        summary: 'Resolve the document query, then search the local documentation.',
+        nodes: [
+          {
+            id: 'resolve-term',
+            capabilityId: resolveCapability.id,
+            operation: 'call',
+            purpose: 'Resolve the user's search phrase.',
+            dependsOn: [],
+            outputFormats: ['mcp-result'],
+            inputs: { term: 'onboarding' },
+          },
+          {
+            id: 'search-onboarding',
+            capabilityId: searchCapability.id,
+            operation: 'call',
+            purpose: 'Search the local docs using the resolved query.',
+            dependsOn: ['resolve-term'],
+            outputFormats: ['mcp-result'],
+            inputs: { query: { jinkyRef: { nodeId: 'resolve-term', path: 'query' } } },
+          },
+        ],
       });
     },
     reviewWithLocalModel: async () => ({
@@ -663,13 +688,14 @@ test('local task DAG can plan and execute an allowlisted MCP integration only af
   try {
     const proposed = await fetch(base + '/api/jinky/tasks/propose-dag', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ prompt: 'Search the local documents for the onboarding guide.', jobMode: 'auto-orchestrate' }),
+      body: JSON.stringify({ prompt: 'Resolve the onboarding phrase and search the local documents.', jobMode: 'auto-orchestrate' }),
     });
     assert.equal(proposed.status, 200);
     const proposal = await proposed.json() as any;
     assert.equal(proposal.plannerSource, 'local-model');
-    assert.equal(proposal.preview.plan.nodes[0].capabilityId, plannedCapabilityId);
-    assert.equal(proposal.nodeReadiness[0].permission, 'external-write');
+    assert.equal(proposal.preview.plan.nodes[1].capabilityId, plannedCapabilityId);
+    assert.equal(proposal.preview.plan.nodes[1].inputs.query.jinkyRef.nodeId, 'resolve-term');
+    assert.equal(proposal.nodeReadiness.every((node: any) => node.permission === 'external-write'), true);
     assert.equal(calls, 0);
 
     const preparedResponse = await fetch(base + '/api/jinky/tasks/prepare', {
@@ -688,7 +714,7 @@ test('local task DAG can plan and execute an allowlisted MCP integration only af
     assert.equal(execution.status, 200);
     const result = await execution.json() as any;
     assert.equal(result.ok, true);
-    assert.equal(calls, 1);
+    assert.equal(calls, 2);
   } finally {
     await new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
   }
