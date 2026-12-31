@@ -120,3 +120,11 @@ test('invoice generator enforces bounded metadata and notes fields', () => {
   assert.throws(() => createInvoiceDocx({ ...base, notes: 'N'.repeat(2001) }), /2,000 characters/);
   assert.throws(() => createInvoiceDocx({ ...base, paymentDetails: 'P'.repeat(1001) }), /1,000 characters/);
 });
+
+
+test('invoice generator accepts real ISO dates and rejects unsupported currencies', () => {
+  const base = { invoiceNumber: 'INV-VALID', issueDate: '2026-12-31', seller: 'Seller', customer: 'Buyer', description: 'Work', quantity: 1, unitPrice: 10 };
+  assert.doesNotThrow(() => createInvoiceDocx(base));
+  assert.doesNotThrow(() => createInvoiceDocx({ ...base, currency: 'EUR' }));
+  assert.throws(() => createInvoiceDocx({ ...base, currency: 'XXX' }), /Currency must be one of/);
+});
