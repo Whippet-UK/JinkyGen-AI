@@ -5615,6 +5615,7 @@ export const JinkyServiceWorkspace: React.FC = () => {
                       responseLengthOverride: 'detailed',
                     });
                   }}
+                  onRuntimeState={(state) => setLiveSimulationState({ previewId: activePreviewMessage.id, state, capturedAt: new Date().toISOString() })}
                   onClose={() => setPreviewMessageId(null)}
                 />
               </div>
