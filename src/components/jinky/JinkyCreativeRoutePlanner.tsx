@@ -195,7 +195,7 @@ type CuaRuntimeStatus = {
   approvalNote: string;
 };
 
-export const JinkyCreativeRoutePlanner: React.FC<{ initialBrief: string; projectId?: string; autoPrepareImage?: boolean; autoPrepareTask?: JinkyDirectCreativeJob | null; autoProposeDag?: boolean; showBriefControls?: boolean; onTaskComplete?: (summary: string, jobId?: string) => void }> = ({ initialBrief, projectId, autoPrepareImage = false, autoPrepareTask = null, autoProposeDag = false, showBriefControls = false, onTaskComplete }) => {
+export const JinkyCreativeRoutePlanner: React.FC<{ initialBrief: string; projectId?: string; autoPrepareImage?: boolean; autoPrepareTask?: JinkyDirectCreativeJob | null; autoProposeDag?: boolean; showBriefControls?: boolean; onTaskComplete?: (summary: string, jobId?: string) => void; onTaskFailure?: (message: string) => void }> = ({ initialBrief, projectId, autoPrepareImage = false, autoPrepareTask = null, autoProposeDag = false, showBriefControls = false, onTaskComplete, onTaskFailure }) => {
   const [brief, setBrief] = useState(initialBrief);
   const [generationPrompts, setGenerationPrompts] = useState<string[]>([initialBrief]);
   const [routes, setRoutes] = useState<ReturnType<typeof planCreativeRequest> | null>(() => planCreativeRequest(initialBrief));
@@ -1076,7 +1076,9 @@ export const JinkyCreativeRoutePlanner: React.FC<{ initialBrief: string; project
       }
       await executeApprovedTicket(prepared.approvalId, prepared.preview.plan, allowLowResources);
     } catch (error) {
-      setTaskError(error instanceof Error ? error.message : 'The task could not be completed.');
+      const message = error instanceof Error ? error.message : 'The task could not be completed.';
+      setTaskError(message);
+      onTaskFailure?.(message);
       setPrepared(null);
     } finally {
       setTaskBusy(false);
