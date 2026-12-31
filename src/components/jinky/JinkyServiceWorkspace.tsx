@@ -4193,7 +4193,31 @@ export const JinkyServiceWorkspace: React.FC = () => {
                           </button>
                         </div>
                       )}
-                      {showCreativePlanner && <JinkyCreativeRoutePlanner initialBrief={creativeBrief} projectId={activeProject?.id} autoPrepareTask={message.creativeTask ?? null} autoProposeDag={Boolean(message.autoProposeDag)} />}
+                      {showCreativePlanner && <JinkyCreativeRoutePlanner
+                        initialBrief={creativeBrief}
+                        projectId={activeProject?.id}
+                        autoPrepareTask={message.creativeTask ?? null}
+                        autoProposeDag={Boolean(message.autoProposeDag)}
+                        onTaskComplete={(summary, jobId) => {
+                          const conversationSummary = jobId ? `${summary} Saved task record: ${jobId}.` : summary;
+                          setMessages(current => current.map(item => item.id === message.id
+                            ? { ...item, content: conversationSummary }
+                            : item));
+                          recordActivity('Autonomous task completed', jobId ? `Saved task record ${jobId}.` : summary, 'success');
+                          if (activeProject && activeProjectSessionId) {
+                            void persistProjectEvent('assistant.response', {
+                              content: conversationSummary,
+                              routedKind: 'task-plan',
+                              jobId: jobId ?? null,
+                              executionCompleted: true,
+                            }).catch(historyError => recordActivity(
+                              'Project task result history save failed',
+                              historyError instanceof Error ? historyError.message : 'History save failed.',
+                              'error',
+                            ));
+                          }
+                        }}
+                      />}
                       {message.sources && message.sources.length > 0 && (
                         <div className="mt-2.5 border-t border-slate-800/80 pt-2">
                           <div className="mb-1 flex items-center gap-1.5 text-[10px] font-medium text-emerald-300">
