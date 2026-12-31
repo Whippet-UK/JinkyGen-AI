@@ -4243,7 +4243,7 @@ export const JinkyServiceWorkspace: React.FC = () => {
                           setMessages(current => current.map(item => item.id === message.id
                             ? { ...item, content: conversationSummary }
                             : item));
-                          recordActivity(routeKind === 'computer-use' ? 'Computer Use completed' : 'Autonomous task completed', jobId ? `Saved task record ${jobId}.` : summary, 'success');
+                          recordActivity(routeKind === 'computer-use' ? 'Computer Use finished' : 'Autonomous task completed', jobId ? `Saved task record ${jobId}.` : summary, 'success');
                           if (activeProject && activeProjectSessionId) {
                             void persistProjectEvent('assistant.response', {
                               content: conversationSummary,
