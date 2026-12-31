@@ -5,6 +5,7 @@ import {
   buildLocalKnowledgeGraph,
   computeLocalEmbeddingVector,
   cosineSimilarity,
+  convertIcsCalendarToText,
   isAllowedRagFileName,
   normalizeRagDocumentCollection,
   MAX_RAG_TOTAL_BYTES,
@@ -344,4 +345,39 @@ test('chunkRagDocument starts a fresh chunk at Markdown section headings near a 
   assert.match(audioChunk.text, /^## Audio\n/);
   assert.equal(gameplayChunk.lineStart, 3);
   assert.equal(audioChunk.lineStart, 5);
+});
+
+
+test('iCalendar import produces readable event notes with escaped text and timestamps', () => {
+  const ics = [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'BEGIN:VEVENT',
+    'SUMMARY:Project review\\, Q1',
+    'DTSTART:20270115T093000Z',
+    'DTEND:20270115T101500Z',
+    'LOCATION:Room 4',
+    'DESCRIPTION:Discuss roadmap\\nRisks and delivery',
+    'RRULE:FREQ=WEEKLY;COUNT=4',
+    'END:VEVENT',
+    'END:VCALENDAR',
+  ].join('\\r\\n');
+  const text = convertIcsCalendarToText(ics);
+  assert.match(text, /exported snapshot; not live calendar data/);
+  assert.match(text, /Event: Project review, Q1/);
+  assert.match(text, /Start: 2027-01-15 09:30 UTC/);
+  assert.match(text, /Location: Room 4/);
+  assert.match(text, /Discuss roadmap\\nRisks and delivery/);
+  assert.match(text, /Recurrence rule: FREQ=WEEKLY;COUNT=4/);
+});
+
+test('iCalendar import unfolds folded lines and rejects malformed or empty calendars', () => {
+  const ics = 'BEGIN:VCALENDAR\\nBEGIN:VEVENT\\nSUMMARY:Quarterly\\n review\\nEND:VEVENT\\nEND:VCALENDAR';
+  assert.match(convertIcsCalendarToText(ics), /Event: Quarterlyreview/);
+  assert.throws(() => convertIcsCalendarToText('not a calendar'), /valid iCalendar/);
+  assert.throws(() => convertIcsCalendarToText('BEGIN:VCALENDAR\\nEND:VCALENDAR'), /no VEVENT/);
+});
+
+test('iCalendar extension is accepted by the local knowledge file filter', () => {
+  assert.equal(isAllowedRagFileName('personal-calendar.ics'), true);
 });
