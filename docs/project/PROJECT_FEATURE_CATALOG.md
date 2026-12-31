@@ -1,3 +1,9 @@
+## Jinky project-workspace routing alignment — v1.6.524
+
+- Auto Orchestrate's generic task-plan routing is limited to resource families with registered task executors. Project/workspace/file/document/repository operations remain on the dedicated project workspace tool path instead of being incorrectly sent to the creative DAG planner.
+- Explicit project-workspace inspections now trigger bounded local-model file selection and read-only workspace context loading when a project is active. Instructional how-to questions do not trigger automatic file reads.
+- Project writes remain within the existing selected-file review and separate approval workflow; the task planner does not gain arbitrary filesystem or shell access.
+
 ## Jinky general managed-work routing and local output review — v1.6.523
 
 - Auto Orchestrate now routes explicit project/workspace/file/document/code/asset/studio inspection and modification requests into the local-model task planner when the request is imperative rather than a how-to question. Read-only intent is classified separately from writes; the plan is still validated and the explicit one-use approval path remains in force.
