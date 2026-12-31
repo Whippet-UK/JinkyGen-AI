@@ -1865,3 +1865,6 @@ Blender-to-Unreal 5.9 game-asset exports now include source object scale and Eul
 
 
 - MCP follow-up: capability notes include the exact server UUID and tool/schema mapping; isolated storage-directory support was added to the dynamic adapter so its registry lifecycle can be covered without touching the user's real MCP configuration. Added `tests/jinky-mcp-task-adapter.test.ts` for registration, exact tool identity and argument bounds. Commits: `39a5bb98390b68e3be2273e6c8940a99fa73eb2c`, `1239ce4200c2dbaa71f3b45e872393a717c79abf`, `b7e05c478d14d4b290d5a03201066b3a724f4b1b`, `163b17c960e1b94a2c4d12eb46f29493c29ae934`, `880da933f0e95dfce9fd8d65de3e1fa2b5e778cc`.
+
+
+- Approval UX now includes an expandable preview of the exact JSON inputs for every task node (bounded to 5,000 characters per node), so users can inspect MCP arguments, workspace paths and content before granting one-use approval. Commits: `4cb5dce22ba26a81a938bcef2e8e631bee32221d`, `cc1213fe7fc948f7bdc6560f415cb98022f292c2`.
