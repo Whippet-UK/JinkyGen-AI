@@ -218,7 +218,8 @@ export async function postMcpJsonRpc(
   const abortFromRequest = () => controller.abort();
   if (options.signal?.aborted) controller.abort();
   else options.signal?.addEventListener('abort', abortFromRequest, { once: true });
-  const timer = setTimeout(() => controller.abort(), options.timeoutMs ?? MCP_TIMEOUT_MS);
+  let timedOut = false;
+  const timer = setTimeout(() => { timedOut = true; controller.abort(); }, options.timeoutMs ?? MCP_TIMEOUT_MS);
   try {
     const headers: Record<string, string> = {
       'Content-Type': 'application/json',
@@ -258,6 +259,9 @@ export async function postMcpJsonRpc(
       throw new Error(typeof parsed.error.message === 'string' ? parsed.error.message.slice(0, 240) : 'MCP JSON-RPC error');
     }
     return { result: parsed.result, sessionId };
+  } catch (error) {
+    if (timedOut) throw new DOMException('The local MCP request timed out.', 'TimeoutError');
+    throw error;
   } finally {
     clearTimeout(timer);
     options.signal?.removeEventListener('abort', abortFromRequest);
