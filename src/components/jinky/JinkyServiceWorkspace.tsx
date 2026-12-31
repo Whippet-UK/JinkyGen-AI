@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Activity, AppWindow, Bot, Camera, Check, ChevronDown, Monitor, ChevronRight, CircleStop, Clock, Copy, Cpu, ExternalLink, Eye, Globe, HelpCircle, ImagePlus, Mic, MicOff, Play, Radio, RefreshCw, Send, Square, Trash2, Volume2, VolumeX, X } from 'lucide-react';
+import { Activity, AppWindow, Bot, Calendar, Camera, Check, ChevronDown, Monitor, ChevronRight, CircleStop, Clock, Copy, Cpu, ExternalLink, Eye, Globe, HelpCircle, ImagePlus, Mic, MicOff, Play, Radio, RefreshCw, Send, Square, Trash2, Volume2, VolumeX, X } from 'lucide-react';
 import { JinkyCodePreviewPanel, extractPreviewArtifact } from './JinkyCodePreviewPanel';
 import { JinkyCreativeRoutePlanner } from './JinkyCreativeRoutePlanner';
 import { JinkyPhotoEditCard } from './JinkyPhotoEditCard';
@@ -19,6 +19,7 @@ import {
 import { JinkyProjectManager, type JinkyProjectContext, type JinkyProjectCheckpoint, type JinkyProjectRecord, type JinkyProjectWorkspaceEntry } from './JinkyProjectManager';
 import { JinkyProfileShortcodesPanel } from './JinkyProfileShortcodesPanel';
 import { JinkyLocalRagPanel } from './JinkyLocalRagPanel';
+import { JinkyGoogleCalendarPanel } from './JinkyGoogleCalendarPanel';
 import { JinkyGameBuilderPanel } from './JinkyGameBuilderPanel';
 import { JinkyRepairLoopPanel } from './JinkyRepairLoopPanel';
 import { JinkyCuaPanel } from './JinkyCuaPanel';
@@ -730,6 +731,7 @@ export const JinkyServiceWorkspace: React.FC = () => {
     saveProfileShortcodes(profileShortcodes);
   }, [profileShortcodes]);
   const [showRagPanel, setShowRagPanel] = useState(false);
+  const [showCalendarPanel, setShowCalendarPanel] = useState(false);
   const [showMcpPanel, setShowMcpPanel] = useState(false);
   const [mcpRefreshTick, setMcpRefreshTick] = useState(0);
   const [showRepairPanel, setShowRepairPanel] = useState(false);
@@ -4774,6 +4776,10 @@ export const JinkyServiceWorkspace: React.FC = () => {
                 />
               )}
 
+              {showCalendarPanel && (
+                <JinkyGoogleCalendarPanel onActivity={recordActivity} />
+              )}
+
               {showMcpPanel && (
                 <JinkyGameBuilderPanel
                   projectId={activeProject?.id}
@@ -5262,6 +5268,16 @@ export const JinkyServiceWorkspace: React.FC = () => {
                     title="Manage offline local knowledge documents for cited BM25-lite retrieval"
                   >
                     <span>Knowledge{ragDocuments.length > 0 ? ` (${ragDocuments.length}${ragEnabled ? ' on' : ''})` : ''}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowCalendarPanel((current) => !current)}
+                    aria-expanded={showCalendarPanel}
+                    className={'inline-flex items-center gap-1 rounded border px-2 py-0.5 text-[10px] whitespace-nowrap shrink-0 transition-colors ' + (showCalendarPanel ? 'border-sky-500/50 bg-sky-500/10 text-sky-200' : 'border-slate-700 text-slate-300 hover:bg-slate-800')}
+                    title="Connect Google Calendar to view, create, update, and remove events with confirmation"
+                  >
+                    <Calendar className="h-3 w-3" />
+                    <span>Calendar</span>
                   </button>
                   <button
                     type="button"
