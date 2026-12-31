@@ -1,3 +1,40 @@
+## v1.6.565 — Jinky simulation session-state save/restore (2026-12-31)
+
+### Scope
+Extend the existing local simulation shelf beyond HTML-only persistence with an explicit, opt-in JSON save/restore contract for simulations that can safely serialize their runtime state.
+
+### Files changed
+- server.ts
+- src/components/jinky/JinkyCodePreviewPanel.tsx
+- src/components/jinky/JinkyServiceWorkspace.tsx
+- src/components/jinky/JinkySimulationShelfPanel.tsx
+- src/utils/jinkySimulationShelf.ts
+- tests/jinky-code-preview.test.ts
+- tests/jinky-simulation-shelf.test.ts
+- docs/project/PROJECT_CHANGELOG.md
+- docs/project/PROJECT_ISSUES_AND_FIXES.md
+- docs/project/PHASE_DELIVERY_LOG.md
+- docs/history/INDEX.md
+- docs/WORK_SESSION_HANDOVER.md
+- docs/project/PROJECT_FEATURE_CATALOG.md
+- docs/project/JINKY_JARVIS_VIDEO_FEATURE_CROSSWALK.md
+
+### Behavior
+- Sandboxed simulations may register `window.PanelForgeJinky.registerStateAdapter(save, restore)`.
+- The adapter's save callback returns JSON-safe state bounded to 12,000 characters. The preview displays Save session state only when the adapter is registered and the HTML artifact has already been saved to the shelf.
+- Shelf entries optionally persist the state snapshot and timestamp. The loader validates optional state and ignores invalid/oversized state without discarding the HTML artifact.
+- On reopen, the parent requests adapter status after iframe load. Once the adapter is available, the parent sends the saved snapshot; if the simulation registered later, the sandbox queues and applies the restore after registration.
+- Restore callback results are bounded and displayed in the preview. Shelf entries show whether a runtime snapshot was saved.
+
+### Validation / limitations
+- Added test source for the sandbox adapter protocol and shelf-state save/load bounds.
+- Automated tests, TypeScript, production build and browser runtime were not run in this session.
+- Runtime persistence is opt-in per simulation. Existing previews and simulations without an adapter still reopen from HTML only. Actual save → browser reload → reopen → restore needs runtime verification.
+- No dependency, model, provider or credential changes.
+
+### Source commits
+d07e641165ce3635a83cd770b1ff7dd497f5de72, 97fb798d3d5a1c42933d9202b294fcf9264f1440, e4c992bb73fd862a8f03204231cc96f8c726e749, bb85779c9ff962b5cde121b7d0c420b297cb8d7e, 287c19a87a764b3ada7926366767237e32f9f6e1, b5b13d6a85433be58b22a342e1b082296e178393, 28be8faeeb3eb541bd0f0d7f5a703b4b5828fc03, d82ff590542def164ddc5c62170aef4bc210ae82, ae943983dd91ccf91f37f43bb77325eb3b9716d6, 2bdbb7dc7717543e2dd10a6e2051acdc59d753e1, 35130f26793778dc9c1c46d5464ff224c9890f6f, 697ed3f27e4bb9492bdf9b528f84b0bfc197f800, 523b614c4d6f5daa3e4d086bf24a9b972342e622, 1aec29e6798d01559711e378bedbc83d93f507fa, 1c5db37d0de321ebe10f9db42b0d328713c8c0ba
+
 ## v1.6.564 — Jinky natural-language simulation action proposals (2026-12-31)
 
 ### Scope
