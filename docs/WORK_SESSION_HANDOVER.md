@@ -1,3 +1,11 @@
+## 246. Bound local STT request duration (v1.6.584, 2026-12-31)
+
+- Added `JINKY_STT_REQUEST_TIMEOUT_MS = 60_000` to `src/utils/jinkyVoice.ts`. Local speech recognition requests now abort after 60 seconds instead of leaving the capture controller stuck in `transcribing`.
+- Timeout receives a clear recoverable Faster-Whisper response message. The timeout is cleared on either fetch success or failure. Explicit stop/unmount still aborts the active request without showing an error.
+- Added timeout-constant test source to `tests/jinky-tts-echo.test.ts`.
+- **Validation:** source/doc writes only; no tests, typecheck, build, browser or microphone/sidecar acceptance.
+- **Next:** verify real local transcription duration on the target machine and tune only from observed latency.
+
 ## 245. Apply TTS echo grace to delayed STT results (v1.6.583, 2026-12-31)
 
 - Found that the v1.6.582 grace window was not reached after playback: the workspace guarded the detector with `voiceSpeakingRef.current`, which is false during the post-playback interval.
