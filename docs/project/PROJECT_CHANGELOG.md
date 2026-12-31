@@ -1,3 +1,11 @@
+## v1.6.547 — 2026-12-31 — Jinky Whisper STT model download repair
+
+- Corrected the explicit **Install / Repair Voice & Mic** action so it downloads a missing Faster-Whisper model even when normal runtime configuration is cache-only or Hugging Face/Transformers offline flags are inherited. The setup subprocess now forces `local_files_only=False` and clears offline flags for this one user-requested operation; normal sidecar runtime policy remains unchanged.
+- Made the install/repair control available whenever the local voice sidecar script exists, rather than hiding it when Kokoro model files are absent. This lets the same repair workflow be reached when voice assets need setup.
+- This is a source-level attempted fix for the reported microphone/STT failure. No local model was downloaded and no Windows microphone/runtime acceptance was performed in this session. TTS was already user-confirmed working; the affected path is Whisper speech recognition.
+- No package or model version was changed; the configured Faster-Whisper model remains the existing `WHISPER_MODEL_SIZE` (default `base`) from `Systran/faster-whisper-base` when using that default.
+- **Validation:** source inspection and guarded text replacement only; no local build, test suite, model download, or live STT test was available through this GitHub-only session.
+
 ## v1.6.546 — 2026-12-31 — Jinky Jarvis prompt-pack and speech-to-text status reconciliation
 
 - Recorded the user's confirmed twelve-prompt Jarvis build target as a separately tracked follow-on, without reopening the completed PanelForge roadmap baseline or replacing Jinky's local inference architecture.
