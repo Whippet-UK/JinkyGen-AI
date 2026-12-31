@@ -8,6 +8,15 @@ interface PendingApproval {
   resolve: (approved: boolean) => void;
 }
 
+interface JinkyFileProposal {
+  path: string;
+  originalContent: string;
+  originalSha256: string;
+  proposedContent: string;
+  message: string;
+  bytes: number;
+}
+
 export const JinkyWorkspaceBrowser: React.FC<{ projectId: string; record: (type: string, data: Record<string, unknown>) => Promise<void> }> = ({ projectId, record }) => {
   const [files, setFiles] = useState<Array<{ path: string; size: number }> | null>(null);
   const [folders, setFolders] = useState<string[]>([]);
@@ -16,6 +25,8 @@ export const JinkyWorkspaceBrowser: React.FC<{ projectId: string; record: (type:
   const [selected, setSelected] = useState<{ path: string; content: string; sha256?: string; truncated?: boolean; sourceBytes?: number } | null>(null);
   const [editing, setEditing] = useState(false);
   const [editContent, setEditContent] = useState('');
+  const [jinkyInstruction, setJinkyInstruction] = useState('');
+  const [jinkyProposal, setJinkyProposal] = useState<JinkyFileProposal | null>(null);
   const [copyDestination, setCopyDestination] = useState('');
   const [moveDestination, setMoveDestination] = useState('');
   const [error, setError] = useState('');
@@ -258,6 +269,62 @@ export const JinkyWorkspaceBrowser: React.FC<{ projectId: string; record: (type:
     } catch (e) { setError(e instanceof Error ? e.message : 'File update failed.'); }
     finally { setBusy(false); }
   };
+  const askJinkyToEdit = async () => {
+    if (!selected?.path || !selected.sha256 || selected.truncated || !jinkyInstruction.trim()) return;
+    setBusy(true); setError(''); setJinkyProposal(null);
+    try {
+      const response = await fetch('/api/jinky/projects/' + encodeURIComponent(projectId) + '/tools/plan-update', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ path: selected.path, instruction: jinkyInstruction.trim() }),
+      });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.error || 'Jinky could not prepare a file proposal.');
+      if (!payload.ok) {
+        setError(typeof payload.message === 'string' ? payload.message : 'Jinky needs clarification before editing this file.');
+        return;
+      }
+      const proposal = payload.proposal as JinkyFileProposal | undefined;
+      if (!proposal || proposal.path !== selected.path || proposal.originalSha256?.toLowerCase() !== selected.sha256.toLowerCase()
+        || proposal.originalContent !== selected.content || typeof proposal.proposedContent !== 'string'
+        || typeof proposal.message !== 'string' || typeof proposal.bytes !== 'number') {
+        throw new Error('The selected file changed or the local-model proposal metadata did not match. Reload the file and try again.');
+      }
+      setJinkyProposal(proposal);
+      try {
+        await record('tool.proposed', {
+          tool: 'workspace.update',
+          path: proposal.path,
+          expectedSha256: proposal.originalSha256,
+          proposedBytes: proposal.bytes,
+          summary: proposal.message,
+          planner: 'active-local-model',
+        });
+      } catch {
+        setError('Jinky prepared a proposal, but the proposal history could not be recorded. Review it carefully before using it.');
+      }
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Jinky file editing failed.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const useJinkyProposal = () => {
+    if (!jinkyProposal || !selected || jinkyProposal.path !== selected.path
+      || jinkyProposal.originalSha256.toLowerCase() !== selected.sha256?.toLowerCase()
+      || jinkyProposal.originalContent !== selected.content) {
+      setError('The selected file changed. Reload it and ask Jinky to prepare a fresh proposal.');
+      setJinkyProposal(null);
+      return;
+    }
+    setEditContent(jinkyProposal.proposedContent);
+    setEditing(true);
+    setJinkyProposal(null);
+    setJinkyInstruction('');
+    setError('Jinky’s proposal is now in the editor. Review or adjust the complete file, then prepare the versioned update for explicit approval.');
+  };
+
   const copy = async () => {
     if (!selected?.sha256 || !selected.path || !copyDestination.trim() || selected.truncated) return;
     setBusy(true); setError('');
@@ -444,7 +511,7 @@ export const JinkyWorkspaceBrowser: React.FC<{ projectId: string; record: (type:
   };
 
   const load = async (name?: string) => {
-    setBusy(true); setError('');
+    setBusy(true); setError(''); setJinkyProposal(null); setJinkyInstruction('');
     try {
       const response = await fetch('/api/jinky/projects/' + encodeURIComponent(projectId) + '/tools/run', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
