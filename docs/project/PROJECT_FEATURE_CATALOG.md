@@ -1,3 +1,10 @@
+## Jinky integrated task lifecycle and microphone capture — v1.6.521
+
+- Autonomous task completion and failure now flow back into the originating Jinky assistant message, activity history and active project event history. The planner remains embedded in the same turn so the user sees the proposal, approval boundary, live execution progress and final outcome together.
+- Local task-plan parsing now tolerates model reasoning tags and brief JSON preambles while extracting exactly one balanced JSON object; the independent strict schema/capability validation remains mandatory. Regression cases cover reasoning blocks, preambles and braces inside JSON strings.
+- Microphone capture now resumes and verifies the browser AudioContext before reporting a listening session, recalibrates its speech threshold from ambient noise, reports physical microphone disconnection, and attempts recovery if the browser suspends audio. Capture remains silent-monitor routed and does not play the microphone through speakers.
+- These are software-path improvements only; they do not claim that the user's Whisper cache or Micstream hardware path has been confirmed at runtime.
+
 ## Jinky autonomous conversation-to-planner routing — v1.6.520
 
 - Supported autonomous task routes from ordinary Jinky conversations now open the All-in-One planner automatically. The active local model receives the registered executable capability catalogue and proposes a bounded plan; the same validation, live readiness, resource checks, task history and explicit approval path are used.
