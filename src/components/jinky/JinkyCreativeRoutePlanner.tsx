@@ -1073,7 +1073,7 @@ export const JinkyCreativeRoutePlanner: React.FC<{ initialBrief: string; project
         ? `Image Studio completed ${generatedImages.length} sequential image step(s). Each PNG is registered as a versioned shared asset.`
         : customMessage || `Task completed (${outputList.length} node result${outputList.length === 1 ? '' : 's'}).`;
       const completionSummary = verification
-        ? `${baseCompletionSummary} Local-model review (${verification.status}): ${verification.summary}`
+        ? `${baseCompletionSummary} Local-model review (${verification.status}): ${verification.summary}${verification.checks.length ? ` Checks: ${verification.checks.join(' · ')}` : ''}`
         : baseCompletionSummary;
       setTaskMessage(completionSummary);
       onTaskComplete?.(completionSummary, typeof completedPayload.jobId === 'string' ? completedPayload.jobId : undefined);
