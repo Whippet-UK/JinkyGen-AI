@@ -1,3 +1,9 @@
+## Post-playback echo grace was bypassed — v1.6.583 (2026-12-31)
+
+- **Defect:** transcript handling called the echo detector only when `voiceSpeakingRef.current` was true. This made the v1.6.582 post-playback grace ineffective as soon as the speaking callback changed to false.
+- **Fix:** call the detector for all non-explicit-stop/clear transcripts; its own time-window check cheaply returns false outside playback and the six-second grace period.
+- **Validation:** source read-back only. Runtime and test execution pending.
+
 ## Delayed STT result after TTS playback — v1.6.582 (2026-12-31)
 
 - **Observed weakness:** TTS echo history was cleared immediately when playback reported `speaking=false`. Microphone VAD/transcription runs independently and can return a Whisper transcript after playback has already ended, so Jinky could treat its own delayed audio as a new user utterance.
