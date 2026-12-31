@@ -383,7 +383,10 @@ export function registerJinkyMcpAdapterServices(app: Express, deps: JinkyMcpAdap
     const server = config.servers.find((s) => s.id === req.params.id);
     if (!server) return res.status(404).json({ error: 'MCP server not found.' });
     if (typeof req.body?.enabled === 'boolean') server.enabled = req.body.enabled;
-    if (Array.isArray(req.body?.allowedTools)) server.allowedTools = sanitizeMcpToolNames(req.body.allowedTools);
+    if (Array.isArray(req.body?.allowedTools)) {
+      const requested = sanitizeMcpToolNames(req.body.allowedTools);
+      server.allowedTools = requested.filter(name => server.discoveredTools.some(tool => tool.name === name && isSafeMcpTool(tool)));
+    }
     saveConfig(configPath, config);
     return res.json({ server });
   });
