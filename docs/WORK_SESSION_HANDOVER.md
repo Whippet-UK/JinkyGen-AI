@@ -2667,3 +2667,13 @@ Blender-to-Unreal 5.9 game-asset exports now include source object scale and Eul
 - Added generator-level currency allowlist GBP/USD/EUR/AUD/CAD and unsupported-code regression coverage.
 - Read-back verification only; no test execution, typecheck, production build, browser download or Word/LibreOffice rendering. Windows CI not polled.
 - Remaining: execute tests/typecheck/build; validate DOCX with Word and LibreOffice; improve templates and tax handling; implement secure live calendar; continue RAG sync and Jarvis runtime/simulation acceptance.
+
+
+## Handover 254 — iCalendar timezone and all-day import fidelity (2026-12-31)
+
+- Commits: parser `7f2ffca88cbb2740c1a7ea84d158fbc99a322d9d`; regression test `faeefe840099908eebd98b10e4ca81a1716dd91d`.
+- The local `.ics` snapshot importer now retains `TZID` parameters on DTSTART/DTEND and labels non-UTC wall-clock times with their declared timezone. It marks `VALUE=DATE` events as all-day instead of presenting date-only values as ambiguous midnight timestamps.
+- Existing UTC formatting and event text fields remain intact. This is still a static exported snapshot: no live calendar API, OAuth, event writes, recurrence expansion or timezone conversion is implemented. TZID is preserved as context; times are not converted between zones.
+- Added regression coverage for quoted and unquoted TZID parameters and all-day start/end values.
+- Validation: source and test files were committed and can be read back from GitHub. Tests, TypeScript check and production build were not executed because this session cannot clone the repository; Windows CI was not polled.
+- Remaining: run RAG tests/typecheck/build; implement secure live calendar read/write only after establishing OS-backed token storage; improve folder synchronisation; continue invoice templates/tax handling and camera/screen/Computer Use/simulation runtime acceptance.
