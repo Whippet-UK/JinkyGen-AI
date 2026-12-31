@@ -33,8 +33,8 @@ function disposeServer(serverId: string): void {
  * discovered and allowlisted tools. Each registered call still rechecks the
  * live server/tool policy at execution time.
  */
-export function refreshJinkyMcpTaskExecutors(): void {
-  const tools = listJinkyMcpTaskTools();
+export function refreshJinkyMcpTaskExecutors(storageDir = path.join(process.cwd(), 'server', 'storage')): void {
+  const tools = listJinkyMcpTaskTools(storageDir);
   const byServer = new Map<string, McpTaskTool[]>();
   for (const tool of tools) {
     const items = byServer.get(tool.serverId) ?? [];
@@ -93,7 +93,7 @@ export function refreshJinkyMcpTaskExecutors(): void {
             throw new Error('MCP tool arguments exceeded the 16 KB safety limit.');
           }
           if (context.signal?.aborted) throw new DOMException('Task cancelled.', 'AbortError');
-          const result = await runJinkyMcpToolApproved(serverId, tool.toolName, args, true, undefined, context.signal);
+          const result = await runJinkyMcpToolApproved(serverId, tool.toolName, args, true, storageDir, context.signal);
           if (context.signal?.aborted) throw new DOMException('Task cancelled.', 'AbortError');
           return {
             message: `Completed the explicitly approved MCP tool call ${tool.toolName} on ${tool.serverName}.`,
