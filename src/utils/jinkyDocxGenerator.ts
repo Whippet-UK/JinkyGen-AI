@@ -34,6 +34,7 @@ export function createInvoiceDocx(input:DocxInvoiceInput):Uint8Array {
  if(!input.invoiceNumber.trim()||!input.issueDate.trim()||!input.seller.trim()||!input.customer.trim()||!input.description.trim())throw new Error('Invoice number, date, seller, customer and description are required.');
  if(!Number.isFinite(input.quantity)||input.quantity<=0||!Number.isFinite(input.unitPrice)||input.unitPrice<0)throw new Error('Invoice quantity must be positive and unit price cannot be negative.');
  const currency=input.currency||'GBP',money=(n:number)=>new Intl.NumberFormat('en-GB',{style:'currency',currency}).format(n),total=input.quantity*input.unitPrice;
+ if(!Number.isFinite(total))throw new Error('Invoice total is outside the supported numeric range.');
  const cell=(s:string,w:number)=>'<w:tc><w:tcPr><w:tcW w:w="'+w+'" w:type="dxa"/></w:tcPr>'+p(s)+'</w:tc>';
  const tr=(cells:string[])=>'<w:tr>'+cells.map((s,i)=>cell(s,[5200,1500,2200,2060][i])).join('')+'</w:tr>';
  const table='<w:tbl><w:tblPr><w:tblBorders>'+['top','left','bottom','right','insideH','insideV'].map(e=>'<w:'+e+' w:val="single" w:sz="4" w:color="B8C2CC"/>').join('')+'</w:tblBorders></w:tblPr>'+tr(['Description','Qty','Unit price','Amount'])+tr([input.description,String(input.quantity),money(input.unitPrice),money(total)])+'</w:tbl>';
