@@ -1,3 +1,21 @@
+## v1.6.551 — 2026-12-31 — Windows CI SciPy prerequisite (SOURCE CHANGE / CI VALIDATION PENDING)
+
+### Intent
+Complete the Python test environment prerequisites after the v1.6.549 run exposed SciPy as the next missing dependency.
+
+### Files changed
+- `.github/workflows/panelforge-validation.yml`
+- `docs/project/PROJECT_CHANGELOG.md`
+- `docs/project/PHASE_DELIVERY_LOG.md`
+- `docs/project/PROJECT_ISSUES_AND_FIXES.md`
+- `docs/WORK_SESSION_HANDOVER.md`
+- `docs/history/INDEX.md`
+
+### Validation
+- The v1.6.549 Windows run successfully installed NumPy, then three Voice Generator tests failed because `scipy` was absent.
+- The existing Voice Generator runtime readiness check requires both NumPy and SciPy. Updated the CI setup step to install both before Python tests.
+- No application dependency/version change; CI validation pending.
+
 ## v1.6.550 — 2026-12-31 — Jinky Jarvis video feature source audit (DOCUMENTATION ONLY)
 
 ### Intent
