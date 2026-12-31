@@ -2690,3 +2690,11 @@ Blender-to-Unreal 5.9 game-asset exports now include source object scale and Eul
 - Hardened `mergeRagDocumentCollection`: stable-ID matching now requires the same scope and project ID. This prevents an imported backup record from overwriting a document in another project due to an ID collision.
 - Same-path matching remains case-insensitive but is also scope/project constrained. Added cross-project collision regression coverage.
 - Commits: `d6f7c9bca63f1758ba0f5ac4c840b22f3c29d161`, `fdbecf691e87d626347653f18e73f22a8536bee7`.
+
+
+## 2026-12-31 — Explicit local knowledge folder refresh
+- Added `removeMissingRagFolderDocuments` and integrated it with the existing user-triggered folder picker.
+- Re-selecting a single folder refreshes changed files and removes missing paths only under that folder and matching scope/project. Other folders, projects and global knowledge remain untouched.
+- Any skipped/invalid/unreadable file disables pruning for that scan, so incomplete scans cannot delete existing entries. UI reports added/refreshed/removed/skipped counts.
+- Regression tests cover scope isolation and unsafe folder prefixes.
+- Commits: `98cf8673e6b0d941148b476eb50c27254e4d242b`, `39bb0fa488141711bb329a8bc20dcd3a8c59c521`, `52e5b2cec9ab8d39d976bb291fa935736fc4b940`.
