@@ -1,3 +1,9 @@
+## v1.6.549 — 2026-12-31 — Windows CI NumPy prerequisite
+
+- Fixed the Windows validation workflow's Python test setup: it now installs the already-existing `numpy` runtime package before running Voice Generator backend tests that import it.
+- This does not add or upgrade an application dependency; the existing PanelForge voice installer already installs `numpy` alongside Kokoro ONNX and Faster-Whisper. The change makes CI's Python environment match that existing prerequisite.
+- **Validation:** workflow change committed; a fresh Windows Actions run must complete before the fix is considered validated. No local test/build or Windows user-machine runtime test was performed.
+
 ## v1.6.547 — 2026-12-31 — Jinky Whisper STT model download repair
 
 - Corrected the explicit **Install / Repair Voice & Mic** action so it downloads a missing Faster-Whisper model even when normal runtime configuration is cache-only or Hugging Face/Transformers offline flags are inherited. The setup subprocess now forces `local_files_only=False` and clears offline flags for this one user-requested operation; normal sidecar runtime policy remains unchanged.
