@@ -1,3 +1,9 @@
+## Jinky local-model new-file creation — v1.6.527
+
+- The Project Workspace Browser now supports asking the active local model to draft one new UTF-8 text file at a user-specified relative path. The server verifies the destination is inside the managed workspace, that the parent folder exists, and that no file already occupies the path.
+- Jinky returns a complete content proposal only. The user reviews it in the existing editor and then uses the same one-use approval ticket for `workspace.create`; proposal generation never writes files or overwrites existing destinations.
+- The model receives no shell, arbitrary filesystem, network or extra-file access. Existing extension, path, size and local-only restrictions remain in force.
+
 ## Jinky local-model project file editing — v1.6.526
 
 - The active project's Workspace Browser now offers "Ask Jinky to edit this file" for one explicitly selected, complete UTF-8 text file. The active local model receives only that file and the user's bounded instruction, and returns a complete replacement proposal or a clarification request.
