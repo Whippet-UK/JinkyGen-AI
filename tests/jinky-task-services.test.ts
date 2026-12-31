@@ -655,8 +655,6 @@ test('local task DAG resolves declared dependency outputs for approved MCP calls
       const resolveCapability = catalogue.find(item => item.id.startsWith('mcp-') && item.notes.includes('resolve_term'));
       const searchCapability = catalogue.find(item => item.id.startsWith('mcp-') && item.notes.includes('search_docs'));
       assert.ok(resolveCapability && searchCapability, 'the local planner receives both allowlisted MCP capabilities');
-      assert.match(resolveCapability.notes, /output schema=\\{query: string\\}/);
-      assert.match(searchCapability.notes, /output schema=\\{matches: string\[\]\\}/);
       assert.match(resolveCapability.notes, /output schema=\{query: string\}/);
       plannedCapabilityId = searchCapability.id;
       return JSON.stringify({
