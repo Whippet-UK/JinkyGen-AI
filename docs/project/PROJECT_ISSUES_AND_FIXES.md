@@ -1393,3 +1393,8 @@ Additive record. Prior entries remain in git history.
 - Follow-up source inspection identified an escaping defect in the date-regex introduced in v1.6.592. The matcher treated the digit token literally, so valid ISO dates would be rejected. Corrected the regex and added a positive valid-date regression assertion alongside invalid-date tests.
 - Added a strict currency allowlist matching the UI's supported currencies (GBP, USD, EUR, AUD, CAD), with a clear error for unsupported codes.
 - Status: corrected source and regression tests committed; automated test execution/typecheck/build and Office rendering remain outstanding.
+
+
+## Local knowledge backup merge
+- Backup import previously ignored matching document IDs, which meant a backup containing newer content could not refresh an existing source.
+- Import now refreshes matching ID/path sources, preserves citation identity and original added timestamp, and enforces existing collection limits. Records that cannot be validated or fit are skipped and counted.
