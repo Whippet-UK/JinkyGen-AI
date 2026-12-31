@@ -168,6 +168,7 @@ export function buildSandboxedPreviewHtml(rawHtml: string, previewId: string): s
       if (typeof id !== 'string' || !/^[a-z][a-z0-9._-]{0,63}$/.test(id)) throw new Error('Action id must be a lowercase identifier.');
       if (typeof description !== 'string' || !description.trim() || description.length > 120) throw new Error('Action description must be 1–120 characters.');
       if (typeof handler !== 'function') throw new Error('Action handler must be a function.');
+      if (!actionHandlers[id] && Object.keys(actionHandlers).length >= 20) throw new Error('A preview may register at most 20 actions.');
       actionHandlers[id] = { metadata: { id: id, description: description.trim() }, handler: handler };
       publishActions();
       return function() { delete actionHandlers[id]; publishActions(); };
