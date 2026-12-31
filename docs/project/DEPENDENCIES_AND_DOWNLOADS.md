@@ -1,3 +1,12 @@
+
+## 2026-12-31 — Jinky Faster-Whisper STT model setup download path
+
+- **Model:** configured Faster-Whisper model (`WHISPER_MODEL_SIZE`, default `base`; default repository `https://huggingface.co/Systran/faster-whisper-base`).
+- **Reason:** explicit Install / Repair Voice & Mic action must be able to fetch the model snapshot when it is missing, even if the ordinary sidecar runtime is configured cache-only.
+- **Download destination:** Hugging Face Hub cache managed by `huggingface_hub` / Faster-Whisper in the Python environment selected by PanelForge; no model binary is committed to the repository.
+- **Code behaviour:** only the explicit setup subprocess forces `local_files_only=False` and clears offline environment flags. Normal sidecar inference remains governed by the user's existing runtime configuration.
+- **Download status:** workflow corrected in source; **no model was downloaded in this coding session** and no local cache location was inspected. Actual installed/downloaded state remains unverified.
+- **Dependency status:** no package/version change; existing `faster-whisper` and `numpy` installation flow is retained.
 # PanelForge dependency and download inventory
 
 > Generated: 2026-12-10 05:04:55 UTC. This records the current local install and the historical evidence available in ``install-log.txt`` and ``Install-PanelForge.bat``. It does not invent download timestamps when the installer did not record them.
