@@ -36,7 +36,7 @@ export function createInvoiceDocx(input:DocxInvoiceInput):Uint8Array {
  const currency=input.currency||'GBP',money=(n:number)=>new Intl.NumberFormat('en-GB',{style:'currency',currency}).format(n),total=input.quantity*input.unitPrice;
  if(!Number.isFinite(total))throw new Error('Invoice total is outside the supported numeric range.');
  const cell=(s:string,w:number)=>'<w:tc><w:tcPr><w:tcW w:w="'+w+'" w:type="dxa"/></w:tcPr>'+p(s)+'</w:tc>';
- const tr=(cells:string[])=>'<w:tr>'+cells.map((s,i)=>cell(s,[5200,1500,2200,2060][i])).join('')+'</w:tr>';
+ const tr=(cells:string[])=>'<w:tr>'+cells.map((s,i)=>cell(s,[4400,1100,1700,1826][i])).join('')+'</w:tr>';
  const table='<w:tbl><w:tblPr><w:tblBorders>'+['top','left','bottom','right','insideH','insideV'].map(e=>'<w:'+e+' w:val="single" w:sz="4" w:color="B8C2CC"/>').join('')+'</w:tblBorders></w:tblPr>'+tr(['Description','Qty','Unit price','Amount'])+tr([input.description,String(input.quantity),money(input.unitPrice),money(total)])+'</w:tbl>';
  const body=[p('INVOICE','Title'),p('Invoice number: '+input.invoiceNumber),p('Issue date: '+input.issueDate),...(input.dueDate?[p('Due date: '+input.dueDate)]:[]),p('From: '+input.seller),p('Bill to: '+input.customer),p(''),table,p('Subtotal: '+money(total)),p('Total due: '+money(total),'Subtitle'),...(input.notes?.trim()?[p('Notes: '+input.notes.trim())]:[])].join('');
  return makeDocx(body);
