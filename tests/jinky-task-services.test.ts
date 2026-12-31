@@ -666,7 +666,7 @@ test('local task DAG resolves declared dependency outputs for approved MCP calls
             id: 'resolve-term',
             capabilityId: resolveCapability.id,
             operation: 'call',
-            purpose: 'Resolve the user's search phrase.',
+            purpose: 'Resolve the user’s search phrase.',
             dependsOn: [],
             outputFormats: ['mcp-result'],
             inputs: { term: 'onboarding' },
