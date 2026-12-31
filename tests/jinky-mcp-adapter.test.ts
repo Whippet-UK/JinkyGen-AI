@@ -109,7 +109,7 @@ test('local Jinky MCP planner sees only allowlisted tools and returns a proposal
     assert.equal(payload.ok, true);
     assert.equal(payload.proposal.toolName, 'search_docs');
     assert.deepEqual(payload.proposal.arguments, { query: 'onboarding guide' });
-    assert.deepEqual(observedTools, ['search_docs', 'execute_command', 'run_shell']);
+    assert.deepEqual(observedTools, ['search_docs']);
     assert.equal(plannerCalls, 1);
     assert.deepEqual(listJinkyMcpTaskTools(storageDir).map(tool => tool.toolName), ['search_docs']);
     await assert.rejects(runJinkyMcpToolApproved('local-docs', 'search_docs', { query: 'test' }, false, storageDir), /Explicit task approval is required/);
