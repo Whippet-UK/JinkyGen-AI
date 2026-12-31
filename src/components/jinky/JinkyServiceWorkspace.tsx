@@ -1853,7 +1853,7 @@ export const JinkyServiceWorkspace: React.FC = () => {
         setMicDevices(devices);
         setSelectedMicDeviceId(current => current && devices.some(device => device.deviceId === current)
           ? current
-          : activeDeviceId || devices[0]?.deviceId || '');
+          : (activeDeviceId && devices.some(device => device.deviceId === activeDeviceId) ? activeDeviceId : devices[0]?.deviceId || ''));
       },
       shouldPauseCapture: () => voiceSpeakingRef.current,
       onSpeechStateChange: (state) => {
