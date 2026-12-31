@@ -1,3 +1,25 @@
+## v1.6.547 — 2026-12-31 — Jinky Whisper STT model download repair (SOURCE CHANGE / RUNTIME ACCEPTANCE PENDING)
+
+### Intent
+Repair the explicit voice setup action so a missing Faster-Whisper model can be downloaded despite cache-only/offline runtime settings. TTS was user-confirmed working; the reported failure is on the microphone/STT path.
+
+### Files changed
+- `server.ts`
+- `src/components/jinky/JinkyServiceWorkspace.tsx`
+- `docs/project/PROJECT_CHANGELOG.md`
+- `docs/project/PROJECT_ISSUES_AND_FIXES.md`
+- `docs/project/DEPENDENCIES_AND_DOWNLOADS.md`
+- `docs/project/PHASE_DELIVERY_LOG.md`
+- `docs/history/INDEX.md`
+- `docs/project/PROJECT_FEATURE_CATALOG.md`
+- `docs/WORK_SESSION_HANDOVER.md`
+- `docs/project/BUILD_ROADMAP.md`
+
+### Validation
+- Source-level change only through GitHub file updates.
+- No local TypeScript build, automated tests, Python package install, model download, or Windows microphone test was run.
+- Runtime acceptance remains pending: click Install / Repair while connected, confirm model cache succeeds and `sttLoaded` is true, then verify a spoken phrase reaches Jinky.
+
 ## v1.6.440 — 2026-12-29 — CartelLife3D v2 Foundation: Graphics Settings (`[O]`), Rooftop-Safe Plots, 1 Patrol Cop & Start-From-Nothing Loop (PENDING LOCAL / NOT CONFIRMED UPLOADED)
 
 ### Intent
