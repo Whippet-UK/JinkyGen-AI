@@ -20,6 +20,7 @@ Connect the current preview's registered action catalogue to local Jinky chat an
 ### Behavior
 - The active preview reports only bounded action IDs/descriptions to the local Jinky chat route. The server independently validates metadata and places it in an explicitly untrusted context block.
 - System prompt directs Jinky to propose only exact registered action IDs, return a bounded structured JSON block for a clear action and known arguments, and ask instead of guessing missing arguments.
+- Action metadata is cleared when preview identity/content changes and is scoped to the current preview ID.
 - The parent requests a fresh action registry after iframe load so early registration messages are not lost.
 - The workspace parses only the latest assistant response, requires the proposed ID to exist in the active preview's registry, and presents Load proposal for review.
 - Loading a proposal only populates the JSON editor. The user must review it and explicitly press Send approved action. No generated code, shell, external effects or automatic command execution is enabled.
@@ -30,7 +31,7 @@ Connect the current preview's registered action catalogue to local Jinky chat an
 - No dependency or model changes.
 
 ### Source commits
-89179aae447f270d190b6ce8ebb8c4b0d1ac5752, c8060ff75ffdf3ab3d678aaf8ab34c7d1a06e9eb, ade129173905d8cefd231d2b34734183c17cee7f, a1d5ef6cc7daac7fd71e3f6b4eab5e158d4e8636, 69dfd0dc8b85ff515a0ed1cf920f8058c8e1d843, a4c38d3f9edd1babcbfdba07f30e44b1b53eb0ff, a204264705b3c807c1a4458db975f4ff61b7bbd4, e000910be27a61b4d13ba75bfa07b0be08f9f9b8, 34f2de735392e7667ec94fb5fe04117b08efe338, bbf7110bc68badb1679918d44f9daee2265cee03, c27e81f574b1f8dd91692d836bbf78347bf5acfd, 31026f6542e2be217789b24dbb025037dd03b05b
+89179aae447f270d190b6ce8ebb8c4b0d1ac5752, c8060ff75ffdf3ab3d678aaf8ab34c7d1a06e9eb, ade129173905d8cefd231d2b34734183c17cee7f, a1d5ef6cc7daac7fd71e3f6b4eab5e158d4e8636, 69dfd0dc8b85ff515a0ed1cf920f8058c8e1d843, a4c38d3f9edd1babcbfdba07f30e44b1b53eb0ff, a204264705b3c807c1a4458db975f4ff61b7bbd4, e000910be27a61b4d13ba75bfa07b0be08f9f9b8, 34f2de735392e7667ec94fb5fe04117b08efe338, bbf7110bc68badb1679918d44f9daee2265cee03, c27e81f574b1f8dd91692d836bbf78347bf5acfd, 31026f6542e2be217789b24dbb025037dd03b05b, 8a6b7cc2ba9423fafa52612703ebb4ea0022805d, bc1c06ff26adb275f68eb4936963670a6a143d7c
 
 ## v1.6.563 — Jinky persistent simulation shelf (2026-12-31)
 
