@@ -1970,3 +1970,6 @@ Blender-to-Unreal 5.9 game-asset exports now include source object scale and Eul
 
 
 - The ephemeral RAG/profile context bridge is now attached to both ordinary `task-plan` routes and explicit `multi-stage-dag` routes, not only the former. It is keyed by the assistant planner message, cleared after task completion/conversation clear, and bounded to 20 pending planner contexts. Commits: `f224dace10aee6c1c4ef1b7c48162a763e2ff70c`, `8e80cdbe1fc7f8e7c45cb7146f4d25d82641431c`.
+
+
+- Barge-in priority now matches the actual supported voice command union (`stop_voice` and `clear_memory`), avoiding a stale unsupported command literal. Commit: `573eebf6f79f93f867fb70e8c29098d325c90408`.
