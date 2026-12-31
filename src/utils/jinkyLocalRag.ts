@@ -465,6 +465,39 @@ export function upsertRagDocumentCollection(existing: ReadonlyArray<RagDocument>
   return { documents, status: previous ? 'updated' : 'added' };
 }
 
+/** Merge a user-selected backup into the curated index, refreshing matching sources. */
+export function mergeRagDocumentCollection(
+  existing: ReadonlyArray<RagDocument>,
+  incoming: ReadonlyArray<unknown>,
+): { documents: RagDocument[]; added: number; updated: number; skipped: number } {
+  let documents = [...existing];
+  let added = 0;
+  let updated = 0;
+  let skipped = 0;
+  for (const raw of incoming) {
+    const candidate = sanitizeRagDocument(raw);
+    if (!candidate) { skipped += 1; continue; }
+    const sameIdIndex = documents.findIndex(doc => doc.id === candidate.id);
+    const sameSourceIndex = documents.findIndex(doc =>
+      doc.name.toLocaleLowerCase('en-US') === candidate.name.toLocaleLowerCase('en-US') &&
+      doc.scope === candidate.scope && doc.projectId === candidate.projectId,
+    );
+    const existingIndex = sameIdIndex >= 0 ? sameIdIndex : sameSourceIndex;
+    const prior = existingIndex >= 0 ? documents[existingIndex] : null;
+    const base = prior
+      ? documents.filter((_, index) => index !== existingIndex)
+      : documents;
+    const upsert = upsertRagDocumentCollection(base, prior
+      ? { ...candidate, id: prior.id, addedAt: prior.addedAt }
+      : candidate);
+    if (upsert.status === 'rejected') { skipped += 1; continue; }
+    documents = upsert.documents;
+    if (prior) updated += 1;
+    else added += 1;
+  }
+  return { documents, added, updated, skipped };
+}
+
 export function normalizeRagDocumentCollection(rawDocuments: ReadonlyArray<unknown>): RagDocument[] {
   const documents: RagDocument[] = [];
   const ids = new Set<string>();
