@@ -378,6 +378,23 @@ test('iCalendar import unfolds folded lines and rejects malformed or empty calen
   assert.throws(() => convertIcsCalendarToText('BEGIN:VCALENDAR\nEND:VCALENDAR'), /no VEVENT/);
 });
 
+test('iCalendar import preserves TZID wall-clock times and marks all-day events', () => {
+  const ics = [
+    'BEGIN:VCALENDAR', 'VERSION:2.0', 'BEGIN:VEVENT',
+    'SUMMARY:Local planning',
+    'DTSTART;TZID="America/New_York":20270115T093000',
+    'DTEND;TZID=America/New_York:20270115T103000', 'END:VEVENT',
+    'BEGIN:VEVENT', 'SUMMARY:Bank holiday',
+    'DTSTART;VALUE=DATE:20270118', 'DTEND;VALUE=DATE:20270119',
+    'END:VEVENT', 'END:VCALENDAR',
+  ].join('\\r\\n');
+  const text = convertIcsCalendarToText(ics);
+  assert.match(text, /Start: 2027-01-15 09:30 \\(America\\/New_York\\)/);
+  assert.match(text, /End: 2027-01-15 10:30 \\(America\\/New_York\\)/);
+  assert.match(text, /Start: 2027-01-18 \\(all-day\\)/);
+  assert.match(text, /End: 2027-01-19 \\(all-day\\)/);
+});
+
 test('iCalendar extension is accepted by the local knowledge file filter', () => {
   assert.equal(isAllowedRagFileName('personal-calendar.ics'), true);
 });
