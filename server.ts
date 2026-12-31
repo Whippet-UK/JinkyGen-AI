@@ -1155,16 +1155,37 @@ function listJinkyModels(): JinkyModelEntry[] {
   };
 
   tryAddFile(baseModelPath);
-  try {
-    if (fs.existsSync(modelsDir)) {
-      const entries = fs.readdirSync(modelsDir, { withFileTypes: true });
+  const visited = new Set<string>();
+  let scannedEntries = 0;
+  const visitModelDirectory = (directory: string, depth: number) => {
+    if (depth > 3 || scannedEntries >= 1200) return;
+    try {
+      const resolvedDirectory = fs.realpathSync(directory);
+      const resolvedRoot = fs.realpathSync(modelsDir);
+      if (visited.has(resolvedDirectory)) return;
+      if (resolvedDirectory !== resolvedRoot && !isPathInsideDir(resolvedRoot, resolvedDirectory)) return;
+      visited.add(resolvedDirectory);
+      const entries = fs.readdirSync(resolvedDirectory, { withFileTypes: true });
       for (const entry of entries) {
-        if (!entry.isFile() || entry.name.startsWith('.')) continue;
-        if (!entry.name.toLowerCase().endsWith('.gguf')) continue;
+        scannedEntries += 1;
+        if (scannedEntries > 1200) break;
+        if (entry.name.startsWith('.') || entry.isSymbolicLink()) continue;
+        const fullPath = path.resolve(resolvedDirectory, entry.name);
+        if (fullPath !== resolvedRoot && !isPathInsideDir(resolvedRoot, fullPath)) continue;
+        if (entry.isDirectory()) {
+          visitModelDirectory(fullPath, depth + 1);
+          continue;
+        }
+        if (!entry.isFile() || !entry.name.toLowerCase().endsWith('.gguf')) continue;
         if (/(?:^|[-_.])mmproj(?:[-_.]|$)/i.test(entry.name)) continue;
-        tryAddFile(path.join(modelsDir, entry.name));
+        tryAddFile(fullPath);
       }
+    } catch {
+      // Ignore inaccessible model directories and individual model folders.
     }
+  };
+  try {
+    if (fs.existsSync(modelsDir)) visitModelDirectory(modelsDir, 0);
   } catch {
     // ignore unreadable models folder
   }
