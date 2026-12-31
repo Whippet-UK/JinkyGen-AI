@@ -1,3 +1,10 @@
+## 247. Keep STT timeout active through response parsing (v1.6.585, 2026-12-31)
+
+- Corrected the v1.6.584 timeout scope: `fetch()` can resolve after headers while `response.json()` is still pending. The 60-second timer now remains active until the response body is consumed and parsed.
+- The same abort controller covers both operations; timer cleanup remains guaranteed in `finally`.
+- **Validation:** source/doc writes only; no tests, typecheck, build, browser or microphone/sidecar acceptance.
+- **Next:** verify under an intentionally delayed local STT response that capture returns to listening after timeout.
+
 ## 246. Bound local STT request duration (v1.6.584, 2026-12-31)
 
 - Added `JINKY_STT_REQUEST_TIMEOUT_MS = 60_000` to `src/utils/jinkyVoice.ts`. Local speech recognition requests now abort after 60 seconds instead of leaving the capture controller stuck in `transcribing`.
