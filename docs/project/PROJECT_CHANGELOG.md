@@ -1,3 +1,9 @@
+## v1.6.572 — 2026-12-31 — Correct generated preview schema check
+
+- Corrected the schema root-type check inside the injected preview bridge to use plain JavaScript syntax; the previous TypeScript assertion was embedded in generated JavaScript and would prevent the sandbox shim from parsing.
+- The executable VM regression harness exercises the shim registration path, including schema registration; execution is still pending.
+- No tests, typecheck, build or browser runtime were run.
+
 ## v1.6.571 — 2026-12-31 — Harden simulation schema envelope and regression assertions
 
 - Require registered schemas to declare a root object type, catch cyclic/unserializable child metadata safely, and reject malformed/oversized schema registrations.
