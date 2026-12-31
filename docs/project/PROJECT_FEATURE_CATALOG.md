@@ -1,3 +1,7 @@
+## Jinky automatic task-history refresh — v1.6.539
+
+- The task-history panel refreshes after autonomous and Computer Use task completion or non-success outcomes, so newly persisted jobs and final statuses appear without a manual refresh.
+
 ## Jinky productivity-to-MCP vocabulary mapping — v1.6.538
 
 - The local task planner expands user-facing productivity language into common provider/API synonyms before selecting relevant dynamic MCP capabilities (meeting/schedule → calendar/event; email/send → mail/message/inbox; contacts → people/address-book; drive/documents → file/storage; chat apps → message/channel). This affects capability visibility only; exact live tool identity, allowlisting, schema validation and approval remain authoritative.
