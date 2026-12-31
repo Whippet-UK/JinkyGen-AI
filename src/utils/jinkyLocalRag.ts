@@ -36,6 +36,8 @@ export interface RagDocument {
   projectId: string | null;
   enabled: boolean;
   addedAt: string;
+  sourceSizeBytes?: number;
+  sourceLastModified?: number;
 }
 
 export interface RagChunk {
@@ -218,7 +220,20 @@ export function sanitizeRagDocument(raw: unknown): RagDocument | null {
     projectId,
     enabled: d.enabled !== false,
     addedAt,
+    ...(Number.isSafeInteger(d.sourceSizeBytes) && Number(d.sourceSizeBytes) >= 0 ? { sourceSizeBytes: Number(d.sourceSizeBytes) } : {}),
+    ...(Number.isSafeInteger(d.sourceLastModified) && Number(d.sourceLastModified) >= 0 ? { sourceLastModified: Number(d.sourceLastModified) } : {}),
   };
+}
+
+/** File metadata is a fast-change hint; legacy/manual documents deliberately fall back to content extraction. */
+export function isRagSourceMetadataUnchanged(
+  doc: RagDocument,
+  sourceSizeBytes: number,
+  sourceLastModified: number,
+): boolean {
+  return Number.isSafeInteger(sourceSizeBytes) && sourceSizeBytes >= 0 &&
+    Number.isSafeInteger(sourceLastModified) && sourceLastModified > 0 &&
+    doc.sourceSizeBytes === sourceSizeBytes && doc.sourceLastModified === sourceLastModified;
 }
 
 /**
