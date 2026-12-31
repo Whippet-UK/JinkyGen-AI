@@ -122,7 +122,7 @@ export interface JinkyTaskServicesDeps {
   planWithLocalModel?: (
     prompt: string,
     capabilityCatalogue: ReadonlyArray<{ id: string; purpose: string; operations: readonly string[]; permission: string; outputs: readonly string[]; notes: string }>,
-    hints: { jobMode?: string; preferredCapabilityId?: string; preferredOperation?: string },
+    hints: { jobMode?: string; preferredCapabilityId?: string; preferredOperation?: string; projectId?: string },
     signal?: AbortSignal,
   ) => Promise<string>;
   /** Optional post-run evidence review; it never changes execution state or retries actions. */
@@ -501,6 +501,7 @@ export function registerJinkyTaskServices(app: Express, deps: JinkyTaskServicesD
           ...(typeof req.body?.jobMode === 'string' && req.body.jobMode.length <= 40 ? { jobMode: req.body.jobMode } : {}),
           ...(typeof req.body?.preferredCapabilityId === 'string' && req.body.preferredCapabilityId.length <= 80 ? { preferredCapabilityId: req.body.preferredCapabilityId } : {}),
           ...(typeof req.body?.preferredOperation === 'string' && req.body.preferredOperation.length <= 80 ? { preferredOperation: req.body.preferredOperation } : {}),
+          ...(typeof req.body?.projectId === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(req.body.projectId) ? { projectId: req.body.projectId } : {}),
         };
         const rawPlan = await deps.planWithLocalModel(prompt, capabilityCatalogue, hints, plannerController.signal);
         const parsedPlan = parseJinkyTaskPlan(rawPlan);
