@@ -2038,3 +2038,6 @@ Blender-to-Unreal 5.9 game-asset exports now include source object scale and Eul
 - Live CUA sessions now create a normal Jinky task record after runtime readiness is established and explicit session consent has been confirmed. The record captures preflight/running events, one `computer-use:live-session` node, and the final outcome; the UI links the completion message to the persisted job ID.
 - Completed, stopped and failed/blocked CUA outcomes map to completed, cancelled and failed task-history states respectively. The dedicated CUA audit log, redaction, emergency stop, live-session consent and per-action high-impact confirmation remain unchanged.
 - Added task-history lifecycle coverage for a Computer Use session. Commits: `f1ea31412e967573d915964e439f544ff8c38740`, `c917a68e4bfca4c22ad53f43c8c1e0768be2862e`, `456fe8a01ee4a1bbcfba1430504a729bd8a98832`, `8d194a9b9af428c88ea31b25e9df7d29c2457389`, `caf170904b54b1325ee06c096ffdf86026d42d6e`.
+
+
+- Productivity routing now also recognises meetings, appointments, reminders and to-do requests. Schedule/book/set/remind actions are treated as writes and require approval, including when combined with read-only calendar checks. Commits: `9df666b9cd4c1cff273e679c96db2f7d82d2fea7`, `14e4dd1a2ecab0fa68236cbab3ffafa29cdbb5cd`.
