@@ -2077,3 +2077,6 @@ Blender-to-Unreal 5.9 game-asset exports now include source object scale and Eul
 
 
 - Task-history inspection controls now use generic “Inspect run / Hide details” wording so they apply correctly to CUA sessions as well as DAG plans. Commit: `be18af90054ee145d18136f3905d6928d206894c`.
+
+
+- While any Jinky task is running, the task-history panel now refreshes its bounded event timeline every three seconds. Polling stops automatically when no records are running, so CUA and multi-stage creative progress becomes visible during execution without permanent background polling. Commit: `26f9e604ad9f475cf9819e59932f5fdded35e1c8`.
