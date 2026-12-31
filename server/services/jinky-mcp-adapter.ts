@@ -416,6 +416,9 @@ export function registerJinkyMcpAdapterServices(app: Express, deps: JinkyMcpAdap
           description: typeof t.description === 'string' ? t.description.slice(0, 240) : '',
           inputSchemaSummary: summarizeInputSchema(t.inputSchema),
         }));
+    server.allowedTools = server.allowedTools.filter(name =>
+      server.discoveredTools.some(tool => tool.name === name && isSafeMcpTool(tool))
+    );
       server.lastHealth = 'online';
       server.lastError = null;
       server.lastCheckedAt = checkedAt;
