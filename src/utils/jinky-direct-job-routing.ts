@@ -120,14 +120,15 @@ export function resolveJinkyAutonomousRoute(jobMode: JinkyDirectJobMode, prompt:
   const isMultiStage = /\b(and then|after that|then use|turn (?:it|this) into|make .* into|combine|composite|storyboard|sequence|batch|pipeline|full workflow|end[- ]to[- ]end)\b/i.test(clean);
   const namesDesktopSurface = /\b(desktop|screen|browser|chrome|edge|firefox|window|file explorer|taskbar|control panel|settings app)\b/i.test(clean);
   const asksForDesktopAction = /\b(open|launch|click|type|press|scroll|drag|move|switch|focus|close|minimize|maximize|navigate|interact|select|enter|upload|download|use|search|find|inspect)\b/i.test(clean);
-  const namesDesktopApplication = /\b(blender|unreal|unity|photoshop|premiere|after effects|visual studio|vscode|vs code)\b/i.test(clean);
+  const namesDesktopApplication = /\b(blender|unreal|unity|photoshop|premiere|after effects|visual studio|vscode|vs code|notepad|calculator|task manager|terminal|powershell|command prompt|cmd)\b/i.test(clean);
+  const namesGenericApplication = /\b(app|application|program|software)\b/i.test(clean);
   const asksToOpenApplication = /\b(open|launch|start|switch to|focus|close|minimize|maximize)\b/i.test(clean);
   const isInstructionalQuestion = /^(how|what|why|when|where|can you explain|could you explain)\b/i.test(clean) || /\b(how do i|how can i|how to|what happens if|why does|where is|can you explain|could you explain|tell me how)\b/i.test(clean);
 
   // Route explicit OS/browser manipulation to the existing consent-gated CUA
   // runtime before creative DAG classification. No desktop action is started
   // here: the user must still review the goal and grant live-session consent.
-  if (jobMode === 'auto-orchestrate' && !isInstructionalQuestion && ((namesDesktopSurface && asksForDesktopAction) || (namesDesktopApplication && asksToOpenApplication))) {
+  if (jobMode === 'auto-orchestrate' && !isInstructionalQuestion && ((namesDesktopSurface && asksForDesktopAction) || ((namesDesktopApplication || namesGenericApplication) && asksToOpenApplication))) {
     return {
       kind: 'computer-use',
       jobMode,
@@ -347,7 +348,7 @@ export function resolveJinkyAutonomousRoute(jobMode: JinkyDirectJobMode, prompt:
   // they clearly name a resource Jinky can inspect or operate. Questions and
   // generic information requests stay conversational.
   const asksForManagedAction = /\b(inspect|review|check|read|list|find|search|create|update|edit|delete|remove|organize|summarize|analyse|analyze|compare|verify|build|generate|export|import|run|execute)\b/i.test(clean);
-  const namesManagedResource = /\b(asset|studio|blender|unreal|audio|video|image|website|game|task|process|app|application|gif|render|music|streaminject|audiodeck)\b/i.test(clean);
+  const namesManagedResource = /\b(asset|studio|blender|unreal|audio|video|image|website|game|task|gif|render|music|streaminject|audiodeck)\b/i.test(clean);
   if (jobMode === 'auto-orchestrate' && !isInstructionalQuestion && asksForManagedAction && namesManagedResource) {
     const readOnlyIntent = /\b(inspect|review|check|read|list|find|search|summarize|analyse|analyze|compare|verify)\b/i.test(clean)
       && !/\b(create|update|edit|delete|remove|organize|build|generate|export|import|run|execute|write|save|move|rename)\b/i.test(clean);
