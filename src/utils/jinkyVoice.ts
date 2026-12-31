@@ -734,6 +734,12 @@ export function validateJinkySttAudioPayload(audioBase64Value: unknown, mimeType
 }
 
 
+export const JINKY_TTS_ECHO_GRACE_MS = 6_000;
+
+export function isJinkyTtsEchoWindowActive(isSpeaking: boolean, graceUntil: number, now = Date.now()): boolean {
+  return isSpeaking || (Number.isFinite(graceUntil) && graceUntil > 0 && now <= graceUntil);
+}
+
 export function isLikelyJinkyTtsEcho(transcript: string, spokenTexts: readonly string[]): boolean {
   const normalize = (value: string) => value
     .toLocaleLowerCase()
