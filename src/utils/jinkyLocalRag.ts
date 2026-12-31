@@ -502,6 +502,30 @@ export function mergeRagDocumentCollection(
   return { documents, added, updated, skipped };
 }
 
+/** Remove only missing entries beneath one explicitly selected folder and scope. */
+export function removeMissingRagFolderDocuments(
+  existing: ReadonlyArray<RagDocument>,
+  folderPrefix: string,
+  seenPaths: ReadonlySet<string>,
+  scope: RagDocumentScope,
+  projectId: string | null,
+): { documents: RagDocument[]; removed: number } {
+  const prefix = folderPrefix.replace(/\\\\/g, '/').replace(/^\\/+|\\/+$/g, '');
+  if (!prefix || prefix.includes('..') || prefix.includes('\\0')) {
+    return { documents: [...existing], removed: 0 };
+  }
+  const normalizedSeen = new Set(Array.from(seenPaths, path => path.replace(/\\\\/g, '/').toLocaleLowerCase('en-US')));
+  let removed = 0;
+  const documents = existing.filter(doc => {
+    const path = doc.name.replace(/\\\\/g, '/');
+    const inSelectedFolder = path.startsWith(prefix + '/') && doc.scope === scope && doc.projectId === projectId;
+    if (!inSelectedFolder || normalizedSeen.has(path.toLocaleLowerCase('en-US'))) return true;
+    removed += 1;
+    return false;
+  });
+  return { documents, removed };
+}
+
 export function normalizeRagDocumentCollection(rawDocuments: ReadonlyArray<unknown>): RagDocument[] {
   const documents: RagDocument[] = [];
   const ids = new Set<string>();
