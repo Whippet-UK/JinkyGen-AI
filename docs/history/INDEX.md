@@ -1,3 +1,5 @@
+- **v1.6.564 (2026-12-31):** Connected registered active-preview actions to local Jinky chat; added strict structured `jinky-action` proposal parsing and a review-only Load proposal control. User still explicitly approves/sends JSON; tests/runtime pending.
+
 - **v1.6.563 (2026-12-31):** Added a browser-local simulation shelf, Save/Open/Delete controls and bounded persistence (12 items; 500 KB per HTML; 3 MB aggregate), independent of conversation history. HTML reopens without regeneration; live runtime heap/state is not restored. Shelf tests and package script added; browser acceptance pending.
 
 - **v1.6.562 (2026-12-31):** Added an isolated-preview action registry and explicit user-approved JSON command bridge (20 action, 4 KB command/result limits), with preview identity/source checks and tests for no eval/Function. Generated previews must opt in; browser runtime and automated validation pending.
