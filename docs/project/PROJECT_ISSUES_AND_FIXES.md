@@ -1,3 +1,11 @@
+## CI-001 follow-up — TypeScript syntax blockers after Python test repair (2026-12-31, v1.6.554)
+
+- **Run:** [Windows Actions 52893166597](https://github.com/Whippet-UK/PanelForge/actions/runs/52893166597), head `30ea25782bf49844a4955d8e0624dfe976a1c8c2`, completed **failure**.
+- **Passed:** Python syntax validation; all 7 Voice Generator backend tests; all 10 GIF FFmpeg engine tests; locked npm dependency installation; FFmpeg installation. This confirms the v1.6.553 WAV test-fixture correction works.
+- **Blocking failure:** `npm run lint` / `tsc --noEmit` reports parser/syntax errors in `server.ts` (around lines 1820–1821 and 5230–5347), `src/components/jinky/JinkyLocalRagPanel.tsx` (around lines 359 and 625–671), and `tests/jinky-task-services.test.ts` (around line 669). The detailed diagnostics are in the linked Actions job log. AudioDeck tests, remaining Node regression tests and production build were skipped.
+- **Required:** inspect current source and commit blame/history to identify the origin and intended syntax; make the smallest safe correction; add/retain regression coverage; rerun the complete Windows workflow. Do not attribute these diagnostics to v1.6.553 without evidence.
+- **Status:** OPEN — Python prerequisites and fixture errors resolved; TypeScript is now the next gate. Do not mark CI-001 complete until every required workflow step passes.
+
 ## CI-001 follow-up — invalid hybrid WAV test fixtures (2026-12-31, v1.6.553)
 
 - **New evidence:** Windows Actions run [52892516506](https://github.com/Whippet-UK/PanelForge/actions/runs/52892516506) installed both NumPy and SciPy successfully, then ran all seven Voice Generator backend tests. Two hybrid tests failed because their mocked synthesizers wrote arbitrary marker bytes (`b"xtts"` and `b"row"`) to paths passed into the real SciPy WAV reader. The resulting errors were `File format b'xtts' not understood` and `File format b'row' not understood`; this is a test-fixture defect, not evidence of invalid production WAV output.
