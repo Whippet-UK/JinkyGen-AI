@@ -214,6 +214,7 @@ export const JinkyCreativeRoutePlanner: React.FC<{ initialBrief: string; project
   const [projectLinkErrors, setProjectLinkErrors] = useState<Record<string, string>>({});
   const [taskProgress, setTaskProgress] = useState<TaskProgress[]>([]);
   const [taskVerification, setTaskVerification] = useState<TaskVerification | null>(null);
+  const [taskOutputPreview, setTaskOutputPreview] = useState('');
   const [canCancelTask, setCanCancelTask] = useState(false);
   const [taskJobId, setTaskJobId] = useState('');
   const [taskHistory, setTaskHistory] = useState<TaskHistoryItem[]>([]);
@@ -997,6 +998,7 @@ export const JinkyCreativeRoutePlanner: React.FC<{ initialBrief: string; project
     const controller = new AbortController();
     taskAbortRef.current = controller;
     setCanCancelTask(true);
+    setTaskOutputPreview('');
     let canOverrideThisError = false;
     try {
       const response = await fetch('/api/jinky/tasks/approve/stream', {
@@ -1058,6 +1060,20 @@ export const JinkyCreativeRoutePlanner: React.FC<{ initialBrief: string; project
       const outputList = outputs && typeof outputs === 'object' ? Object.values(outputs) as any[] : [];
       const generatedImages = outputList.flatMap((output: any) => Array.isArray(output?.images) ? output.images : []);
       const generatedAssets = outputList.flatMap((output: any) => Array.isArray(output?.assets) ? output.assets : []);
+      const workspaceDetails = outputList.flatMap((output: any) => {
+        const result = output?.result;
+        if (typeof result?.content === 'string' && typeof result?.path === 'string') {
+          const truncationNote = result.truncated ? '\n[The file content was truncated by the managed workspace reader.]' : '';
+          return [`FILE: ${result.path}\n${result.content.slice(0, 12000)}${truncationNote}`];
+        }
+        if (Array.isArray(result?.files) || Array.isArray(result?.folders)) {
+          const files = Array.isArray(result.files) ? result.files.slice(0, 120).map((item: any) => `FILE ${item.path} (${item.size} bytes)`) : [];
+          const folders = Array.isArray(result.folders) ? result.folders.slice(0, 80).map((item: string) => `DIR  ${item}`) : [];
+          return [`WORKSPACE INDEX\n${[...folders, ...files].join('\n')}`];
+        }
+        return [];
+      });
+      setTaskOutputPreview(workspaceDetails.join('\n\n').slice(0, 24000));
       const isImageGenPlan = planSnapshot.nodes.every(node => node.capabilityId === 'image-studio' && node.operation === 'generate');
       if (isImageGenPlan && generatedImages.length !== planSnapshot.nodes.length) {
         throw new Error('The task stream ended without all expected image results.');
@@ -2160,6 +2176,7 @@ export const JinkyCreativeRoutePlanner: React.FC<{ initialBrief: string; project
         </div>
       </div>}
       {taskMessage && <p className="mt-2 text-[10px] text-slate-300">{taskMessage}</p>}
+      {taskOutputPreview && <details className="mt-2 rounded border border-slate-700 bg-[#0B0F15] p-2"><summary className="cursor-pointer text-[10px] font-semibold text-slate-200">Workspace result</summary><pre className="mt-2 max-h-80 overflow-auto whitespace-pre-wrap break-words text-[10px] leading-relaxed text-slate-300">{taskOutputPreview}</pre></details>}
       {taskVerification && (
         <div className={`mt-2 rounded border p-2 ${taskVerification.status === 'reviewed' ? 'border-emerald-800/60 bg-emerald-950/15' : taskVerification.status === 'needs-attention' ? 'border-amber-700/60 bg-amber-950/15' : 'border-slate-700 bg-slate-900/30'}`} aria-label="Local-model task output review">
           <p className="text-[10px] font-semibold text-slate-200">Jinky output review · {taskVerification.status}</p>
