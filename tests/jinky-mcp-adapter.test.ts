@@ -1,6 +1,5 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import testServer from 'node:test';
 import express from 'express';
 import fs from 'node:fs/promises';
 import os from 'node:os';
