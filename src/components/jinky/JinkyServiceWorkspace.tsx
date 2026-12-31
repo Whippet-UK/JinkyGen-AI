@@ -1728,10 +1728,10 @@ export const JinkyServiceWorkspace: React.FC = () => {
 
   const installVoicePackages = useCallback(async () => {
     setVoiceInstalling(true);
-    const startMsg = 'Downloading & installing kokoro-onnx, faster-whisper, and numpy via pip on CPU…';
+    const startMsg = 'Installing voice packages and downloading/verifying the Faster-Whisper base speech model…';
     setNotice(startMsg);
     setVoiceCardFeedback({ tone: 'info', text: startMsg });
-    recordActivity('Installing CPU voice packages', 'pip install --upgrade kokoro-onnx faster-whisper numpy');
+    recordActivity('Installing CPU voice packages and speech model', 'Install kokoro-onnx, faster-whisper, numpy, then cache WHISPER_MODEL_SIZE (default: base) with Faster-Whisper.');
     try {
       const response = await fetch('/api/jinky/voice/install', { method: 'POST' });
       const data = await readJsonResponse(response);
@@ -3376,7 +3376,7 @@ export const JinkyServiceWorkspace: React.FC = () => {
                   </div>
                   <div className={'mt-0.5 text-[10px] ' + (voiceStatus?.lastError ? 'text-amber-300' : 'text-slate-500')}>
                     {voiceStatus
-                      ? `Kokoro ONNX: ${voiceStatus.modelExists && voiceStatus.voicesExists ? 'models/voice detected' : 'models/voice files missing'} · Whisper STT: ${voiceStatus.whisperModel} (${voiceStatus.whisperComputeType} CPU)${voiceStatus.pythonBin ? ` · Python: ${voiceStatus.pythonBin}` : ''}`
+                      ? `Kokoro ONNX: ${voiceStatus.modelExists && voiceStatus.voicesExists ? 'models/voice detected' : 'models/voice files missing'} · Whisper STT: ${voiceStatus.whisperModel} (${voiceStatus.whisperComputeType} CPU${voiceStatus.whisperModelRepo ? ` · ${voiceStatus.whisperModelRepo}` : ''})${voiceStatus.whisperLocalOnly ? ' · cache-only' : ' · download enabled'}${voiceStatus.pythonBin ? ` · Python: ${voiceStatus.pythonBin}` : ''}`
                       : 'Checking models/voice/kokoro-v1.0.onnx and voices-v1.0.bin…'}
                     {voiceStatus?.lastError ? ` · ${voiceStatus.lastError}` : ''}
                   </div>
