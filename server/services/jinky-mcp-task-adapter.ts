@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import path from 'node:path';
 import { registerCreativeCapability } from './jinky-capability-registry.ts';
 import { registerJinkyTaskExecutor } from './jinky-task-execution.ts';
 import { listJinkyMcpTaskTools, runJinkyMcpToolApproved } from './jinky-mcp-adapter.ts';
