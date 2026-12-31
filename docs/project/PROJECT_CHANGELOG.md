@@ -1,3 +1,10 @@
+## v1.6.571 — 2026-12-31 — Harden simulation schema envelope and regression assertions
+
+- Require registered schemas to declare a root object type, catch cyclic/unserializable child metadata safely, and reject malformed/oversized schema registrations.
+- Tightened server envelope validation and corrected the preview bridge source assertion to match the backward-compatible four-parameter function signature.
+- Updated the current feature catalogue and video crosswalk with v1.6.570/571 action-contract behaviour and limitations.
+- Tests, typecheck, build and browser runtime were not executed.
+
 ## v1.6.570 — 2026-12-31 — Simulation action schema enforcement
 
 - Added a bounded JSON Schema-style validator for simulation action arguments: required fields, primitive types, enums, numeric/string bounds, nested object/array values and additionalProperties=false.
