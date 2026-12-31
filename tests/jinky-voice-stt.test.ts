@@ -32,6 +32,12 @@ test('rejects unsupported audio MIME types without forwarding them to the local 
   if (!result.ok) assert.equal(result.status, 415);
 });
 
+test('rejects non-string MIME metadata rather than silently defaulting it', () => {
+  const result = validateJinkySttAudioPayload(validBase64Wav, { type: 'audio/wav' });
+  assert.equal(result.ok, false);
+  if (!result.ok) assert.equal(result.status, 415);
+});
+
 test('accepts the WAV MIME alias but always forwards the canonical MIME type', () => {
   const result = validateJinkySttAudioPayload(validBase64Wav, 'audio/x-wav');
   assert.equal(result.ok, true);
