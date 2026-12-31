@@ -504,7 +504,6 @@ export interface JinkyMcpTaskTool {
 
 /** Live snapshot of tools that are enabled, discovered, online and explicitly allowlisted. */
 export function listJinkyMcpTaskTools(storageDir = path.join(process.cwd(), 'server', 'storage')): JinkyMcpTaskTool[] {
-  if (signal?.aborted) throw new DOMException('MCP tool call cancelled.', 'AbortError');
   const config = loadConfig(path.join(storageDir, 'jinky-mcp-config.json'));
   return config.servers
     .filter(server => server.enabled && server.lastHealth === 'online')
@@ -533,6 +532,7 @@ export async function runJinkyMcpToolApproved(
   if (!args || typeof args !== 'object' || Array.isArray(args) || Buffer.byteLength(JSON.stringify(args), 'utf8') > 16 * 1024) {
     throw new Error('MCP tool arguments must be a JSON object no larger than 16 KB.');
   }
+  if (signal?.aborted) throw new DOMException('MCP tool call cancelled.', 'AbortError');
   const config = loadConfig(path.join(storageDir, 'jinky-mcp-config.json'));
   const server = config.servers.find(item => item.id === serverId);
   if (!server || !server.enabled || server.lastHealth !== 'online' || !isMcpToolAllowed(server, toolName)) {
