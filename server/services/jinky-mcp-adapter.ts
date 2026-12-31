@@ -110,7 +110,7 @@ export function isMcpToolAllowed(server: Pick<McpServerConfig, 'enabled' | 'allo
 
 function isSafeMcpTool(tool: { name: string; description: string }): boolean {
   const commandLike = MCP_UNSAFE_TOOL_NAME_RE.test(tool.name);
-  const arbitraryExecution = /arbitrary (shell|command|code|script) execution|(?:run|execute|launch|invoke) (?:an? )?(?:arbitrary )?(?:shell|commands?|scripts?|code)/i.test(tool.description);
+  const arbitraryExecution = /arbitrary (shell|command|code|script) execution|(?:run|execute|launch|invoke) (?:an? )?(?:arbitrary )?(?:(?:python|javascript|bash|powershell) )?(?:shell|commands?|scripts?|code)/i.test(tool.description);
   return !commandLike && !arbitraryExecution;
 }
 
