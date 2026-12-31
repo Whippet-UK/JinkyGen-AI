@@ -37,7 +37,7 @@ const writeCapability = registerCreativeCapability({
 });
 
 function register(capabilityId: string, tool: string) {
-  return registerJinkyTaskExecutor(capabilityId, tool.replace(/^workspace\./, ''), async (node, context) => {
+  return registerJinkyTaskExecutor(capabilityId, (tool === 'workspace.quarantine.list' ? 'quarantine-list' : tool.slice('workspace.'.length)), async (node, context) => {
     const projectId = node.inputs.projectId;
     const suppliedTool = node.inputs.tool;
     const input = node.inputs.input ?? {};
