@@ -1,3 +1,4 @@
+- **v1.6.583 (2026-12-31):** Wired transcript filtering through the TTS echo detector outside active playback as well, making the six-second delayed-STT grace period effective. Runtime acceptance pending.
 - **v1.6.582 (2026-12-31):** Added a six-second post-playback TTS echo grace period so delayed local STT results can still be recognized as playback echo; cancellation/errors clear the history immediately. Runtime acceptance pending.
 - **v1.6.581 (2026-12-31):** Fixed doubled regex escaping in TTS echo matching, extracted a pure Unicode-aware helper and added focused regression tests. Runtime acceptance pending.
 - **v1.6.580 (2026-12-31):** Added visible pending camera/screen permission state and Cancel request control; late permission grants after cancellation are stopped by the request-generation guard. Browser acceptance pending.
