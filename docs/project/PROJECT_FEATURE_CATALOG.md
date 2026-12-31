@@ -1,3 +1,8 @@
+## Jinky productivity-integration intent routing — v1.6.530
+
+- Auto Orchestrate now recognises calendar/events, email/inbox, contacts, messaging, cloud-drive and common productivity platforms as managed resources. Explicit read/search/check requests enter the local task planner as read-only intent; create/update/send/schedule/invite/reply/archive and other mutating actions enter the same planner with explicit approval required.
+- Dynamic MCP capabilities remain the source of actual integration availability. Intent recognition does not grant a connector, invent tools, or bypass the live server/tool allowlist, output-schema snapshot, dependency validation or one-use approval workflow. If no matching registered capability exists, planning remains bounded and reports the unavailable operation rather than falling back to an unapproved action.
+
 ## Jinky recent-conversation context in autonomous planning — v1.6.538
 
 - The local task planner now receives a bounded snapshot of the most recent conversation turns alongside current-turn local RAG evidence and expanded profile context. This allows follow-up requests such as “use the file we just discussed” to resolve against the active conversation without storing retrieved excerpts or expanded context as new transcript content.
