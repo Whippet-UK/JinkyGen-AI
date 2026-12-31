@@ -288,6 +288,8 @@ export const JinkyCreativeRoutePlanner: React.FC<{ initialBrief: string; project
       health: 'available' | 'unavailable' | 'unknown';
       permission: string;
       availability: string;
+      capabilityPurpose?: string;
+      capabilityNotes?: string;
     }>;
   } | null>(null);
   const proposeAllInOneDag = async (targetBrief: string) => {
@@ -1304,6 +1306,13 @@ export const JinkyCreativeRoutePlanner: React.FC<{ initialBrief: string; project
                     health: {node.health}
                   </span>
                 </span>
+                {node.capabilityId.startsWith('mcp-') && node.capabilityNotes && (
+                  <details className="w-full rounded border border-slate-700/70 bg-[#0B0F15] p-1.5">
+                    <summary className="cursor-pointer text-[9px] text-cyan-200">Review exact MCP server, endpoint and tool schema</summary>
+                    <p className="mt-1 text-[9px] text-slate-300">{node.capabilityPurpose}</p>
+                    <pre className="mt-1 whitespace-pre-wrap break-words text-[9px] text-slate-400">{node.capabilityNotes}</pre>
+                  </details>
+                )}
               </li>
             ))}
           </ol>
