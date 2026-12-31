@@ -150,6 +150,11 @@ export const JinkyTaskHistoryPanel: React.FC<{ refreshToken?: number }> = ({ ref
   }, []);
 
   useEffect(() => { void refresh(); }, [refresh, refreshToken]);
+  useEffect(() => {
+    if (!jobs.some(job => job.status === 'running')) return;
+    const interval = window.setInterval(() => { void refresh(); }, 3000);
+    return () => window.clearInterval(interval);
+  }, [jobs, refresh]);
 
   const clearHistory = async () => {
     setClearing(true);
