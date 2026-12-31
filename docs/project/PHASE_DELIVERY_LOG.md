@@ -1,3 +1,8 @@
+## v1.6.582 — delayed STT/TTS echo race correction (2026-12-31)
+
+- Retained bounded TTS spoken-text history for a six-second grace period after playback ends, covering slower asynchronous Whisper results. Echo history and grace state are still cleared immediately on explicit cancellation or playback error.
+- Added tests for active playback, grace expiry and cancellation. Test execution and real microphone/TTS acceptance not performed.
+
 ## v1.6.581 — TTS echo suppression correctness (2026-12-31)
 
 - Corrected Unicode and whitespace regex escaping in the TTS echo matcher; extracted the logic into a pure utility for focused testing.
