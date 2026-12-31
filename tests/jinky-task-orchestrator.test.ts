@@ -15,6 +15,9 @@ const validPlan = {
 test('parses bounded JSON and JSON-fenced task plans', () => {
   assert.deepEqual(parseJinkyTaskPlan(JSON.stringify(validPlan)), validPlan);
   assert.deepEqual(parseJinkyTaskPlan('```json\n' + JSON.stringify(validPlan) + '\n```'), validPlan);
+  assert.deepEqual(parseJinkyTaskPlan('<think>internal reasoning</think>\n' + JSON.stringify(validPlan)), validPlan);
+  const prefixedPlan = { ...validPlan, summary: 'Keep {braces} inside a string.' };
+  assert.deepEqual(parseJinkyTaskPlan('Here is the plan:\n' + JSON.stringify(prefixedPlan) + '\nDone.'), prefixedPlan);
   assert.throws(() => parseJinkyTaskPlan('x'.repeat(16_001)), /size limit/);
   assert.throws(() => parseJinkyTaskPlan('not json'), /valid JSON/);
 });
