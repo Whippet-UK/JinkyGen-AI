@@ -475,8 +475,9 @@ export function registerJinkyMcpAdapterServices(app: Express, deps: JinkyMcpAdap
     const server = config.servers.find((s) => s.id === req.params.id);
     if (!server) return res.status(404).json({ error: 'MCP server not found.' });
     const toolName = typeof req.body?.tool === 'string' ? req.body.tool.trim() : '';
-    if (!isMcpToolAllowed(server, toolName)) {
-      return res.status(403).json({ error: 'Tool is not enabled or allowlisted on this local MCP server.' });
+    const discoveredTool = server.discoveredTools.find(tool => tool.name === toolName);
+    if (!isMcpToolAllowed(server, toolName) || !discoveredTool || !isSafeMcpToolForAutonomousPlanning(discoveredTool)) {
+      return res.status(403).json({ error: 'Tool is not enabled, allowlisted or permitted by the no-arbitrary-command policy.' });
     }
     if (req.body?.confirmed !== true) {
       return res.status(400).json({ error: 'Explicit user confirmation (confirmed: true) is required before calling an MCP tool.' });
