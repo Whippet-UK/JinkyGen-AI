@@ -1,3 +1,10 @@
+## v1.6.581 — 2026-12-31 — Repair multilingual TTS echo detection
+
+- Extracted Jinky's TTS echo matcher into a shared, directly testable helper and corrected its regular expressions to use Unicode letter/number categories and actual whitespace matching.
+- The previous component-local expressions contained doubled backslashes, so the intended Unicode-property and whitespace regexes were interpreted as literal characters. That could prevent Jinky from recognizing its own spoken output and cause false microphone barge-ins.
+- Preserved the existing policy: suppress likely TTS echoes while Jinky is speaking, retain explicit stop/clear commands, and allow genuine user speech to interrupt.
+- Added focused regression-test source for exact, punctuated, Unicode, partial-sequence, reordered and short user utterances. No tests, typecheck, build or audio-device acceptance were run.
+
 ## v1.6.580 — 2026-12-31 — Expose cancellation while camera permissions are pending
 
 - Added a visible pending state for camera and read-only screen-share permission requests, with a Cancel request control.
