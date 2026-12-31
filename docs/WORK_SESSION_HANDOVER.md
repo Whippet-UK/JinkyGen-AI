@@ -2136,3 +2136,11 @@ Blender-to-Unreal 5.9 game-asset exports now include source object scale and Eul
 - Current main head at the start of this documentation batch was `fbb9d5ac70ad42aa92372602cc3df3e83c176eb0`; video crosswalk file was committed as `75e6eae090fd0918a70d4dc21ead3665d2450339`. Further documentation commits follow this entry in Git history.
 - CI follow-up: the Windows Actions run `52890053078` for `fbb9d5ac70ad42aa92372602cc3df3e83c176eb0` completed **failed** at the Python voice-generator unit-test step. Three tests errored with `ModuleNotFoundError: No module named 'numpy'`; TypeScript validation, AudioDeck tests and production build were skipped. This is a CI test-environment prerequisite failure; investigate the workflow's Python dependency setup before claiming the head passed CI.
 - **Next actions:** (1) resolve the NumPy CI prerequisite and rerun the exact Windows validation; (2) complete the PDF prompt-by-prompt audit already recorded above; (3) audit VID-01–VID-06 against current code and tests, marking only source-backed outcomes; (4) keep live Windows STT acceptance open until a real spoken phrase reaches Jinky. No application source was changed in this documentation batch.
+
+## Windows CI NumPy prerequisite correction — 2026-12-31 (v1.6.549)
+
+- The previous main-head Windows Actions run `52890053078` failed before TypeScript/build because three Voice Generator Python tests imported NumPy but the workflow did not install it. The existing application voice setup already installs NumPy with Kokoro ONNX and Faster-Whisper.
+- Updated `.github/workflows/panelforge-validation.yml` to install the existing NumPy package in the Python 3.12 CI environment before running those tests. This is a CI-environment correction, not a new application dependency or model change.
+- Commit: `91c43935841f6a02341dd1f3e24b2e3151b7b80d`.
+- **Not yet verified:** the new Windows workflow run must pass the Python tests and proceed through TypeScript, AudioDeck tests and production build. Keep CI-001 open until the full run completes successfully. No local test/build or user-machine runtime test was performed.
+
