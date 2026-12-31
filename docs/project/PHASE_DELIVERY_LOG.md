@@ -1,3 +1,9 @@
+## v1.6.590 — multi-line invoice generation (2026-12-31)
+
+- Expanded local editable DOCX invoices to up to 40 line items with calculated amounts, subtotal, manually configured tax percentage, total due, optional payment details and notes.
+- Added two-decimal rounding and validation for line/tax bounds and numeric overflow; retained backward compatibility with the previous one-line input.
+- Added focused regression-test source. Execution, typecheck, production build and Word/LibreOffice acceptance remain pending.
+
 ## v1.6.589 — editable local Office output (2026-12-31)
 
 - Added local DOCX generation for editable text documents and basic one-line invoices. No upload or external delivery is performed.
