@@ -1,3 +1,10 @@
+## Jinky unified MCP task orchestration — v1.6.530
+
+- Enabled, online, discovered and explicitly allowlisted local MCP tools can now be registered as dynamic Jinky task capabilities. The local task planner receives a relevance-ranked shortlist (bounded to 12 MCP tools) alongside the built-in studio and project-workspace capabilities.
+- A planned MCP node carries the exact JSON arguments in its task inputs. The approval panel exposes those inputs before the user approves the one-use DAG ticket. After approval, the executor rechecks that the same local MCP server is enabled, online and still allowlists the exact tool before invocation.
+- MCP nodes use the external-write permission and execute sequentially under the existing task history, progress, output review and recovery lifecycle. Arbitrary shell/command/process execution tools are excluded from autonomous MCP planning; the generic MCP panel retains its own explicit allowlist and confirmation workflow.
+- The deterministic fallback does not invent MCP calls; if local-model planning is unavailable or invalid, it falls back only to the existing bounded built-in task planner.
+
 ## Jinky microphone device recovery — v1.6.531
 
 - If a selected microphone/virtual input disappears or its browser device ID becomes stale, Jinky falls back to the OS default input, re-enumerates devices and updates the selector to the actual active track. The user can then select the replacement Micstream device without being permanently stuck on a stale ID.
