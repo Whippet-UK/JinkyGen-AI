@@ -1,3 +1,9 @@
+## v1.6.588 — local calendar export ingestion (2026-12-31)
+
+- Jinky's local knowledge importer now accepts user-exported .ics calendars and indexes readable event summaries for offline retrieval.
+- Added parser regression tests for normal events, escaped/folded text, invalid files and extension validation.
+- Live Google Calendar OAuth/API integration and editable document/invoice generation remain unimplemented. This source delivery is not runtime-validated.
+
 ## v1.6.585 — bound STT response-body parsing (2026-12-31)
 
 - Extended the existing 60-second timeout to cover both the local STT fetch and JSON response-body parsing, preventing a stalled response body from leaving capture stuck.
