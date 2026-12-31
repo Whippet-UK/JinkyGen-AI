@@ -501,6 +501,12 @@ test('local Jinky new-file drafting creates proposals only and uses the existing
     });
     assert.equal(approved.status, 200);
     assert.equal(await fs.readFile(filePath, 'utf8'), proposalPayload.proposal.proposedContent);
+    const conflict = await fetch(base + 'plan-create', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ path: 'docs/NOTES.md', instruction: 'Create a concise project notes document.' }),
+    });
+    assert.equal(conflict.status, 409);
+    assert.equal(plannerCalls, 2);
   } finally {
     await new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
     if (previousRoot === undefined) delete process.env.JINKY_PROJECTS_DIR; else process.env.JINKY_PROJECTS_DIR = previousRoot;
