@@ -1,3 +1,50 @@
+export interface JinkyLocalModelChoice {
+  path: string;
+  fileName: string;
+  alias?: string;
+}
+
+export type JinkyVoiceModelCommand =
+  | { kind: 'none' }
+  | { kind: 'not-found'; requested: string }
+  | { kind: 'matched'; requested: string; model: JinkyLocalModelChoice }
+  | { kind: 'ambiguous'; requested: string; models: JinkyLocalModelChoice[] };
+
+function normalizeModelCommandName(value: string): string {
+  return value.toLowerCase().replace(/\\.gguf$/i, '').replace(/[^a-z0-9]+/g, '');
+}
+
+/** Recognise only explicit model-selection phrasing; ordinary conversation is untouched. */
+export function looksLikeJinkyVoiceModelCommand(value: string): boolean {
+  return /^\\s*(?:(?:please\\s+)?(?:switch|change|select|load|use)\\s+(?:(?:over\\s+)?to\\s+)?(?:the\\s+)?(?:local\\s+)?model\\s+(?:to\\s+)?|(?:please\\s+)?(?:switch|change|select|load|use)\\s+to\\s+(?:the\\s+)?(?:local\\s+)?model\\s+)(.+?)\\s*[.!?]*\\s*$/i.test(value)
+    || /^\\s*(?:(?:please\\s+)?(?:switch|change|select|load|use)\\s+to\\s+)(?!the\\s+model\\b)(.+?)\\s*[.!?]*\\s*$/i.test(value);
+}
+
+/** Resolve a spoken model request strictly against already-installed GGUF entries. */
+export function resolveJinkyVoiceModelCommand(
+  value: string,
+  availableModels: readonly JinkyLocalModelChoice[],
+): JinkyVoiceModelCommand {
+  if (!looksLikeJinkyVoiceModelCommand(value)) return { kind: 'none' };
+  const match = value.match(/^\\s*(?:(?:please\\s+)?(?:switch|change|select|load|use)\\s+(?:(?:over\\s+)?to\\s+)?(?:the\\s+)?(?:local\\s+)?model\\s+(?:to\\s+)?|(?:please\\s+)?(?:switch|change|select|load|use)\\s+to\\s+(?:the\\s+)?(?:local\\s+)?model\\s+|(?:please\\s+)?(?:switch|change|select|load|use)\\s+to\\s+)(.+?)\\s*[.!?]*\\s*$/i);
+  const requested = (match?.[1] ?? '').trim();
+  const target = normalizeModelCommandName(requested);
+  if (!target) return { kind: 'not-found', requested };
+  const scored = availableModels.map(model => {
+    const names = [model.fileName, model.alias ?? ''].map(normalizeModelCommandName).filter(Boolean);
+    const score = Math.max(0, ...names.map(name => name === target ? target.length + 1000
+      : name.startsWith(target) ? target.length
+        : target.startsWith(name) ? name.length
+          : 0));
+    return { model, score };
+  }).filter(item => item.score > 0).sort((a, b) => b.score - a.score);
+  if (scored.length === 0) return { kind: 'not-found', requested };
+  const bestScore = scored[0].score;
+  const best = scored.filter(item => item.score === bestScore).map(item => item.model);
+  if (best.length !== 1) return { kind: 'ambiguous', requested, models: best };
+  return { kind: 'matched', requested, model: best[0] };
+}
+
 export interface JinkyVoiceStatus {
   sidecarOnline: boolean;
   managedByPanelForge: boolean;
