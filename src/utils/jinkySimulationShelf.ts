@@ -69,7 +69,7 @@ export function removeJinkySimulationShelfItem(
 }
 
 export function inferJinkySimulationTitle(html: string, fallback = 'Untitled simulation'): string {
-  const match = html.match(/<title[^>]*>([\\s\\S]*?)<\\/title>/i);
-  const title = match?.[1]?.replace(/<[^>]*>/g, ' ').replace(/\\s+/g, ' ').trim();
+  const match = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+  const title = match?.[1]?.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
   return (title || fallback).slice(0, 120);
 }
