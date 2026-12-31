@@ -1,3 +1,4 @@
+- **v1.6.577 (2026-12-31):** Hardened local STT ingress with bounded base64 WAV validation, MIME allowlisting and RIFF/WAVE header checks before sidecar forwarding. Runtime acceptance pending.
 - **v1.6.576 (2026-12-31):** Corrected the Jinky humour preference persistence effect dependency so selecting a new level triggers local preference saving. Runtime validation pending.
 - **v1.6.575 (2026-12-31):** Added a persisted Off/Subtle wit/Playful Jinky conversational-character preference with safety- and high-stakes-aware prompt directives. Runtime acceptance pending.
 - **v1.6.574 (2026-12-31):** Added recursive validation for the supported simulation action schema grammar; malformed nested properties, required-key mismatches, invalid ranges and unsupported keywords are rejected. Runtime validation pending.
