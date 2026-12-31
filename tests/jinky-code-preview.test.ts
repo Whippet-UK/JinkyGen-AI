@@ -1,8 +1,48 @@
 import { readFileSync } from 'node:fs';
+import { Script } from 'node:vm';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { extractPreviewArtifact } from '../src/components/jinky/JinkyCodePreviewPanel.tsx';
 import { parseJinkySimulationActionProposal } from '../src/utils/jinkySimulationActions.ts';
+
+
+function createPreviewBridge(previewId = 'bridge-test:0') {
+  const listeners = new Map<string, Array<(event: { source: unknown; data: unknown }) => void>>();
+  const outbound: Array<{ message: unknown; targetOrigin: string }> = [];
+  const parent = {
+    postMessage(message: unknown, targetOrigin: string) {
+      outbound.push({ message, targetOrigin });
+    },
+  };
+  const windowStub = {
+    parent,
+    localStorage: {
+      setItem() {},
+      removeItem() {},
+    },
+    addEventListener(type: string, listener: (event: { source: unknown; data: unknown }) => void) {
+      const registered = listeners.get(type) ?? [];
+      registered.push(listener);
+      listeners.set(type, registered);
+    },
+  };
+  const html = buildSandboxedPreviewHtml('<!doctype html><html><head></head><body></body></html>', previewId);
+  const shim = html.match(/<script data-panelforge-preview-shim="1">([\\s\\S]*?)<\\/script>/);
+  assert.ok(shim, 'preview shim script should be present');
+  new Script(shim[1]).runInNewContext({ window: windowStub });
+  return {
+    window: windowStub,
+    outbound,
+    dispatch(data: unknown, source: unknown = parent) {
+      for (const listener of listeners.get('message') ?? []) listener({ source, data });
+    },
+    parent,
+  };
+}
+
+function plainMessage(value: unknown): Record<string, unknown> {
+  return JSON.parse(JSON.stringify(value)) as Record<string, unknown>;
+}
 
 test('extracts fenced HTML documents for the sandboxed Jinky preview', () => {
   const artifact = extractPreviewArtifact('```html\n<!doctype html><html><head><title>Demo</title></head><body><main>Hello</main></body></html>\n```');
@@ -44,6 +84,101 @@ test('sandboxed preview exposes a bounded, explicitly registered simulation acti
   assert.match(html, /entry\.handler\(JSON\.parse\(payloadJson\)\)/);
   assert.doesNotMatch(html, /\beval\s*\(/);
   assert.doesNotMatch(html, /new Function\s*\(/);
+});
+
+
+test('runs the sandbox bridge save, restore, telemetry and approved action lifecycle', async () => {
+  const bridge = createPreviewBridge();
+  let state = { count: 2 };
+  let restored: unknown = null;
+  bridge.window.PanelForgeJinky.registerStateAdapter(
+    () => ({ count: state.count }),
+    (snapshot: unknown) => {
+      restored = snapshot;
+      state = snapshot as { count: number };
+      return { restored: true };
+    },
+  );
+  bridge.window.PanelForgeJinky.registerAction('set-count', 'Set the displayed count', (args: unknown) => {
+    const payload = args as { count?: unknown };
+    if (typeof payload.count !== 'number' || !Number.isInteger(payload.count) || payload.count < 0 || payload.count > 100) {
+      throw new Error('Count must be an integer from 0 to 100.');
+    }
+    state = { count: payload.count };
+    bridge.window.PanelForgeJinky.reportState({ metrics: { count: state.count } });
+    return { count: state.count };
+  });
+
+  const registered = bridge.outbound.map(item => plainMessage(item.message));
+  assert.ok(registered.some(message => message.type === 'simulation-state-adapter' && message.available === true));
+  assert.ok(registered.some(message => message.type === 'simulation-actions' && Array.isArray(message.actions)));
+
+  bridge.dispatch({
+    source: 'panelforge-jinky-parent',
+    previewId: 'bridge-test:0',
+    type: 'request-simulation-state-save',
+    requestId: 'save-1',
+  });
+  await new Promise(resolve => setImmediate(resolve));
+  const save = bridge.outbound.map(item => plainMessage(item.message)).find(message => message.type === 'simulation-state-save-result');
+  assert.equal(save?.ok, true);
+  assert.deepEqual(save?.state, { count: 2 });
+
+  bridge.dispatch({
+    source: 'panelforge-jinky-parent',
+    previewId: 'bridge-test:0',
+    type: 'restore-simulation-state',
+    requestId: 'restore-1',
+    state: { count: 9 },
+  });
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(restored, { count: 9 });
+  const restore = bridge.outbound.map(item => plainMessage(item.message)).find(message => message.type === 'simulation-state-restore-result');
+  assert.equal(restore?.ok, true);
+
+  bridge.dispatch({
+    source: 'panelforge-jinky-command',
+    previewId: 'bridge-test:0',
+    commandId: 'command-1',
+    actionId: 'set-count',
+    payload: { count: 14 },
+  });
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(state, { count: 14 });
+  const messages = bridge.outbound.map(item => plainMessage(item.message));
+  assert.ok(messages.some(message => message.type === 'simulation-state' && (message.state as { metrics?: { count?: number } })?.metrics?.count === 14));
+  assert.ok(messages.some(message => message.type === 'simulation-command-result' && message.commandId === 'command-1' && message.ok === true));
+});
+
+test('queues a saved simulation snapshot until a late state adapter registers', async () => {
+  const bridge = createPreviewBridge('late-adapter:0');
+  bridge.dispatch({
+    source: 'panelforge-jinky-parent',
+    previewId: 'late-adapter:0',
+    type: 'restore-simulation-state',
+    requestId: 'restore-late',
+    state: { level: 4 },
+  });
+  let restored: unknown = null;
+  bridge.window.PanelForgeJinky.registerStateAdapter(
+    () => ({ level: 1 }),
+    (snapshot: unknown) => { restored = snapshot; return { restored: true }; },
+  );
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(restored, { level: 4 });
+  assert.ok(bridge.outbound.map(item => plainMessage(item.message)).some(message =>
+    message.type === 'simulation-state-restore-result' && message.requestId === 'restore-late' && message.ok === true,
+  ));
+});
+
+test('rejects a preview bridge message sent by a non-parent window', () => {
+  const bridge = createPreviewBridge();
+  bridge.dispatch({
+    source: 'panelforge-jinky-parent',
+    previewId: 'bridge-test:0',
+    type: 'request-simulation-actions',
+  }, {});
+  assert.equal(bridge.outbound.length, 0);
 });
 
 test('guards session-state restore against duplicate adapter handshakes and times out stalled saves', () => {
