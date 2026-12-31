@@ -617,8 +617,8 @@ export const JinkyServiceWorkspace: React.FC = () => {
   const [messages, setMessages] = useState<ChatMessage[]>(readStoredMessages);
   const [taskHistoryRefreshToken, setTaskHistoryRefreshToken] = useState(0);
   const [liveSimulationState, setLiveSimulationState] = useState<{ previewId: string; state: unknown; capturedAt: string } | null>(null);
-  const [liveSimulationActions, setLiveSimulationActions] = useState<{ previewId: string; actions: Array<{ id: string; description: string }> } | null>(null);
-  const handleSimulationActionsChange = useCallback((previewId: string, actions: Array<{ id: string; description: string }>) => {
+  const [liveSimulationActions, setLiveSimulationActions] = useState<{ previewId: string; actions: Array<{ id: string; description: string; argumentSchema?: Record<string, unknown> }> } | null>(null);
+  const handleSimulationActionsChange = useCallback((previewId: string, actions: Array<{ id: string; description: string; argumentSchema?: Record<string, unknown> }>) => {
     setLiveSimulationActions({ previewId, actions });
   }, []);
   const [savedSimulations, setSavedSimulations] = useState<JinkySavedSimulation[]>(loadJinkySimulationShelf);
