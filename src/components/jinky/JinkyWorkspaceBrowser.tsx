@@ -605,6 +605,21 @@ export const JinkyWorkspaceBrowser: React.FC<{ projectId: string; record: (type:
         {!selected.truncated && selected.sha256 && !editing && <button type="button" disabled={busy} onClick={() => void exportSelectedFile()} className="rounded border border-slate-600 px-2 py-1 text-[10px] text-slate-200">Export verified text</button>}
       </div>
       {selected.truncated && <p className="text-[10px] text-amber-300">Preview is truncated; editing is disabled until a smaller file is selected.</p>}
+      {!selected.truncated && selected.sha256 && !editing && <section className="mt-2 rounded border border-cyan-900/60 bg-cyan-950/10 p-2">
+        <p className="text-[10px] font-semibold text-cyan-200">Ask Jinky to edit this file</p>
+        <p className="mt-1 text-[10px] text-slate-400">The active local model receives only this selected file and your instruction. Jinky proposes a complete replacement; nothing is written until you review it in the editor and approve the existing versioned update.</p>
+        <textarea aria-label="Instructions for Jinky to edit the selected file" value={jinkyInstruction} disabled={busy} onChange={event => setJinkyInstruction(event.target.value)} maxLength={2000} rows={3} placeholder="Describe the exact changes you want Jinky to make…" className="mt-2 w-full rounded border border-slate-700 bg-[#0B0F15] p-2 text-[10px] text-slate-200" />
+        <button type="button" disabled={busy || !jinkyInstruction.trim()} onClick={() => void askJinkyToEdit()} className="mt-1 rounded border border-cyan-700 px-2 py-1 text-[10px] text-cyan-100 disabled:opacity-40">{busy ? 'Jinky is preparing a local proposal…' : 'Ask Jinky to propose an edit'}</button>
+        {jinkyProposal && <div className="mt-2 rounded border border-slate-700 bg-[#0B0F15] p-2">
+          <p className="text-[10px] font-semibold text-slate-200">Local-model proposal · {jinkyProposal.bytes.toLocaleString()} bytes</p>
+          <p className="mt-1 text-[10px] text-slate-400">{jinkyProposal.message}</p>
+          <pre className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap break-words text-[9px] text-slate-300">{jinkyProposal.proposedContent}</pre>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <button type="button" disabled={busy || jinkyProposal.proposedContent === selected.content} onClick={useJinkyProposal} className="rounded border border-emerald-700 px-2 py-1 text-[10px] text-emerald-100 disabled:opacity-40">Review proposal in editor</button>
+            <button type="button" disabled={busy} onClick={() => setJinkyProposal(null)} className="rounded border border-slate-600 px-2 py-1 text-[10px] text-slate-300">Discard proposal</button>
+          </div>
+        </div>}
+      </section>}
       {!selected.truncated && selected.sha256 && !editing && <div className="mt-2 rounded border border-slate-700 p-2">
         <p className="text-[10px] text-slate-400">Copy this text file to a new path inside the managed workspace. Parent folder must already exist; destination is create-only.</p>
         <input aria-label="Copy destination path" value={copyDestination} disabled={busy} onChange={e => setCopyDestination(e.target.value)} placeholder="copies/brief-copy.md" className="mt-1 w-full bg-[#0B0F15] p-1 text-xs" />
