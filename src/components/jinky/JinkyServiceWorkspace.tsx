@@ -1845,6 +1845,7 @@ export const JinkyServiceWorkspace: React.FC = () => {
   };
 
   const clearConversation = () => {
+    plannerKnowledgeContextRef.current.clear();
     pendingVoiceInterruptRef.current = null;
     cancelVoiceOutput();
     if (generating) abortRef.current?.abort();
