@@ -737,6 +737,23 @@ export function validateJinkySttAudioPayload(audioBase64Value: unknown, mimeType
 export const JINKY_TTS_ECHO_GRACE_MS = 6_000;
 export const JINKY_STT_REQUEST_TIMEOUT_MS = 60_000;
 
+export async function readJinkySttResponseBody(
+  response: Pick<Response, 'json'>,
+  timedOut: boolean,
+  stopped: boolean,
+): Promise<{ text?: string; error?: string } | null> {
+  try {
+    return await response.json() as { text?: string; error?: string };
+  } catch {
+    // A timeout can abort response-body consumption after fetch() has resolved.
+    // Do not turn that abort into an apparently successful empty transcript.
+    if (timedOut && !stopped) {
+      throw new Error('Local speech recognition took too long and was cancelled. Check that the Faster-Whisper service is responding, then try speaking again.');
+    }
+    return null;
+  }
+}
+
 export function isJinkyTtsEchoWindowActive(isSpeaking: boolean, graceUntil: number, now = Date.now()): boolean {
   return isSpeaking || (Number.isFinite(graceUntil) && graceUntil > 0 && now <= graceUntil);
 }
@@ -934,7 +951,7 @@ export async function startMicSilenceMonitor(options: {
           body: JSON.stringify({ audioBase64, mimeType: 'audio/wav' }),
           signal: controller.signal,
         });
-        data = await resp.json().catch(() => null) as { text?: string; error?: string } | null;
+        data = await readJinkySttResponseBody(resp, timedOut, stopped);
       } catch (error) {
         if (timedOut && !stopped) {
           throw new Error('Local speech recognition took too long and was cancelled. Check that the Faster-Whisper service is responding, then try speaking again.');
