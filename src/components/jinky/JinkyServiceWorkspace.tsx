@@ -1267,6 +1267,7 @@ export const JinkyServiceWorkspace: React.FC = () => {
       onError: (msg) => {
         ttsEchoTextsRef.current = [];
         voiceSpeakingRef.current = false;
+        setVoiceSpeaking(false);
         setNotice(msg);
         setVoiceCardFeedback({ tone: 'error', text: msg });
         recordActivity('Voice playback unavailable', msg, 'error');
