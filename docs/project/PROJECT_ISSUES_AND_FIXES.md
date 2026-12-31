@@ -1408,3 +1408,8 @@ Additive record. Prior entries remain in git history.
 ## Local RAG folder refresh
 - Added explicit folder reconciliation to the user-triggered folder picker. Only paths under the selected top-level folder and matching scope/project are eligible for removal; unrelated folders, projects and global documents are preserved.
 - Missing paths are pruned only after a complete successful scan. Any skipped or failed file prevents pruning, protecting the index from partial scans.
+
+
+## Local RAG picker and progress consistency
+- The individual-file picker now includes supported DOCX/PPTX/XLSX and ICS files, matching the folder picker and importer capability.
+- Added polite live progress announcements while files are indexed. This is status feedback, not a cancellable background job; indexing remains explicitly user-triggered.
