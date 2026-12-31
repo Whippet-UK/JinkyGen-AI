@@ -4,8 +4,7 @@
 
 ## Jinky MCP capability catalogue and cancellation refinements — v1.6.528
 
-- Dynamic MCP capability descriptors now carry the exact server UUID, tool names and bounded schema summaries used by the local planner. Task cancellation propagates through MCP session initialization and the tool-call request.
-- Added isolated coverage for dynamic allowlisted MCP capability registration, exact server/tool identity and bounded JSON argument validation.
+- Dynamic per-tool capability descriptors carry the exact server UUID, tool name and bounded schema summary used by the local planner. Task cancellation propagates through MCP session initialization and the tool-call request. The task registry is refreshed before proposal and approval preparation; execution rechecks the live allowlist.
 
 ## Jinky MCP task cancellation — v1.6.527
 
@@ -13,7 +12,7 @@
 
 ## Jinky approved MCP task integration — v1.6.526
 
-- Enabled, online, discovered and explicitly allowlisted local MCP tools are now exposed as dynamic Jinky task capabilities. The local planner receives the exact tool names and bounded input-schema summaries and can propose calls as nodes in a multi-stage task plan.
+- Each enabled, online, discovered and explicitly allowlisted local MCP tool is exposed as its own dynamic Jinky task capability. The local planner receives the exact server/tool identity and bounded input-schema summary, and proposes the tool's JSON arguments directly in the task node.
 - Every MCP node is marked `external-write`, requires explicit one-use task approval, and is rechecked against the live enabled/online/allowlisted server configuration immediately before dispatch. Arguments are bounded to 16 KB; no model-proposed endpoint, shell command or unallowlisted tool is accepted.
 - Auto Orchestrate recognises explicit MCP/tool/integration requests and routes them through the local planning workflow. Existing manual MCP planning and call controls remain available.
 
