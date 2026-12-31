@@ -1,3 +1,7 @@
+## Jinky MCP results retained in conversation — v1.6.535
+
+- Structured MCP tool results are now displayed in an expandable task-result section and included in the bounded assistant completion summary persisted to the conversation. This closes the loop between approved MCP execution and the user's visible assistant response.
+
 ## Jinky approved MCP dependency dataflow — v1.6.531
 
 - MCP task nodes can now pass bounded outputs from earlier declared dependencies into later tool arguments using the explicit `jinkyRef` marker. References are restricted to direct dependencies and safe property/array paths; they are validated before approval and resolved only after the dependency has completed.
