@@ -1071,8 +1071,8 @@ Additive record. Prior entries remain in git history.
 - **Symptom / evidence:** GitHub Actions run [52890053078](https://github.com/Whippet-UK/PanelForge/actions/runs/52890053078) for main commit `fbb9d5ac70ad42aa92372602cc3df3e83c176eb0` completed with failure in **Validate offline Voice Generator backend syntax and worker behavior**. Three tests errored with `ModuleNotFoundError: No module named 'numpy'` (including hybrid audio normalization and hybrid worker tests). Python reported `Ran 7 tests`, `FAILED (errors=3)`.
 - **Impact:** the workflow stopped before dependency install, TypeScript validation, AudioDeck tests and production build. The run does not establish whether those later checks pass or fail.
 - **Root cause currently known:** the hosted Python 3.12 test environment did not install NumPy before running tests that import/use it. Whether the workflow should install the already-declared runtime requirement or tests should isolate/mimic the optional dependency needs a small source/workflow review.
-- **Attempted fix:** none yet. This record is an observed CI failure, not a code fix.
-- **Status:** OPEN. Inspect the workflow and existing Python dependency declarations, apply the smallest consistent CI correction, then rerun the Windows workflow and record the result. Do not add or upgrade a runtime dependency without checking the existing inventory first.
+- **Attempted fix (v1.6.549):** `.github/workflows/panelforge-validation.yml` now installs `numpy` after setting up Python 3.12 and before running the Voice Generator Python tests. NumPy is already installed by PanelForge's existing voice setup; no application dependency/version was added or changed.
+- **Status:** FIX ATTEMPTED; CI VALIDATION PENDING. A fresh Windows workflow run must pass the Python tests and continue through TypeScript, AudioDeck tests and production build before this issue can be closed.
 
 ## Jinky Jarvis broader video requirements — 2026-12-31
 
