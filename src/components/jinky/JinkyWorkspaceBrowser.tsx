@@ -17,6 +17,13 @@ interface JinkyFileProposal {
   bytes: number;
 }
 
+interface JinkyCreateProposal {
+  path: string;
+  proposedContent: string;
+  message: string;
+  bytes: number;
+}
+
 export const JinkyWorkspaceBrowser: React.FC<{ projectId: string; record: (type: string, data: Record<string, unknown>) => Promise<void> }> = ({ projectId, record }) => {
   const [files, setFiles] = useState<Array<{ path: string; size: number }> | null>(null);
   const [folders, setFolders] = useState<string[]>([]);
@@ -33,6 +40,8 @@ export const JinkyWorkspaceBrowser: React.FC<{ projectId: string; record: (type:
   const [busy, setBusy] = useState(false);
   const [name, setName] = useState('');
   const [content, setContent] = useState('');
+  const [jinkyCreateInstruction, setJinkyCreateInstruction] = useState('');
+  const [jinkyCreateProposal, setJinkyCreateProposal] = useState<JinkyCreateProposal | null>(null);
   const [importPath, setImportPath] = useState('');
   const [importContent, setImportContent] = useState('');
   const [importFileName, setImportFileName] = useState('');
@@ -215,13 +224,64 @@ export const JinkyWorkspaceBrowser: React.FC<{ projectId: string; record: (type:
       const result = await response.json();
       if (!approved) { if (!response.ok) throw new Error(result.error || 'Cancellation could not be recorded.'); try { await record('tool.approval_rejected', { tool: 'workspace.create', input: { path: name }, reason: 'User declined the confirmation dialog.' }); } catch { setError('Creation was cancelled, but the rejection could not be recorded.'); return; } setError('File creation cancelled.'); return; }
       if (!response.ok) throw new Error(result.error || 'Creation failed.');
-      setName(''); setContent('');
+      setName(''); setContent(''); setJinkyCreateProposal(null); setJinkyCreateInstruction('');
       try { await record('tool.completed', { tool: result.tool, approved: true, input: { path: name }, result: result.result, elapsedMs: result.elapsedMs }); }
       catch { setError('File created, but history recording failed.'); }
       await load();
     } catch (e) { setError(e instanceof Error ? e.message : 'Creation failed.'); }
     finally { setBusy(false); }
   };
+  const askJinkyToCreate = async () => {
+    if (!name.trim() || !jinkyCreateInstruction.trim()) return;
+    setBusy(true); setError(''); setJinkyCreateProposal(null);
+    try {
+      const response = await fetch('/api/jinky/projects/' + encodeURIComponent(projectId) + '/tools/plan-create', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ path: name.trim(), instruction: jinkyCreateInstruction.trim() }),
+      });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.error || 'Jinky could not prepare a new-file proposal.');
+      if (!payload.ok) {
+        setError(typeof payload.message === 'string' ? payload.message : 'Jinky needs clarification before creating this file.');
+        return;
+      }
+      const proposal = payload.proposal as JinkyCreateProposal | undefined;
+      if (!proposal || proposal.path !== name.trim() || typeof proposal.proposedContent !== 'string'
+        || typeof proposal.message !== 'string' || typeof proposal.bytes !== 'number') {
+        throw new Error('The local-model file-creation proposal did not match the selected destination.');
+      }
+      setJinkyCreateProposal(proposal);
+      try {
+        await record('tool.proposed', {
+          tool: 'workspace.create',
+          path: proposal.path,
+          proposedBytes: proposal.bytes,
+          summary: proposal.message,
+          planner: 'active-local-model',
+        });
+      } catch {
+        setError('Jinky prepared a proposal, but the proposal history could not be recorded. Review it carefully before using it.');
+      }
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Jinky file creation failed.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const useJinkyCreateProposal = () => {
+    if (!jinkyCreateProposal || jinkyCreateProposal.path !== name.trim()) {
+      setError('The destination path changed. Ask Jinky to prepare a fresh proposal.');
+      setJinkyCreateProposal(null);
+      return;
+    }
+    setContent(jinkyCreateProposal.proposedContent);
+    setJinkyCreateProposal(null);
+    setJinkyCreateInstruction('');
+    setError('Jinky’s new-file proposal is now in the editor. Review or adjust the content, then use Create file for explicit approval.');
+  };
+
   const update = async () => {
     if (!selected?.sha256 || !selected.path || !editing) return;
     setBusy(true); setError('');
@@ -511,7 +571,7 @@ export const JinkyWorkspaceBrowser: React.FC<{ projectId: string; record: (type:
   };
 
   const load = async (name?: string) => {
-    setBusy(true); setError(''); setJinkyProposal(null); setJinkyInstruction('');
+    setBusy(true); setError(''); setJinkyProposal(null); setJinkyInstruction(''); setJinkyCreateProposal(null); setJinkyCreateInstruction('');
     try {
       const response = await fetch('/api/jinky/projects/' + encodeURIComponent(projectId) + '/tools/run', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
