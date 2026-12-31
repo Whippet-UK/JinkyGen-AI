@@ -25,7 +25,7 @@ test('Office extraction rejects oversized archives before reading file bytes', a
     name: 'large.docx',
     size: MAX_OFFICE_ARCHIVE_BYTES + 1,
     arrayBuffer: async () => { throw new Error('must not read oversized file'); },
-  } as File;
+  } as unknown as File;
   await assert.rejects(() => extractOfficeText(file, 200 * 1024), /20 MB source-file limit/);
 });
 
@@ -38,7 +38,7 @@ test('Office extraction rejects multi-disk ZIP archives before parsing entries',
     name: 'split.docx',
     size: bytes.byteLength,
     arrayBuffer: async () => bytes.buffer,
-  } as File;
+  } as unknown as File;
   await assert.rejects(() => extractOfficeText(file, 200 * 1024), /Multi-disk Office archives/);
 });
 
@@ -49,7 +49,7 @@ test('Office extraction rejects malformed ZIP end records and trailing data', as
     name: 'malformed.docx',
     size: bytes.byteLength,
     arrayBuffer: async () => bytes.buffer,
-  } as File;
+  } as unknown as File;
   await assert.rejects(() => extractOfficeText(file, 200 * 1024), /ZIP directory not found/);
 });
 
