@@ -3670,3 +3670,21 @@ Make the existing task orchestration backend usable from Jinky's primary workspa
 - Sequential direct commits to `main`; see Git history for exact commit IDs.
 - Reuses existing local DAG proposal, validation, approval and streaming endpoints. No dependency/model/credential changes.
 - Source implementation delivered. No local test/build or Windows runtime acceptance was performed. The planner is not considered runtime-verified until proposal, decline, explicit approval, streamed completion and history refresh are exercised in the running app.
+
+
+## v1.6.559 — Live simulation state into Jinky conversation
+
+### Intent
+Give Jinky grounded awareness of an interactive simulation running in her existing Live App Preview, without treating screenshots or model guesses as authoritative state.
+
+### Files changed
+- `src/components/jinky/JinkyCodePreviewPanel.tsx` — injected `PanelForgeJinky.reportState` bridge and validated iframe message handling.
+- `src/components/jinky/JinkyServiceWorkspace.tsx` — retains the latest active-preview snapshot and attaches it to chat requests.
+- `server.ts` — validates and bounds the snapshot; passes it as untrusted runtime evidence to the local model; adds generation guidance for telemetry-enabled simulations.
+- Project changelog, issue register, history index, handover and Jarvis video crosswalk.
+
+### Delivery and limits
+- Direct sequential commits to `main`; see Git history for exact commits.
+- Implemented a one-way runtime telemetry path; no new model/provider/dependency or credential.
+- Existing previews require an explicit `window.PanelForgeJinky.reportState(...)` call. General bidirectional simulation control is not implemented by this increment.
+- No local tests/build or live Windows runtime acceptance was performed. Treat as implemented in source, runtime acceptance pending.
