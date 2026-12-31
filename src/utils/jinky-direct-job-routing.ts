@@ -349,12 +349,18 @@ export function resolveJinkyAutonomousRoute(jobMode: JinkyDirectJobMode, prompt:
   if (jobMode === 'auto-orchestrate' && !isInstructionalQuestion && asksForManagedAction && namesManagedResource) {
     const readOnlyIntent = /\b(inspect|review|check|read|list|find|search|summarize|analyse|analyze|compare|verify)\b/i.test(clean)
       && !/\b(create|update|edit|delete|remove|organize|build|generate|export|import|run|execute|write|save|move|rename)\b/i.test(clean);
+    const preferredReadRoute = readOnlyIntent
+      ? [
+          { pattern: /\bblender\b/i, capabilityId: 'blender-read', operation: 'inspect-status' },
+          { pattern: /\b(image studio|comfyui)\b/i, capabilityId: 'image-studio-read', operation: 'inspect-status' },
+        ].find(route => route.pattern.test(clean))
+      : undefined;
     return {
       kind: 'task-plan',
       jobMode,
       directJob: null,
-      capabilityId: null,
-      operation: null,
+      capabilityId: preferredReadRoute?.capabilityId ?? null,
+      operation: preferredReadRoute?.operation ?? null,
       requiresApproval: !readOnlyIntent,
       readOnly: readOnlyIntent,
       reason: readOnlyIntent
