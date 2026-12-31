@@ -2,13 +2,14 @@
 
 ### Repository state
 - Repository: Whippet-UK/PanelForge, branch main.
-- Source commits: 89179aae447f270d190b6ce8ebb8c4b0d1ac5752, c8060ff75ffdf3ab3d678aaf8ab34c7d1a06e9eb, ade129173905d8cefd231d2b34734183c17cee7f, a1d5ef6cc7daac7fd71e3f6b4eab5e158d4e8636, 69dfd0dc8b85ff515a0ed1cf920f8058c8e1d843, a4c38d3f9edd1babcbfdba07f30e44b1b53eb0ff, a204264705b3c807c1a4458db975f4ff61b7bbd4, e000910be27a61b4d13ba75bfa07b0be08f9f9b8, 34f2de735392e7667ec94fb5fe04117b08efe338, bbf7110bc68badb1679918d44f9daee2265cee03.
+- Source commits: 89179aae447f270d190b6ce8ebb8c4b0d1ac5752, c8060ff75ffdf3ab3d678aaf8ab34c7d1a06e9eb, ade129173905d8cefd231d2b34734183c17cee7f, a1d5ef6cc7daac7fd71e3f6b4eab5e158d4e8636, 69dfd0dc8b85ff515a0ed1cf920f8058c8e1d843, a4c38d3f9edd1babcbfdba07f30e44b1b53eb0ff, a204264705b3c807c1a4458db975f4ff61b7bbd4, e000910be27a61b4d13ba75bfa07b0be08f9f9b8, 34f2de735392e7667ec94fb5fe04117b08efe338, bbf7110bc68badb1679918d44f9daee2265cee03, c27e81f574b1f8dd91692d836bbf78347bf5acfd, 31026f6542e2be217789b24dbb025037dd03b05b.
 - Files: `server.ts`, `src/components/jinky/JinkyCodePreviewPanel.tsx`, `src/components/jinky/JinkyServiceWorkspace.tsx`, new `src/utils/jinkySimulationActions.ts`, and `tests/jinky-code-preview.test.ts`; project tracking records updated in this batch.
 
 ### Delivered in source
 - The active preview's registered action IDs/descriptions are passed into the next local Jinky chat request, only when the preview identity matches.
 - The server bounds the catalogue to 20 actions, validates lowercase IDs and descriptions, and limits serialized metadata to 4,000 characters.
 - Jinky is instructed to use only exact registered IDs, produce a fenced `jinky-action` JSON proposal only when arguments are clear, ask when arguments are missing, and never claim the action ran.
+- The parent requests the registered action list after iframe load, and the sandbox republishes it so an early script registration cannot be missed.
 - The client parser rejects malformed/oversized proposals. It considers only the latest assistant message and only accepts an action ID currently registered by the active preview.
 - The preview offers **Load proposal for review**. This only fills the existing JSON editor; the user must review it and explicitly click **Send approved action**. Handler results remain visible in the preview.
 
