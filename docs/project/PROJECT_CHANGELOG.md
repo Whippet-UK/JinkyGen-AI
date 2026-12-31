@@ -1,3 +1,9 @@
+## v1.6.582 — 2026-12-31 — Retain TTS echo context for delayed transcription
+
+- Kept the bounded recent spoken-text history available for a six-second grace period after playback ends. The local Whisper transcription request can finish after Kokoro playback has stopped; clearing echo context immediately at the playback callback allowed delayed self-echo transcripts to be mistaken for new user speech.
+- Echo matching remains active while playback is ongoing, then expires automatically after the grace window. Explicit cancellation and playback errors clear both the history and grace state immediately.
+- Added deterministic test source for active playback, the grace boundary and cancellation. No tests, typecheck, build or live voice acceptance were run.
+
 ## v1.6.581 — 2026-12-31 — Repair multilingual TTS echo detection
 
 - Extracted Jinky's TTS echo matcher into a shared, directly testable helper and corrected its regular expressions to use Unicode letter/number categories and actual whitespace matching.
