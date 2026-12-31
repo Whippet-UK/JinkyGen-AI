@@ -41,6 +41,7 @@ import {
   type VoiceSynthesisOverrides,
   formatKokoroVoiceLabel,
   inferKokoroLangFromVoice,
+  isLikelyJinkyTtsEcho,
   normalizeVoiceCommand,
   looksLikeJinkyVoiceModelCommand,
   resolveJinkyVoiceModelCommand,
@@ -1191,26 +1192,8 @@ export const JinkyServiceWorkspace: React.FC = () => {
     setVoiceSpeaking(false);
   }, []);
 
-  const isLikelyTtsEcho = useCallback((transcript: string): boolean => {
-    const normalized = (value: string) => value.toLowerCase().replace(/[^\\p{L}\\p{N}]+/gu, ' ').trim();
-    const text = normalized(transcript);
-    const words = text.split(/\\s+/).filter(Boolean);
-    if (text.replace(/\\s/g, '').length >= 8 && ttsEchoTextsRef.current.some(spoken => normalized(spoken).includes(text))) return true;
-    if (words.length < 3) return false;
-    return ttsEchoTextsRef.current.some(spoken => {
-      const spokenWords = normalized(spoken).split(/\\s+/).filter(Boolean);
-      let cursor = 0;
-      let matched = 0;
-      for (const word of words) {
-        const found = spokenWords.indexOf(word, cursor);
-        if (found >= 0) {
-          matched += 1;
-          cursor = found + 1;
-        }
-      }
-      return matched / words.length >= 0.85;
-    });
-  }, []);
+  const isLikelyTtsEcho = useCallback((transcript: string): boolean =>
+    isLikelyJinkyTtsEcho(transcript, ttsEchoTextsRef.current), []);
 
   const refreshVoiceStatus = useCallback(async () => {
     const requestId = ++voiceStatusRequestIdRef.current;
