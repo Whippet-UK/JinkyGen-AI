@@ -1,3 +1,8 @@
+## Jinky approved MCP dependency dataflow — v1.6.531
+
+- MCP task nodes can now pass bounded outputs from earlier declared dependencies into later tool arguments using the explicit `jinkyRef` marker. References are restricted to direct dependencies and safe property/array paths; they are validated before approval and resolved only after the dependency has completed.
+- This supports multi-step local integrations such as resolve a term → search documents → send a result, without arbitrary expressions, dynamic property evaluation, or hidden tool calls. The complete plan and reference expressions remain visible in the approval preview; every MCP node remains external-write and requires the one-use DAG approval.
+
 ## Jinky workspace results retained in conversation — v1.6.534
 
 - Managed workspace task results (bounded file contents, indexes, quarantine records and file-change metadata) are now included in the assistant completion summary and persisted through the existing project conversation event path, rather than existing only as transient planner-panel state.
