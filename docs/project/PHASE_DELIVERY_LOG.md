@@ -1,3 +1,9 @@
+## v1.6.578 — race-safe camera and screen-share lifecycle (2026-12-31)
+
+- Added generation checks around asynchronous camera and screen-share permission requests; late results after Stop/newer request/unmount are immediately stopped.
+- Track-ended callbacks now verify stream identity before clearing active visual-input state. Replacing streams stops the previous stream; unmount invalidates pending requests and stops the active stream.
+- Preserves explicit browser permission prompts, read-only screen sharing and snapshot-only capture. Runtime acceptance not performed.
+
 ## v1.6.577 — local microphone transcription ingress hardening (2026-12-31)
 
 - Added shared STT payload validation for non-empty canonical base64, 8 MiB encoded size cap, WAV-only MIME types and MIME normalization.
