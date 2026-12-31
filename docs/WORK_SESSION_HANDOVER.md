@@ -2050,3 +2050,6 @@ Blender-to-Unreal 5.9 game-asset exports now include source object scale and Eul
 
 - GGUF discovery now traverses the configured local model directory to depth three, bounded to 1,200 entries, skipping hidden folders and symlinks and enforcing real-path containment. The explicitly configured base-model path remains discoverable even outside the scan root. No model is moved, downloaded, modified or loaded by discovery.
 - Commit: `74987a093ac2fa2dd1ad65f0b0c719069f7cfeac`; catalogue: `cd187b35d81a1f5bb743b06e1a9ba3ee481ee744`.
+
+
+- CUA status now publishes `lastSessionFinishedAt` only after its unified task-history record has been finalized, preventing the polling UI from announcing completion while the saved job is still running. Commit: `d8feb05d3a45b4279c46670986556403c7ff78dd`.
