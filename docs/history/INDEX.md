@@ -1,3 +1,5 @@
+- **v1.6.565 (2026-12-31):** Added opt-in sandbox simulation state adapters, explicit Save session state, bounded JSON snapshot persistence in the local shelf, and adapter-handshake restore on reopen. Simulations without adapters remain HTML-only; tests/runtime pending.
+
 - **v1.6.564 (2026-12-31):** Connected registered active-preview actions to local Jinky chat; added strict structured `jinky-action` proposal parsing and a review-only Load proposal control. User still explicitly approves/sends JSON; tests/runtime pending.
 
 - **v1.6.563 (2026-12-31):** Added a browser-local simulation shelf, Save/Open/Delete controls and bounded persistence (12 items; 500 KB per HTML; 3 MB aggregate), independent of conversation history. HTML reopens without regeneration; live runtime heap/state is not restored. Shelf tests and package script added; browser acceptance pending.
