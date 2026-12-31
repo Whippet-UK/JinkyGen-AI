@@ -2677,3 +2677,10 @@ Blender-to-Unreal 5.9 game-asset exports now include source object scale and Eul
 - Added regression coverage for quoted and unquoted TZID parameters and all-day start/end values.
 - Validation: source and test files were committed and can be read back from GitHub. Tests, TypeScript check and production build were not executed because this session cannot clone the repository; Windows CI was not polled.
 - Remaining: run RAG tests/typecheck/build; implement secure live calendar read/write only after establishing OS-backed token storage; improve folder synchronisation; continue invoice templates/tax handling and camera/screen/Computer Use/simulation runtime acceptance.
+
+## 2026-12-31 — Local knowledge backup merge
+- Added `mergeRagDocumentCollection` to merge imported backups into the curated local RAG index.
+- Matching records refresh by stable ID or case-insensitive path + scope + project; IDs and original `addedAt` are retained. Renamed records can update by stable ID.
+- New records continue through existing count/byte guards. Invalid and over-limit records are skipped with a visible summary.
+- Added tests for matching-source refresh, renamed-source identity and invalid entries.
+- Commits: `0e575bf38c150f843f0f1c407d5c50b7c4f111cf`, `6f00ac6530eaef5a6a1d5a940714a68ffe9bc4e1`, `b3c4ca60cf64139d94a93554b475a5b47fd9f41b`, `a3028ddfc977a0ba746de92a019188f872592dd9`.
