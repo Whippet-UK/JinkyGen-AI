@@ -1,5 +1,5 @@
 import type { Express, Request, Response } from 'express';
-import { parseJinkyTaskPlan, proposeJinkyAllInOneDag, validateJinkyTaskPlan } from './jinky-task-orchestrator.ts';
+import { parseJinkyTaskPlan, proposeJinkyAllInOneDag, validateJinkyTaskPlan, type JinkyTaskPlan } from './jinky-task-orchestrator.ts';
 import { buildJinkyContinuationPlan, compareJinkyTaskRuns, planJinkyTaskResume, type JinkyAssetIntegrityCheck } from './jinky-task-resume.ts';
 import { resolveCreativeAssetFile } from './creative-asset-services.ts';
 import { getRegisteredCreativeCapability, inspectCapabilityHealth, listRegisteredCreativeCapabilities } from './jinky-capability-registry.ts';
@@ -122,6 +122,11 @@ export interface JinkyTaskServicesDeps {
     capabilityCatalogue: ReadonlyArray<{ id: string; purpose: string; operations: readonly string[]; permission: string; outputs: readonly string[]; notes: string }>,
     hints: { jobMode?: string; preferredCapabilityId?: string; preferredOperation?: string },
   ) => Promise<string>;
+  /** Optional post-run evidence review; it never changes execution state or retries actions. */
+  reviewWithLocalModel?: (
+    plan: JinkyTaskPlan,
+    outputs: ReadonlyArray<{ nodeId: string; capabilityId: string; operation: string; summary: unknown }>,
+  ) => Promise<{ status: 'reviewed' | 'needs-attention'; summary: string; checks: string[] }>;
 }
 
 /** Local-only task preview and explicit one-use execution approval gateway. */
@@ -582,6 +587,7 @@ export function registerJinkyTaskServices(app: Express, deps: JinkyTaskServicesD
     const abortIfClosed = () => { if (!res.writableEnded) controller.abort(); };
     res.on('close', abortIfClosed);
     const allowLowResources = req.body?.allowLowResources === true;
+    const outputEvidence: Array<{ nodeId: string; capabilityId: string; operation: string; summary: unknown }> = [];
     try {
       const result = await executeJinkyTaskPlan(approval.preview, {
         approvedNodeIds: approval.preview.approvalsRequired.map(item => item.nodeId),
@@ -589,6 +595,12 @@ export function registerJinkyTaskServices(app: Express, deps: JinkyTaskServicesD
         signal: controller.signal,
         onNodeComplete: info => {
           const summary = sanitizeJinkyNodeOutputSummary(info);
+          outputEvidence.push({
+            nodeId: info.nodeId,
+            capabilityId: info.capabilityId,
+            operation: info.operation,
+            summary,
+          });
           void recordJinkyTaskNodeOutput(job.id, info.nodeId, summary).catch(error =>
             deps.appendDebugLog?.('Jinky / Project tools', 'error', 'Unable to persist completed node output summary.', error instanceof Error ? error.message : 'task-output-write-error'),
           );
@@ -604,8 +616,43 @@ export function registerJinkyTaskServices(app: Express, deps: JinkyTaskServicesD
           sendEvent('progress', progress);
         },
       });
-      await finishJinkyTaskJob(job.id, 'completed', { completedNodeIds: result.completedNodeIds, message: 'Task execution completed.' }).catch(error => deps.appendDebugLog?.('Jinky / Project tools', 'error', 'Unable to persist the completed task state.', error instanceof Error ? error.message : 'task-history-write-error'));
-      const payload = { ok: true, approved: true, jobId: job.id, result };
+      sendEvent('progress', {
+        stage: 'running',
+        message: 'All execution steps returned. Jinky is reviewing the recorded output evidence.',
+        completedNodeIds: [...result.completedNodeIds],
+        totalNodes: approval.preview.plan.nodes.length,
+      });
+      let verification: { status: 'reviewed' | 'needs-attention' | 'unavailable'; summary: string; checks: string[] } = {
+        status: 'unavailable',
+        summary: 'No local-model output review was available; inspect the retained task outputs.',
+        checks: [],
+      };
+      if (deps.reviewWithLocalModel) {
+        try {
+          const reviewed = await deps.reviewWithLocalModel(approval.preview.plan, outputEvidence);
+          verification = {
+            status: reviewed.status === 'needs-attention' ? 'needs-attention' : 'reviewed',
+            summary: typeof reviewed.summary === 'string' ? reviewed.summary.slice(0, 800) : 'The local model reviewed the task output evidence.',
+            checks: Array.isArray(reviewed.checks)
+              ? reviewed.checks.filter((item): item is string => typeof item === 'string').slice(0, 8).map(item => item.slice(0, 300))
+              : [],
+          };
+        } catch (error) {
+          const detail = error instanceof Error ? error.message.slice(0, 300) : 'Local output review failed.';
+          verification = { status: 'unavailable', summary: `Local-model review was unavailable: ${detail}`, checks: [] };
+          deps.appendDebugLog?.('Jinky / Project tools', 'error', 'Task execution completed but local-model output review failed.', detail);
+        }
+      }
+      const completionMessage = verification.status === 'needs-attention'
+        ? 'Task execution completed; local-model review flagged output evidence for user attention.'
+        : verification.status === 'reviewed'
+          ? 'Task execution completed and local-model output evidence was reviewed.'
+          : 'Task execution completed; local-model output review was unavailable.';
+      await finishJinkyTaskJob(job.id, 'completed', {
+        completedNodeIds: result.completedNodeIds,
+        message: completionMessage,
+      }).catch(error => deps.appendDebugLog?.('Jinky / Project tools', 'error', 'Unable to persist the completed task state.', error instanceof Error ? error.message : 'task-history-write-error'));
+      const payload = { ok: true, approved: true, jobId: job.id, result, verification };
       if (stream) {
         sendEvent('complete', payload);
         res.end();
