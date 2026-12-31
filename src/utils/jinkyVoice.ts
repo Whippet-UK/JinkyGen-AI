@@ -672,31 +672,44 @@ export async function startMicSilenceMonitor(options: {
   if (!navigator.mediaDevices?.getUserMedia) {
     throw new Error('Microphone capture is not supported in this browser.');
   }
-  let stream: MediaStream;
+  const baseAudioConstraints: MediaTrackConstraints = {
+    echoCancellation: true,
+    noiseSuppression: true,
+    autoGainControl: true,
+    channelCount: 1,
+  };
+  let stream: MediaStream | null = null;
   try {
     stream = await navigator.mediaDevices.getUserMedia({
-      audio: {
-        ...(options.deviceId ? { deviceId: { exact: options.deviceId } } : {}),
-        echoCancellation: true,
-        noiseSuppression: true,
-        autoGainControl: true,
-        channelCount: 1,
-      },
+      audio: options.deviceId ? { ...baseAudioConstraints, deviceId: { exact: options.deviceId } } : baseAudioConstraints,
     });
   } catch (cause) {
+    let failure = cause;
     const name = cause && typeof cause === 'object' && 'name' in cause ? String((cause as { name?: unknown }).name) : '';
-    const messages: Record<string, string> = {
-      NotAllowedError: 'Microphone permission was denied. Allow microphone access for this site, then start listening again.',
-      SecurityError: 'The browser blocked microphone access because this page is not in a permitted secure context.',
-      NotFoundError: 'No microphone input device was found. Connect the microphone or select the Micstream virtual input in Windows.',
-      DevicesNotFoundError: 'No microphone input device was found. Connect the microphone or select the Micstream virtual input in Windows.',
-      NotReadableError: 'The microphone is already in use or Windows could not open it. Close other apps using the device and try again.',
-      TrackStartError: 'Windows could not start the microphone. Check the device connection and whether another app is using it.',
-      OverconstrainedError: 'The selected microphone cannot satisfy the requested audio settings. Choose another input device.',
-    };
-    throw new Error(messages[name] || (cause instanceof Error ? cause.message : 'Could not open the microphone input device.'));
+    if (options.deviceId && ['NotFoundError', 'DevicesNotFoundError', 'OverconstrainedError'].includes(name)) {
+      // A virtual input can disappear/reappear with a different browser device ID.
+      // Fall back to the OS default so the user can choose the replacement device.
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ audio: baseAudioConstraints });
+      } catch (fallbackCause) {
+        failure = fallbackCause;
+      }
+    }
+    if (!stream) {
+      const failureName = failure && typeof failure === 'object' && 'name' in failure ? String((failure as { name?: unknown }).name) : name;
+      const messages: Record<string, string> = {
+        NotAllowedError: 'Microphone permission was denied. Allow microphone access for this site, then start listening again.',
+        SecurityError: 'The browser blocked microphone access because this page is not in a permitted secure context.',
+        NotFoundError: 'No microphone input device was found. Connect the microphone or select the Micstream virtual input in Windows.',
+        DevicesNotFoundError: 'No microphone input device was found. Connect the microphone or select the Micstream virtual input in Windows.',
+        NotReadableError: 'The microphone is already in use or Windows could not open it. Close other apps using the device and try again.',
+        TrackStartError: 'Windows could not start the microphone. Check the device connection and whether another app is using it.',
+        OverconstrainedError: 'The selected microphone cannot satisfy the requested audio settings. Choose another input device.',
+      };
+      throw new Error(messages[failureName] || (failure instanceof Error ? failure.message : 'Could not open the microphone input device.'));
+    }
   }
-
+  if (!stream) throw new Error('Could not open the microphone input device.');
   const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
   if (!AudioCtx) {
     for (const track of stream.getTracks()) track.stop();
