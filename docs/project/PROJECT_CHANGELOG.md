@@ -1,3 +1,10 @@
+## v1.6.589 — 2026-12-31 — Create editable DOCX documents and invoices locally
+
+- Added a dependency-free Office Open XML package writer that produces editable `.docx` files in the browser without uploading content.
+- Added a document editor/export panel and a single-line invoice template with seller/customer, invoice number, issue/due dates, quantity, unit price, currency, calculated totals and notes.
+- Included document styles/relationships, XML escaping, bounded inputs and invoice numeric validation. Added a focused test command and tests that reopen generated DOCX files through the existing Office text extractor.
+- **Validation:** source/test read-back only. The new tests, TypeScript check and production build have not been executed; real Word/LibreOffice visual compatibility remains to be checked.
+
 ## v1.6.588 — 2026-12-31 — Import exported calendar events into local Jinky knowledge
 
 - Added bounded .ics iCalendar import to the existing local knowledge/RAG file picker. VEVENT entries are converted into readable event notes with dates, location, description, organiser and recurrence metadata; folded lines and common iCalendar text escapes are handled.
