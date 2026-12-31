@@ -77,3 +77,28 @@ test('document XML strips control characters that are invalid in XML 1.0', () =>
   assert.match(xml, /AB/);
   assert.doesNotMatch(xml, /\u0000/);
 });
+
+test('invoice generator supports multiple lines, rounded tax and payment details', () => {
+  const xml = readStoredZip(createInvoiceDocx({
+    invoiceNumber: 'INV-MULTI', issueDate: '2026-12-31', seller: 'Studio', customer: 'Client',
+    lineItems: [
+      { description: 'Design', quantity: 2, unitPrice: 49.995 },
+      { description: 'Hosting', quantity: 1, unitPrice: 20 },
+    ],
+    taxRatePercent: 20, paymentDetails: 'Bank transfer · Account 123',
+    currency: 'GBP',
+  })).get('word/document.xml')!;
+  assert.match(xml, /Design/);
+  assert.match(xml, /Hosting/);
+  assert.match(xml, /Subtotal: £120\.00/);
+  assert.match(xml, /Tax \(20%\): £24\.00/);
+  assert.match(xml, /Total due: £144\.00/);
+  assert.match(xml, /Payment details: Bank transfer/);
+});
+
+test('invoice generator rejects invalid tax rates and excessive line counts', () => {
+  const base = { invoiceNumber: 'INV', issueDate: '2026-12-31', seller: 'Seller', customer: 'Buyer', lineItems: [{ description: 'Work', quantity: 1, unitPrice: 10 }] };
+  assert.throws(() => createInvoiceDocx({ ...base, taxRatePercent: 101 }), /Tax rate/);
+  assert.throws(() => createInvoiceDocx({ ...base, lineItems: Array.from({ length: 41 }, () => ({ description: 'Work', quantity: 1, unitPrice: 1 })) }), /40/);
+  assert.throws(() => createInvoiceDocx({ ...base, lineItems: [{ description: 'Work', quantity: 1, unitPrice: Number.MAX_VALUE }] }), /numeric range/);
+});
