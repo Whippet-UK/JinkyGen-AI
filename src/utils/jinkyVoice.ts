@@ -707,7 +707,8 @@ export async function startMicSilenceMonitor(options: {
   const silenceBlocksNeeded = Math.max(4, Math.round(1.4 / blockSec));
   const minSpeechBlocks = Math.max(2, Math.round(0.25 / blockSec));
   const maxBlocks = Math.max(10, Math.round(30.0 / blockSec));
-  let noiseFloorRms = 0.003;\n  const speechThreshold = () => Math.max(0.006, Math.min(0.018, noiseFloorRms * 2.2));
+  let noiseFloorRms = 0.003;
+  const speechThreshold = () => Math.max(0.006, Math.min(0.018, noiseFloorRms * 2.2));
 
   let stopped = false;
   let transcribing = false;
@@ -787,6 +788,8 @@ export async function startMicSilenceMonitor(options: {
     const rms = Math.sqrt(sumSq / copy.length);
 
     if (!speechStarted) {
+      const threshold = speechThreshold();
+      if (rms < threshold * 1.5) noiseFloorRms = noiseFloorRms * 0.98 + rms * 0.02;
       preRoll.push(copy);
       if (preRoll.length > preRollBlocks) preRoll.shift();
       if (rms >= threshold) {
