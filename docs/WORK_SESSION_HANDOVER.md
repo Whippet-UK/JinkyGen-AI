@@ -1764,3 +1764,10 @@ Blender-to-Unreal 5.9 game-asset exports now include source object scale and Eul
 - Added task-service coverage for route-hint delivery and local output review, and route coverage for explicit desktop actions, how-to questions, and managed workspace requests.
 - Commits in this group include `b9eb2dd9376510d273d1cc5f344afda3eda90aff`, `b14c19ab463402ce9d5f59a29ff1d74b736cdca4`, `691a12f2dbbfc75c4f6b09f5e8a2146a1073589d`, `9c319a3a9bd4cb8ea8ec3f96096fdb787bd6b22a`, `dd9e901c67eb514cce9986cc98acb69d216b644e`, `0f15568ff9a3ebee80c45afe63709286eda07208`, `0c604793968a3e8388cb96469499e818eaf0a469`, `8932a52abece2dbc3c5e1f42fe4111f0553eeeaf`, `569b269821dbdf8f29e67a4848019b361b2dde3a`, `58d31a0ff77519ecc558244cc5b0f0fdc3bf8be7`, `7328c151688b0f3c71fed9b7ebc37ce33eb24b5e`, `2f2a56fe71dca2add1fdc9cf82d3accdddc30e24`, `178402f4ef0382beb2867dad41980660cbacccd8`, `a8a8be5bbc5ba24ad8c6e5e9cfbf273824c977fc`.
 - Continue the same integrated direction: evidence-aware recovery/replanning and connect non-studio tools/MCP/project workspace operations to this common route where their exact executor contracts exist. Do not add arbitrary command execution or remove existing approval boundaries.
+
+
+## Jinky project-workspace route alignment — 2026-12-31
+
+- General task-plan routing is now limited to registered executor families. Project/workspace/file/document/repository tasks remain on the dedicated project-tool and selected-file review path; they are not sent to the creative task DAG where no matching executor exists.
+- Explicit workspace inspection requests now trigger bounded local-model file selection plus mandatory project guidance reads when an active project is attached. How-to questions do not trigger automatic file reads. Existing read-only tools, path restrictions, sensitive-file exclusions, and approval-gated project writes remain authoritative.
+- Related commits: `e1abad8ae782adff9677a616d2c57f16ae250e65`, `a181504501d00c4388b4dc178abe6330cbcc853a`, `7faf0f3c28ae8817162efcbd496a6408bbd88828`, `27a12ce3f594c98d6896ecaf5ae487959d0b88f7`, `54aaf36bbd091683943c32eea86423b8dbbe9044`.
