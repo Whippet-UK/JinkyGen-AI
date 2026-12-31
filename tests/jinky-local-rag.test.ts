@@ -361,21 +361,21 @@ test('iCalendar import produces readable event notes with escaped text and times
     'RRULE:FREQ=WEEKLY;COUNT=4',
     'END:VEVENT',
     'END:VCALENDAR',
-  ].join('\\r\\n');
+  ].join('\r\n');
   const text = convertIcsCalendarToText(ics);
   assert.match(text, /exported snapshot; not live calendar data/);
   assert.match(text, /Event: Project review, Q1/);
   assert.match(text, /Start: 2027-01-15 09:30 UTC/);
   assert.match(text, /Location: Room 4/);
-  assert.match(text, /Discuss roadmap\\nRisks and delivery/);
+  assert.match(text, /Discuss roadmap\nRisks and delivery/);
   assert.match(text, /Recurrence rule: FREQ=WEEKLY;COUNT=4/);
 });
 
 test('iCalendar import unfolds folded lines and rejects malformed or empty calendars', () => {
-  const ics = 'BEGIN:VCALENDAR\\nBEGIN:VEVENT\\nSUMMARY:Quarterly\\n review\\nEND:VEVENT\\nEND:VCALENDAR';
+  const ics = 'BEGIN:VCALENDAR\nBEGIN:VEVENT\nSUMMARY:Quarterly\n review\nEND:VEVENT\nEND:VCALENDAR';
   assert.match(convertIcsCalendarToText(ics), /Event: Quarterlyreview/);
   assert.throws(() => convertIcsCalendarToText('not a calendar'), /valid iCalendar/);
-  assert.throws(() => convertIcsCalendarToText('BEGIN:VCALENDAR\\nEND:VCALENDAR'), /no VEVENT/);
+  assert.throws(() => convertIcsCalendarToText('BEGIN:VCALENDAR\nEND:VCALENDAR'), /no VEVENT/);
 });
 
 test('iCalendar extension is accepted by the local knowledge file filter', () => {
