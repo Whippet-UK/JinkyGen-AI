@@ -2704,3 +2704,11 @@ Blender-to-Unreal 5.9 game-asset exports now include source object scale and Eul
 - Added per-file progress text and a finalisation state during user-triggered indexing.
 - Updated both folder and individual file picker accept filters to include supported Office and iCalendar files; the importer already handled these formats, but the individual picker previously hid them.
 - Commits: `08146aacdf4f6324ef2ce40bba1fd3148b8b6fc0`, `47fcd5ff0b9f07a46870838bcab7659ed0062e0a5`.
+
+
+## 2026-12-31 — Incremental local knowledge indexing
+- Added optional `sourceSizeBytes` and `sourceLastModified` metadata to sanitized RAG records and backups.
+- Explicit re-selection skips reading/extracting a file only when its normalized source path, scope, project, file size and non-zero last-modified timestamp match. It still marks that source as seen for safe folder reconciliation.
+- Changed files and older backup records without metadata use the existing full extraction path. Tests cover exact match, changed size/time, legacy fallback and invalid metadata.
+- Limitation: metadata is a performance heuristic, not a content hash; a same-size edit retaining its timestamp can be missed. No automatic/background folder access was introduced.
+- Commits: `f2105d8d61d0ba936ebb41e6b062d03331b318fd`, `35a82e7c5d511c70e8f952c717648cfee8dec07e`, `a152d0233b3d5cde70c8fe065dd0f95f7c0701d4`.
