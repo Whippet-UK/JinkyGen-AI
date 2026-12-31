@@ -13,6 +13,12 @@ export interface JinkyProjectToolServicesDeps {
     currentSha256: string,
     signal?: AbortSignal,
   ) => Promise<{ status: 'ready' | 'clarification'; content?: string; message: string }>;
+  /** Produces a new file proposal at one user-specified path; never writes it. */
+  planWorkspaceCreate?: (
+    instruction: string,
+    path: string,
+    signal?: AbortSignal,
+  ) => Promise<{ status: 'ready' | 'clarification'; content?: string; message: string }>;
 }
 const PROJECT_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const APPROVAL_TTL_MS = 2 * 60 * 1000;
@@ -92,6 +98,58 @@ export function registerJinkyProjectToolServices(app: Express, deps: JinkyProjec
     } catch (error) {
       if (controller.signal.aborted || (error instanceof Error && error.name === 'AbortError')) return;
       const message = error instanceof Error ? error.message : 'Local Jinky file-edit planning failed.';
+      return res.status(/not found|invalid project/i.test(message) ? 404 : 400).json({ error: message });
+    } finally {
+      res.off('close', abortIfClosed);
+    }
+  });
+
+  app.post('/api/jinky/projects/:projectId/tools/plan-create', async (req, res) => {
+    if (!deps.isLocalRequest(req)) return res.status(403).json({ error: 'Project tools are available only on this PC.' });
+    if (!PROJECT_ID_PATTERN.test(req.params.projectId)) return res.status(400).json({ error: 'Invalid project identifier.' });
+    if (!deps.planWorkspaceCreate) return res.status(503).json({ error: 'The local Jinky file-creation planner is unavailable.' });
+    const instruction = typeof req.body?.instruction === 'string' ? req.body.instruction.trim() : '';
+    if (!instruction || instruction.length > 2000) return res.status(400).json({ error: 'Provide a file-creation instruction of 1–2,000 characters.' });
+    let input: Record<string, unknown>;
+    try { input = validateProjectToolInput('workspace.create', { path: req.body?.path, content: 'proposal' }); }
+    catch (error) { return res.status(400).json({ error: error instanceof Error ? error.message : 'Invalid workspace destination path.' }); }
+    const controller = new AbortController();
+    const abortIfClosed = () => { if (!res.writableEnded) controller.abort(); };
+    res.on('close', abortIfClosed);
+    res.setHeader('Cache-Control', 'no-store');
+    try {
+      const listing = await runProjectTool(req.params.projectId, 'workspace.list', {}, { signal: controller.signal });
+      const workspace = listing.result as { files?: Array<{ path: string }>; folders?: string[] };
+      const destination = String(input.path);
+      const normalise = (value: string) => value.replace(/\\/g, '/').toLowerCase();
+      if ((workspace.files ?? []).some(file => normalise(file.path) === normalise(destination))) {
+        return res.status(409).json({ error: 'A file already exists at this path. Select it and ask Jinky to edit the existing file instead.' });
+      }
+      const parent = destination.split('/').slice(0, -1).join('/');
+      if (parent && !(workspace.folders ?? []).some(folder => normalise(folder) === normalise(parent))) {
+        return res.status(400).json({ error: 'The destination folder does not exist. Create the folder first or choose an existing parent.' });
+      }
+      const proposal = await deps.planWorkspaceCreate(instruction, destination, controller.signal);
+      if (controller.signal.aborted) return;
+      if (proposal.status === 'clarification') {
+        return res.json({ ok: false, status: 'clarification', message: proposal.message.slice(0, 800) });
+      }
+      if (proposal.status !== 'ready' || typeof proposal.content !== 'string') {
+        return res.status(502).json({ error: 'The local Jinky creator did not return complete file content.' });
+      }
+      const safeInput = validateProjectToolInput('workspace.create', { path: destination, content: proposal.content });
+      return res.json({
+        ok: true,
+        proposal: {
+          path: destination,
+          proposedContent: safeInput.content,
+          message: typeof proposal.message === 'string' ? proposal.message.slice(0, 800) : 'Jinky prepared a new-file proposal.',
+          bytes: Buffer.byteLength(safeInput.content as string, 'utf8'),
+        },
+      });
+    } catch (error) {
+      if (controller.signal.aborted || (error instanceof Error && error.name === 'AbortError')) return;
+      const message = error instanceof Error ? error.message : 'Local Jinky file-creation planning failed.';
       return res.status(/not found|invalid project/i.test(message) ? 404 : 400).json({ error: message });
     } finally {
       res.off('close', abortIfClosed);
