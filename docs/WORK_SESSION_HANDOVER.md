@@ -1,3 +1,26 @@
+## 220. Jinky build continuation — repair compile blockers and resume avatar integration audit (v1.6.555, 2026-12-31)
+
+### Repository checkpoint
+- Repository: `Whippet-UK/PanelForge`, branch `main`.
+- User-uploaded `jinky_wireframe.png` is present at commit `63f6d5a3ff7dd2e96e0262a85bb996f458db431c`; that upload changed no application source.
+- Application source commits in this batch: `server.ts` → `88bba7e018cdf206a6b8948fb200a43965fa30d6`; `src/components/jinky/JinkyLocalRagPanel.tsx` → `181c8ff23609fd9baf287eae15abfc99ae622d3a`; `tests/jinky-task-services.test.ts` → `3559c1a909f70e4f75c276a108add24e199538a2`. Verify current main head before the next write because each contents-API update creates its own commit.
+- Latest verified source changes: malformed apostrophes in the two Jinky system-prompt strings and MCP task test were corrected; an extraneous duplicate graph-node JSX fragment was removed. No intentional feature behavior or UI design changed.
+
+### Validation
+- Reviewed the complete Windows Actions log for run [52893166597](https://github.com/Whippet-UK/PanelForge/actions/runs/52893166597). It ran on pre-fix commit `30ea25782bf49844a4955d8e0624dfe976a1c8c2`: Python checks passed (Voice Generator 7/7; GIF FFmpeg 10/10); TypeScript failed, so AudioDeck, the remaining regression suite and production build were skipped.
+- The compiler log showed apostrophe-induced parser cascades in `server.ts`, the stray JSX fragment in `JinkyLocalRagPanel.tsx`, and the same apostrophe issue in `jinky-task-services.test.ts`.
+- **Post-fix validation is pending.** No local test runner/build was available in this GitHub-only session. Do not mark CI-001 resolved until a fresh run on the resulting main head passes every workflow gate.
+
+### Jinky design constraint reaffirmed
+- The existing header collapse control is already present beside Refresh and Start Jinky; do not redesign or duplicate it.
+- Preserve the existing reactive 2D wireframe avatar, dark/cyan identity, conversation, action feed and current settings layout. The next feature work should connect Jinky's capabilities and runtime/task state into the existing experience, not replace the avatar or create another assistant/app.
+
+### Exact next actions
+1. Check the latest main head and the Windows workflow run triggered by these source commits; inspect compiler output and continue fixing only confirmed blockers.
+2. Complete a source trace of `WireframeVoiceAvatar` mounting and its audio/thinking/microphone/task-state inputs in `JinkyServiceWorkspace.tsx`; do not assume the avatar is disconnected merely because the separate component exists.
+3. Choose the next substantial, connected Jinky feature batch from confirmed PDF/VID gaps, reusing current capability/task/approval services. Preserve local-only model selection and explicit CUA/external-action approval.
+4. Keep live Whisper STT and connected Calendar/Drive/Gmail/Telegram runtime acceptance pending until verified on the user's machine/accounts.
+
 ## 219. Full current status and outstanding work queue (v1.6.554, 2026-12-31)
 
 ### Repository and latest CI evidence
