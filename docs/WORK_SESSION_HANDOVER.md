@@ -2658,3 +2658,12 @@ Blender-to-Unreal 5.9 game-asset exports now include source object scale and Eul
 - Validation not performed: no test execution, TypeScript check, production build, browser download or Word/LibreOffice open/render. Windows CI was not polled, per user instruction.
 - Calendar integration audit: the recursive repository tree contains no OAuth, credential-store, token-vault or calendar adapter implementation. The existing .ics import remains static/local. Do not implement live Google Calendar OAuth until a secure OS-backed credential/token-storage path is established; do not store refresh tokens in plaintext. This is an audit finding, not a completed calendar integration.
 - Remaining priorities: execute DOCX tests/typecheck/build locally; verify generated DOCX in Word and LibreOffice; add proper reusable invoice templates and jurisdiction-aware tax/compliance only with explicit locale/configuration; implement secure live calendar read/write; improve second-brain folder sync; complete camera/screen/Computer Use and simulation acceptance.
+
+
+## Handover 253 — Invoice validator follow-up correction (2026-12-31)
+
+- Commits: source correction 8af608348ae1d7a0587e8a7b1fc3dbd60d93ec8d; tests 544657b07e00e94355b77ea27d4344ce8afa87b8.
+- During review of v1.6.592, caught and fixed an over-escaped digit matcher in the date validator. Added a positive valid-ISO-date test so future regressions cannot pass only negative date cases.
+- Added generator-level currency allowlist GBP/USD/EUR/AUD/CAD and unsupported-code regression coverage.
+- Read-back verification only; no test execution, typecheck, production build, browser download or Word/LibreOffice rendering. Windows CI not polled.
+- Remaining: execute tests/typecheck/build; validate DOCX with Word and LibreOffice; improve templates and tax handling; implement secure live calendar; continue RAG sync and Jarvis runtime/simulation acceptance.
