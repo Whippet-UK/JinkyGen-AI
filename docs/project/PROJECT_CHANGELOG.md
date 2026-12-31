@@ -1,3 +1,9 @@
+## v1.6.584 — 2026-12-31 — Bound stalled local speech transcription requests
+
+- Added a 60-second timeout to the browser's local `/api/jinky/stt` request. A stalled sidecar/network request can no longer leave the microphone permanently in its transcribing state.
+- Timeout aborts only the current transcription, reports a specific recoverable message, and returns the capture loop to listening. Explicit microphone stop still aborts silently through the existing stopped-state guard.
+- Added test source for the timeout bound. No tests, typecheck, build or physical microphone/sidecar acceptance were run.
+
 ## v1.6.583 — 2026-12-31 — Apply TTS echo suppression during post-playback grace
 
 - Fixed a guard that only invoked echo matching while the TTS speaking flag was true. That bypassed the newly added six-second grace period once playback ended, even though delayed STT transcripts could still arrive.
