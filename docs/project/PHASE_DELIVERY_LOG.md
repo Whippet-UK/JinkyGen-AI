@@ -1,3 +1,9 @@
+## v1.6.577 — local microphone transcription ingress hardening (2026-12-31)
+
+- Added shared STT payload validation for non-empty canonical base64, 8 MiB encoded size cap, WAV-only MIME types and MIME normalization.
+- Server verifies RIFF/WAVE header before sending data to the local Faster-Whisper sidecar; malformed/unsupported/oversized requests are rejected with explicit HTTP statuses.
+- Added unit test source. Automated execution, typecheck, build and Windows microphone/Whisper acceptance not run.
+
 ## v1.6.576 — humour preference persistence correction (2026-12-31)
 
 - Added `humourLevel` to the Jinky UI preference persistence effect dependencies so each selection change triggers local storage serialization.
