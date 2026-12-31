@@ -15,7 +15,7 @@ async function inflateRawBounded(compressed: Uint8Array, maxBytes: number): Prom
   if (typeof DecompressionStream === 'undefined') {
     throw new Error('This browser cannot decompress this Office document.');
   }
-  const stream = new Blob([compressed]).stream().pipeThrough(
+  const stream = new Blob([compressed.slice().buffer as ArrayBuffer]).stream().pipeThrough(
     new DecompressionStream('deflate-raw' as CompressionFormat),
   );
   const reader = stream.getReader();
