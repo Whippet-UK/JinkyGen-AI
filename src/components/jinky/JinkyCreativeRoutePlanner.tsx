@@ -32,7 +32,7 @@ import {
   type BlenderStyledResolutionPreset,
   type ImageStudioInpaintMethod,
 } from '../../../server/services/jinky-studio-task-plans.ts';
-import type { JinkyDirectCreativeJob } from '../../utils/jinky-direct-job-routing';
+import type { JinkyAutonomousRoute, JinkyDirectCreativeJob } from '../../utils/jinky-direct-job-routing';
 import JinkyAgentFlowCanvas from './JinkyAgentFlowCanvas';
 import { InfoTooltip } from '../help/InfoTooltip';
 
@@ -195,7 +195,7 @@ type CuaRuntimeStatus = {
   approvalNote: string;
 };
 
-export const JinkyCreativeRoutePlanner: React.FC<{ initialBrief: string; projectId?: string; autoPrepareImage?: boolean; autoPrepareTask?: JinkyDirectCreativeJob | null; autoProposeDag?: boolean; showBriefControls?: boolean; autoPrepareCua?: boolean; onTaskComplete?: (summary: string, jobId?: string) => void; onTaskFailure?: (message: string) => void }> = ({ initialBrief, projectId, autoPrepareImage = false, autoPrepareTask = null, autoProposeDag = false, showBriefControls = false, autoPrepareCua = false, onTaskComplete, onTaskFailure }) => {
+export const JinkyCreativeRoutePlanner: React.FC<{ initialBrief: string; projectId?: string; autoPrepareImage?: boolean; autoPrepareTask?: JinkyDirectCreativeJob | null; autoProposeDag?: boolean; autonomousRoute?: JinkyAutonomousRoute | null; showBriefControls?: boolean; autoPrepareCua?: boolean; onTaskComplete?: (summary: string, jobId?: string) => void; onTaskFailure?: (message: string) => void }> = ({ initialBrief, projectId, autoPrepareImage = false, autoPrepareTask = null, autoProposeDag = false, autonomousRoute = null, showBriefControls = false, autoPrepareCua = false, onTaskComplete, onTaskFailure }) => {
   const [brief, setBrief] = useState(initialBrief);
   const [generationPrompts, setGenerationPrompts] = useState<string[]>([initialBrief]);
   const [routes, setRoutes] = useState<ReturnType<typeof planCreativeRequest> | null>(() => planCreativeRequest(initialBrief));
@@ -296,7 +296,12 @@ export const JinkyCreativeRoutePlanner: React.FC<{ initialBrief: string; project
       const response = await fetch('/api/jinky/tasks/propose-dag', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ prompt: clean }),
+        body: JSON.stringify({
+          prompt: clean,
+          ...(autonomousRoute?.jobMode ? { jobMode: autonomousRoute.jobMode } : {}),
+          ...(autonomousRoute?.capabilityId ? { preferredCapabilityId: autonomousRoute.capabilityId } : {}),
+          ...(autonomousRoute?.operation ? { preferredOperation: autonomousRoute.operation } : {}),
+        }),
       });
       const payload = await response.json();
       if (!response.ok && !Array.isArray(payload?.nodeReadiness)) {
