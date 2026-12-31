@@ -1,3 +1,7 @@
+## 2026-12-31 — v1.6.553 Hybrid Voice Generator CI fixture correction
+
+- Corrected two hybrid Voice Generator test stubs to create valid 24 kHz mono PCM WAV files instead of arbitrary marker bytes. Diagnosed from Windows Actions run `52892516506` after NumPy and SciPy installation succeeded. No application runtime code or dependencies changed; fresh Windows CI validation pending.
+
 ## 2026-12-31 — v1.6.552 Full Jinky Jarvis history and both video sources
 
 - Reconciled the original `Build-Jarvis.txt` conversation. Corrected the video scope to include both the original local-assistant demonstration (`mrgN2-IkTb0`) and the later simulation demonstration (`qmP3M8hrPoU`). Added requirements for calendar, document/invoice work, desktop workflows, camera vision, second-brain recall, connected tools and hardware-aware local model selection. Recorded Jinky identity, local-model, Blender/UE5.9 game-asset and scope constraints. Documentation-only.
