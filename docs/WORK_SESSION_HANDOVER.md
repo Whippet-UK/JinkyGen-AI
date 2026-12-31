@@ -2144,3 +2144,10 @@ Blender-to-Unreal 5.9 game-asset exports now include source object scale and Eul
 - Commit: `91c43935841f6a02341dd1f3e24b2e3151b7b80d`.
 - **Not yet verified:** the new Windows workflow run must pass the Python tests and proceed through TypeScript, AudioDeck tests and production build. Keep CI-001 open until the full run completes successfully. No local test/build or user-machine runtime test was performed.
 
+## Jarvis video feature source audit — 2026-12-31 (v1.6.550)
+
+- Audited VID-01–VID-06 against current main source; detailed evidence and GitHub line references are recorded in `docs/project/JINKY_JARVIS_VIDEO_FEATURE_CROSSWALK.md`.
+- Findings: manual local GGUF selection exists but no voice-directed switching was evidenced; Safe Direct/Step-by-step tone-only profiles exist but no humour/personality dial was evidenced; local attached-image vision exists but no active simulation state feed into chat was found; image attachment is not live camera input; CUA screen capture exists only in the consent-gated computer-use path, not as a separate read-only screen-share conversation; and the complete voice → simulation → state-grounded Q&A → change loop is not evidenced.
+- These are targeted source-review findings, not proof of runtime absence across every file and not runtime acceptance. Continue with a full route/UI audit for camera and screen viewing before implementing anything. Reuse current local model, vision and CUA foundations; preserve the consent boundary.
+- No application source changed, and no tests or Windows runtime checks were run.
+
