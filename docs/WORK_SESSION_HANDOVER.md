@@ -2595,3 +2595,13 @@ Blender-to-Unreal 5.9 game-asset exports now include source object scale and Eul
 - **Limit:** still-frame snapshots only, not continuous video analysis. No browser/device runtime acceptance performed.
 - **Next:** build the explicit simulation command bridge (state telemetry already reaches follow-up chat) and the remaining continuous voice/STT integration. Then continue the other VID-07–VID-14 requirements in priority order.
 
+
+
+## Jinky local STT response-body timeout checkpoint — 2026-12-31 (v1.6.586)
+
+- **Current repository state:** direct commits to `main`; latest application commit `76a22172aa81ed22d27df92b880aaebebcd8ead8` (test change). Source fix commit: `c4963b6551ba474819e4b58af42b9cabd3d34a8e`. Documentation commits follow.
+- **Scope resumed:** the 60-second local STT request timeout was already present, and a previous correction kept it active through `response.json()`. Inspection found that `.catch(() => null)` still swallowed an AbortError from a stalled response body, so a timeout after headers could look like an empty transcript.
+- **Changed:** `src/utils/jinkyVoice.ts` now uses `readJinkySttResponseBody`, which throws the actionable timeout error when body parsing fails because the request timed out; ordinary malformed JSON still returns null when not timed out. `tests/jinky-voice-code-filter.test.ts` now covers delayed-body abort and malformed-JSON fallback.
+- **Not changed:** local inference architecture, models, credentials, providers, dependencies, Windows settings or microphone permissions.
+- **Validation:** GitHub writes only. No local tests/typecheck/build or Windows sidecar/microphone test was run. The new Windows Actions run must be checked on the final main SHA; do not claim success while pending.
+- **Exact next action:** monitor the validation workflow for the resulting main head; if it fails, inspect the exact failing step/log and fix only evidence-backed regressions. Then run/confirm the delayed-response-body case and verify on Windows that a real spoken phrase reaches Jinky after Whisper is loaded. Keep VOICE-003 open until end-to-end transcription is confirmed.
