@@ -393,3 +393,61 @@ test('DAG planner passes autonomous route hints to the local model and validates
     await new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
   }
 });
+
+
+test('approved task returns local-model output review based on recorded node evidence', async () => {
+  const unregisterCapability = registerCreativeCapability({
+    id: 'review-evidence-test', purpose: 'Output review integration test', operations: ['run'], outputs: ['result'],
+    accepts: ['text'], dependencies: [], execution: 'in-process', resource: 'low',
+    resourceDemand: { canRunSequentially: true }, availability: 'implemented',
+    permission: 'project-write', notes: 'Test-only output review capability.',
+  });
+  const unregisterExecutor = registerJinkyTaskExecutor('review-evidence-test', 'run', async () => ({ message: 'completed output' }));
+  let reviewedNodeIds: string[] = [];
+  const app = express();
+  app.use(express.json());
+  app.use((req, _res, next) => {
+    const address = (req.socket.remoteAddress ?? '').replace(/^::ffff:/, '');
+    (req as any).isLoopback = address === '127.0.0.1' || address === '::1';
+    next();
+  });
+  registerJinkyTaskServices(app, {
+    isLocalRequest: req => Boolean((req as any).isLoopback),
+    reviewWithLocalModel: async (plan, outputs) => {
+      assert.equal(plan.summary, 'Review this task output.');
+      reviewedNodeIds = outputs.map(item => item.nodeId);
+      return { status: 'reviewed', summary: 'The planned node has a matching recorded output.', checks: ['Node identity matches the plan.'] };
+    },
+  });
+  const server = app.listen(0, '127.0.0.1');
+  await new Promise<void>(resolve => server.once('listening', resolve));
+  const address = server.address();
+  if (!address || typeof address === 'string') throw new Error('Test server did not bind a TCP port.');
+  const base = `http://127.0.0.1:${address.port}`;
+  try {
+    const prepared = await fetch(`${base}/api/jinky/tasks/prepare`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ plan: {
+        schemaVersion: 1,
+        summary: 'Review this task output.',
+        nodes: [{ id: 'review-node', capabilityId: 'review-evidence-test', operation: 'run', purpose: 'Produce a result for review.', outputFormats: ['result'] }],
+      } }),
+    });
+    assert.equal(prepared.status, 201);
+    const ticket = await prepared.json() as any;
+    const executed = await fetch(`${base}/api/jinky/tasks/approve`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ approvalId: ticket.approvalId, approved: true }),
+    });
+    assert.equal(executed.status, 200);
+    const payload = await executed.json() as any;
+    assert.deepEqual(reviewedNodeIds, ['review-node']);
+    assert.equal(payload.verification.status, 'reviewed');
+    assert.equal(payload.verification.summary, 'The planned node has a matching recorded output.');
+    assert.deepEqual(payload.verification.checks, ['Node identity matches the plan.']);
+  } finally {
+    unregisterExecutor();
+    unregisterCapability();
+    await new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
+  }
+});
