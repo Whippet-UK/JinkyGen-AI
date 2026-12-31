@@ -3331,6 +3331,9 @@ export const JinkyServiceWorkspace: React.FC = () => {
                 <span className="w-7 text-right font-mono text-[9px] text-slate-400">{Math.round(micLevel * 100)}%</span>
               </div>
             )}
+            {useMic && micDevices.length === 1 && (
+              <span className="max-w-48 truncate text-[10px] text-slate-400" title={micDevices[0].label}>Mic: {micDevices[0].label}</span>
+            )}
             {useMic && micDevices.length > 1 && (
               <label className="flex items-center gap-1.5 text-[10px] text-slate-400">
                 <span>Microphone</span>
