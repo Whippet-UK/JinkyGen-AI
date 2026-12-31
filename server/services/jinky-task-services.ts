@@ -164,6 +164,48 @@ function resolveMcpTaskArgumentReferences(
   return output;
 }
 
+function validateMcpTaskDependencyReferences(plan: JinkyTaskPlan): string[] {
+  const errors: string[] = [];
+  const visit = (value: unknown, node: JinkyTaskPlan['nodes'][number]) => {
+    if (Array.isArray(value)) {
+      for (const item of value) visit(item, node);
+      return;
+    }
+    if (!value || typeof value !== 'object') return;
+    const record = value as Record<string, unknown>;
+    if (Object.prototype.hasOwnProperty.call(record, 'jinkyRef')) {
+      if (!node.capabilityId.startsWith('mcp-')) {
+        errors.push(`Node "${node.id}" uses an MCP result reference but is not an MCP tool node.`);
+        return;
+      }
+      const reference = record.jinkyRef;
+      if (Object.keys(record).length !== 1 || !reference || typeof reference !== 'object' || Array.isArray(reference)) {
+        errors.push(`Node "${node.id}" has a malformed Jinky result reference.`);
+        return;
+      }
+      const ref = reference as Record<string, unknown>;
+      const nodeId = typeof ref.nodeId === 'string' ? ref.nodeId : '';
+      const path = typeof ref.path === 'string' ? ref.path : '';
+      const segments = path.replace(/\[(\d{1,4})\]/g, '.$1').split('.').filter(Boolean);
+      if (!nodeId || !node.dependsOn.includes(nodeId) || !path || path.length > 240
+        || !segments.length || segments.length > 12
+        || segments.some(segment => !/^[A-Za-z0-9_-]{1,80}$/.test(segment) || ['__proto__', 'prototype', 'constructor'].includes(segment))) {
+        errors.push(`Node "${node.id}" must reference a safe result path from one of its declared direct dependencies.`);
+      }
+      return;
+    }
+    for (const [key, item] of Object.entries(record)) {
+      if (['__proto__', 'prototype', 'constructor'].includes(key)) {
+        errors.push(`Node "${node.id}" contains an unsafe argument key.`);
+        continue;
+      }
+      visit(item, node);
+    }
+  };
+  for (const node of plan.nodes) if (node.inputs) visit(node.inputs, node);
+  return errors.slice(0, 24);
+}
+
 /** Keep the DAG registry aligned with the currently online, enabled and allowlisted MCP tools. */
 function validateJinkyMcpTaskPlan(plan: unknown): string[] {
   if (!plan || typeof plan !== 'object' || !Array.isArray((plan as { nodes?: unknown }).nodes)) return [];
@@ -600,6 +642,8 @@ export function registerJinkyTaskServices(app: Express, deps: JinkyTaskServicesD
     syncJinkyMcpTaskCapabilities(deps.listMcpTaskTools, deps.executeMcpTool);
     const preview = validateJinkyTaskPlan(req.body?.plan);
     if (!preview.ok) return res.status(400).json({ ok: false, errors: preview.errors });
+    const mcpReferenceErrors = validateMcpTaskDependencyReferences(preview.plan);
+    if (mcpReferenceErrors.length) return res.status(400).json({ ok: false, errors: mcpReferenceErrors });
     const expectedProjectId = typeof req.body?.projectId === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(req.body.projectId)
       ? req.body.projectId : undefined;
     const workspaceErrors = validateJinkyProjectWorkspaceTaskPlan(preview.plan, expectedProjectId);
@@ -672,6 +716,8 @@ export function registerJinkyTaskServices(app: Express, deps: JinkyTaskServicesD
         if (unlistedMcpNodes.length) throw new Error('The local model proposed an MCP tool outside the current relevant allowlisted catalogue.');
         const validatedPlan = validateJinkyTaskPlan(parsedPlan);
         if (!validatedPlan.ok) throw new Error(validatedPlan.errors.join(' '));
+        const mcpReferenceErrors = validateMcpTaskDependencyReferences(validatedPlan.plan);
+        if (mcpReferenceErrors.length) throw new Error(mcpReferenceErrors.join(' '));
         const workspaceErrors = validateJinkyProjectWorkspaceTaskPlan(validatedPlan.plan, hints.projectId);
         if (workspaceErrors.length) throw new Error(workspaceErrors.join(' '));
         const mcpErrors = validateJinkyMcpTaskPlan(validatedPlan.plan);
