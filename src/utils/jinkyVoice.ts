@@ -680,6 +680,19 @@ export async function startMicSilenceMonitor(options: {
 
   const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
   const audioCtx = new AudioCtx();
+  try {
+    // Some browsers create an AudioContext in the suspended state even after
+    // getUserMedia permission was granted. Resume it before relying on the
+    // ScriptProcessor callback; otherwise the UI can say "listening" forever.
+    await audioCtx.resume();
+    if (audioCtx.state !== 'running') {
+      throw new Error(`Microphone audio is paused by the browser (AudioContext state: ${audioCtx.state}). Re-enable audio for this tab and start listening again.`);
+    }
+  } catch (error) {
+    for (const track of stream.getTracks()) track.stop();
+    await audioCtx.close().catch(() => undefined);
+    throw error;
+  }
   const source = audioCtx.createMediaStreamSource(stream);
   const processor = audioCtx.createScriptProcessor(2048, 1, 1);
   // ScriptProcessor needs an output connection to keep onaudioprocess firing in
@@ -694,7 +707,7 @@ export async function startMicSilenceMonitor(options: {
   const silenceBlocksNeeded = Math.max(4, Math.round(1.4 / blockSec));
   const minSpeechBlocks = Math.max(2, Math.round(0.25 / blockSec));
   const maxBlocks = Math.max(10, Math.round(30.0 / blockSec));
-  const rmsThreshold = 0.015;
+  let noiseFloorRms = 0.003;\n  const speechThreshold = () => Math.max(0.006, Math.min(0.018, noiseFloorRms * 2.2));
 
   let stopped = false;
   let transcribing = false;
@@ -776,7 +789,7 @@ export async function startMicSilenceMonitor(options: {
     if (!speechStarted) {
       preRoll.push(copy);
       if (preRoll.length > preRollBlocks) preRoll.shift();
-      if (rms >= rmsThreshold) {
+      if (rms >= threshold) {
         speechStarted = true;
         speechBlocks = 1;
         silentBlocks = 0;
@@ -788,7 +801,7 @@ export async function startMicSilenceMonitor(options: {
     } else {
       recorded.push(copy);
       totalBlocks += 1;
-      if (rms >= rmsThreshold) {
+      if (rms >= speechThreshold()) {
         speechBlocks += 1;
         silentBlocks = 0;
       } else {
@@ -807,6 +820,16 @@ export async function startMicSilenceMonitor(options: {
     }
   };
 
+  const microphoneTrack = stream.getAudioTracks()[0];
+  const handleTrackEnded = () => {
+    if (!stopped) options.onError('The microphone was disconnected or disabled. Reconnect it and start listening again.');
+  };
+  microphoneTrack?.addEventListener('ended', handleTrackEnded);
+  audioCtx.addEventListener('statechange', () => {
+    if (!stopped && audioCtx.state === 'suspended') {
+      void audioCtx.resume().catch(() => options.onError('The browser suspended microphone audio. Re-enable audio for this tab and restart listening.'));
+    }
+  });
   source.connect(processor);
   processor.connect(silentOutput);
   silentOutput.connect(audioCtx.destination);
@@ -815,6 +838,7 @@ export async function startMicSilenceMonitor(options: {
     stop: () => {
       if (stopped) return;
       stopped = true;
+      microphoneTrack?.removeEventListener('ended', handleTrackEnded);
       activeTranscription?.abort();
       activeTranscription = null;
       try {
