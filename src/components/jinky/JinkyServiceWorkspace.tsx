@@ -47,6 +47,7 @@ import {
   normalizeVoiceCommand,
   looksLikeJinkyVoiceModelCommand,
   resolveJinkyVoiceModelCommand,
+  switchJinkyVoiceModel,
   splitCompletedSentences,
   startMicSilenceMonitor,
 } from '../../utils/jinkyVoice';
@@ -1832,6 +1833,91 @@ export const JinkyServiceWorkspace: React.FC = () => {
     }
   };
 
+  const switchModelFromVoice = async (model: JinkyModelOption, resumeMic: boolean) => {
+    const wasRunning = Boolean(status?.processRunning || status?.ready);
+    let serviceStopped = !wasRunning;
+    setBusyAction('model');
+    setError(null);
+    setNotice(null);
+    try {
+      await switchJinkyVoiceModel(model.path, wasRunning, {
+        stop: async () => {
+          if (resumeMic) setUseMic(false);
+          const response = await fetch('/api/jinky/stop', { method: 'POST' });
+          const data = await readJsonResponse(response);
+          if (!response.ok) throw new Error(typeof data.error === 'string' ? data.error : 'Could not stop Jinky for the model switch.');
+        },
+        waitUntilStopped: async () => {
+          const deadline = Date.now() + 30000;
+          while (Date.now() < deadline) {
+            await new Promise(resolve => window.setTimeout(resolve, 500));
+            const response = await fetch('/api/jinky/status', { cache: 'no-store' });
+            const data = await readJsonResponse(response);
+            if (!response.ok) throw new Error(typeof data.error === 'string' ? data.error : 'Could not verify that Jinky stopped.');
+            const nextStatus = data as unknown as JinkyServiceStatus;
+            setStatus(nextStatus);
+            if (!nextStatus.processRunning && !nextStatus.ready) {
+              serviceStopped = true;
+              return;
+            }
+          }
+          throw new Error('Jinky did not stop within 30 seconds. The model was not changed.');
+        },
+        select: async modelPath => {
+          const response = await fetch('/api/jinky/model', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ modelPath }),
+          });
+          const data = await readJsonResponse(response);
+          if (!response.ok) throw new Error(typeof data.error === 'string' ? data.error : 'Could not select the installed local model.');
+          if (data.status && typeof data.status === 'object') setStatus(data.status as JinkyServiceStatus);
+        },
+        start: async modelPath => {
+          const response = await fetch('/api/jinky/start', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ modelPath }),
+          });
+          const data = await readJsonResponse(response);
+          if (!response.ok) throw new Error(typeof data.error === 'string' ? data.error : 'The model was selected, but Jinky could not be restarted.');
+        },
+        waitUntilReady: async () => {
+          const deadline = Date.now() + 180000;
+          while (Date.now() < deadline) {
+            const response = await fetch('/api/jinky/status', { cache: 'no-store' });
+            const data = await readJsonResponse(response);
+            if (!response.ok) throw new Error(typeof data.error === 'string' ? data.error : 'Could not verify the newly selected model.');
+            const nextStatus = data as unknown as JinkyServiceStatus;
+            setStatus(nextStatus);
+            if (nextStatus.ready) return;
+            if (!nextStatus.processRunning && nextStatus.lastError) throw new Error(nextStatus.lastError);
+            await new Promise(resolve => window.setTimeout(resolve, 1000));
+          }
+          throw new Error('The new local model is still loading. Check Jinky status before trying another switch.');
+        },
+        resumeVoice: async () => {
+          if (!resumeMic) return;
+          const response = await fetch('/api/jinky/voice/start', { method: 'POST' });
+          const data = await readJsonResponse(response);
+          if (!response.ok) throw new Error(typeof data.error === 'string' ? data.error : 'The model loaded, but the local voice sidecar could not be restarted.');
+          if (data.status && typeof data.status === 'object') setVoiceStatus(data.status as JinkyVoiceStatus);
+          setUseMic(true);
+        },
+      });
+      setNotice('Switched to ' + model.fileName + ' and confirmed that the local model is ready.');
+      recordActivity('Voice model switched and loaded', model.fileName, 'success');
+    } catch (cause) {
+      const message = cause instanceof Error ? cause.message : 'Could not switch the local model.';
+      setError(message);
+      setNotice(message);
+      recordActivity('Voice model switch failed', message, 'error');
+      if (resumeMic && !serviceStopped) setUseMic(true);
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
   const controlService = async (action: 'start' | 'stop') => {
     setBusyAction(action);
     setError(null);
@@ -2368,16 +2454,8 @@ export const JinkyServiceWorkspace: React.FC = () => {
     if (!rawPromptText) return;
     const modelCommand = resolveJinkyVoiceModelCommand(rawPromptText, status?.availableModels ?? []);
     if (modelCommand.kind === 'matched') {
-      if (status?.processRunning || status?.ready) {
-        const message = 'Stop Jinky before switching its local model. Your current conversation will remain available.';
-        setNotice(message);
-        recordActivity('Voice model switch deferred', message);
-        return;
-      }
-      await selectModel(modelCommand.model.path);
+      await switchModelFromVoice(modelCommand.model, useMic);
       if (options.clearInput) setPrompt('');
-      setNotice('Selected ' + modelCommand.model.fileName + '. Start Jinky to load the new local model.');
-      recordActivity('Voice model selected', modelCommand.model.fileName, 'success');
       return;
     }
     if (modelCommand.kind === 'ambiguous') {
