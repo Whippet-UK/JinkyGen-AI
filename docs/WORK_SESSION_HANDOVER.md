@@ -2253,3 +2253,11 @@ Blender-to-Unreal 5.9 game-asset exports now include source object scale and Eul
 - Current repository history after the transcript's checkpoint includes v1.6.547 Whisper model-download repair and v1.6.548–v1.6.551 documentation/CI follow-ups. Always use current `main` and current issue/phase records as the latest state; do not restart from v1.6.501 or repeat completed Blender/knowledge/voice reliability work.
 - No application code changed in v1.6.552; only the requirements crosswalk and project records were reconciled. Next work must remain strictly within the Jinky Jarvis-style completion scope, compare existing capabilities against both videos and the PDF, and make larger integrated implementation batches. Do not divert into unrelated PanelForge maintenance or reopen completed non-Jinky phases.
 
+
+
+## Windows CI TypeScript repair — v1.6.557 (2026-12-31)
+
+- Verified the v1.6.556 main-head Windows run `52896726393`: Python Voice Generator tests passed 7/7 and GIF FFmpeg tests passed 10/10; npm locked install and FFmpeg setup succeeded. TypeScript validation then failed on strict typing errors across eight source/test files; AudioDeck, remaining regression tests and production build were not reached.
+- Applied narrow fixes in `server/services/jinky-cua-services.ts`, `server/services/jinky-project-tool-services.ts`, `server/services/jinky-task-services.ts`, `src/components/jinky/JinkyLocalRagPanel.tsx`, `src/utils/jinkyOfficeExtraction.ts`, `tests/jinky-office-extraction.test.ts`, `tests/jinky-task-execution.test.ts`, and `tests/jinky-voice-code-filter.test.ts`.
+- Versioned record: v1.6.557. No dependency/model/credential change; no user-machine runtime test and no local test/build performed.
+- **Next action:** monitor the new Windows Actions run on the resulting main head. If TypeScript still fails, inspect exact logs and make only evidence-backed fixes; once lint passes, require AudioDeck API/bundle tests, all remaining Node/Jinky regression tests and production build before closing CI-001. Then continue the next connected Jarvis feature gap without reopening unrelated completed phases.
