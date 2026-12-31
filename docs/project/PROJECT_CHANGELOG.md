@@ -2,7 +2,7 @@
 
 - Added a dependency-free Office Open XML package writer that produces editable `.docx` files in the browser without uploading content.
 - Added a document editor/export panel and a single-line invoice template with seller/customer, invoice number, issue/due dates, quantity, unit price, currency, calculated totals and notes.
-- Included document styles/relationships, XML escaping, bounded inputs and invoice numeric validation. Added a focused test command and tests that reopen generated DOCX files through the existing Office text extractor.
+- Included document styles/relationships, XML escaping, bounded inputs and invoice numeric validation. Added a focused package-structure test command and tests that inspect the generated ZIP entries, Office Open XML parts, escaped text and calculated invoice totals.
 - **Validation:** source/test read-back only. The new tests, TypeScript check and production build have not been executed; real Word/LibreOffice visual compatibility remains to be checked.
 
 ## v1.6.588 — 2026-12-31 — Import exported calendar events into local Jinky knowledge
