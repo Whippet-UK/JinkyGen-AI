@@ -1,3 +1,7 @@
+## Jinky MCP output-schema-aware dependency planning — v1.6.537
+
+- Dynamic MCP capability notes now include the discovered output-schema summary as well as input schema, endpoint and exact tool identity. The local planner can use the declared output shape when choosing bounded dependency-reference paths for later MCP calls; execution still validates the referenced path against the actual completed JSON result.
+
 ## Jinky MCP declared output contracts — v1.6.533
 
 - MCP discovery now preserves bounded output-schema summaries alongside input schemas. The task planner uses these contracts when constructing safe `jinkyRef` dataflow between dependent tools, and schema changes alter the capability fingerprint so prepared approvals cannot silently target a changed contract.
