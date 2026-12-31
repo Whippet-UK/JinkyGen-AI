@@ -1202,3 +1202,11 @@ Additive record. Prior entries remain in git history.
 - **Implementation attempt (v1.6.566):** deduplicate restore dispatch by the exact preview nonce, reset that guard when the preview identity/content changes, and add a 15-second save-response timeout. The timeout clears the pending request and busy state, surfaces a retry message, and is cleared on response, preview change or component unmount.
 - **Affected files:** `src/components/jinky/JinkyCodePreviewPanel.tsx`, `tests/jinky-code-preview.test.ts`.
 - **Status:** **fix attempted; automated and browser validation pending.** The regression test source asserts the deduplication and timeout paths, but it has not been executed. Confirm with a stateful generated simulation, including a deliberately delayed save callback, a non-idempotent restore callback, preview reload and unmount.
+
+
+## JINKY-SIM-BRIDGE-TEST-001 — Simulation bridge lacked executable protocol-level regression coverage (2026-12-31)
+
+- **Observed gap:** earlier preview tests asserted that bridge methods and message names appeared in generated HTML, but did not execute the injected protocol code. Those assertions could not catch message lifecycle, callback, serialization or late-registration regressions.
+- **Implementation attempt (v1.6.567):** added a dependency-free Node `vm` harness that runs the actual injected preview shim with a controlled `window.parent` and message listener. Added coverage for save, restore, telemetry, registered action execution/result, queued restore before adapter registration, and rejection of non-parent messages.
+- **Affected files:** `tests/jinky-code-preview.test.ts`.
+- **Status:** **test harness implemented; execution pending.** The new tests have not been run. Execute `npm run test:jinky-code-preview` in the project environment and fix any failures before treating protocol behavior as verified. Browser/iframe integration remains a separate acceptance step.
