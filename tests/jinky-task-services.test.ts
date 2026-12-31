@@ -669,7 +669,7 @@ test('local task DAG resolves declared dependency outputs for approved MCP calls
             purpose: 'Search the local docs using the resolved query.',
             dependsOn: ['resolve-term'],
             outputFormats: ['mcp-result'],
-            inputs: { query: { jinkyRef: { nodeId: 'resolve-term', path: 'query' } } },
+            inputs: { query: { jinkyRef: { nodeId: 'resolve-term', path: 'result.query' } } },
           },
         ],
       });
