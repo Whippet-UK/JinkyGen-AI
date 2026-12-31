@@ -53,6 +53,8 @@ import { resolveJinkyAutonomousRoute, type JinkyAutonomousRoute, type JinkyDirec
 import { createTokenSpeedWatchdog, JINKY_SLOW_TOKEN_SPEED_THRESHOLD, type TokenSpeedState } from '../../utils/jinkyTokenSpeedWatchdog';
 import { JinkyTaskHistoryPanel } from './JinkyTaskHistoryPanel';
 import { JinkyTaskPlannerPanel } from './JinkyTaskPlannerPanel';
+import { JinkySimulationShelfPanel } from './JinkySimulationShelfPanel';
+import { inferJinkySimulationTitle, loadJinkySimulationShelf, saveJinkySimulationShelfItem, removeJinkySimulationShelfItem, JINKY_SIMULATION_SHELF_KEY, type JinkySavedSimulation } from '../../utils/jinkySimulationShelf';
 import { useInlineConfirm } from '../common/InlineConfirmDialog';
 import {
   DEFAULT_JINKY_RESPONSE_STYLE,
@@ -614,6 +616,7 @@ export const JinkyServiceWorkspace: React.FC = () => {
   const [messages, setMessages] = useState<ChatMessage[]>(readStoredMessages);
   const [taskHistoryRefreshToken, setTaskHistoryRefreshToken] = useState(0);
   const [liveSimulationState, setLiveSimulationState] = useState<{ previewId: string; state: unknown; capturedAt: string } | null>(null);
+  const [savedSimulations, setSavedSimulations] = useState<JinkySavedSimulation[]>(loadJinkySimulationShelf);
   const [activeProject, setActiveProject] = useState<JinkyProjectRecord | null>(null);
   const [activeProjectSessionId, setActiveProjectSessionId] = useState<string | null>(null);
   const [projectDirty, setProjectDirty] = useState(false);
@@ -687,6 +690,10 @@ export const JinkyServiceWorkspace: React.FC = () => {
   }, [cameraStream]);
 
   useEffect(() => { setLiveSimulationState(null); }, [previewMessageId]);
+  useEffect(() => {
+    try { localStorage.setItem(JINKY_SIMULATION_SHELF_KEY, JSON.stringify(savedSimulations)); }
+    catch { setNotice('The simulation shelf could not be saved in browser storage. Remove an older or larger simulation and try again.'); }
+  }, [savedSimulations]);
   const [previewLayout, setPreviewLayout] = useState<PreviewLayout>(readStoredPreviewLayout);
   const [resizingWidth, setResizingWidth] = useState(false);
   const [scrapeCommands, setScrapeCommands] = useState<ScrapeCommandMeta[]>([]);
@@ -3416,8 +3423,16 @@ export const JinkyServiceWorkspace: React.FC = () => {
   const activePreviewMessage = previewMessageId
     ? messages.find((message) => message.id === previewMessageId) ?? null
     : null;
-  const activePreviewArtifact = activePreviewMessage ? (previewArtifactsById.get(activePreviewMessage.id) ?? null) : null;
-  const previewOpen = Boolean(activePreviewMessage && activePreviewArtifact);
+  const activeSavedSimulation = previewMessageId
+    ? savedSimulations.find((item) => item.id === previewMessageId) ?? null
+    : null;
+  const activePreviewArtifact = activePreviewMessage
+    ? (previewArtifactsById.get(activePreviewMessage.id) ?? null)
+    : activeSavedSimulation
+      ? { html: activeSavedSimulation.html, kindLabel: activeSavedSimulation.kindLabel, characterCount: activeSavedSimulation.characterCount }
+      : null;
+  const activePreviewId = activePreviewMessage?.id ?? activeSavedSimulation?.id ?? null;
+  const previewOpen = Boolean(activePreviewId && activePreviewArtifact);
   const sideDocked = previewOpen && previewLayout.dockMode === 'right';
 
   const selectedModelShortName = status?.modelPath
@@ -5722,7 +5737,7 @@ export const JinkyServiceWorkspace: React.FC = () => {
               >
                 <JinkyCodePreviewPanel
                   artifact={activePreviewArtifact}
-                  previewId={activePreviewMessage.id}
+                  previewId={activePreviewId!}
                   autoPreview={autoPreview}
                   onAutoPreviewChange={setAutoPreview}
                   dockMode={previewLayout.dockMode}
@@ -5746,7 +5761,25 @@ export const JinkyServiceWorkspace: React.FC = () => {
                       responseLengthOverride: 'detailed',
                     });
                   }}
-                  onRuntimeState={(state) => setLiveSimulationState({ previewId: activePreviewMessage.id, state, capturedAt: new Date().toISOString() })}
+                  onRuntimeState={(state) => setLiveSimulationState({ previewId: activePreviewId!, state, capturedAt: new Date().toISOString() })}
+                  onSaveToShelf={(artifact) => {
+                    try {
+                      const id = activePreviewId ?? ('shelf-' + Date.now().toString(36));
+                      const item: JinkySavedSimulation = {
+                        id,
+                        title: inferJinkySimulationTitle(artifact.html, 'Jinky simulation'),
+                        html: artifact.html,
+                        kindLabel: artifact.kindLabel,
+                        characterCount: artifact.characterCount,
+                        savedAt: new Date().toISOString(),
+                      };
+                      setSavedSimulations(current => saveJinkySimulationShelfItem(current, item));
+                      recordActivity('Simulation saved to shelf', item.title, 'success');
+                    } catch (cause) {
+                      setNotice(cause instanceof Error ? cause.message : 'Could not save this simulation.');
+                    }
+                  }}
+                  isSavedToShelf={Boolean(activeSavedSimulation)}
                   onClose={() => setPreviewMessageId(null)}
                 />
               </div>
@@ -5836,6 +5869,21 @@ export const JinkyServiceWorkspace: React.FC = () => {
 
         <JinkyTaskPlannerPanel projectId={activeProject?.id} onTaskChanged={() => setTaskHistoryRefreshToken(value => value + 1)} />
         <JinkyTaskHistoryPanel refreshToken={taskHistoryRefreshToken} />
+        <JinkySimulationShelfPanel
+          items={savedSimulations}
+          onOpen={(item) => {
+            setPreviewMessageId(item.id);
+            setPreviewLayout(current => ({ ...current, dockMode: 'right' }));
+            recordActivity('Saved simulation reopened', item.title, 'success');
+            window.requestAnimationFrame(() => previewWrapperRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }));
+          }}
+          onDelete={(id) => {
+            const item = savedSimulations.find(entry => entry.id === id);
+            setSavedSimulations(current => removeJinkySimulationShelfItem(current, id));
+            if (previewMessageId === id && !messages.some(message => message.id === id)) setPreviewMessageId(null);
+            recordActivity('Saved simulation removed from shelf', item?.title ?? id);
+          }}
+        />
       </div>
       {confirmDialog}
     </main>
