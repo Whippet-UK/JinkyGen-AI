@@ -1,3 +1,7 @@
+## Simulation action catalogue boundary — v1.6.573
+
+The preview message receiver and local chat server now share one strict catalogue sanitizer for action IDs, descriptions, optional schemas, duplicate detection and size/count limits. Malformed catalogues are rejected instead of being silently truncated/filtered. Runtime acceptance remains pending.
+
 ## Simulation action argument schema — v1.6.570
 
 The active preview may register bounded JSON Schema-style argument metadata alongside an action. Jinky's proposal context includes that metadata; the preview rejects schema-invalid proposals and edited arguments before sending. This improves structured control but does not replace per-handler validation or explicit user approval. Automated and browser validation remain pending.
