@@ -222,7 +222,7 @@ interface JinkyCodePreviewPanelProps {
   onAskJinkyToFix?: (errors: string[]) => void;
   onClose: () => void;
   onRuntimeState?: (state: unknown) => void;
-  onSimulationActionsChange?: (actions: Array<{ id: string; description: string }>) => void;
+  onSimulationActionsChange?: (previewId: string, actions: Array<{ id: string; description: string }>) => void;
   proposedAction?: { actionId: string; arguments: Record<string, unknown> } | null;
   onSaveToShelf?: (artifact: PreviewArtifact) => void;
   isSavedToShelf?: boolean;
@@ -277,7 +277,8 @@ export const JinkyCodePreviewPanel: React.FC<JinkyCodePreviewPanelProps> = ({
     setSimulationActions([]);
     setSimulationArgs({});
     setSimulationResults([]);
-  }, [previewId, reloadNonce, artifact.html]);
+    onSimulationActionsChange?.(previewId, []);
+  }, [previewId, reloadNonce, artifact.html, onSimulationActionsChange]);
 
   useEffect(() => () => {
     if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
@@ -316,7 +317,7 @@ export const JinkyCodePreviewPanel: React.FC<JinkyCodePreviewPanelProps> = ({
           (item as { description: string }).description.length <= 120,
         ).slice(0, 20);
         setSimulationActions(safeActions);
-        onSimulationActionsChange?.(safeActions);
+        onSimulationActionsChange?.(previewId, safeActions);
         return;
       }
       if (data.type === 'simulation-command-result') {
