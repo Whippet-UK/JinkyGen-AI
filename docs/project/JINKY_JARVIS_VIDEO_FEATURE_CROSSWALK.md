@@ -1,3 +1,11 @@
+## Personal workflow capability audit — v1.6.588 (2026-12-31)
+
+- Local second-brain retrieval: the existing Jinky RAG index is browser-local and user-curated. It supports individual files, folder selection, Office text extraction, bounded hybrid retrieval with source/line citations, memory notes and knowledge backup import/export. v1.6.588 adds .ics calendar-export snapshots and readable VEVENT extraction. It does not silently crawl arbitrary folders or sync background changes.
+- Calendar access: the repository contains no live Google Calendar OAuth/API adapter. An .ics file exported by the user can now be imported as a static local snapshot. Live event listing/search, availability and event mutations are not implemented in PanelForge. Do not describe the ChatGPT-side Google Calendar connector as an app integration.
+- Editable documents/invoices: the audited code has Office document text extraction and local knowledge JSON backup export, but no end-to-end editable DOCX invoice/document generator was evidenced in this pass. This remains outstanding; do not treat HTML/JSON export or extracted Office text as an editable Office deliverable.
+- Approval boundary: calendar writes and any external document delivery must remain explicit, reviewable actions. No external write/delivery path was added in this change.
+- Validation: source and test files were read back through GitHub. Tests, TypeScript, production build, browser import/retrieval and Office compatibility were not executed.
+
 ## VID-02 — adjustable conversational character — v1.6.575
 
 **Improved, source-level delivery:** the existing Jinky workspace now exposes a persisted Humour selector with Off, Subtle wit and Playful levels. The local prompt builder applies a bounded directive, with explicit constraints for serious/high-stakes topics, accuracy, empathy, truthfulness and safety. This is a conversational style control, not a separate persona or identity. Automated and browser acceptance remain pending.
