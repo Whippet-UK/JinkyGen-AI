@@ -63,7 +63,7 @@ export function registerJinkyProjectToolServices(app: Express, deps: JinkyProjec
     res.on('close', abortIfClosed);
     res.setHeader('Cache-Control', 'no-store');
     try {
-      const read = await runProjectTool(req.params.projectId, 'workspace.read', input, { signal: controller.signal });
+      const read = await runProjectTool(req.params.projectId ?? '', 'workspace.read', input, { signal: controller.signal });
       const source = read.result as { path?: string; content?: string; sha256?: string; truncated?: boolean; sourceBytes?: number };
       if (source.path !== input.path || typeof source.content !== 'string' || typeof source.sha256 !== 'string' || !/^[a-f0-9]{64}$/i.test(source.sha256)) {
         return res.status(502).json({ error: 'Selected workspace file returned invalid content or checksum metadata.' });
