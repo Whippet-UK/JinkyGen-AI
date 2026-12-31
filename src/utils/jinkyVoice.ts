@@ -703,6 +703,33 @@ function encodeMono16kWavBase64(samples16k: Float32Array): string {
   return btoa(binary);
 }
 
+export const MAX_JINKY_STT_AUDIO_BASE64_CHARS = 8 * 1024 * 1024;
+
+export type JinkySttAudioPayloadValidation =
+  | { ok: true; audioBase64: string; mimeType: 'audio/wav' }
+  | { ok: false; status: 400 | 413 | 415; error: string };
+
+export function validateJinkySttAudioPayload(audioBase64Value: unknown, mimeTypeValue: unknown): JinkySttAudioPayloadValidation {
+  if (typeof audioBase64Value !== 'string' || !audioBase64Value.trim()) {
+    return { ok: false, status: 400, error: 'A base64-encoded WAV recording is required for speech recognition.' };
+  }
+  const audioBase64 = audioBase64Value.trim();
+  if (audioBase64.length > MAX_JINKY_STT_AUDIO_BASE64_CHARS) {
+    return { ok: false, status: 413, error: 'The microphone recording is too large. Keep each spoken turn shorter and try again.' };
+  }
+  const mimeType = typeof mimeTypeValue === 'string' && mimeTypeValue.trim()
+    ? mimeTypeValue.trim().toLowerCase().split(';', 1)[0]
+    : 'audio/wav';
+  if (mimeType !== 'audio/wav' && mimeType !== 'audio/x-wav') {
+    return { ok: false, status: 415, error: 'Jinky speech recognition currently accepts WAV audio only.' };
+  }
+  if (audioBase64.length < 60 || audioBase64.length % 4 !== 0 ||
+    !/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(audioBase64)) {
+    return { ok: false, status: 400, error: 'The microphone recording is not valid base64 WAV data. Please try speaking again.' };
+  }
+  return { ok: true, audioBase64, mimeType: 'audio/wav' };
+}
+
 export interface MicCaptureController {
   stop: () => void;
 }
