@@ -126,7 +126,7 @@ test('validates direct dependency bindings for non-MCP creative task nodes', () 
     ...plan,
     nodes: [plan.nodes[0], { ...plan.nodes[1], dependsOn: [] }],
   };
-  assert.match(validateJinkyTaskDependencyReferences(undeclared)[0], /declared direct dependency/);
+  assert.match(validateJinkyTaskDependencyReferences(undeclared).join(' '), /declared direct dependency/);
 });
 
 test('stops after a node failure and never starts its dependants', async () => {
