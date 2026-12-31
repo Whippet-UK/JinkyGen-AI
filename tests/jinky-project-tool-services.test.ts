@@ -439,3 +439,71 @@ test('local Jinky file editing returns a proposal only and preserves one-use ver
     await fs.rm(root, { recursive: true, force: true });
   }
 });
+
+
+test('local Jinky new-file drafting creates proposals only and uses the existing approval ticket to write', async () => {
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'panelforge-jinky-ai-create-'));
+  const previousRoot = process.env.JINKY_PROJECTS_DIR;
+  process.env.JINKY_PROJECTS_DIR = root;
+  const app = express();
+  app.use(express.json({ limit: '256kb' }));
+  let plannerCalls = 0;
+  registerJinkyProjectToolServices(app, {
+    isLocalRequest: () => true,
+    planWorkspaceCreate: async (instruction, filePath) => {
+      plannerCalls += 1;
+      assert.equal(instruction, 'Create a concise project notes document.');
+      assert.equal(filePath, 'docs/NOTES.md');
+      return { status: 'ready', message: 'Drafted a concise notes document.', content: '# Project notes\n\n- First item\n' };
+    },
+  });
+  const server = app.listen(0, '127.0.0.1');
+  try {
+    await new Promise<void>(resolve => server.once('listening', resolve));
+    const address = server.address();
+    if (!address || typeof address === 'string') throw new Error('Test server did not bind to a TCP port.');
+    const project = await createJinkyProjectRecord({ name: 'Local AI create test' });
+    const workspace = await getJinkyProjectWorkspaceRoot(project.id);
+    await fs.mkdir(path.join(workspace, 'docs'));
+    const filePath = path.join(workspace, 'docs', 'NOTES.md');
+    const base = `http://127.0.0.1:${address.port}/api/jinky/projects/${project.id}/tools/`;
+
+    const proposalResponse = await fetch(base + 'plan-create', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ path: 'docs/NOTES.md', instruction: 'Create a concise project notes document.' }),
+    });
+    assert.equal(proposalResponse.status, 200);
+    const proposalPayload = await proposalResponse.json() as any;
+    assert.equal(proposalPayload.ok, true);
+    assert.equal(proposalPayload.proposal.path, 'docs/NOTES.md');
+    assert.equal(proposalPayload.proposal.proposedContent, '# Project notes\n\n- First item\n');
+    assert.equal(plannerCalls, 1);
+    await assert.rejects(fs.access(filePath));
+
+    const existing = await fetch(base + 'plan-create', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ path: 'docs/NOTES.md', instruction: 'Create a concise project notes document.' }),
+    });
+    // The path is still absent because proposal generation does not write.
+    assert.equal(existing.status, 200);
+
+    const preparedResponse = await fetch(base + 'prepare', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ tool: 'workspace.create', input: { path: proposalPayload.proposal.path, content: proposalPayload.proposal.proposedContent } }),
+    });
+    assert.equal(preparedResponse.status, 201);
+    const prepared = await preparedResponse.json() as { approvalId: string };
+    await assert.rejects(fs.access(filePath));
+
+    const approved = await fetch(base + 'approve', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ approvalId: prepared.approvalId, approved: true }),
+    });
+    assert.equal(approved.status, 200);
+    assert.equal(await fs.readFile(filePath, 'utf8'), proposalPayload.proposal.proposedContent);
+  } finally {
+    await new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
+    if (previousRoot === undefined) delete process.env.JINKY_PROJECTS_DIR; else process.env.JINKY_PROJECTS_DIR = previousRoot;
+    await fs.rm(root, { recursive: true, force: true });
+  }
+});
