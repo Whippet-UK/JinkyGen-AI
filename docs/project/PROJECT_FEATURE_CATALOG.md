@@ -1,3 +1,7 @@
+## Adjustable Jinky conversational character — v1.6.575 (2026-12-31)
+
+The existing Jinky workspace now offers a persisted Humour preference (Off, Subtle wit, Playful). It changes conversational warmth/wit only and does not change Jinky's identity, tools, permissions or approval gates. High-stakes responses remain serious. Source and unit-test changes are committed; runtime acceptance pending.
+
 ## Simulation action schema grammar — v1.6.574 (2026-12-31)
 
 The shared catalogue sanitizer now validates the supported JSON schema subset recursively, including nested property/item types, required-key consistency, bounded counts/depth, valid ranges and supported keywords. Unsupported schema constructs are rejected rather than silently ignored. Automated and browser acceptance remain pending.
