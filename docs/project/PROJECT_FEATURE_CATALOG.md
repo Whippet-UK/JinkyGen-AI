@@ -1,3 +1,7 @@
+## Jinky workspace results retained in conversation — v1.6.534
+
+- Managed workspace task results (bounded file contents, indexes, quarantine records and file-change metadata) are now included in the assistant completion summary and persisted through the existing project conversation event path, rather than existing only as transient planner-panel state.
+
 ## Jinky dependency-bound MCP argument flow — v1.6.533
 
 - MCP task nodes can consume structured outputs from explicitly declared direct dependencies using the bounded `jinkyRef` marker. References are resolved only after the dependency succeeds, against its returned JSON output, and are rejected if the source node is not a declared dependency, the result path is missing/unsafe, or the resolved argument object exceeds the 16 KB bound.
