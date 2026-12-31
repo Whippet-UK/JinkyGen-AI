@@ -1,3 +1,9 @@
+## v1.6.583 — 2026-12-31 — Apply TTS echo suppression during post-playback grace
+
+- Fixed a guard that only invoked echo matching while the TTS speaking flag was true. That bypassed the newly added six-second grace period once playback ended, even though delayed STT transcripts could still arrive.
+- Echo suppression is now evaluated for every transcript (except explicit stop/clear commands); the shared helper decides whether the live playback/grace window is active. Genuine non-matching speech remains eligible to interrupt or start a request.
+- Source verified after commit. No tests, typecheck, build or live microphone acceptance were run.
+
 ## v1.6.582 — 2026-12-31 — Retain TTS echo context for delayed transcription
 
 - Kept the bounded recent spoken-text history available for a six-second grace period after playback ends. The local Whisper transcription request can finish after Kokoro playback has stopped; clearing echo context immediately at the playback callback allowed delayed self-echo transcripts to be mistaken for new user speech.
