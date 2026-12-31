@@ -698,6 +698,17 @@ test('local task DAG resolves declared dependency outputs for approved MCP calls
     assert.equal(proposal.nodeReadiness.every((node: any) => node.permission === 'external-write'), true);
     assert.equal(calls, 0);
 
+    const undeclaredDependencyPlan = JSON.parse(JSON.stringify(proposal.preview.plan));
+    undeclaredDependencyPlan.nodes[1].dependsOn = [];
+    const rejectedReference = await fetch(base + '/api/jinky/tasks/prepare', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ plan: undeclaredDependencyPlan }),
+    });
+    assert.equal(rejectedReference.status, 400);
+    const rejectedReferencePayload = await rejectedReference.json() as any;
+    assert.match(rejectedReferencePayload.errors.join(' '), /declared direct dependencies/);
+    assert.equal(calls, 0);
+
     const preparedResponse = await fetch(base + '/api/jinky/tasks/prepare', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ plan: proposal.preview.plan }),
