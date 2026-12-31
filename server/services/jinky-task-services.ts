@@ -570,8 +570,8 @@ export function registerJinkyTaskServices(app: Express, deps: JinkyTaskServicesD
     syncJinkyMcpTaskCapabilities(deps.listMcpTaskTools, deps.executeMcpTool);
     const preview = validateJinkyTaskPlan(req.body?.plan);
     if (!preview.ok) return res.status(400).json({ ok: false, errors: preview.errors });
-    const mcpReferenceErrors = validateJinkyTaskDependencyReferences(preview.plan);
-    if (mcpReferenceErrors.length) return res.status(400).json({ ok: false, errors: mcpReferenceErrors });
+    const dependencyReferenceErrors = validateJinkyTaskDependencyReferences(preview.plan);
+    if (dependencyReferenceErrors.length) return res.status(400).json({ ok: false, errors: dependencyReferenceErrors });
     const expectedProjectId = typeof req.body?.projectId === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(req.body.projectId)
       ? req.body.projectId : undefined;
     const workspaceErrors = validateJinkyProjectWorkspaceTaskPlan(preview.plan, expectedProjectId);
@@ -645,8 +645,8 @@ export function registerJinkyTaskServices(app: Express, deps: JinkyTaskServicesD
         if (unlistedMcpNodes.length) throw new Error('The local model proposed an MCP tool outside the current relevant allowlisted catalogue.');
         const validatedPlan = validateJinkyTaskPlan(parsedPlan);
         if (!validatedPlan.ok) throw new Error(validatedPlan.errors.join(' '));
-        const mcpReferenceErrors = validateJinkyTaskDependencyReferences(validatedPlan.plan);
-        if (mcpReferenceErrors.length) throw new Error(mcpReferenceErrors.join(' '));
+        const dependencyReferenceErrors = validateJinkyTaskDependencyReferences(validatedPlan.plan);
+        if (dependencyReferenceErrors.length) throw new Error(dependencyReferenceErrors.join(' '));
         const workspaceErrors = validateJinkyProjectWorkspaceTaskPlan(validatedPlan.plan, hints.projectId);
         if (workspaceErrors.length) throw new Error(workspaceErrors.join(' '));
         const mcpErrors = validateJinkyMcpTaskPlan(validatedPlan.plan);
