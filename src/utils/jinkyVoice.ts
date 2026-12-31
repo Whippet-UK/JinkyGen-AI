@@ -737,12 +737,12 @@ export function validateJinkySttAudioPayload(audioBase64Value: unknown, mimeType
 export function isLikelyJinkyTtsEcho(transcript: string, spokenTexts: readonly string[]): boolean {
   const normalize = (value: string) => value
     .toLocaleLowerCase()
-    .replace(/[^\\p{L}\\p{N}]+/gu, ' ')
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
     .trim()
-    .replace(/\\s+/g, ' ');
+    .replace(/\s+/g, ' ');
   const text = normalize(transcript);
   if (!text) return false;
-  const compactText = text.replace(/\\s/g, '');
+  const compactText = text.replace(/\s/g, '');
   if (compactText.length >= 8 && spokenTexts.some((spoken) => normalize(spoken).includes(text))) return true;
 
   const words = text.split(' ').filter(Boolean);
