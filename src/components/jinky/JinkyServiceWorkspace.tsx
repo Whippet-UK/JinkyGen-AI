@@ -622,9 +622,12 @@ export const JinkyServiceWorkspace: React.FC = () => {
   const [workspaceEntries, setWorkspaceEntries] = useState<WorkspaceEntry[]>([]);
   const [workspaceFilePath, setWorkspaceFilePath] = useState('');
   const [workspaceFiles, setWorkspaceFiles] = useState<WorkspaceFile[]>([]);
-  const [attachedPhotos, setAttachedPhotos] = useState<JinkyAttachedPhoto[]>([]);\n  const [cameraStream, setCameraStream] = useState<MediaStream | null>(null);\n  const [cameraError, setCameraError] = useState<string | null>(null);
+  const [attachedPhotos, setAttachedPhotos] = useState<JinkyAttachedPhoto[]>([]);
+  const [cameraStream, setCameraStream] = useState<MediaStream | null>(null);
+  const [cameraError, setCameraError] = useState<string | null>(null);
   const [composerDragActive, setComposerDragActive] = useState(false);
-  const photoInputRef = useRef<HTMLInputElement>(null);\n  const cameraVideoRef = useRef<HTMLVideoElement>(null);
+  const photoInputRef = useRef<HTMLInputElement>(null);
+  const cameraVideoRef = useRef<HTMLVideoElement>(null);
   const plannerKnowledgeContextRef = useRef(new Map<string, string>());
   const [pendingPatch, setPendingPatch] = useState<PendingPatch | null>(null);
   const [workspaceBusy, setWorkspaceBusy] = useState(false);
