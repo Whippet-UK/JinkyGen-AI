@@ -1079,6 +1079,12 @@ export const JinkyCreativeRoutePlanner: React.FC<{ initialBrief: string; project
         if (Array.isArray(result?.records)) {
           return [`WORKSPACE QUARANTINE\n${result.records.slice(0, 80).map((record: unknown) => JSON.stringify(record).slice(0, 800)).join('\n')}`];
         }
+        if (typeof result?.path === 'string') {
+          return [`WORKSPACE CHANGE: ${result.path}${typeof result.sha256 === 'string' ? `\nSHA-256: ${result.sha256}` : ''}`];
+        }
+        if (typeof result?.destinationPath === 'string') {
+          return [`WORKSPACE CHANGE: ${String(result.sourcePath ?? '')} → ${result.destinationPath}`];
+        }
         return [];
       });
       setTaskOutputPreview(workspaceDetails.join('\n\n').slice(0, 24000));
