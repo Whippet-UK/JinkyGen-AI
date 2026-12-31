@@ -1,3 +1,7 @@
+## Jinky meeting and reminder integration routing — v1.6.533
+
+- Auto Orchestrate recognises meeting, appointment, reminder and to-do workflows as productivity resources. Schedule/book/set/remind actions are routed as mutating operations requiring explicit task approval; retrieval and inspection remain read-only unless combined with a write.
+
 ## Jinky Computer Use unified task history — v1.6.532
 
 - Explicitly consented live Computer Use sessions now create a standard Jinky task-history record with preflight/running events and a single `computer-use:live-session` node. The final session status, step count and summary are retained through the same task history used by creative and MCP workflows.
