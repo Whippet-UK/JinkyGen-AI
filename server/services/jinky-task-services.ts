@@ -237,6 +237,7 @@ export function registerJinkyTaskServices(app: Express, deps: JinkyTaskServicesD
   app.get('/api/jinky/tasks/catalogue', async (req, res) => {
     if (!deps.isLocalRequest(req)) return res.status(403).json({ error: 'Jinky task route catalogue is available only on this PC.' });
     try { refreshJinkyMcpTaskExecutors(); } catch (error) { return res.status(503).json({ error: error instanceof Error ? error.message : 'MCP task catalogue is unavailable.' }); }
+    syncJinkyMcpTaskCapabilities();
     const registeredExecutors = listRegisteredJinkyTaskExecutors();
     const executorKeys = new Set(registeredExecutors.map(item => `${item.capabilityId}:${item.operation}`));
     const capabilities = await Promise.all(listRegisteredCreativeCapabilities().map(async capability => ({
