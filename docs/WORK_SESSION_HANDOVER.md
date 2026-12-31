@@ -1,3 +1,12 @@
+## 218. Hybrid Voice Generator Windows CI fixture correction (v1.6.553, 2026-12-31)
+
+- Verified current `main` at start: `46d07f560f619494de7e9c9bc33ec3fce4244953`; repository is unprotected and direct main delivery is permitted.
+- Inspected Windows Actions run [52892516506](https://github.com/Whippet-UK/PanelForge/actions/runs/52892516506). The NumPy/SciPy setup succeeded and the seven-test Python suite ran; two hybrid tests failed because test stubs wrote plain bytes (`b"xtts"`, `b"row"`) into fake engine output files that the real WAV reader correctly rejected. The other five Python tests passed.
+- Corrected only the two hybrid test stubs in `tests/voice_generator_backend_test.py` to emit a small valid 24 kHz mono PCM WAV through Python's standard-library `wave` module. Production Voice Generator code, dependencies, models and runtime settings are unchanged.
+- Updated changelog, issue register, phase delivery log and history index. No local Python execution is available in this GitHub-only session.
+- **Status:** test-fixture correction committed; CI validation pending. Inspect the new Windows Actions run through Python, TypeScript, AudioDeck API tests and production build. Keep CI-001 open until all complete successfully.
+- **Next action:** check the run on the resulting main head; fix any newly exposed in-scope test/workflow defects without changing the user's local-first Jinky architecture. Separately, live Windows Whisper STT acceptance remains user-runtime pending.
+
 ## 217. Jinky microphone capture isolation (v1.6.510, 2026-12-30)
 
 - In `src/utils/jinkyVoice.ts`, routed the mic ScriptProcessor through a zero-gain node before the destination. The browser still drives `onaudioprocess`, but captured microphone samples are not sent to the speakers.
