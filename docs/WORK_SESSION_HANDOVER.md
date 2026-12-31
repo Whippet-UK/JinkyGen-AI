@@ -6,6 +6,14 @@
 - No dependencies changed. **Validation:** GitHub source/doc writes only; tests, typecheck, build and browser runtime not executed.
 - **Next:** execute the focused bridge/catalogue tests and TypeScript/build checks in a runnable project environment; then complete real browser save/reopen/restore/action acceptance. Continue the Jarvis parity backlog after that.
 
+## 235. Simulation action catalogue boundary consistency (v1.6.573, 2026-12-31)
+
+- Added `sanitizeJinkySimulationActionCatalog` in `src/utils/jinkySimulationActions.ts` and reused it at both the preview iframe message boundary and server chat request boundary.
+- It rejects non-list payloads, >20 actions, invalid/duplicate IDs, blank or >120-character descriptions, non-object/oversized schemas and total catalogues >4,000 serialized characters. Valid descriptions are trimmed. This prevents the preview and model context from silently seeing different allowlists.
+- Added regression cases for valid normalization, malformed payloads, duplicate IDs, invalid/oversized schemas, count cap and blank descriptions.
+- No dependencies changed. **Validation:** GitHub source/doc writes only; tests, typecheck, build and browser runtime not executed.
+- **Next:** execute the focused bridge/catalogue tests and TypeScript/build checks in a runnable project environment; then complete real browser save/reopen/restore/action acceptance. Continue the Jarvis parity backlog after that.
+
 ## 234. Generated preview schema syntax correction (v1.6.572, 2026-12-31)
 
 - Corrected the object-root schema check in the injected iframe bridge to valid plain JavaScript; the previous TypeScript assertion was invalid in the generated script.
