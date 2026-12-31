@@ -1,3 +1,11 @@
+## 231. Typed simulation action contracts (v1.6.569, 2026-12-31)
+
+- Extended `window.PanelForgeJinky.registerAction(id, description, handler, argumentSchema?)` with optional JSON Schema-style argument metadata, capped at 2,000 serialized characters.
+- Preview publishes, filters and displays schemas; workspace carries them to `/api/jinky/chat`; server validates the envelope and tells Jinky to ground proposals in declared fields/constraints without inventing missing constraints.
+- Existing three-argument registrations remain compatible. Explicit Send approved action control remains unchanged.
+- Updated `tests/jinky-code-preview.test.ts` VM test to assert schema publication.
+- **Validation:** source/doc writes only. Tests, typecheck, build and browser runtime were not run. Inspect TS typing in the action filtering pipeline and run focused tests when a project execution environment is available.
+
 ## 230. Deterministic generated-simulation restore lifecycle (v1.6.568, 2026-12-31)
 
 - Repository: `Whippet-UK/PanelForge`, branch `main`.
