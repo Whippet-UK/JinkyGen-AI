@@ -36,6 +36,8 @@ export const JinkyMcpAdapterPanel: React.FC<{
   const [activeCall, setActiveCall] = useState<{ serverId: string; toolName: string } | null>(null);
   const [callArgsText, setCallArgsText] = useState('{}');
   const [callResult, setCallResult] = useState<{ serverId: string; toolName: string; text: string; isError: boolean } | null>(null);
+  const [mcpPrompts, setMcpPrompts] = useState<Record<string, string>>({});
+  const [mcpProposal, setMcpProposal] = useState<{ serverId: string; toolName: string; summary: string } | null>(null);
 
   const loadStatus = useCallback(async () => {
     setLoading(true);
@@ -159,6 +161,43 @@ export const JinkyMcpAdapterPanel: React.FC<{
     }
   };
 
+  const askJinkyToPlanTool = async (server: McpServerConfig) => {
+    const prompt = (mcpPrompts[server.id] ?? '').trim();
+    if (!prompt || !server.enabled || server.allowedTools.length === 0) return;
+    setBusyId(server.id);
+    setError('');
+    setNotice('');
+    setMcpProposal(null);
+    try {
+      const response = await fetch(`/api/jinky/mcp/servers/${encodeURIComponent(server.id)}/plan`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ prompt }),
+      });
+      const data = await response.json() as {
+        ok?: boolean;
+        proposal?: { toolName?: string; arguments?: Record<string, unknown>; summary?: string };
+        message?: string;
+        error?: string;
+      };
+      if (!response.ok) throw new Error(data.error || 'Jinky could not plan an MCP tool call.');
+      if (!data.ok || !data.proposal) throw new Error(data.message || 'Jinky needs more information to choose a safe allowlisted tool.');
+      const { toolName, arguments: args, summary } = data.proposal;
+      if (!toolName || !server.allowedTools.includes(toolName) || !args || typeof args !== 'object' || Array.isArray(args)) {
+        throw new Error('The proposed tool is no longer allowlisted. Refresh the server and its tool permissions.');
+      }
+      setActiveCall({ serverId: server.id, toolName });
+      setCallArgsText(JSON.stringify(args, null, 2));
+      setMcpProposal({ serverId: server.id, toolName, summary: summary || 'Jinky selected this allowlisted MCP tool.' });
+      setNotice(`Jinky proposed ${toolName}. Review the JSON arguments, then use Confirm & Run to approve the invocation.`);
+      onActivity?.('Prepared local MCP tool proposal', `${server.name} · ${toolName} · awaiting explicit confirmation`);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Jinky MCP planning failed.');
+    } finally {
+      setBusyId(null);
+    }
+  };
+
   const runTool = async (server: McpServerConfig, toolName: string) => {
     setError('');
     setNotice('');
@@ -194,6 +233,7 @@ export const JinkyMcpAdapterPanel: React.FC<{
       if (!response.ok) throw new Error(data.error || `MCP tool call failed (${response.status}).`);
       const formatted = JSON.stringify(data.result ?? null, null, 2);
       setCallResult({ serverId: server.id, toolName, text: formatted, isError: false });
+      setMcpProposal(null);
       setNotice(`Ran "${toolName}" on "${server.name}".`);
       onActivity?.('Ran local MCP tool', `${server.name} · ${toolName}`);
     } catch (cause) {
@@ -318,6 +358,29 @@ export const JinkyMcpAdapterPanel: React.FC<{
                 </div>
               </div>
               {server.lastError && <p className="text-amber-300">{server.lastError}</p>}
+              {server.enabled && server.allowedTools.length > 0 && server.discoveredTools.length > 0 && (
+                <div className="rounded border border-cyan-900/60 bg-cyan-950/10 p-2">
+                  <p className="text-[10px] font-semibold text-cyan-200">Ask Jinky to use this integration</p>
+                  <p className="mt-1 text-[9px] text-slate-400">Jinky can choose only from this server's enabled, allowlisted tools. It prepares arguments for review; nothing runs until you confirm.</p>
+                  <textarea
+                    rows={2}
+                    value={mcpPrompts[server.id] ?? ''}
+                    disabled={busyId === server.id}
+                    onChange={event => setMcpPrompts(current => ({ ...current, [server.id]: event.target.value }))}
+                    maxLength={2000}
+                    placeholder="Describe what you want this integration to do…"
+                    className="mt-1 w-full rounded border border-slate-700 bg-[#0A0D12] px-2 py-1 text-[10px] text-slate-100"
+                  />
+                  <button
+                    type="button"
+                    disabled={busyId === server.id || !(mcpPrompts[server.id] ?? '').trim()}
+                    onClick={() => void askJinkyToPlanTool(server)}
+                    className="mt-1 rounded border border-cyan-700 px-2 py-1 text-[10px] text-cyan-100 disabled:opacity-40"
+                  >
+                    {busyId === server.id ? 'Jinky is planning locally…' : 'Plan an allowlisted tool call'}
+                  </button>
+                </div>
+              )}
               {server.discoveredTools.length > 0 && (
                 <div className="space-y-1 border-t border-slate-800 pt-1.5">
                   <p className="flex items-center gap-1 text-[9px] uppercase tracking-wide text-slate-500">
@@ -368,6 +431,9 @@ export const JinkyMcpAdapterPanel: React.FC<{
                         </div>
                         {isSelected && (
                           <div className="ml-5 space-y-1.5 rounded border border-slate-700 bg-[#0A0D12] p-2">
+                            {mcpProposal?.serverId === server.id && mcpProposal.toolName === tool.name && (
+                              <p className="text-[10px] text-cyan-200">Jinky proposal: {mcpProposal.summary}</p>
+                            )}
                             <div className="flex items-center justify-between gap-2 text-[9px] text-slate-400">
                               <span>JSON arguments for <code className="text-slate-200">{tool.name}</code></span>
                               <button
