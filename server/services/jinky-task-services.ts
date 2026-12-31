@@ -267,7 +267,7 @@ function syncJinkyMcpTaskCapabilities(
       permission: 'external-write',
       notes: `MCP serverId=${tool.serverId}; exact toolName=${tool.toolName}; input schema=${tool.inputSchemaSummary}; description=${tool.description}. node.inputs must be the exact JSON argument object for this tool. The server and tool are rechecked against the live allowlist at execution.`,
       healthCheck: async () => getTools().some(item =>
-        item.serverId === tool.serverId && item.toolName === tool.toolName &&
+        item.serverId === tool.serverId && item.endpoint === tool.endpoint && item.toolName === tool.toolName &&
         item.inputSchemaSummary === tool.inputSchemaSummary && item.description === tool.description
       ) ? 'available' : 'unavailable',
     });
