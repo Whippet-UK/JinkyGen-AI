@@ -93,7 +93,7 @@ export function refreshJinkyMcpTaskExecutors(): void {
             throw new Error('MCP tool arguments exceeded the 16 KB safety limit.');
           }
           if (context.signal?.aborted) throw new DOMException('Task cancelled.', 'AbortError');
-          const result = await runJinkyMcpToolApproved(serverId, tool.toolName, args, true);
+          const result = await runJinkyMcpToolApproved(serverId, tool.toolName, args, true, undefined, context.signal);
           if (context.signal?.aborted) throw new DOMException('Task cancelled.', 'AbortError');
           return {
             message: `Completed the explicitly approved MCP tool call ${tool.toolName} on ${tool.serverName}.`,
