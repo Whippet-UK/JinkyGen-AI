@@ -3595,6 +3595,7 @@ export const JinkyServiceWorkspace: React.FC = () => {
                     onClick={() => {
                       setVoiceCardFeedback({ tone: 'info', text: `Synthesizing test sample (${voiceSettings.voice}, ${voiceSettings.speed.toFixed(2)}x)…` });
                       speechQueueRef.current?.cancelAll();
+                      ttsEchoTextsRef.current = ['Hello, Jinky local voice is ready on CPU.'];
                       speechQueueRef.current?.enqueue('Hello, Jinky local voice is ready on CPU.', getActiveVoiceOverrides());
                     }}
                     disabled={voiceBusy || voiceInstalling}
