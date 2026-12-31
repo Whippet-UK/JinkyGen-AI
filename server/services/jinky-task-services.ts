@@ -57,6 +57,7 @@ import { registerJinkyImageStudioInpaintExecutor } from './jinky-image-studio-in
 import { registerJinkyImageStudioVectorizeExecutor } from './jinky-image-studio-vectorize-adapter.ts';
 import { registerJinkyWebsiteBuilderExecutor } from './jinky-website-builder-adapter.ts';
 import { registerJinkyProjectWorkspaceTaskExecutors, validateJinkyProjectWorkspaceTaskPlan } from './jinky-project-workspace-task-adapter.ts';
+import { refreshJinkyMcpTaskExecutors, validateJinkyMcpTaskPlan } from './jinky-mcp-task-adapter.ts';
 import { registerJinkyGameBuilderExecutor } from './jinky-game-starter-adapter.ts';
 import { registerJinkyRenderStudioEditExecutor } from './jinky-render-studio-edit-adapter.ts';
 import { registerJinkyRenderStudioSetModelExecutor } from './jinky-render-studio-model-adapter.ts';
@@ -135,6 +136,7 @@ export interface JinkyTaskServicesDeps {
 /** Local-only task preview and explicit one-use execution approval gateway. */
 export function registerJinkyTaskServices(app: Express, deps: JinkyTaskServicesDeps): void {
   if (!projectWorkspaceExecutorsUnregister) projectWorkspaceExecutorsUnregister = registerJinkyProjectWorkspaceTaskExecutors();
+  refreshJinkyMcpTaskExecutors();
   if (!audioDeckExecutorUnregister) audioDeckExecutorUnregister = registerJinkyAudioDeckTaskExecutor();
   if (!audioDeckSummaryExecutorUnregister) audioDeckSummaryExecutorUnregister = registerJinkyAudioDeckProjectSummaryExecutor();
   if (!audioDeckJobStatusExecutorUnregister) audioDeckJobStatusExecutorUnregister = registerJinkyAudioDeckJobStatusExecutor();
@@ -181,6 +183,7 @@ export function registerJinkyTaskServices(app: Express, deps: JinkyTaskServicesD
   if (!gifStoryInterpolateExecutorUnregister) gifStoryInterpolateExecutorUnregister = registerJinkyGifStoryInterpolateExecutor();
   app.get('/api/jinky/tasks/catalogue', async (req, res) => {
     if (!deps.isLocalRequest(req)) return res.status(403).json({ error: 'Jinky task route catalogue is available only on this PC.' });
+    try { refreshJinkyMcpTaskExecutors(); } catch (error) { return res.status(503).json({ error: error instanceof Error ? error.message : 'MCP task catalogue is unavailable.' }); }
     const registeredExecutors = listRegisteredJinkyTaskExecutors();
     const executorKeys = new Set(registeredExecutors.map(item => `${item.capabilityId}:${item.operation}`));
     const capabilities = await Promise.all(listRegisteredCreativeCapabilities().map(async capability => ({
@@ -460,12 +463,15 @@ export function registerJinkyTaskServices(app: Express, deps: JinkyTaskServicesD
 
   app.post('/api/jinky/tasks/prepare', (req, res) => {
     if (!deps.isLocalRequest(req)) return res.status(403).json({ error: 'Jinky task planning is available only on this PC.' });
+    try { refreshJinkyMcpTaskExecutors(); } catch (error) { return res.status(503).json({ error: error instanceof Error ? error.message : 'MCP task catalogue is unavailable.' }); }
     const preview = validateJinkyTaskPlan(req.body?.plan);
     if (!preview.ok) return res.status(400).json({ ok: false, errors: preview.errors });
     const expectedProjectId = typeof req.body?.projectId === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(req.body.projectId)
       ? req.body.projectId : undefined;
     const workspaceErrors = validateJinkyProjectWorkspaceTaskPlan(preview.plan, expectedProjectId);
     if (workspaceErrors.length) return res.status(400).json({ ok: false, errors: workspaceErrors });
+    const mcpErrors = validateJinkyMcpTaskPlan(preview.plan);
+    if (mcpErrors.length) return res.status(400).json({ ok: false, errors: mcpErrors });
     try {
       const ticket = prepareJinkyTaskApproval(preview);
       return res.status(201).json({ ...ticket, preview });
@@ -513,6 +519,8 @@ export function registerJinkyTaskServices(app: Express, deps: JinkyTaskServicesD
         if (!validatedPlan.ok) throw new Error(validatedPlan.errors.join(' '));
         const workspaceErrors = validateJinkyProjectWorkspaceTaskPlan(validatedPlan.plan, hints.projectId);
         if (workspaceErrors.length) throw new Error(workspaceErrors.join(' '));
+        const mcpErrors = validateJinkyMcpTaskPlan(validatedPlan.plan);
+        if (mcpErrors.length) throw new Error(mcpErrors.join(' '));
         const nodeReadiness = validatedPlan.plan.nodes.map(node => {
           const capability = getRegisteredCreativeCapability(node.capabilityId)!;
           return {
