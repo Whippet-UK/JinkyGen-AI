@@ -626,3 +626,8 @@
 - Re-selecting one folder through the existing folder picker now refreshes changed files and removes indexed paths no longer present, but only within that selected folder and the active scope/project.
 - Reconciliation is skipped if any selected file is unsupported, unreadable, invalid or rejected by index limits. This avoids treating a partial scan as authoritative and deleting valid existing knowledge.
 - The UI reports added, refreshed, removed and skipped counts. Added scoped-reconciliation and unsafe-prefix tests.
+
+
+## Local knowledge indexing UX
+- Added live per-file indexing progress text for large folder/file selections and finalisation feedback.
+- Expanded both folder and individual-file picker filters to expose supported iCalendar and Office formats, matching the importer’s actual supported types.
