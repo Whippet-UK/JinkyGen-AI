@@ -3,7 +3,7 @@
 ### Repository state
 - Repository: `Whippet-UK/PanelForge`, branch `main`.
 - Implementation commits: preview action bridge `dff4e5d0c102a8cba2dbd8c03eac189ed79f8337`; builder export/argument hardening `116a65ac95bcd3a553c0d0c59f8a9e57b16035b8`; 20-action cap `7908723bbee23427e4217f2b9212ac028538af81`; server prompt guidance `2bbe27f80840334b237cb0b558f9c6f54db11e41`; source tests `828fab4ac152a03104b5feb916636e533ea1ab3f`.
-- Files: `src/components/jinky/JinkyCodePreviewPanel.tsx`, `server.ts`, `tests/jinky-preview-bridge.test.ts`, and the six project tracking records.
+- Files: `src/components/jinky/JinkyCodePreviewPanel.tsx`, `server.ts`, `tests/jinky-code-preview.test.ts`, and the six project tracking records.
 
 ### Delivered
 - Added `window.PanelForgeJinky.registerAction(id, description, handler)` to the isolated preview bridge. A preview can advertise up to 20 named local handlers; handlers receive JSON-only payloads.
@@ -20,7 +20,7 @@
 
 ### Truthful status
 - **Source implementation:** committed; latest source commit `7908723bbee23427e4217f2b9212ac028538af81`.
-- **Latest main head after records:** `bb38cc010ab9ec9941001d7ffccb5031fa0a3bc8`.
+- **Main head immediately before the latest handover-record update:** `bb38cc010ab9ec9941001d7ffccb5031fa0a3bc8`.
 - **Automated test/build:** not run in this session.
 - **Browser/runtime:** not run; preview must opt in by registering handlers.
 - **User acceptance:** pending.
