@@ -3421,14 +3421,15 @@ export const JinkyServiceWorkspace: React.FC = () => {
                 </div>
               </div>
               <div className="flex flex-wrap items-center gap-2 shrink-0">
-                {voiceStatus && !voiceStatus.ttsReady && voiceStatus.modelExists && voiceStatus.voicesExists && (
+                {voiceStatus?.scriptExists && voiceStatus.modelExists && voiceStatus.voicesExists && (
                   <button
                     type="button"
                     onClick={() => void installVoicePackages()}
                     disabled={voiceInstalling || voiceBusy}
+                    title="Install or repair Kokoro speech output, Faster-Whisper microphone recognition, and the local Whisper model cache."
                     className="inline-flex items-center gap-1.5 rounded-md border border-amber-500/50 bg-amber-500/15 px-2.5 py-1.5 text-[11px] font-medium text-amber-200 hover:bg-amber-500/25 disabled:opacity-50 whitespace-nowrap"
                   >
-                    {voiceInstalling ? 'Installing Packages…' : 'Install Voice Packages'}
+                    {voiceInstalling ? 'Installing Voice & Mic…' : 'Install / Repair Voice & Mic'}
                   </button>
                 )}
                 {voiceStatus?.sidecarOnline && voiceStatus.ttsReady && (
