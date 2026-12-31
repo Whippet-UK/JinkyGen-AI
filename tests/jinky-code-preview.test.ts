@@ -259,3 +259,11 @@ test('sanitizes the simulation action catalogue consistently and rejects ambiguo
   assert.equal(sanitizeJinkySimulationActionCatalog(Array.from({ length: 21 }, (_, index) => ({ id: 'action-' + index, description: 'Action' }))).ok, false);
   assert.equal(sanitizeJinkySimulationActionCatalog([{ id: 'empty-description', description: '  ' }]).ok, false);
 });
+
+
+test('rejects unsupported and malformed nested simulation argument schema definitions', () => {
+  assert.equal(sanitizeJinkySimulationActionCatalog([{ id: 'bad-child', description: 'Bad child', argumentSchema: { type: 'object', properties: { value: 'integer' } } }]).ok, false);
+  assert.equal(sanitizeJinkySimulationActionCatalog([{ id: 'bad-required', description: 'Bad required', argumentSchema: { type: 'object', properties: { value: { type: 'number' } }, required: ['missing'] } }]).ok, false);
+  assert.equal(sanitizeJinkySimulationActionCatalog([{ id: 'bad-range', description: 'Bad range', argumentSchema: { type: 'object', properties: { value: { type: 'number', minimum: 9, maximum: 2 } } } }]).ok, false);
+  assert.equal(sanitizeJinkySimulationActionCatalog([{ id: 'unknown-key', description: 'Unknown key', argumentSchema: { type: 'object', magicalConstraint: true } }]).ok, false);
+});
