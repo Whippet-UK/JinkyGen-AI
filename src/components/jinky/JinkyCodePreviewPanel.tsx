@@ -245,7 +245,13 @@ export const JinkyCodePreviewPanel: React.FC<JinkyCodePreviewPanelProps> = ({
       const data = event.data as { source?: unknown; previewId?: unknown; message?: unknown; type?: unknown; state?: unknown } | null;
       if (!data || data.source !== 'panelforge-jinky-preview' || data.previewId !== expectedId) return;
       if (data.type === 'simulation-state') {
-        onRuntimeState?.(data.state);
+        try {
+          const serialized = JSON.stringify(data.state);
+          if (!serialized || serialized.length > 12000) return;
+          onRuntimeState?.(JSON.parse(serialized) as unknown);
+        } catch {
+          return;
+        }
         return;
       }
       if (typeof data.message !== 'string' || !data.message.trim()) return;
