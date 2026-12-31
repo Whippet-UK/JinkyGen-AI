@@ -6,4 +6,5 @@
 - Exported the sandbox builder and added regression tests for bridge registration, origin/source checks, payload bounds and absence of eval/Function.
 - **Validation:** source and tests committed; automated test/build and browser runtime execution have not been run in this session. The bridge is opt-in: existing previews must register actions. No generated simulation has yet been runtime-verified against it.
 - **No dependency or model changes.**
+- **Files changed:** `src/components/jinky/JinkyCodePreviewPanel.tsx`, `server.ts`, `tests/jinky-preview-bridge.test.ts`, `docs/project/JINKY_JARVIS_VIDEO_FEATURE_CROSSWALK.md`, `docs/project/PROJECT_ISSUES_AND_FIXES.md`, `docs/project/PHASE_DELIVERY_LOG.md`, `docs/history/INDEX.md`, and `docs/WORK_SESSION_HANDOVER.md`.
 
