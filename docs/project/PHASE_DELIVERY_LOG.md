@@ -3643,3 +3643,10 @@ Record the user's clarification that the twelve-prompt PDF is the foundation and
 - No application source, provider, model, credential, dependency or runtime configuration changed.
 - No application tests or runtime acceptance were run.
 - Windows CI run `52890053078` on preceding main head `fbb9d5ac70ad42aa92372602cc3df3e83c176eb0` failed at Python unit tests because NumPy was absent; later TypeScript/build steps were skipped. Follow-up required.
+
+
+## v1.6.557 — Windows TypeScript validation repair
+
+- **Files:** `server/services/jinky-cua-services.ts`; `server/services/jinky-project-tool-services.ts`; `server/services/jinky-task-services.ts`; `src/components/jinky/JinkyLocalRagPanel.tsx`; `src/utils/jinkyOfficeExtraction.ts`; `tests/jinky-office-extraction.test.ts`; `tests/jinky-task-execution.test.ts`; `tests/jinky-voice-code-filter.test.ts`; project changelog, issue register, phase delivery log, history index and handover.
+- **Delivery:** direct sequential commits to `main`; CI rerun required. No dependencies/models/assets transferred.
+- **Validation:** source changes committed; no local build/test. Windows CI run 52896726393 exposed the errors and failed at TypeScript; fresh run outcome pending.
