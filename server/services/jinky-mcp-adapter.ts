@@ -19,7 +19,7 @@ export const MCP_TIMEOUT_MS = 5000;
 export const MCP_TOOL_CALL_TIMEOUT_MS = 60000;
 export const MCP_MAX_RESPONSE_BYTES = 256 * 1024;
 const MCP_TOOL_NAME_RE = /^[a-zA-Z0-9._:/-]{1,80}$/;
-const MCP_UNSAFE_TOOL_NAME_RE = /(^|[_\\s./:-])(shell|command|exec|execute|spawn|process|powershell|terminal|cmd)([_\\s./:-]|$)/i;
+const MCP_UNSAFE_TOOL_NAME_RE = /(^|[_\s./:-])(shell|command|exec|execute|spawn|process|powershell|terminal|cmd)([_\s./:-]|$)/i;
 
 export interface McpDiscoveredTool {
   name: string;
