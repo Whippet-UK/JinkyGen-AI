@@ -141,7 +141,9 @@ test('resolveJinkyAutonomousRoute classifies every job mode without auto-executi
   assert.equal(game.operation, 'game');
 
   const project = resolveJinkyAutonomousRoute('project-builder', 'Update config file in project workspace.');
-  assert.equal(project.capabilityId, 'project-workspace');
+  assert.equal(project.capabilityId, 'project-workspace-write');
+  assert.equal(project.operation, 'update');
+  assert.equal(project.requiresApproval, true);
   assert.equal(project.operation, 'project-files');
 
   const inspectWorkspace = resolveJinkyAutonomousRoute('auto-orchestrate', 'Inspect the current project workspace files and summarize the structure.');
