@@ -4,6 +4,7 @@ import {
   buildLocalKnowledgeGraph,
   convertIcsCalendarToText,
   isAllowedRagFileName,
+  mergeRagDocumentCollection,
   MAX_RAG_CHAR_BUDGET,
   MAX_RAG_DOC_BYTES,
   MAX_RAG_DOCUMENTS,
@@ -168,27 +169,12 @@ export const JinkyLocalRagPanel: React.FC<JinkyLocalRagPanelProps> = ({
         setError('This is not a supported Jinky knowledge backup.');
         return;
       }
-      const next = [...documents];
-      const known = new Set(next.map((doc) => doc.id));
-      let added = 0;
-      let skipped = 0;
-      let currentBytes = next.reduce((total, doc) => total + doc.sizeBytes, 0);
-        for (const raw of parsed.documents) {
-        const doc = sanitizeRagDocument(raw);
-        if (!doc || known.has(doc.id) || next.length >= MAX_RAG_DOCUMENTS || currentBytes + doc.sizeBytes > MAX_RAG_TOTAL_BYTES) {
-          skipped += 1;
-          continue;
-        }
-        next.push(doc);
-        known.add(doc.id);
-        currentBytes += doc.sizeBytes;
-        added += 1;
+      const merged = mergeRagDocumentCollection(documents, parsed.documents);
+      if (merged.added + merged.updated > 0) {
+        onChange(merged.documents);
+        onActivity?.('Merged local knowledge backup', `${merged.added} added, `${merged.updated} refreshed`);
       }
-      if (added) {
-        onChange(next);
-        onActivity?.('Imported local knowledge backup', `${added} added, ${skipped} skipped`);
-      }
-      setFeedback(`Imported ${added} document${added === 1 ? '' : 's'}${skipped ? `; ${skipped} skipped by limits or duplicate ID` : ''}.`);
+      setFeedback(`Merged backup: ${merged.added} added, ${merged.updated} refreshed${merged.skipped ? `, ${merged.skipped} skipped by validation or index limits` : ''}.`);
     } catch {
       setError('Could not read this knowledge backup as valid JSON.');
     }
