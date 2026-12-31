@@ -46,7 +46,16 @@ function register(capabilityId: string, tool: string) {
     }
     if (suppliedTool !== tool) throw new Error('The planned workspace tool does not match its registered operation.');
     const outcome = await runProjectTool(projectId, tool, input, { signal: context.signal });
+    const result = outcome.result as Record<string, unknown>;
+    const message = tool === 'workspace.list'
+      ? `Listed ${Array.isArray(result.files) ? result.files.length : 0} workspace file(s) and ${Array.isArray(result.folders) ? result.folders.length : 0} folder(s).`
+      : tool === 'workspace.read' || tool === 'workspace.export'
+        ? `Read managed workspace file ${typeof result.path === 'string' ? result.path : ''}.`
+        : tool === 'workspace.quarantine.list'
+          ? `Retrieved the managed workspace quarantine index (${Array.isArray(result.records) ? result.records.length : 0} record(s)).`
+          : `Completed ${tool} in the managed project workspace.`;
     return {
+      message,
       tool,
       result: outcome.result,
       elapsedMs: outcome.elapsedMs,
