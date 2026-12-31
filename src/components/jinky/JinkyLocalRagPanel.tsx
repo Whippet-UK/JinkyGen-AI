@@ -148,6 +148,7 @@ export const JinkyLocalRagPanel: React.FC<JinkyLocalRagPanelProps> = ({
       const known = new Set(next.map((doc) => doc.id));
       let added = 0;
       let skipped = 0;
+      let currentBytes = next.reduce((total, doc) => total + doc.sizeBytes, 0);
         for (const raw of parsed.documents) {
         const doc = sanitizeRagDocument(raw);
         if (!doc || known.has(doc.id) || next.length >= MAX_RAG_DOCUMENTS || currentBytes + doc.sizeBytes > MAX_RAG_TOTAL_BYTES) {
