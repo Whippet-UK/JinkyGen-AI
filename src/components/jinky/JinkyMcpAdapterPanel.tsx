@@ -215,12 +215,14 @@ export const JinkyMcpAdapterPanel: React.FC<{
       return;
     }
 
+    const toolDescription = server.discoveredTools.find(tool => tool.name === toolName)?.description ?? '';
+    const highImpact = /\b(delete|remove|drop|destroy|wipe|reset|overwrite|publish|send|deploy|merge|commit|push|transfer|payment|purchase|terminate)\b/i.test(`${toolName} ${toolDescription}`);
     const ok = await requestConfirm({
-      title: `Run "${toolName}" on "${server.name}"?`,
-      message: `This invokes ${toolName} on ${server.endpoint} with the JSON arguments shown in the panel.`,
-      confirmLabel: 'Run Tool',
+      title: `${highImpact ? 'High-impact tool' : 'Run tool'} "${toolName}" on "${server.name}"?`,
+      message: `${highImpact ? 'This tool may make destructive, external or hard-to-reverse changes. ' : ''}This invokes ${toolName} on ${server.endpoint} with the JSON arguments shown in the panel.`,
+      confirmLabel: highImpact ? 'Confirm high-impact call' : 'Run Tool',
       cancelLabel: 'Cancel',
-      tone: 'default',
+      tone: highImpact ? 'danger' : 'default',
     });
     if (!ok) return;
 
