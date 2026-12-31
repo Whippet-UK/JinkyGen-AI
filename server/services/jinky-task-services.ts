@@ -598,7 +598,7 @@ export function registerJinkyTaskServices(app: Express, deps: JinkyTaskServicesD
     const executorKeys = new Set(registeredExecutors.map(item => `${item.capabilityId}:${item.operation}`));
     const allCapabilities = listRegisteredCreativeCapabilities();
     const promptLower = prompt.toLowerCase();
-    const promptTerms = new Set((promptLower.match(/[a-z0-9]{3,}/g) ?? [])
+    const promptTerms = new Set<string>((promptLower.match(/[a-z0-9]{3,}/g) ?? [])
       .filter(term => !['the', 'and', 'for', 'with', 'that', 'from', 'into', 'please', 'help', 'make', 'this', 'then'].includes(term)));
     // Expand common user phrasing into provider/tool vocabulary so the right
     // live MCP capabilities are visible even when tool names use API terminology.
@@ -615,7 +615,7 @@ export function registerJinkyTaskServices(app: Express, deps: JinkyTaskServicesD
       .map(capability => {
         const purpose = capability.purpose.toLowerCase();
         const notes = capability.notes.toLowerCase();
-        const score = [...promptTerms].reduce((total, term) =>
+        const score = [...promptTerms].reduce<number>((total, term) =>
           total + (purpose.includes(term) ? 3 : notes.includes(term) ? 1 : 0), 0);
         return { id: capability.id, score };
       })
@@ -652,10 +652,10 @@ export function registerJinkyTaskServices(app: Express, deps: JinkyTaskServicesD
         };
         const rawPlan = await deps.planWithLocalModel(prompt, capabilityCatalogue, hints, plannerController.signal);
         const parsedPlan = parseJinkyTaskPlan(rawPlan);
-        const unlistedMcpNodes = parsedPlan.nodes.filter(node => node.capabilityId.startsWith('mcp-tool-') && !visibleMcpCapabilityIds.has(node.capabilityId));
-        if (unlistedMcpNodes.length) throw new Error('The local model proposed an MCP tool outside the current relevant allowlisted catalogue.');
         const validatedPlan = validateJinkyTaskPlan(parsedPlan);
         if (!validatedPlan.ok) throw new Error(validatedPlan.errors.join(' '));
+        const unlistedMcpNodes = validatedPlan.plan.nodes.filter(node => node.capabilityId.startsWith('mcp-tool-') && !visibleMcpCapabilityIds.has(node.capabilityId));
+        if (unlistedMcpNodes.length) throw new Error('The local model proposed an MCP tool outside the current relevant allowlisted catalogue.');
         const dependencyReferenceErrors = validateJinkyTaskDependencyReferences(validatedPlan.plan);
         if (dependencyReferenceErrors.length) throw new Error(dependencyReferenceErrors.join(' '));
         const workspaceErrors = validateJinkyProjectWorkspaceTaskPlan(validatedPlan.plan, hints.projectId);
