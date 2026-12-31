@@ -570,6 +570,33 @@ test('managed project workspace writes are exposed as approval-gated registered 
     assert.equal(invalidUpdate.status, 400);
     const invalidPayload = await invalidUpdate.json() as any;
     assert.match(invalidPayload.errors.join(' '), /SHA-256/);
+
+    const crossProject = await fetch(`http://127.0.0.1:${address.port}/api/jinky/tasks/prepare`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        projectId: '123e4567-e89b-42d3-a456-426614174000',
+        plan: {
+          schemaVersion: 1,
+          summary: 'Attempt to target a different project.',
+          nodes: [{
+            id: 'list-other-project',
+            capabilityId: 'project-workspace-read',
+            operation: 'list',
+            purpose: 'List the workspace.',
+            outputFormats: ['workspace-index'],
+            inputs: {
+              projectId: '123e4567-e89b-42d3-a456-426614174001',
+              tool: 'workspace.list',
+              input: {},
+            },
+          }],
+        },
+      }),
+    });
+    assert.equal(crossProject.status, 400);
+    const crossProjectPayload = await crossProject.json() as any;
+    assert.match(crossProjectPayload.errors.join(' '), /different project/);
   } finally {
     await new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
   }
