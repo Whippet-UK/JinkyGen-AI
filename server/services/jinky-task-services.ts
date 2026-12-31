@@ -268,7 +268,7 @@ export function registerJinkyTaskServices(app: Express, deps: JinkyTaskServicesD
   if (!gifStoryInterpolateExecutorUnregister) gifStoryInterpolateExecutorUnregister = registerJinkyGifStoryInterpolateExecutor();
   app.get('/api/jinky/tasks/catalogue', async (req, res) => {
     if (!deps.isLocalRequest(req)) return res.status(403).json({ error: 'Jinky task route catalogue is available only on this PC.' });
-    syncJinkyMcpTaskCapabilities();
+    syncJinkyMcpTaskCapabilities(deps.listMcpTaskTools, deps.executeMcpTool);
     const registeredExecutors = listRegisteredJinkyTaskExecutors();
     const executorKeys = new Set(registeredExecutors.map(item => `${item.capabilityId}:${item.operation}`));
     const capabilities = await Promise.all(listRegisteredCreativeCapabilities().map(async capability => ({
@@ -548,7 +548,7 @@ export function registerJinkyTaskServices(app: Express, deps: JinkyTaskServicesD
 
   app.post('/api/jinky/tasks/prepare', (req, res) => {
     if (!deps.isLocalRequest(req)) return res.status(403).json({ error: 'Jinky task planning is available only on this PC.' });
-    syncJinkyMcpTaskCapabilities();
+    syncJinkyMcpTaskCapabilities(deps.listMcpTaskTools, deps.executeMcpTool);
     const preview = validateJinkyTaskPlan(req.body?.plan);
     if (!preview.ok) return res.status(400).json({ ok: false, errors: preview.errors });
     const expectedProjectId = typeof req.body?.projectId === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(req.body.projectId)
@@ -572,7 +572,7 @@ export function registerJinkyTaskServices(app: Express, deps: JinkyTaskServicesD
     if (!prompt || prompt.length > 6000) {
       return res.status(400).json({ ok: false, error: 'A creative brief between 1 and 6000 characters is required.' });
     }
-    syncJinkyMcpTaskCapabilities();
+    syncJinkyMcpTaskCapabilities(deps.listMcpTaskTools, deps.executeMcpTool);
     const registeredExecutors = listRegisteredJinkyTaskExecutors();
     const executorKeys = new Set(registeredExecutors.map(item => `${item.capabilityId}:${item.operation}`));
     const allCapabilities = listRegisteredCreativeCapabilities();
