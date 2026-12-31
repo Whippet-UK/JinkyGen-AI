@@ -1,3 +1,9 @@
+## v1.6.581 — TTS echo suppression correctness (2026-12-31)
+
+- Corrected Unicode and whitespace regex escaping in the TTS echo matcher; extracted the logic into a pure utility for focused testing.
+- Preserves explicit voice commands and genuine speech barge-in while suppressing likely playback echoes.
+- Added test source; execution and microphone/TTS runtime acceptance not performed.
+
 ## v1.6.580 — cancel pending visual-input permission requests (2026-12-31)
 
 - Added pending camera/screen-share status with a Cancel request control, plus disabled duplicate start buttons during the permission prompt.
