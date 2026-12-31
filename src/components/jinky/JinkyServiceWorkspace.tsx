@@ -616,6 +616,7 @@ export const JinkyServiceWorkspace: React.FC = () => {
   const [messages, setMessages] = useState<ChatMessage[]>(readStoredMessages);
   const [taskHistoryRefreshToken, setTaskHistoryRefreshToken] = useState(0);
   const [liveSimulationState, setLiveSimulationState] = useState<{ previewId: string; state: unknown; capturedAt: string } | null>(null);
+  const [liveSimulationActions, setLiveSimulationActions] = useState<{ previewId: string; actions: Array<{ id: string; description: string }> } | null>(null);
   const [savedSimulations, setSavedSimulations] = useState<JinkySavedSimulation[]>(loadJinkySimulationShelf);
   const [activeProject, setActiveProject] = useState<JinkyProjectRecord | null>(null);
   const [activeProjectSessionId, setActiveProjectSessionId] = useState<string | null>(null);
@@ -2827,6 +2828,7 @@ export const JinkyServiceWorkspace: React.FC = () => {
         body: JSON.stringify({
           messages: conversation,
           ...(liveSimulationState ? { simulationState: liveSimulationState } : {}),
+          ...(liveSimulationActions && liveSimulationActions.previewId === activePreviewId ? { simulationActions: liveSimulationActions.actions } : {}),
           ...(activeProject ? { projectId: activeProject.id } : {}),
           intent: route.intent,
           profile,
@@ -5762,6 +5764,7 @@ export const JinkyServiceWorkspace: React.FC = () => {
                     });
                   }}
                   onRuntimeState={(state) => setLiveSimulationState({ previewId: activePreviewId!, state, capturedAt: new Date().toISOString() })}
+                  onSimulationActionsChange={(actions) => setLiveSimulationActions({ previewId: activePreviewId!, actions })}
                   onSaveToShelf={(artifact) => {
                     try {
                       const id = activePreviewId ?? ('shelf-' + Date.now().toString(36));
