@@ -3425,3 +3425,20 @@ The user has explicitly confirmed that the entire PanelForge build is complete, 
 ### v1.6.404 — Fix Nightfall Survivor grey-window hazards & add Godot --check-only validation (2026-12-23)
 - **Status:** Implemented locally; unit tests, `compile_applet`, and `lint_applet` running. Live Windows Godot 4.8 verification pending on the user's Windows PC.
 - **Files:** `server/services/jinky-godot-survivor.ts`, `src/components/jinky/JinkyGodotPipelinePanel.tsx`, `tests/jinky-godot-survivor.test.ts`, `docs/project/PROJECT_CHANGELOG.md`, `docs/project/PHASE_DELIVERY_LOG.md`, `docs/history/INDEX.md`.
+
+
+## v1.6.546 — 2026-12-31 — Jinky Jarvis prompt-pack and STT status reconciliation (documentation only)
+
+### Intent
+Restore a reliable resume point for the user's twelve-prompt Jarvis target and distinguish implemented local Whisper STT plumbing from actual Windows speech-to-text acceptance.
+
+### Files updated
+- `docs/WORK_SESSION_HANDOVER.md`
+- `docs/project/PROJECT_CHANGELOG.md`
+- `docs/project/PROJECT_ISSUES_AND_FIXES.md`
+- `docs/project/PROJECT_FEATURE_CATALOG.md`
+- `docs/project/BUILD_ROADMAP.md`
+- `docs/history/INDEX.md`
+
+### Status
+Documentation reconciled against current `main` source and Git history. Local Faster-Whisper STT implementation and setup/diagnostic path are present; actual Windows transcription remains unconfirmed. Prompt 02's 900 ms phrase aggregation is not present in the inspected capture path. No application source changed. No tests or local Windows runtime checks run.
