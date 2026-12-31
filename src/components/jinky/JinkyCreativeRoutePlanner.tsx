@@ -331,7 +331,7 @@ export const JinkyCreativeRoutePlanner: React.FC<{ initialBrief: string; project
       const response = await fetch('/api/jinky/tasks/prepare', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ plan: dagProposal.preview.plan }),
+        body: JSON.stringify({ plan: dagProposal.preview.plan, ...(projectId ? { projectId } : {}) }),
       });
       const payload = await response.json();
       if (!response.ok) throw new Error(Array.isArray(payload?.errors) ? payload.errors.join(' ') : payload?.error || 'Failed to prepare DAG approval ticket.');
