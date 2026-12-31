@@ -1,3 +1,7 @@
+## Jinky resilient Computer Use status tracking — v1.6.544
+
+- Once a Computer Use session is accepted, status polling remains active through transient status endpoint failures. Tracking ends only when a final result is recorded or the session is confirmed to have disappeared; the latter is surfaced as an interrupted task rather than silently lost.
+
 ## Jinky live task progress polling — v1.6.543
 
 - The unified task-history view polls while any task record is running and stops automatically once all jobs reach final states. The bounded execution timeline updates during Computer Use and multi-stage task execution rather than only after completion.
