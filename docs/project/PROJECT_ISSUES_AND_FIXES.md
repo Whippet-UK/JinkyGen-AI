@@ -1,3 +1,10 @@
+## Local calendar context missing from Jinky knowledge import — v1.6.588 (2026-12-31)
+
+- Gap: the local RAG file importer accepted text/code and DOCX/PPTX/XLSX, but not exported iCalendar files. Calendar context therefore had to be manually rewritten before retrieval.
+- Fix: added .ics acceptance and a bounded parser that converts VEVENT records into readable local knowledge notes. Handles folded lines, common escaped characters, timestamps, locations, descriptions, organisers and RRULE metadata.
+- Boundary: this is an imported snapshot only. It does not authenticate to Google Calendar, perform live sync, or create/update/delete events.
+- Validation: regression-test source added; no test execution, typecheck, build or browser acceptance performed.
+
 ## STT timeout ended before response body was consumed — v1.6.585 (2026-12-31)
 
 - **Defect:** v1.6.584 cleared its deadline as soon as `fetch()` returned headers. A server that stalled while streaming its JSON body could still hold the capture loop in `transcribing` indefinitely.
