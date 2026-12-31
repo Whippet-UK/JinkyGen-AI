@@ -2007,3 +2007,6 @@ Blender-to-Unreal 5.9 game-asset exports now include source object scale and Eul
 
 
 - The planner system prompt now explicitly prioritizes the current-turn user request over conflicting prior conversation or retrieved evidence, while keeping all historical/RAG/profile context in the untrusted-reference boundary. Commit: `1ec1463ae83a144190d69dbea91f30129a6bec9c`.
+
+
+- MCP task executors now recheck the complete live server/tool snapshot (endpoint, description, input schema and output schema) immediately before dispatch, in addition to the one-use approval and adapter-level endpoint check. A changed tool requires a fresh plan and approval. Commit: `88ded24488cd9726f07a64335c7932e52bd00c17`.
