@@ -168,6 +168,10 @@ test('resolveJinkyAutonomousRoute classifies every job mode without auto-executi
   const calendarWrite = resolveJinkyAutonomousRoute('auto-orchestrate', 'Schedule a project review meeting in my calendar.');
   assert.equal(calendarWrite.kind, 'task-plan');
   assert.equal(calendarWrite.requiresApproval, true);
+  const mixedCalendarWrite = resolveJinkyAutonomousRoute('auto-orchestrate', 'Check my calendar and add a project review event.');
+  assert.equal(mixedCalendarWrite.kind, 'task-plan');
+  assert.equal(mixedCalendarWrite.readOnly, false);
+  assert.equal(mixedCalendarWrite.requiresApproval, true);
 
   const mcpToolRequest = resolveJinkyAutonomousRoute('auto-orchestrate', 'Use the connected MCP server to list repository issues.');
   assert.equal(mcpToolRequest.kind, 'task-plan');
