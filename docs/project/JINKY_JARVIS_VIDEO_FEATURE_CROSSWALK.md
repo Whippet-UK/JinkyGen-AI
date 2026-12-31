@@ -1,3 +1,9 @@
+## Personal workflow capability audit — v1.6.589 update (2026-12-31)
+
+- **Editable documents/invoices:** v1.6.589 adds local editable DOCX document generation and a basic one-line invoice builder in `JinkyLocalRagPanel`. Generation is browser-local using a minimal Office Open XML package writer; it does not upload or send documents. Invoice fields include seller/customer, number, issue/due dates, one line item, quantity, unit price, currency, computed subtotal/total and notes. VAT/tax, payment instructions, sequential numbering, multi-line invoices and delivery are not implemented. Test source exists but execution and Word/LibreOffice compatibility are pending.
+- **Calendar:** user-exported .ics snapshot ingestion exists (v1.6.588); live Google Calendar OAuth/API access, search, availability and event mutations remain unimplemented in PanelForge.
+- **Second brain:** browser-local curated files/folders and source-cited retrieval remain the current boundary; no background disk crawler or automatic sync.
+
 ## Personal workflow capability audit — v1.6.588 (2026-12-31)
 
 - Local second-brain retrieval: the existing Jinky RAG index is browser-local and user-curated. It supports individual files, folder selection, Office text extraction, bounded hybrid retrieval with source/line citations, memory notes and knowledge backup import/export. v1.6.588 adds .ics calendar-export snapshots and readable VEVENT extraction. It does not silently crawl arbitrary folders or sync background changes.
