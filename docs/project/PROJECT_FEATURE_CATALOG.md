@@ -5,13 +5,14 @@
 - Schema-less older actions remain usable; simulation handlers must always validate inputs themselves. The user still explicitly approves each action.
 - Source/test changes committed; test execution and browser acceptance pending.
 
-## Jinky Jarvis current delivery status — v1.6.565 (2026-12-31)
+## Jinky Jarvis current delivery status — v1.6.572 (2026-12-31)
 
 - **Task orchestration:** embedded Task Planner in the existing Jinky workspace supports capability-checked proposals, one-use approval and streamed execution. End-to-end runtime acceptance remains pending.
-- **Simulation conversation:** active previews can report bounded runtime state and register up to 20 named action handlers. The active action catalogue is now sent to local Jinky chat; a matching structured natural-language proposal can be loaded into the JSON editor for review, but the user must still explicitly send it. Generated previews must opt in; browser runtime verification remains pending.
+- **Simulation conversation:** active previews can report bounded runtime state and register up to 20 named action handlers. The active action catalogue, including optional bounded argument schemas, is sent to local Jinky chat; structured proposals and manually edited arguments are checked against declared constraints before sending, but the user must still explicitly approve each action. Generated previews must opt in; browser runtime verification remains pending.
 - **Simulation persistence:** v1.6.563–565 provide a browser-local shelf for HTML previews plus an opt-in JSON runtime-state adapter (`registerStateAdapter(save, restore)`). Users explicitly save session state; on reopen, the snapshot is passed to the simulation's restore callback. Existing simulations without an adapter remain HTML-only. Browser reload/restore acceptance is pending.
 - **Visual input:** user-initiated camera and read-only screen sharing provide explicit still-frame capture through the existing vision attachment path. These are not continuous video feeds; browser/device acceptance remains pending.
 - **Voice model selection:** explicit voice/typed commands can select already-installed local models when Jinky is stopped. Faster-Whisper microphone/STT acceptance remains pending; Kokoro TTS success does not prove STT.
+- **Simulation action validation:** v1.6.570–572 add a bounded schema validator and reject invalid arguments before the preview command is posted. Per-handler validation remains mandatory; tests/build/browser acceptance are pending.
 - **Readiness:** these are source-level deliveries, not proof of a complete Jarvis-style experience. Simulation shelf/runtime restore, natural-language simulation action proposal, continuous voice interaction, remaining reference-video/PDF parity and end-to-end user-machine acceptance are still outstanding.
 
 ## Jinky full Jarvis requirements scope — v1.6.552
