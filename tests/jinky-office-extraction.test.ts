@@ -16,7 +16,7 @@ test('Office extraction rejects unsupported formats before reading file bytes', 
     name: 'legacy.doc',
     size: 12,
     arrayBuffer: async () => { throw new Error('must not read unsupported file'); },
-  } as File;
+  } as unknown as File;
   await assert.rejects(() => extractOfficeText(file, 200 * 1024), /Unsupported Office format/);
 });
 
