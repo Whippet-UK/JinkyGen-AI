@@ -474,6 +474,8 @@ export function registerJinkyMcpAdapterServices(app: Express, deps: JinkyMcpAdap
     const config = loadConfig(configPath);
     const server = config.servers.find((s) => s.id === req.params.id);
     if (!server) return res.status(404).json({ error: 'MCP server not found.' });
+    const expectedEndpoint = typeof req.body?.expectedEndpoint === 'string' ? req.body.expectedEndpoint : '';
+    if (!expectedEndpoint || expectedEndpoint !== server.endpoint) return res.status(409).json({ error: 'The MCP server endpoint changed after the confirmation preview. Refresh the server and review the call again.' });
     const toolName = typeof req.body?.tool === 'string' ? req.body.tool.trim() : '';
     const discoveredTool = server.discoveredTools.find(tool => tool.name === toolName);
     if (!isMcpToolAllowed(server, toolName) || !discoveredTool || !isSafeMcpTool(discoveredTool)) {
