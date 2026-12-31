@@ -2059,3 +2059,6 @@ Blender-to-Unreal 5.9 game-asset exports now include source object scale and Eul
 
 
 - CUA completion reporting now treats only `completed` as success. Stopped, blocked, unavailable and failed sessions are surfaced as non-success outcomes, matching their task-history states and preventing an emergency stop or safety block from being announced as a successful task. Commit: `c4814a979eacc8b955c103ad77f3964adf06fb0f`.
+
+
+- The local DAG planner now expands productivity phrases into provider/API vocabulary before ranking live MCP tools. For example, meeting/schedule/reminder intent adds calendar/event aliases; email actions add mail/message/inbox aliases; contacts, drive/documents and chat platforms get corresponding aliases. Added a service-level regression proving that “schedule a meeting” exposes the live `create_event` capability without invoking it. Commit: `5fa7b922abf725d3b8e3b860aef08784973516b4`; coverage: `7cc41672e4d6efb1f534edae62bc56d5092d46ef`.
