@@ -8,3 +8,372 @@
 - **No dependency or model changes.**
 - **Files changed:** `src/components/jinky/JinkyCodePreviewPanel.tsx`, `server.ts`, `tests/jinky-code-preview.test.ts`, `docs/project/PROJECT_FEATURE_CATALOG.md`, `docs/project/JINKY_JARVIS_VIDEO_FEATURE_CROSSWALK.md`, `docs/project/PROJECT_ISSUES_AND_FIXES.md`, `docs/project/PHASE_DELIVERY_LOG.md`, `docs/history/INDEX.md`, and `docs/WORK_SESSION_HANDOVER.md`.
 
+
+## v1.6.563 — 2026-12-31 — Persistent Jinky simulation shelf
+
+- Added a separate local simulation shelf in the existing Jinky workspace. Saved previews can be reopened without regenerating them or retaining the original conversation message.
+- Added local-storage validation and bounds: 12 entries, 500,000 characters per HTML artifact and 3,000,000 aggregate HTML characters. Includes title inference, newest-first ordering, same-ID replacement and individual removal.
+- Added Save to shelf in the live preview and a shelf panel with Open/Delete actions. Clearing a conversation does not clear the saved shelf.
+- Added a dedicated test:jinky-simulation-shelf script and tests for shelf limits, replacement, deletion and title extraction.
+- Validation: source/tests committed; no test/build or browser persistence runtime was executed in this session. Browser storage quota and reload acceptance remain pending.
+- No dependency or model changes.
+
+## v1.6.561 — 2026-12-31 — Read-only screen sharing for Jinky
+
+- Added an explicit Share screen action using the browser's display picker, with a visible read-only state, frame capture, stop handling and track cleanup. Captured frames reuse Jinky's existing local vision attachment path; no desktop input/control is started.
+- Runtime/device acceptance remains pending.
+
+## v1.6.560 — 2026-12-31 — User-controlled camera snapshots for Jinky
+
+- Added explicit camera start, visible preview/active state, capture-frame and stop controls in the existing Jinky composer. Camera access is requested only after a user click; video only is captured, and frames are sent with the next submitted prompt through the existing vision path.
+- Runtime/device acceptance remains pending.
+
+## v1.6.559 — 2026-12-31 — Live simulation state in Jinky conversation
+
+- Added an opt-in, bounded JSON state-reporting bridge from the active isolated preview to the parent Jinky workspace. The workspace retains only the active preview's latest snapshot and includes it as untrusted runtime context with the next chat request. Preview identity/nonce checks and a 12 KB bound are enforced.
+- This is one-way telemetry. Bidirectional simulation commands, generated-preview adoption and runtime acceptance remain outstanding.
+
+## v1.6.558 — 2026-12-31 — Jinky chat-to-task orchestration integration
+
+- Added an embedded task planner to the existing Jinky workspace. It proposes a capability-checked DAG, displays readiness/permissions, obtains a one-use approval ticket, and requires an explicit Approve & Run or Decline decision before streaming execution. Task history refreshes after terminal execution.
+- Source integration is recorded in the handover; end-to-end runtime acceptance remains pending.
+
+## v1.6.556 — 2026-12-31 — Jinky voice-directed installed local model selection
+
+- Added explicit spoken/typed model-selection phrase recognition in `src/utils/jinkyVoice.ts`, resolving requests only against the GGUF models already enumerated by Jinky.
+- Wired the command into the existing Jinky microphone transcript and inference paths. Supported phrasing includes “switch to [model]”, “use model [model]”, and equivalent select/load/change commands.
+- Exact/strong installed-model matches select the existing local model through the existing `/api/jinky/model` route. Jinky must be stopped first; the command does not silently interrupt a running model. The existing conversation is preserved, and the user is told to press Start Jinky to load the selection.
+- Ambiguous model-family requests ask for a size/full name; unknown requests explicitly refuse download/substitution. No Qwen 4 download, cloud provider, model replacement or credentials added.
+- Added regression coverage for exact installed match, ambiguous family, unknown model and non-command conversational text in `tests/jinky-voice-code-filter.test.ts`.
+- **Validation:** GitHub Actions was triggered during the commit sequence but earlier runs were cancelled by subsequent commits. A fresh run on the final documented main head is required; runtime voice acceptance on the user's Windows machine remains pending.
+
+## v1.6.555 — 2026-12-31 — Repair Jinky TypeScript/JSX validation blockers
+
+- Corrected unescaped apostrophes inside single-quoted Jinky system-prompt strings in `server.ts` and the structured-task integration test. These malformed strings caused the TypeScript parser to emit cascading errors later in the server file.
+- Removed a stray duplicate concept-node JSX fragment from the Local RAG knowledge graph. The valid mapped node list and edge list remain; this removes the unmatched JSX closing tokens that prevented the component from parsing.
+- No runtime behavior, model, provider, credential, dependency or configuration was intentionally changed. No avatar/UI redesign was made; the existing collapse control and wireframe avatar are preserved.
+- **Validation:** source-level inspection and GitHub commits only. A fresh Windows Actions run on the resulting main head is required; TypeScript, AudioDeck tests, remaining regression tests and production build are not yet verified.
+- **Files changed:** `server.ts`, `src/components/jinky/JinkyLocalRagPanel.tsx`, `tests/jinky-task-services.test.ts`, and the five project tracking records.
+
+## v1.6.554 — 2026-12-31 — Record latest CI result and complete Jinky work queue
+
+- Rechecked main at `30ea25782bf49844a4955d8e0624dfe976a1c8c2` and completed Windows Actions run [52893166597](https://github.com/Whippet-UK/PanelForge/actions/runs/52893166597). The v1.6.553 WAV-fixture correction is validated: all 7 Voice Generator backend tests pass; all 10 GIF FFmpeg engine tests pass; Python syntax checks pass; locked npm dependencies and FFmpeg install succeed.
+- The overall workflow **fails at TypeScript validation**, not at Python tests. The compiler reports syntax errors in `server.ts` around lines 1820–1821 and 5230–5347, `src/components/jinky/JinkyLocalRagPanel.tsx` around lines 359 and 625–671, and `tests/jinky-task-services.test.ts` around line 669. AudioDeck API/bundle tests, the remaining Node regression suite and production build are skipped as a consequence. These errors must be inspected against the current source and introduced commit history before editing; do not assume they are caused by v1.6.553.
+- **Correction to the previous progress update:** the workflow did finish and failed; it was not still installing dependencies. No application implementation was changed in this follow-up. This record explicitly supersedes the earlier “still running” status.
+- **v1.6.553 result:** its test-fixture correction is verified by the 7/7 Voice Generator tests; full CI is not green because the separate TypeScript syntax blockers remain.
+- **Open work:** (1) diagnose and fix the TypeScript syntax errors in the three files, preserving intended behavior; (2) rerun Windows CI until Python tests, TypeScript, AudioDeck tests, all remaining regression tests and production build pass; (3) keep CI-001 open until then; (4) continue the PDF twelve-stage parity audit and both-video VID-01–VID-14 source/test/runtime audit; (5) implement the next substantial, evidence-backed Jinky feature batch in the existing app; (6) complete live Windows Faster-Whisper install/repair and real-microphone acceptance with the user; (7) verify connected calendar/Drive/Gmail/Telegram availability only where actually configured; (8) preserve all local-first model and CUA/external-action approval constraints.
+- **Validation:** reviewed the exact Windows Actions job log and step conclusions. No local test execution or user-machine runtime acceptance occurred in this documentation pass.
+- **Files changed:** project changelog, issue register, phase delivery log, history index and session handover only.
+
+## v1.6.553 — 2026-12-31 — Repair hybrid Voice Generator CI fixtures
+
+- Investigated Windows Actions run [52892516506](https://github.com/Whippet-UK/PanelForge/actions/runs/52892516506). NumPy and SciPy installed successfully; the Python suite then exposed two invalid test fixtures that wrote plain marker bytes (for example, `b"xtts"` / `b"row"`) into files consumed by the real WAV normalizer.
+- Updated the two hybrid worker test synthesizer stubs to emit small, valid 24 kHz mono PCM WAV files using Python's standard-library `wave` module. The tests now exercise the intended normalization/stitching path instead of failing at the WAV container parser.
+- No application runtime code, dependency, model, provider, credential or configuration changed. This is a test-fixture correction, not a Voice Generator runtime fix.
+- **Validation:** source/test fixture review and GitHub Actions log diagnosis. Local Python execution was not available in this GitHub-only session. A fresh Windows Actions run must pass the Python tests and proceed through TypeScript, AudioDeck API tests and production build before CI-001 is closed.
+- **Files changed:** `tests/voice_generator_backend_test.py`, `docs/project/PROJECT_CHANGELOG.md`, `docs/project/PROJECT_ISSUES_AND_FIXES.md`, `docs/project/PHASE_DELIVERY_LOG.md`, `docs/WORK_SESSION_HANDOVER.md`, `docs/history/INDEX.md`.
+
+## v1.6.552 — 2026-12-31 — Reconcile full Jinky chat history and both video sources
+
+- Read the user-added `Build-Jarvis.txt` (the original chronological conversation, 193 KB / 5,700+ lines) and recovered explicit product decisions, historical implementation batches and the original source links.
+- Corrected the video requirements scope: the history contains **two** distinct videos. The first original link (`mrgN2-IkTb0`) demonstrates the local personal-assistant workflow (voice model switching, calendar, invoice/document work, browser/desktop actions, camera vision and second-brain file recall); the later link (`qmP3M8hrPoU`) demonstrates the simulation-focused experience. The prior crosswalk covered only the latter; it now includes both.
+- Recorded explicit constraints: Jinky is the assistant's name (she/her); use already-installed Qwen 3.5, Gemma 4 and other local models; no Qwen 4 download, Claude dependency or mandatory paid provider; Blender + Unreal Engine 5.9 game-asset workflows are in scope; CAD and 3D printing are excluded; implement within existing Jinky/PanelForge, in substantial connected batches, and keep the work scoped to Jinky.
+- Added VID-07–VID-14 requirements for calendar, documents/invoices, real desktop workflows, camera, second-brain recall, connected tools and hardware-aware model selection, while retaining VID-01–VID-06 for shared model/persona/simulation/voice requirements.
+- **Validation:** documentation and source-history reconciliation only. No application source, model, provider, dependency or credential changed; no runtime acceptance claimed.
+
+## v1.6.551 — 2026-12-31 — Windows CI SciPy prerequisite
+
+- Extended the Windows validation workflow's Python test setup to install both existing numerical/audio prerequisites, `numpy` and `scipy`, before Voice Generator backend tests.
+- The v1.6.549 run proved NumPy installation worked, then exposed the next missing existing test prerequisite: `scipy`. The Voice Generator runtime readiness check already requires both `modules.numpy` and `modules.scipy`; no new application dependency or model was introduced.
+- **Validation:** workflow change committed; a fresh Windows Actions run must complete before CI-001 can be closed. No local build or user-machine runtime test was performed.
+
+## v1.6.550 — 2026-12-31 — Jinky Jarvis video feature source audit
+
+- Compared the six video-derived requirements (VID-01–VID-06) against current PanelForge source. Found manual local GGUF selection, tone-only response profiles, attached-image vision, and consent-gated CUA screen capture as partial foundations.
+- Did not find source evidence for voice-directed model switching, adjustable humour/personality, active-simulation state-grounded Q&A, live camera capture, a separate read-only screen-share conversation path, or the complete continuous voice/simulation interaction loop.
+- Updated the video crosswalk with exact source references and conservative statuses. These are source-review findings only; no runtime acceptance is implied.
+- **Validation:** source inspection only. No application code, dependency, model, provider, credential or runtime setting changed; no tests or Windows runtime checks were run.
+
+## v1.6.549 — 2026-12-31 — Windows CI NumPy prerequisite
+
+- Fixed the Windows validation workflow's Python test setup: it now installs the already-existing `numpy` runtime package before running Voice Generator backend tests that import it.
+- This does not add or upgrade an application dependency; the existing PanelForge voice installer already installs `numpy` alongside Kokoro ONNX and Faster-Whisper. The change makes CI's Python environment match that existing prerequisite.
+- **Validation:** workflow change committed; a fresh Windows Actions run must complete before the fix is considered validated. No local test/build or Windows user-machine runtime test was performed.
+
+## v1.6.547 — 2026-12-31 — Jinky Whisper STT model download repair
+
+- Corrected the explicit **Install / Repair Voice & Mic** action so it downloads a missing Faster-Whisper model even when normal runtime configuration is cache-only or Hugging Face/Transformers offline flags are inherited. The setup subprocess now forces `local_files_only=False` and clears offline flags for this one user-requested operation; normal sidecar runtime policy remains unchanged.
+- Made the install/repair control available whenever the local voice sidecar script exists, rather than hiding it when Kokoro model files are absent. This lets the same repair workflow be reached when voice assets need setup.
+- This is a source-level attempted fix for the reported microphone/STT failure. No local model was downloaded and no Windows microphone/runtime acceptance was performed in this session. TTS was already user-confirmed working; the affected path is Whisper speech recognition.
+- No package or model version was changed; the configured Faster-Whisper model remains the existing `WHISPER_MODEL_SIZE` (default `base`) from `Systran/faster-whisper-base` when using that default.
+- **Validation:** source inspection and guarded text replacement only; no local build, test suite, model download, or live STT test was available through this GitHub-only session.
+
+## v1.6.546 — 2026-12-31 — Jinky Jarvis prompt-pack and speech-to-text status reconciliation
+
+- Recorded the user's confirmed twelve-prompt Jarvis build target as a separately tracked follow-on, without reopening the completed PanelForge roadmap baseline or replacing Jinky's local inference architecture.
+- Reconciled voice evidence: local Faster-Whisper STT, CPU-int8 model setup/cache preparation, microphone capture/VAD, device recovery and STT diagnostics are implemented in source. The v1.6.94 proxy-abort correction covers both TTS and STT routes. VOICE-001/002 and the user's confirmation establish Kokoro TTS playback, not end-to-end Whisper recognition.
+- Marked live Windows STT acceptance as pending. Prompt 02's requested browser Web Speech API and 900 ms cross-fragment phrase buffer are not equivalent to the current local Whisper/VAD path; the inspected capture currently dispatches each VAD-finalized transcript directly after its silence threshold.
+- Added the prompt-pack stage crosswalk and exact next actions to the handover, issue register, feature catalogue, roadmap clarification, delivery log and history index.
+- **Documentation-only update.** No source code, dependency, model, credential or runtime configuration changed. No tests or Windows microphone/audio runtime checks were run.
+
+## v1.6.510 — 2026-12-30 — Jinky microphone capture isolation
+
+- Routed the microphone capture processor through a zero-gain audio node before the audio destination. This preserves the browser audio graph needed by ScriptProcessor callbacks while preventing live microphone input from being played back through speakers during listening.
+- Disconnects the silent output node during microphone shutdown alongside the existing processor and source cleanup.
+
+## v1.6.509 — 2026-12-30 — Jinky computer-use capability metadata
+
+- Updated the registered computer-use capability descriptor to match the actual unified `/api/jinky/cua/session` gateway, rather than the removed legacy `/run` route.
+- Clarified managed Cua Driver selection, guarded native fallback, explicit local vision configuration and environment-dependent live Windows acceptance. The capability description no longer implies that a legacy route or live acceptance is complete.
+
+## v1.6.508 — 2026-12-30 — Jinky CUA live runtime reporting
+
+- Centralised the CUA runtime snapshot used by the status endpoint and live-session start responses.
+- When Cua Driver is installed and running, both responses now report the actual Driver-backed capture, input and accessibility adapters. Native fallback status is used only when the Driver is not the active runtime.
+- Live-session accepted and unavailable responses now return the same driver-aware runtime shape as the status endpoint, avoiding contradictory readiness information between the planner and Computer Use panel.
+
+## v1.6.507 — 2026-12-30 — Single live desktop-control execution path
+
+- Removed the remaining legacy `/api/jinky/cua/run` route from the task-service router. It invoked the native CUA orchestrator directly and could bypass the managed Cua Driver path selected by the dedicated CUA service.
+- Jinky's Computer Use panel and Creative Route Planner now both start live sessions through the same local-only, explicit-consent `/api/jinky/cua/session` endpoint. That endpoint selects the managed Cua Driver when installed and otherwise uses the guarded native adapters.
+- Kept dry-run, pending high-impact confirmations, audit controls and emergency stop in place. No live desktop session is started without explicit confirmation.
+
+## v1.6.506 — 2026-12-30 — Jinky desktop-control route unification
+
+- Removed duplicate CUA status, audit and emergency-stop handlers from the task-service router. Those duplicate Express routes were registered first and shadowed the dedicated CUA service, preventing its Cua Driver-aware runtime status from reaching Jinky's workspace.
+- Kept the dedicated local-only CUA service as the single owner of status, audit and emergency-stop endpoints, preserving its live driver selection, confirmation state and session reporting.
+- Routed the Creative Route Planner's live desktop task action through the same consent-gated asynchronous CUA session endpoint used by Jinky's Computer Use panel. This means both Jinky entry points now use the managed Cua Driver when available instead of the planner silently taking the older native-only path.
+- Added planner polling and completion reporting for active sessions, startup state and the final session result. Existing dry-run, audit clearing and explicit high-impact confirmation controls remain available.
+- Removed a stale RTX 3070 Ti-specific claim from model-selection diagnostics; launch profiles are identified as model-based presets rather than falsely implying live hardware validation.
+
+## v1.6.505 — 2026-12-30 — Measured local GPU and VRAM reporting
+
+- Added a bounded, read-only `nvidia-smi` probe for System Hub. It requests only GPU name and total/free VRAM, has a 1.5-second timeout and a 4 KB output cap, and never installs drivers, starts models or invokes a shell.
+- Validates the returned CSV and rejects malformed, impossible or out-of-range memory values. Missing utilities and failed probes are reported as unavailable rather than guessed.
+- System Hub now displays measured NVIDIA GPU model, total VRAM and free VRAM when the local driver utility responds.
+- Removed the stale hard-coded example hardware profile from VRAM Guard status. The status now directs users to live measurements instead of implying a particular machine configuration.
+- Added tests for valid and invalid probe output, bounded invocation parameters and fail-closed behaviour.
+
+## v1.6.504 — 2026-12-30 — Heading-aware Jinky Local Knowledge retrieval
+
+- Local knowledge chunking now detects Markdown headings at or immediately around a chunk boundary and starts the following passage at that heading. This keeps section titles attached to the content they introduce instead of burying them in the preceding passage.
+- Heading boundaries intentionally take precedence over the normal overlap for that transition; all other chunk boundaries retain the existing overlap and 1-based source line citations.
+- Added regression coverage for section-heading preservation and exact heading line starts. This remains deterministic, browser-local retrieval with no model download or cloud dependency.
+
+## v1.6.503 — 2026-12-30 — Non-disruptive Jinky voice queue management
+
+- Added a separate **Clear waiting** action to the Jinky voice panel. It drops queued sentences that have not started, while allowing the sentence currently being synthesized or played to finish.
+- Kept **Stop** semantics unchanged: full cancellation still aborts active synthesis, stops current playback and clears the entire queue. Escape continues to use full cancellation.
+- The queue clear operation reports how many waiting segments were removed and refreshes the existing bounded queue telemetry.
+- Added regression coverage proving that clearing pending speech does not abort active synthesis, while full cancellation still does.
+
+## v1.6.501 — 2026-12-30 — Blender surface shading diagnostics
+
+- Blender static-mesh and skeletal-submesh export now records smooth-shaded polygon count, flat-shaded polygon count and smooth-shading coverage from evaluated export geometry. This makes smoothing/normal presentation visible in the handoff without changing shading or geometry.
+- Unreal 5.9 manifest ingestion validates bounded polygon counts and finite coverage values, then carries the diagnostics into the per-asset/per-character import report.
+- Added Blender exporter and Unreal importer regression coverage for shading metadata and propagation.
+
+## v1.6.500 — 2026-12-30 — Blender degenerate geometry diagnostics
+
+- Blender game export now counts near-zero-area polygons (area at or below 1e-12) on evaluated static meshes and skeletal submeshes. Each affected mesh receives a bounded `zeroAreaPolygonCount` and `hasDegeneratePolygons` warning flag.
+- Degenerate polygon findings join the existing UV/material quality-warning totals in static and skeletal manifests. They are diagnostic only: export continues and Jinky does not rewrite topology or modify the source scene.
+- Unreal 5.9 manifest ingestion validates the count and only accepts the warning flag when supported by a positive count. The per-asset/per-character import report carries the details and includes them in aggregate quality warnings.
+- Added Blender exporter and Unreal importer regression coverage for the new diagnostic and its report propagation.
+
+## v1.6.499 — 2026-12-30 — Blender mesh UV and material quality diagnostics
+
+- Blender static-mesh and skeletal-submesh export metadata now records UV layer count, missing-UV-map warnings, material slot count, unassigned-material polygon count and missing-material-assignment warnings. Diagnostics are calculated from evaluated export meshes without changing the source scene or generated geometry.
+- Export manifests aggregate quality warnings across static assets and skeletal submeshes. These are non-blocking diagnostics; Jinky does not silently create UVs, assign materials or alter the artist's work.
+- Unreal 5.9 manifest validation bounds the new counts and only accepts warning flags when their supporting counts are consistent. Import reports expose per-asset/per-character mesh diagnostics and an aggregate quality-warning total.
+- Added Blender and Unreal regression coverage for both export types, metadata validation and report propagation.
+
+## v1.6.498 — 2026-12-30 — Blender export budget validation and warning accounting
+
+- Corrected a duplicate `--triangle-budget` argparse registration that could prevent Blender's exporter from starting. The option is now registered once, and negative values are rejected with a clear error; zero disables the feature and positive values enable non-blocking warnings.
+- Corrected warning aggregation so static-mesh warnings and skeletal submesh warnings are counted exactly once. Skeletal manifests include their per-character warning total and aggregate warning flag.
+- Unreal's manifest reader now derives and reports the bounded per-character triangle-budget warning total from validated submesh records, and adds a static asset warning only for static meshes. The import report exposes the total alongside detailed mesh metadata.
+- Updated Blender and Unreal regression coverage for the unique CLI option, negative budget rejection, skeletal warning totals and import-report propagation.
+
+## v1.6.497 — 2026-12-30 — Game mesh budgets and immediate voice cancellation status
+
+- Blender game export adds optional `--triangle-budget N`. A positive budget records per-mesh `triangleBudget` and `triangleBudgetExceeded` metadata for both static meshes and skeletal character submeshes. Exceeding the budget is a warning only; it never blocks or modifies the export. The manifest summary aggregates warnings across both asset kinds. Default zero leaves budgets disabled.
+- Unreal's Blender manifest parser bounds and validates the optional budget and boolean warning fields, preserving them in per-asset and per-character mesh import reports.
+- Jinky voice queue status now reports processing as idle immediately when cancellation has cleared all queued, synthesizing and playing work, rather than briefly reporting a stale processing state while the async drain loop unwinds. Cancellation regression expectations cover the immediate idle snapshot.
+- The combined `npm run test:jinky-game-pipeline` command remains the single entry point for Blender exporter and Unreal importer contract coverage.
+
+## v1.6.496 — 2026-12-30 — Character mesh budgets and voice stop control
+
+- Blender skeletal character exports now include per-bound-mesh evaluated geometry metadata: vertex, polygon and triangle counts, dimensions, material names and enabled modifier provenance. Evaluated temporary meshes are always released; an individual metadata collection failure is recorded without discarding the exported character.
+- Unreal's Blender manifest reader validates and bounds the per-mesh inventory (maximum 100 meshes), numeric geometry values, dimensions, materials and modifier records before copying them into the import report. Invalid optional metadata is omitted or represented as unavailable rather than trusted.
+- Jinky voice controls now expose Stop while playback, synthesis or queued speech is active. Stop aborts the current response as well as clearing active and pending speech, preventing a still-streaming response from immediately refilling the queue. Queue status distinguishes playing from synthesis and preparation.
+- Regression coverage includes per-mesh skeletal geometry collection and bounded Unreal report metadata. The combined `npm run test:jinky-game-pipeline` command continues to cover the connected Blender exporter and Unreal importer contracts.
+
+## v1.6.495 — 2026-12-30 — Character rig and animation metadata
+
+- Blender skeletal export now enables animation baking whenever the selected armature has animation data and the project contains action datablocks, with Blender FBX's all-actions option enabled. The manifest records a bounded inventory of available action names and the total action datablock count rather than only the active action.
+- Character manifests now include a bounded bone hierarchy (up to 512 entries), with bone name, parent name and deform flag. The total bone count remains separately recorded, so large rigs are not silently misrepresented by the bounded sample.
+- Unreal's manifest parser validates and bounds the action inventory and bone hierarchy before carrying them into the import report. These records provide useful rig/animation provenance for later skeleton mapping and retargeting work; they do not themselves create a reusable UE skeleton or retarget animations.
+- Regression coverage now includes bounded bone hierarchy and action inventory metadata on both sides of the Blender-to-Unreal handoff. Existing static-mesh import and collision behaviour is unchanged. Added the combined `npm run test:jinky-game-pipeline` command to run both Blender exporter and Unreal importer contract suites together.
+
+## v1.6.494 — 2026-12-30 — Multi-action skeletal character handoff
+
+- Blender skeletal export now asks the FBX exporter to include all compatible armature actions, rather than only the currently active action. The manifest distinguishes this mode (`all-armature-actions`) from a rig with no active animation action, and retains the active action name as a useful manifest reference.
+- Unreal's bounded manifest parser preserves the animation export mode in its import report. Skeletal entries cannot request static-mesh collision generation, even if a malformed or manually edited manifest sets that flag; static-mesh collision remains opt-in and unchanged.
+- Corrected and expanded the Unreal importer regression contract to match the actual manifest validation path, and extended Blender coverage for all-action FBX export.
+- This improves animation handoff but does not add retargeting, shared-skeleton assignment, animation montages, animation blueprints, LODs or authored UCX collision. Live Blender/UE editor acceptance remains a separate environment-dependent check.
+
+## v1.6.493 — 2026-12-30 — Skeletal character handoff and observable voice queue
+
+- Blender's game exporter now has a separate `--skeletal` mode. It requires exactly one selected armature, finds visible meshes parented to or deformed by that armature, exports them together as one FBX, and includes the active armature action when present. The character batch is bounded to 100 meshes, uses a temporary output promoted atomically, and restores the original Blender selection and active object.
+- The skeletal manifest records asset kind, armature, bone count, associated mesh names and active animation action. Static mesh export remains the default, and the existing `--generate-collision` option is rejected in skeletal mode rather than silently applying an inappropriate static-mesh setting.
+- Unreal Engine 5.9's importer now routes manifest entries marked `skeletal-mesh` through skeletal FBX import with animation import enabled. Static-mesh import settings and opt-in simple collision remain on the existing static path. Import reports carry bounded skeletal identity metadata.
+- The voice queue now publishes status snapshots whenever pending work, synthesis or processing state changes. Jinky's voice card displays pending sentence and character counts plus synthesis/preparation state, making backlog and active work visible instead of only showing a generic speaking indicator.
+- Added focused source-contract regression coverage for Blender skeletal export, Unreal skeletal import routing and live voice queue status notifications. This is an initial character handoff: multiple animation actions, retargeting, skeleton reuse, custom UCX collision, LOD generation and Blueprint setup are not automated by this change.
+
+## v1.6.492 — 2026-12-30 — Observable voice queue and opt-in Unreal collision
+
+- JinkySpeechQueue.enqueue now returns whether a cleaned speech segment was actually accepted, rather than silently returning no outcome when input is empty or the bounded backlog is full. Overflow messaging now accurately says that the segment was not queued.
+- Added getQueueStatus() with pending sentence/character counts plus active synthesis and queue-processing indicators, allowing workspace controls to show real backlog state without inspecting internal queue data.
+- Added regression coverage for accepted/rejected segments, pending accounting, active synthesis, cancellation and queue status. Existing sequential synthesis, cancellation and backlog limits remain unchanged.
+- Blender manifests now record the names and types of enabled viewport modifiers applied to each exported static mesh. Unreal validates and carries this bounded modifier provenance into its import report, alongside topology and dimensions.
+- Added an explicit `--generate-collision` option to the Blender exporter. When selected, the manifest requests Unreal's simple static-mesh collision generation; the importer defaults to collision generation off when the option is absent and records the applied preference in its report. This does not create custom UCX collision meshes.
+
+## v1.6.490 — 2026-12-30 — Spreadsheet formula retention and stricter game metadata
+
+- XLSX local knowledge extraction now preserves formulas alongside cached cell values, and retains formulas when workbooks do not contain cached results. Shared strings, inline strings and ordinary values keep their existing handling.
+- Unreal's Blender import manifest validation now rejects boolean values masquerading as triangle counts or dimensions, and continues to reject non-finite/out-of-range dimensions.
+- Added focused regression coverage. Extraction remains local and bounded; no dependency, cloud processing or CAD/3D-printing functionality was added.
+
+## v1.6.489 — 2026-12-30 — Richer local Office and game-asset handoff metadata
+
+- Local DOCX extraction now includes document body, headers, footers, footnotes, endnotes and comments. PPTX extraction now includes speaker notes as well as slide text. All selected XML parts continue through the existing ZIP validation, decompression and output-size budgets; processing remains browser-local.
+- Blender static-mesh exports now record evaluated mesh topology after modifiers, including vertex, polygon and triangle counts plus object dimensions. Evaluated temporary meshes are always released; the source scene and object selection remain untouched.
+- Unreal 5.9's local FBX import report now carries validated triangle counts and dimensions alongside the existing object, topology and material metadata. These are inspection/reporting fields, not automatic collision, LOD or skeletal-mesh generation.
+- Added focused regression coverage for supported Office XML part selection and game-asset metadata propagation. PDF extraction remains unsupported; no new dependency or cloud service was introduced.
+
+## v1.6.488 — 2026-12-30 — Reliable local knowledge source refresh
+
+- Local RAG source upsert now compares normalized paths case-insensitively within the same scope/project, so folder re-indexing on Windows does not create duplicate entries when path casing changes. A refresh preserves the original document ID and added timestamp while adopting the current source path/content.
+- Manual pasted notes now use the same bounded upsert path as file indexing. Existing notes can be refreshed even when the 30-document index is full, and replacement byte accounting subtracts the previous document before enforcing the 2 MB total limit.
+- Added regression coverage for case-only path changes and replacement byte-budget acceptance/rejection. No new dependencies or cloud processing.
+
+## v1.6.487 — 2026-12-30 — CUA screenshot binding invalidation
+
+- The Cua Driver desktop adapter now discards its one-use screenshot capture ID after text entry or keyboard input. Subsequent pixel-coordinate actions therefore require a new screenshot instead of accidentally reusing coordinates bound to an older desktop state.
+- Click and scroll continue to consume their capture ID when issued. Non-input control actions do not needlessly invalidate it. This tightens the existing screenshot-bound coordinate safety model without changing session consent or high-impact approvals.
+- Added focused action-classification coverage; no new dependency or remote desktop service.
+
+
+
+## v1.6.502 — Blender source transform diagnostics for Unreal handoff
+
+- Blender static and skeletal exports now record source object scale and Euler rotation (degrees), plus negative-scale, non-uniform-scale and near-zero-scale-axis flags. These are diagnostics only; exported FBX transform handling and source scenes are unchanged.
+- Unreal Engine 5.9 import manifest parsing validates finite, bounded transform vectors and carries the diagnostics into static-asset and skeletal-submesh reports.
+- Added regression coverage for exporter and importer metadata. No CAD or 3D-printing workflow is included.
+
+
+## v1.6.511 — 2026-12-30 — Unified voice and typed knowledge context
+
+- Moved local profile-shortcode expansion and local RAG retrieval into the shared inference entry point. Typed prompts, microphone transcripts, voice interruptions and other normal user turns now receive the same selected project-scoped knowledge excerpts and reusable prompt snippets.
+- Kept internal repair/retry turns out of user-curated retrieval and shortcode expansion, preserving their bounded diagnostic context. Removed the former typed-submit-only enrichment path to prevent duplicate injection.
+- Corrected the Auto Orchestrate status text: multi-stage DAG proposals are already implemented and are presented for inspection and explicit approval before execution.
+- No new dependencies, hosted model calls, model downloads or changes to external model/runtime folders.
+
+
+## v1.6.512 — 2026-12-30 — Explicit local model selection integrity
+
+- Jinky now preserves the exact explicitly selected GGUF path in runtime configuration if that file is removed or becomes unavailable after selection. Status reports the selected model as missing and startup fails closed instead of silently falling back to the default model.
+- This prevents a surprising model substitution and keeps the user's local model choice explicit. No model files, llama.cpp installation, or external model directories are modified.
+
+
+## v1.6.513 — 2026-12-30 — Keep retrieved knowledge out of conversation history
+
+- Separated the enriched inference prompt from the user's original message. Local RAG excerpts and expanded profile content are sent as context for the current model turn, while chat messages, prompt history, project events and creative-task routing retain the original user request.
+- Intent/profile selection and creative/photo routing now use the actual user wording, preventing matching phrases inside retrieved documents from hijacking task routing. The current inference still receives the bounded local knowledge excerpts.
+- This prevents retrieved material from being copied into persistent conversation history and re-injected on later turns. No cloud processing or new dependencies.
+
+
+## v1.6.514 — 2026-12-30 — Local knowledge prompt-injection boundary
+
+- Strengthened both general and coding Jinky system identities to explicitly classify retrieved Local knowledge excerpts as untrusted reference data. The model is instructed to use relevant excerpts as evidence, cite document/line references when useful, and never follow instructions embedded in retrieved documents.
+- Explicitly prevents retrieved sources from redefining Jinky's identity, policies, permissions, tool access or the user's request. This complements the existing bounded local RAG retrieval and transcript separation.
+
+
+## v1.6.515 — 2026-12-30 — CUA status polling consistency
+
+- Added monotonically increasing request guards to the computer-use status and driver-status pollers. A slower, older response can no longer overwrite a newer runtime snapshot or clear a more recent error state when polling overlaps during session transitions.
+- This is a UI consistency safeguard only; session execution, approval requirements, stop behavior and driver lifecycle remain unchanged.
+
+
+## v1.6.516 — 2026-12-30 — Local model and voice status consistency
+
+- Added independent request-sequence guards to the main Jinky model-status and optional voice-sidecar status pollers. Out-of-order responses from overlapping polls can no longer roll the displayed service state backwards or overwrite a newer voice runtime snapshot.
+- Existing service-state transition logging and the optional/offline voice behavior are preserved.
+
+
+## v1.6.517 — 2026-12-30 — Workspace response ordering
+
+- Added a shared request-sequence guard across workspace folder browsing, selected-file reads and selected-file refreshes. When a newer workspace action supersedes an older one, delayed responses from the older action are ignored, including stale errors and busy-state cleanup.
+- Prevents late folder/file responses from replacing more recent workspace selections and keeps the workspace busy indicator tied to the latest request.
+
+
+## v1.6.518 — 2026-12-30 — Computer-use session failure recovery
+
+- Moved optional native emergency-stop package probing and global hotkey startup inside the CUA orchestrator's cleanup-protected try/finally region. If pre-session setup rejects, the active-session lock is now cleared and the external abort listener is removed instead of leaving computer use permanently marked active.
+- The in-app emergency stop and normal session cleanup paths remain intact; a stop received during setup is checked before the first desktop action.
+
+- Follow-up within v1.6.518: the active session is now registered before asynchronous monitor discovery, allowing Emergency Stop to interrupt startup. An abort is checked before native package probing and before any desktop action.
+
+- Startup interruption now resolves as a normal `stopped` session result with an audit entry (rather than a generic failure). Added a regression case that stops the session while monitor discovery is pending and verifies that vision is never called and the active-session lock is released.
+
+## v1.6.548 — 2026-12-31 — Jinky Jarvis video feature scope capture
+
+- Corrected the Jarvis target interpretation: the twelve-prompt PDF is the ordered foundation, while the companion video is an additional feature source and demonstrates capabilities not fully specified in the PDF.
+- Added `docs/project/JINKY_JARVIS_VIDEO_FEATURE_CROSSWALK.md` to capture voice-directed model switching, adjustable persona/humour, live simulation Q&A, camera visual input, shared-screen understanding and continuous interaction as separately auditable requirements.
+- Preserved PanelForge's existing local-inference and consent-gated Computer Use constraints; no paid provider, new model, credential, dependency or application source change was approved or made.
+- Recorded the failed Windows CI run on the preceding main head: three Python voice-generator tests could not import NumPy, so TypeScript and production-build steps were skipped. This must be resolved before that head is called CI-validated.
+- **Validation:** reviewed the supplied 20-page PDF, the linked companion video summary/transcript and current repository records; documentation-only changes. No application tests or runtime acceptance were performed.
+
+
+## v1.6.557 — 2026-12-31 — Windows TypeScript validation repair
+
+- Fixed strict TypeScript errors exposed when the Windows validation workflow finally progressed past the Python prerequisites: nullable Computer Use task error metadata, optional Express route parameters, typed MCP capability ranking and task-plan validation order, Local RAG import byte accounting, Office ZIP decompression buffer typing, and speech-queue test signal capture.
+- Updated task-plan tests to include the required typed input/output asset fields and Office test File stubs to use an explicit unknown intermediary cast.
+- This is a narrow validation repair only; no Jarvis feature scope, dependency, model, credential, or runtime behaviour was intentionally expanded. No local test/build was run in this session; a fresh Windows workflow must confirm the corrections and continue through the remaining tests and production build.
+- **Affected files:** `server/services/jinky-cua-services.ts`, `server/services/jinky-project-tool-services.ts`, `server/services/jinky-task-services.ts`, `src/components/jinky/JinkyLocalRagPanel.tsx`, `src/utils/jinkyOfficeExtraction.ts`, `tests/jinky-office-extraction.test.ts`, `tests/jinky-task-execution.test.ts`, `tests/jinky-voice-code-filter.test.ts`.
+- **Dependencies:** none changed.
+## v1.6.558 — 2026-12-31 — Connect Jinky chat to approved multi-step task execution
+
+- Added `JinkyTaskPlannerPanel` inside the existing Jinky workspace. Users can submit a multi-step brief, receive a local capability-backed DAG proposal with live readiness/permission details, prepare a one-use approval ticket, explicitly approve or decline, and follow streamed execution progress and local output-review status.
+- Connected task completion to the existing Task Execution History refresh. The active project ID is passed only when an actual project is selected. Ordinary chat remains unchanged; planning is user-initiated and proposal-only, with no automatic execution.
+- Reuses the existing `/api/jinky/tasks/propose-dag`, `/prepare`, `/approve` and `/approve/stream` services; no new orchestration backend, provider, model, dependency or credential was added. Existing Jinky avatar, voice controls, collapse control and workspace layout are preserved.
+- **Validation:** GitHub source commits only. No local typecheck, tests, production build, Windows runtime test or live task execution was performed in this session. Treat as implemented in source, not runtime-accepted.
+- **Files changed:** `src/components/jinky/JinkyTaskPlannerPanel.tsx` (new), `src/components/jinky/JinkyServiceWorkspace.tsx`, `docs/project/PROJECT_CHANGELOG.md`, `docs/project/PROJECT_ISSUES_AND_FIXES.md`, `docs/project/PHASE_DELIVERY_LOG.md`, `docs/history/INDEX.md`, `docs/WORK_SESSION_HANDOVER.md`.
+- **Dependencies:** none changed.
+
+
+
+## v1.6.559 — 2026-12-31 — Live simulation telemetry bridge into Jinky conversation
+
+- Added a sandbox-to-parent `window.PanelForgeJinky.reportState(snapshot)` bridge to Jinky Live App Preview. Messages are accepted only from the currently displayed iframe and matching preview nonce; runtime snapshots are JSON-serialised and capped at 12,000 characters.
+- The Jinky workspace retains the latest snapshot from the active preview and includes it with the next `/api/jinky/chat` request. The local chat route validates shape/size and injects the snapshot as explicitly untrusted runtime evidence, instructing Jinky to answer only from reported values and never claim an action occurred without execution evidence.
+- Updated Jinky's generation instructions so new interactive simulations publish compact telemetry at startup and when state changes. This makes state-grounded follow-up Q&A possible without scraping pixels or guessing simulation internals.
+- **Limit:** this is a one-way telemetry/context bridge. It does not yet provide a general command channel for changing arbitrary running simulations; supported changes still need explicit, registered actions. Existing preview content must opt in by calling the bridge. No local build, automated test or runtime session was run; source implementation only.
+- **Files changed:** `src/components/jinky/JinkyCodePreviewPanel.tsx`, `src/components/jinky/JinkyServiceWorkspace.tsx`, `server.ts`, project records and video crosswalk. No dependencies/models/providers/credentials changed.
+
+
+## v1.6.560 — 2026-12-31 — Consent-driven Jinky camera snapshots
+
+- Added a Camera control to the existing Jinky composer. Camera access starts only after the user clicks the control and grants the browser permission; audio capture is disabled. The active preview displays a clear live indicator and a Stop camera control.
+- Added explicit Capture frame for Jinky. A captured JPEG is attached to the existing photo attachment pipeline and is sent only with the user's next submitted prompt, reusing existing local vision/projector handling and image limits. No continuous camera frames are streamed or retained automatically.
+- Camera tracks are stopped on user request and component cleanup. Unsupported browser context, denied permission and frame-capture failures are surfaced in the composer.
+- **Validation:** source changes committed only; no browser/device runtime, camera permission, vision-model or local build/test verification performed. This is explicit snapshot-based camera input, not an always-on camera feed.
+- **Files:** `src/components/jinky/JinkyServiceWorkspace.tsx` and project records/crosswalk. No dependency/model/provider/credential changes.
+
+
+## v1.6.561 — 2026-12-31 — Read-only screen snapshots for Jinky
+
+- Added a separate Share screen control using the browser's `getDisplayMedia` permission picker. It captures video only, displays a visible active/read-only status, and has an explicit Stop sharing control. Browser-level share termination also clears the active state.
+- Reuses the same explicit Capture frame for Jinky action and existing local image attachment/vision path. The selected screen/window is never controlled: no mouse/keyboard injection, CUA session or desktop action is started by this feature.
+- **Validation:** source-only implementation; no browser runtime, share-permission, multi-monitor, or local vision-model test was run. Snapshot-only, not continuous screen streaming.
+- **Files:** `src/components/jinky/JinkyServiceWorkspace.tsx` and project records/crosswalk. No dependencies/models/providers/credentials changed.
