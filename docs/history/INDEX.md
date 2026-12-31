@@ -1,3 +1,7 @@
+## 2026-12-31 — v1.6.552 Full Jinky Jarvis history and both video sources
+
+- Reconciled the original `Build-Jarvis.txt` conversation. Corrected the video scope to include both the original local-assistant demonstration (`mrgN2-IkTb0`) and the later simulation demonstration (`qmP3M8hrPoU`). Added requirements for calendar, document/invoice work, desktop workflows, camera vision, second-brain recall, connected tools and hardware-aware local model selection. Recorded Jinky identity, local-model, Blender/UE5.9 game-asset and scope constraints. Documentation-only.
+
 ## 2026-12-31 — v1.6.551 Windows CI SciPy prerequisite
 
 - Extended the Python CI setup from NumPy-only to `numpy scipy` after the next test run exposed SciPy as the remaining missing prerequisite. Both are existing requirements in the Voice Generator runtime readiness contract; no application dependency was added or upgraded. CI validation pending.
