@@ -1,3 +1,7 @@
+## Jinky natural-language productivity questions — v1.6.545
+
+- Calendar, meeting, inbox and contact questions phrased as “what’s on…”, “when is…”, “who…”, “show” or “view” are recognised as read-only integration requests. Any accompanying send/schedule/invite/edit/delete action still takes precedence and requires approval.
+
 ## Jinky resilient Computer Use status tracking — v1.6.544
 
 - Once a Computer Use session is accepted, status polling remains active through transient status endpoint failures. Tracking ends only when a final result is recorded or the session is confirmed to have disappeared; the latter is surfaced as an interrupted task rather than silently lost.
