@@ -151,6 +151,7 @@ test('resolveJinkyAutonomousRoute classifies every job mode without auto-executi
 
   const updateWorkspace = resolveJinkyAutonomousRoute('auto-orchestrate', 'Update the project configuration file.');
   assert.equal(updateWorkspace.kind, 'task-plan');
+  assert.equal(resolveJinkyAutonomousRoute('auto-orchestrate', 'Open the project file.').kind, 'task-plan');
 
   const workspaceQuestion = resolveJinkyAutonomousRoute('auto-orchestrate', 'How do I inspect project files?');
   assert.equal(workspaceQuestion.kind, 'chat');
