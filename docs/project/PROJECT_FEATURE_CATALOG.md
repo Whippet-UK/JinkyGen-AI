@@ -1,3 +1,8 @@
+## Jinky Jarvis broader video feature scope — v1.6.548
+
+- The Jarvis target includes the twelve-prompt PDF foundation **plus** additional capabilities demonstrated in the companion video. The initial video crosswalk tracks voice-directed model switching, adjustable persona/humour, questions grounded in the active simulation, live camera input, read-only shared-screen understanding, and continuous voice/visualisation interaction. These are audit targets, not delivery claims; see `docs/project/JINKY_JARVIS_VIDEO_FEATURE_CROSSWALK.md`.
+- Existing local model, persona, vision and Computer Use foundations must be checked for exact end-to-end parity. Preserve local inference as the default and keep camera/screen access explicit, visible and stoppable. No paid provider/model or new credential/dependency is approved.
+
 ## Jinky Whisper model setup correction — v1.6.547
 
 - The explicit Install / Repair Voice & Mic action now forces online model resolution for the configured Faster-Whisper STT model, regardless of cache-only/offline settings used during ordinary inference. This addresses the reported missing cached snapshot error at source level; successful download and live microphone transcription still require Windows runtime acceptance. Kokoro TTS is a separate path and was already user-confirmed working.
