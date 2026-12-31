@@ -5,6 +5,45 @@ function isPlainRecord(value: unknown): value is Record<string, unknown> {
   const prototype = Object.getPrototypeOf(value);
   return prototype === Object.prototype || prototype === null;
 }
+const SUPPORTED_SCHEMA_TYPES = new Set(['object', 'array', 'string', 'number', 'integer', 'boolean', 'null']);
+
+function isSafeArgumentSchemaDefinition(schema: unknown, depth = 0): schema is Record<string, unknown> {
+  if (!isPlainRecord(schema) || depth > 6 || typeof schema.type !== 'string' || !SUPPORTED_SCHEMA_TYPES.has(schema.type)) return false;
+  if (schema.description !== undefined && (typeof schema.description !== 'string' || schema.description.length > 120)) return false;
+  if (schema.title !== undefined && (typeof schema.title !== 'string' || schema.title.length > 80)) return false;
+  if (schema.enum !== undefined && (!Array.isArray(schema.enum) || schema.enum.length === 0 || schema.enum.length > 50 ||
+    schema.enum.some(item => item !== null && typeof item !== 'string' && typeof item !== 'boolean' && !(typeof item === 'number' && Number.isFinite(item))))) return false;
+  if (schema.type === 'number' || schema.type === 'integer') {
+    if (schema.minimum !== undefined && (typeof schema.minimum !== 'number' || !Number.isFinite(schema.minimum))) return false;
+    if (schema.maximum !== undefined && (typeof schema.maximum !== 'number' || !Number.isFinite(schema.maximum))) return false;
+    if (typeof schema.minimum === 'number' && typeof schema.maximum === 'number' && schema.minimum > schema.maximum) return false;
+  } else if (schema.minimum !== undefined || schema.maximum !== undefined) return false;
+  if (schema.type === 'string') {
+    if (schema.minLength !== undefined && (!Number.isInteger(schema.minLength) || (schema.minLength as number) < 0)) return false;
+    if (schema.maxLength !== undefined && (!Number.isInteger(schema.maxLength) || (schema.maxLength as number) < 0)) return false;
+    if (typeof schema.minLength === 'number' && typeof schema.maxLength === 'number' && schema.minLength > schema.maxLength) return false;
+  } else if (schema.minLength !== undefined || schema.maxLength !== undefined) return false;
+  if (schema.type === 'object') {
+    const properties = schema.properties === undefined ? {} : schema.properties;
+    if (!isPlainRecord(properties) || Object.keys(properties).length > 32) return false;
+    for (const child of Object.values(properties)) if (!isSafeArgumentSchemaDefinition(child, depth + 1)) return false;
+    if (schema.required !== undefined) {
+      if (!Array.isArray(schema.required) || schema.required.length > 32 ||
+        schema.required.some(key => typeof key !== 'string' || !Object.prototype.hasOwnProperty.call(properties, key)) ||
+        new Set(schema.required).size !== schema.required.length) return false;
+    }
+    if (schema.additionalProperties !== undefined && typeof schema.additionalProperties !== 'boolean') return false;
+    if (schema.items !== undefined) return false;
+  } else {
+    if (schema.properties !== undefined || schema.required !== undefined || schema.additionalProperties !== undefined) return false;
+    if (schema.type === 'array') {
+      if (schema.items !== undefined && !isSafeArgumentSchemaDefinition(schema.items, depth + 1)) return false;
+    } else if (schema.items !== undefined) return false;
+  }
+  const allowed = new Set(['type', 'description', 'title', 'enum', 'minimum', 'maximum', 'minLength', 'maxLength', 'properties', 'required', 'additionalProperties', 'items']);
+  return Object.keys(schema).every(key => allowed.has(key));
+}
+
 function validateSchemaValue(schema: unknown, value: unknown, path: string, depth: number): string | null {
   if (!isPlainRecord(schema) || depth > 6) return 'The registered argument schema is invalid or too deeply nested.';
   const type = schema.type;
@@ -40,7 +79,7 @@ function validateSchemaValue(schema: unknown, value: unknown, path: string, dept
 }
 export function validateJinkySimulationActionArguments(schema: JinkySimulationArgumentSchema | undefined, args: Record<string, unknown>): string | null {
   if (!schema) return null;
-  if (!isPlainRecord(schema) || schema.type !== 'object') return 'The registered argument schema must describe an object.';
+  if (!isSafeArgumentSchemaDefinition(schema) || schema.type !== 'object') return 'The registered argument schema is invalid or unsupported.';
   return validateSchemaValue(schema, args, 'Arguments', 0);
 }
 export function parseJinkySimulationActionProposal(content: string): JinkySimulationActionProposal | null {
@@ -83,7 +122,7 @@ export function sanitizeJinkySimulationActionCatalog(value: unknown): JinkySimul
     ids.add(item.id);
     const action: JinkyRegisteredSimulationAction = { id: item.id, description: item.description.trim() };
     if (item.argumentSchema !== undefined) {
-      if (!isPlainRecord(item.argumentSchema) || item.argumentSchema.type !== 'object') return { ok: false, error: 'Action argument schemas must describe a JSON object.' };
+      if (!isSafeArgumentSchemaDefinition(item.argumentSchema) || item.argumentSchema.type !== 'object') return { ok: false, error: 'Action argument schemas must use the supported JSON object schema format.' };
       try {
         const schemaJson = JSON.stringify(item.argumentSchema);
         if (typeof schemaJson !== 'string' || schemaJson.length > 2000) return { ok: false, error: 'Each action argument schema must be 2,000 characters or fewer.' };
