@@ -739,3 +739,72 @@ test('local task DAG resolves declared dependency outputs for approved MCP calls
     await new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
   }
 });
+
+
+test('productivity phrasing exposes matching calendar MCP tools to the local planner', async () => {
+  const calendarTools = [{
+    serverId: 'calendar-server',
+    serverName: 'Google Calendar',
+    endpoint: 'http://127.0.0.1:8787/mcp',
+    toolName: 'create_event',
+    description: 'Create a new calendar event and invite participants.',
+    inputSchemaSummary: '{summary: string, start: string}',
+    outputSchemaSummary: '{eventId: string, url: string}',
+  }];
+  const executeMcpTool = async () => { throw new Error('The proposal must not execute the MCP tool.'); };
+  let selectedCapabilityId = '';
+  const app = express();
+  app.use(express.json());
+  app.use((req, _res, next) => {
+    const address = (req.socket.remoteAddress ?? '').replace(/^::ffff:/, '');
+    (req as any).isLoopback = address === '127.0.0.1' || address === '::1';
+    next();
+  });
+  registerJinkyTaskServices(app, {
+    isLocalRequest: req => Boolean((req as any).isLoopback),
+    listMcpTaskTools: () => calendarTools,
+    executeMcpTool,
+    planWithLocalModel: async (_prompt, catalogue) => {
+      const calendarCapability = catalogue.find(item => item.id.startsWith('mcp-tool-') && item.notes.includes('create_event'));
+      assert.ok(calendarCapability, 'meeting/schedule language must expose the calendar event capability');
+      selectedCapabilityId = calendarCapability.id;
+      return JSON.stringify({
+        schemaVersion: 1,
+        summary: 'Create the requested calendar meeting.',
+        nodes: [{
+          id: 'create-meeting',
+          capabilityId: calendarCapability.id,
+          operation: 'call',
+          purpose: 'Create the project review meeting.',
+          dependsOn: [],
+          outputFormats: ['mcp-result'],
+          inputs: { summary: 'Project review', start: '2027-01-08T10:00:00Z' },
+        }],
+      });
+    },
+  });
+  const server = app.listen(0, '127.0.0.1');
+  await new Promise<void>(resolve => server.once('listening', resolve));
+  const address = server.address();
+  if (!address || typeof address === 'string') throw new Error('Calendar planner test server did not bind.');
+  try {
+    const response = await fetch(`http://127.0.0.1:${address.port}/api/jinky/tasks/propose-dag`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ prompt: 'Schedule a meeting with the team for Friday.', jobMode: 'auto-orchestrate' }),
+    });
+    assert.equal(response.status, 200);
+    const proposal = await response.json() as any;
+    assert.equal(proposal.plannerSource, 'local-model');
+    assert.equal(proposal.preview.plan.nodes[0].capabilityId, selectedCapabilityId);
+    assert.equal(proposal.preview.plan.nodes[0].operation, 'call');
+  } finally {
+    await new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
+    const cleanupApp = express();
+    registerJinkyTaskServices(cleanupApp, {
+      isLocalRequest: () => true,
+      listMcpTaskTools: () => [],
+      executeMcpTool,
+    });
+  }
+});
