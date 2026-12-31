@@ -2671,7 +2671,7 @@ Blender-to-Unreal 5.9 game-asset exports now include source object scale and Eul
 
 ## Handover 254 — iCalendar timezone and all-day import fidelity (2026-12-31)
 
-- Commits: parser `7f2ffca88cbb2740c1a7ea84d158fbc99a322d9d`; regression test `faeefe840099908eebd98b10e4ca81a1716dd91d`.
+- Commits: parser `7f2ffca88cbb2740c1a7ea84d158fbc99a322d9d`; regression test `551aab104151d494643beccd66e641b5314a5438` (fixture/assertion escaping corrections follow-up).
 - The local `.ics` snapshot importer now retains `TZID` parameters on DTSTART/DTEND and labels non-UTC wall-clock times with their declared timezone. It marks `VALUE=DATE` events as all-day instead of presenting date-only values as ambiguous midnight timestamps.
 - Existing UTC formatting and event text fields remain intact. This is still a static exported snapshot: no live calendar API, OAuth, event writes, recurrence expansion or timezone conversion is implemented. TZID is preserved as context; times are not converted between zones.
 - Added regression coverage for quoted and unquoted TZID parameters and all-day start/end values.
