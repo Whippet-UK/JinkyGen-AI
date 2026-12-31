@@ -6,6 +6,7 @@ import {
   isAllowedRagFileName,
   mergeRagDocumentCollection,
   removeMissingRagFolderDocuments,
+  isRagSourceMetadataUnchanged,
   MAX_RAG_CHAR_BUDGET,
   MAX_RAG_DOC_BYTES,
   MAX_RAG_DOCUMENTS,
@@ -222,6 +223,7 @@ export const JinkyLocalRagPanel: React.FC<JinkyLocalRagPanelProps> = ({
     let added = 0;
     let updated = 0;
     let skipped = 0;
+    let unchanged = 0;
     const warnings: string[] = [];
     setIndexProgress(`Preparing ${files.length} file${files.length === 1 ? '' : 's'}…`);
 
@@ -243,6 +245,16 @@ export const JinkyLocalRagPanel: React.FC<JinkyLocalRagPanelProps> = ({
         skipped += 1;
         continue;
       }
+      const sourceName = file.webkitRelativePath || file.name;
+      const previousSource = next.find(doc =>
+        doc.name.toLocaleLowerCase('en-US') === sourceName.toLocaleLowerCase('en-US') &&
+        doc.scope === targetScope && doc.projectId === targetProjectId,
+      );
+      if (previousSource && isRagSourceMetadataUnchanged(previousSource, file.size, file.lastModified)) {
+        if (folderRoot) seenFolderPaths.add(previousSource.name);
+        unchanged += 1;
+        continue;
+      }
       try {
         const rawContent = officeFile
           ? await extractOfficeText(file, MAX_RAG_DOC_BYTES)
@@ -256,6 +268,8 @@ export const JinkyLocalRagPanel: React.FC<JinkyLocalRagPanelProps> = ({
           scope: targetScope,
           projectId: targetProjectId,
           enabled: true,
+          sourceSizeBytes: file.size,
+          sourceLastModified: file.lastModified,
         });
         if (!doc) {
           warnings.push(`${file.name}: empty or invalid extracted text, or extracted text exceeds ${formatBytes(MAX_RAG_DOC_BYTES)}.`);
@@ -291,9 +305,9 @@ export const JinkyLocalRagPanel: React.FC<JinkyLocalRagPanelProps> = ({
     }
     if (added + updated + removed > 0) {
       onChange(next);
-      onActivity?.('Indexed local RAG documents', `${added} added, ${updated} refreshed, ${removed} removed (${targetScope})`);
+      onActivity?.('Indexed local RAG documents', `${added} added, ${updated} refreshed, ${unchanged} unchanged, ${removed} removed (${targetScope})`);
     }
-    setFeedback(added + updated + removed > 0 ? `Indexed ${added} new, refreshed ${updated}${folderRoot && skipped === 0 ? `, removed ${removed} missing from ${folderRoot}` : ''}${skipped ? `, ${skipped} skipped; existing folder entries were preserved` : ''}.` : (folderRoot && skipped === 0 ? `Folder ${folderRoot} is already in sync.` : ''));
+    setFeedback(added + updated + removed > 0 ? `Indexed ${added} new, refreshed ${updated}, ${unchanged} unchanged${folderRoot && skipped === 0 ? `, removed ${removed} missing from ${folderRoot}` : ''}${skipped ? `, ${skipped} skipped; existing folder entries were preserved` : ''}.` : (folderRoot && skipped === 0 ? `Folder ${folderRoot} is already in sync (${unchanged} unchanged).` : ''));
     if (warnings.length) setError(warnings[0]);
     setIndexProgress('');
   };
