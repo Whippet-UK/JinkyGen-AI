@@ -1413,3 +1413,8 @@ Additive record. Prior entries remain in git history.
 ## Local RAG picker and progress consistency
 - The individual-file picker now includes supported DOCX/PPTX/XLSX and ICS files, matching the folder picker and importer capability.
 - Added polite live progress announcements while files are indexed. This is status feedback, not a cancellable background job; indexing remains explicitly user-triggered.
+
+
+## Incremental folder indexing
+- Imported documents now retain optional source size and last-modified metadata. Exact metadata matches in the same source path and scope/project are skipped on subsequent user-triggered scans. Changed or legacy records fall back to full extraction.
+- This is a metadata heuristic, not cryptographic content verification. Filesystems that preserve timestamps on same-size edits may not report such changes; a content-hash pass remains a possible future improvement.
