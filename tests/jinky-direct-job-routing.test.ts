@@ -158,6 +158,8 @@ test('resolveJinkyAutonomousRoute classifies every job mode without auto-executi
   assert.equal(blenderCheck.capabilityId, 'blender-read');
   assert.equal(blenderCheck.readOnly, true);
   assert.equal(resolveJinkyAutonomousRoute('auto-orchestrate', 'Open Blender.').kind, 'computer-use');
+  assert.equal(resolveJinkyAutonomousRoute('auto-orchestrate', 'Launch Notepad.').kind, 'computer-use');
+  assert.equal(resolveJinkyAutonomousRoute('auto-orchestrate', 'Open an application.').kind, 'computer-use');
   assert.equal(resolveJinkyAutonomousRoute('auto-orchestrate', 'Use Blender to create a simple scene.').kind, 'task-plan');
 });
 
