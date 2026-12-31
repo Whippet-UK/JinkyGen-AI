@@ -46,6 +46,12 @@ export interface McpConfigFile {
 export interface JinkyMcpAdapterDeps {
   isLocalRequest: (req: Request) => boolean;
   storageDir?: string;
+  /** Proposes one call from the server's existing allowlisted tool catalogue; never invokes it. */
+  planToolCall?: (
+    serverName: string,
+    prompt: string,
+    tools: ReadonlyArray<{ name: string; description: string; inputSchemaSummary: string }>,
+  ) => Promise<{ toolName: string; arguments: Record<string, unknown>; summary: string }>;
 }
 
 export function validateLocalMcpEndpoint(raw: unknown): string | null {
@@ -403,6 +409,43 @@ export function registerJinkyMcpAdapterServices(app: Express, deps: JinkyMcpAdap
       server.lastCheckedAt = checkedAt;
       saveConfig(configPath, config);
       return res.status(503).json({ server, error: server.lastError });
+    }
+  });
+
+  app.post('/api/jinky/mcp/servers/:id/plan', async (req, res) => {
+    if (!deps.isLocalRequest(req)) return res.status(403).json({ error: 'Local access only.' });
+    const config = loadConfig(configPath);
+    const server = config.servers.find(item => item.id === req.params.id);
+    if (!server) return res.status(404).json({ error: 'MCP server not found.' });
+    if (!server.enabled) return res.status(403).json({ error: 'Enable this local MCP server before asking Jinky to plan a tool call.' });
+    if (!deps.planToolCall) return res.status(503).json({ error: 'The local Jinky MCP planner is unavailable.' });
+    const prompt = typeof req.body?.prompt === 'string' ? req.body.prompt.trim() : '';
+    if (!prompt || prompt.length > 2000) return res.status(400).json({ error: 'Provide an MCP task instruction of 1–2,000 characters.' });
+    const allowedTools = server.discoveredTools
+      .filter(tool => isMcpToolAllowed(server, tool.name))
+      .slice(0, MAX_MCP_ALLOWED_TOOLS);
+    if (!allowedTools.length) return res.status(400).json({ error: 'No discovered tools are currently allowlisted on this server.' });
+    try {
+      const proposal = await deps.planToolCall(server.name, prompt, allowedTools);
+      if (!isMcpToolAllowed(server, proposal.toolName) || !allowedTools.some(tool => tool.name === proposal.toolName)) {
+        return res.status(403).json({ error: 'The local model proposed a tool that is not currently allowlisted on this server.' });
+      }
+      if (!proposal.arguments || typeof proposal.arguments !== 'object' || Array.isArray(proposal.arguments)) {
+        return res.status(422).json({ error: 'The local model did not return a JSON object for tool arguments.' });
+      }
+      if (Buffer.byteLength(JSON.stringify(proposal.arguments), 'utf8') > 16 * 1024) {
+        return res.status(413).json({ error: 'Proposed MCP arguments exceeded the 16 KB safety limit.' });
+      }
+      return res.json({
+        ok: true,
+        proposal: {
+          toolName: proposal.toolName,
+          arguments: proposal.arguments,
+          summary: typeof proposal.summary === 'string' ? proposal.summary.slice(0, 800) : 'Jinky prepared a tool-call proposal.',
+        },
+      });
+    } catch (error) {
+      return res.status(502).json({ error: error instanceof Error ? error.message.slice(0, 500) : 'Local MCP tool planning failed.' });
     }
   });
 
