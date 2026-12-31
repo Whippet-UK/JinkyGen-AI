@@ -1398,3 +1398,8 @@ Additive record. Prior entries remain in git history.
 ## Local knowledge backup merge
 - Backup import previously ignored matching document IDs, which meant a backup containing newer content could not refresh an existing source.
 - Import now refreshes matching ID/path sources, preserves citation identity and original added timestamp, and enforces existing collection limits. Records that cannot be validated or fit are skipped and counted.
+
+
+## Local knowledge backup cross-project ID collision
+- Backup merge previously treated IDs as globally unique. A crafted or independently-created backup could reuse an ID from another project and replace its content across scope boundaries.
+- ID matches are now accepted only when scope and project ID also match; path matching remains scoped. Added a regression test proving both projects retain their own content.
