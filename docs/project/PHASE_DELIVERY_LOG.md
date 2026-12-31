@@ -3650,3 +3650,23 @@ Record the user's clarification that the twelve-prompt PDF is the foundation and
 - **Files:** `server/services/jinky-cua-services.ts`; `server/services/jinky-project-tool-services.ts`; `server/services/jinky-task-services.ts`; `src/components/jinky/JinkyLocalRagPanel.tsx`; `src/utils/jinkyOfficeExtraction.ts`; `tests/jinky-office-extraction.test.ts`; `tests/jinky-task-execution.test.ts`; `tests/jinky-voice-code-filter.test.ts`; project changelog, issue register, phase delivery log, history index and handover.
 - **Delivery:** direct sequential commits to `main`; CI rerun required. No dependencies/models/assets transferred.
 - **Validation:** source changes committed; no local build/test. Windows CI run 52896726393 exposed the errors and failed at TypeScript; fresh run outcome pending.
+
+
+## v1.6.558 — Jinky chat-to-task execution integration
+
+### Intent
+Make the existing task orchestration backend usable from Jinky's primary workspace without adding a separate assistant or bypassing explicit approval.
+
+### Files changed
+- `src/components/jinky/JinkyTaskPlannerPanel.tsx` — new task brief, proposal preview, readiness/permission display, approval and streamed execution UI.
+- `src/components/jinky/JinkyServiceWorkspace.tsx` — mounts the planner in the existing workspace and refreshes Task Execution History after a run.
+- `docs/project/PROJECT_CHANGELOG.md`
+- `docs/project/PROJECT_ISSUES_AND_FIXES.md`
+- `docs/project/PHASE_DELIVERY_LOG.md`
+- `docs/history/INDEX.md`
+- `docs/WORK_SESSION_HANDOVER.md`
+
+### Delivery and status
+- Sequential direct commits to `main`; see Git history for exact commit IDs.
+- Reuses existing local DAG proposal, validation, approval and streaming endpoints. No dependency/model/credential changes.
+- Source implementation delivered. No local test/build or Windows runtime acceptance was performed. The planner is not considered runtime-verified until proposal, decline, explicit approval, streamed completion and history refresh are exercised in the running app.
