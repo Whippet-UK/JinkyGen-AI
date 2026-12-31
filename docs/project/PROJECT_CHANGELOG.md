@@ -1,3 +1,9 @@
+## v1.6.551 — 2026-12-31 — Windows CI SciPy prerequisite
+
+- Extended the Windows validation workflow's Python test setup to install both existing numerical/audio prerequisites, `numpy` and `scipy`, before Voice Generator backend tests.
+- The v1.6.549 run proved NumPy installation worked, then exposed the next missing existing test prerequisite: `scipy`. The Voice Generator runtime readiness check already requires both `modules.numpy` and `modules.scipy`; no new application dependency or model was introduced.
+- **Validation:** workflow change committed; a fresh Windows Actions run must complete before CI-001 can be closed. No local build or user-machine runtime test was performed.
+
 ## v1.6.550 — 2026-12-31 — Jinky Jarvis video feature source audit
 
 - Compared the six video-derived requirements (VID-01–VID-06) against current PanelForge source. Found manual local GGUF selection, tone-only response profiles, attached-image vision, and consent-gated CUA screen capture as partial foundations.
