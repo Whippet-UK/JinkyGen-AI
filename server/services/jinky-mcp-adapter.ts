@@ -107,6 +107,12 @@ export function isMcpToolAllowed(server: Pick<McpServerConfig, 'enabled' | 'allo
   return server.allowedTools.includes(toolName);
 }
 
+function isSafeMcpToolForAutonomousPlanning(tool: { name: string; description: string }): boolean {
+  const commandLike = /(^|[_\\s.-])(shell|command|exec|execute|spawn|process|powershell|terminal|cmd)([_\\s.-]|$)/i.test(tool.name);
+  const arbitraryExecution = /arbitrary (shell|command|code) execution|run arbitrary commands|execute arbitrary commands|execute arbitrary scripts|run arbitrary scripts/i.test(tool.description);
+  return !commandLike && !arbitraryExecution;
+}
+
 function defaultConfig(): McpConfigFile {
   return { schemaVersion: 1, servers: [] };
 }
@@ -434,7 +440,7 @@ export function registerJinkyMcpAdapterServices(app: Express, deps: JinkyMcpAdap
     const prompt = typeof req.body?.prompt === 'string' ? req.body.prompt.trim() : '';
     if (!prompt || prompt.length > 2000) return res.status(400).json({ error: 'Provide an MCP task instruction of 1–2,000 characters.' });
     const allowedTools = server.discoveredTools
-      .filter(tool => isMcpToolAllowed(server, tool.name))
+      .filter(tool => isMcpToolAllowed(server, tool.name) && isSafeMcpToolForAutonomousPlanning(tool))
       .slice(0, MAX_MCP_ALLOWED_TOOLS);
     if (!allowedTools.length) return res.status(400).json({ error: 'No discovered tools are currently allowlisted on this server.' });
     try {
@@ -512,12 +518,7 @@ export function listJinkyMcpTaskTools(storageDir = path.join(process.cwd(), 'ser
   return config.servers
     .filter(server => server.enabled && server.lastHealth === 'online')
     .flatMap(server => server.discoveredTools
-      .filter(tool => {
-        if (!isMcpToolAllowed(server, tool.name)) return false;
-        const commandLike = /(^|[_\s.-])(shell|command|exec|execute|spawn|process|powershell|terminal|cmd)([_\s.-]|$)/i.test(tool.name);
-        const arbitraryExecution = /arbitrary (shell|command|code) execution|run arbitrary commands|execute arbitrary commands/i.test(tool.description);
-        return !commandLike && !arbitraryExecution;
-      })
+      .filter(tool => isMcpToolAllowed(server, tool.name) && isSafeMcpToolForAutonomousPlanning(tool))
       .slice(0, MAX_MCP_ALLOWED_TOOLS)
       .map(tool => ({
         serverId: server.id,
