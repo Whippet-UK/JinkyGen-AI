@@ -59,10 +59,15 @@ import { inferJinkySimulationTitle, loadJinkySimulationShelf, saveJinkySimulatio
 import { useInlineConfirm } from '../common/InlineConfirmDialog';
 import {
   DEFAULT_JINKY_RESPONSE_STYLE,
+  DEFAULT_JINKY_HUMOUR_LEVEL,
+  JINKY_HUMOUR_LEVELS,
+  JINKY_HUMOUR_LEVEL_LABELS,
+  sanitizeJinkyHumourLevel,
   JINKY_RESPONSE_STYLES,
   JINKY_RESPONSE_STYLE_LABELS,
   sanitizeJinkyResponseStyle,
   type JinkyResponseStyle,
+  type JinkyHumourLevel,
 } from '../../utils/jinkyResponseStyle';
 
 interface JinkyModelOption {
@@ -167,6 +172,7 @@ interface JinkyUiPreferences {
   historyLimit: HistoryLimit;
   responseLength: JinkyResponseLength;
   responseStyle: JinkyResponseStyle;
+  humourLevel: JinkyHumourLevel;
   useWebSearch: boolean;
   enableThinking: boolean;
   autoPreview: boolean;
@@ -189,6 +195,7 @@ const DEFAULT_JINKY_UI_PREFERENCES: JinkyUiPreferences = {
   historyLimit: '6',
   responseLength: 'auto',
   responseStyle: DEFAULT_JINKY_RESPONSE_STYLE,
+  humourLevel: DEFAULT_JINKY_HUMOUR_LEVEL,
   useWebSearch: false,
   enableThinking: false,
   autoPreview: true,
@@ -216,6 +223,7 @@ function readStoredJinkyUiPreferences(): { values: JinkyUiPreferences; persisted
       historyLimit: ['4', '6', '12', 'all'].includes(String(value.historyLimit)) ? value.historyLimit as HistoryLimit : DEFAULT_JINKY_UI_PREFERENCES.historyLimit,
       responseLength: ['auto', 'concise', 'detailed'].includes(String(value.responseLength)) ? value.responseLength as JinkyResponseLength : DEFAULT_JINKY_UI_PREFERENCES.responseLength,
       responseStyle: sanitizeJinkyResponseStyle(value.responseStyle),
+      humourLevel: sanitizeJinkyHumourLevel(value.humourLevel),
       useWebSearch: typeof value.useWebSearch === 'boolean' ? value.useWebSearch : DEFAULT_JINKY_UI_PREFERENCES.useWebSearch,
       enableThinking: typeof value.enableThinking === 'boolean' ? value.enableThinking : DEFAULT_JINKY_UI_PREFERENCES.enableThinking,
       autoPreview: typeof value.autoPreview === 'boolean' ? value.autoPreview : DEFAULT_JINKY_UI_PREFERENCES.autoPreview,
@@ -646,6 +654,7 @@ export const JinkyServiceWorkspace: React.FC = () => {
   const [historyLimit, setHistoryLimit] = useState<HistoryLimit>(storedPreferences.values.historyLimit);
   const [responseLength, setResponseLength] = useState<JinkyResponseLength>(storedPreferences.values.responseLength);
   const [responseStyle, setResponseStyle] = useState<JinkyResponseStyle>(storedPreferences.values.responseStyle);
+  const [humourLevel, setHumourLevel] = useState<JinkyHumourLevel>(storedPreferences.values.humourLevel);
   const [showLineRangeOptions, setShowLineRangeOptions] = useState(false);
   const [rangeStartLine, setRangeStartLine] = useState('');
   const [rangeEndLine, setRangeEndLine] = useState('');
@@ -1478,6 +1487,7 @@ export const JinkyServiceWorkspace: React.FC = () => {
         historyLimit,
         responseLength,
         responseStyle,
+        humourLevel,
         useWebSearch,
         enableThinking,
         autoPreview,
@@ -2839,6 +2849,7 @@ export const JinkyServiceWorkspace: React.FC = () => {
           patchRequested,
           responseLength: options.responseLengthOverride ?? responseLength,
           responseStyle: options.responseStyleOverride ?? responseStyle,
+          humourLevel,
           webSearch: webSearchEnabled,
           voiceMode: voiceActiveForTurn,
           jobMode,
@@ -5028,6 +5039,13 @@ export const JinkyServiceWorkspace: React.FC = () => {
                   {JINKY_RESPONSE_STYLES.map((style) => (
                     <option key={style} value={style}>{JINKY_RESPONSE_STYLE_LABELS[style]}</option>
                   ))}
+                </select>
+                <label htmlFor="jinky-humour-level" className="inline-flex items-center gap-1 text-[10px] text-slate-500">
+                  <span>Humour</span>
+                  <InfoTooltip label="Conversational character" description="Adjusts Jinky's conversational warmth and wit only. Serious, high-stakes, safety and approval-related responses remain clear and professional." />
+                </label>
+                <select id="jinky-humour-level" value={humourLevel} onChange={(event) => setHumourLevel(sanitizeJinkyHumourLevel(event.target.value))} disabled={generating} className="rounded-md border border-slate-800 bg-[#0D1016] px-2 py-1.5 text-[10px] text-slate-300">
+                  {JINKY_HUMOUR_LEVELS.map((level) => <option key={level} value={level}>{JINKY_HUMOUR_LEVEL_LABELS[level]}</option>)}
                 </select>
                 {responseStyle === 'direct' && (
                   <span className="text-[10px] text-sky-300">Tone only · safety &amp; approvals unchanged.</span>
