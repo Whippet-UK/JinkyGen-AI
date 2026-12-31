@@ -1,3 +1,8 @@
+## Jinky dependency-bound MCP argument flow — v1.6.533
+
+- MCP task nodes can consume structured outputs from explicitly declared direct dependencies using the bounded `jinkyRef` marker. References are resolved only after the dependency succeeds, against its returned JSON output, and are rejected if the source node is not a declared dependency, the result path is missing/unsafe, or the resolved argument object exceeds the 16 KB bound.
+- The approval preview shows the exact dependency reference and explains that the value resolves after the preceding step; no undeclared or cross-task result access is allowed.
+
 ## Jinky voice barge-in during speech output — v1.6.532
 
 - Microphone capture now remains active while Jinky is speaking, enabling the user to interrupt spoken responses rather than waiting for TTS to finish. Browser echo cancellation is enabled at capture, and recent queued Jinky speech is compared against transcripts to suppress likely playback echoes. A non-echo user transcript cancels the current speech queue and follows the existing interruption path into the next assistant turn.
