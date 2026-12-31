@@ -1,3 +1,4 @@
+- **v1.6.575 (2026-12-31):** Added a persisted Off/Subtle wit/Playful Jinky conversational-character preference with safety- and high-stakes-aware prompt directives. Runtime acceptance pending.
 - **v1.6.574 (2026-12-31):** Added recursive validation for the supported simulation action schema grammar; malformed nested properties, required-key mismatches, invalid ranges and unsupported keywords are rejected. Runtime validation pending.
 - **v1.6.573 (2026-12-31):** Centralised simulation action catalogue validation across preview and server boundaries; added malformed/duplicate/oversized catalogue regression cases. Runtime validation pending.
 - **v1.6.573 (2026-12-31):** Centralised simulation action catalogue validation across preview and server boundaries; added malformed/duplicate/oversized catalogue regression cases. Runtime validation pending.
