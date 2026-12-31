@@ -1,3 +1,8 @@
+## Jinky multi-step result reporting — v1.6.531
+
+- Completed task responses now include the message from every executed DAG node, labelled with its registered capability and operation, rather than relying on only the first executor's message. Managed workspace file contents/indexes and MCP structured results remain separately rendered with their existing bounds.
+- Multi-step summaries now use a neutral overall completion line and preserve individual step outcomes in the task result detail panel and assistant conversation summary.
+
 ## Jinky productivity-integration intent routing — v1.6.530
 
 - Auto Orchestrate now recognises calendar/events, email/inbox, contacts, messaging, cloud-drive and common productivity platforms as managed resources. Explicit read/search/check requests enter the local task planner as read-only intent; create/update/send/schedule/invite/reply/archive and other mutating actions enter the same planner with explicit approval required.
