@@ -675,6 +675,7 @@ export const JinkyServiceWorkspace: React.FC = () => {
     openingMode?: 'play' | 'godot' | 'vscode' | null;
   }>>({});
   const [previewMessageId, setPreviewMessageId] = useState<string | null>(null);
+  useEffect(() => { setLiveSimulationState(null); }, [previewMessageId]);
   const [previewLayout, setPreviewLayout] = useState<PreviewLayout>(readStoredPreviewLayout);
   const [resizingWidth, setResizingWidth] = useState(false);
   const [scrapeCommands, setScrapeCommands] = useState<ScrapeCommandMeta[]>([]);
