@@ -3,6 +3,15 @@ import { ChevronDown, ChevronRight, Clock3, GitCompareArrows, RefreshCw, ShieldC
 import { InfoTooltip } from '../help/InfoTooltip';
 
 type TaskStatus = 'running' | 'completed' | 'failed' | 'cancelled';
+interface TaskJobEvent {
+  sequence: number;
+  at: string;
+  stage: 'preflight' | 'running' | 'completed' | 'failed' | 'cancelled';
+  nodeId: string | null;
+  message: string;
+  completedNodeIds: string[];
+  totalNodes: number;
+}
 interface TaskJob {
   id: string;
   summary: string;
@@ -13,6 +22,7 @@ interface TaskJob {
   completedNodeIds: string[];
   totalNodes: number;
   errorCode: string | null;
+  events?: TaskJobEvent[];
   parentJobId?: string;
   skippedNodeIds?: string[];
 }
@@ -462,6 +472,19 @@ export const JinkyTaskHistoryPanel: React.FC<{ refreshToken?: number }> = ({ ref
                     </div>
                   </div>
                   {expanded && <div className="border-t border-slate-800 p-3">
+                    {job.events && job.events.length > 0 && (
+                      <section className="mb-3 rounded-md border border-slate-800 bg-[#0B1016] p-2.5">
+                        <h3 className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Execution timeline</h3>
+                        <ol className="mt-2 space-y-1.5">
+                          {job.events.slice(-30).map(event => (
+                            <li key={event.sequence} className="flex gap-2 text-[10px] leading-relaxed">
+                              <span className="w-16 shrink-0 font-mono text-slate-500">{event.stage}</span>
+                              <span className="min-w-0 flex-1 text-slate-300">{event.message}</span>
+                            </li>
+                          ))}
+                        </ol>
+                      </section>
+                    )}
                     {loadingPlanId === job.id && <p className="text-xs text-slate-400">Preparing read-only plan…</p>}
                     {planErrors[job.id] && <p role="alert" className="text-xs text-red-300">{planErrors[job.id]}</p>}
                     {plan && <>
