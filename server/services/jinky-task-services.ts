@@ -247,7 +247,7 @@ function syncJinkyMcpTaskCapabilities(
   const currentIds = new Set<string>();
   for (const tool of tools) {
     const fingerprint = JSON.stringify(tool);
-    const capabilityId = `mcp-${createHash('sha1').update(`${tool.serverId}\\0${tool.toolName}\\0${tool.inputSchemaSummary}\\0${tool.description}`).digest('hex').slice(0, 20)}`;
+    const capabilityId = `mcp-${createHash('sha1').update(`${tool.serverId}\\0${tool.endpoint}\\0${tool.toolName}\\0${tool.inputSchemaSummary}\\0${tool.description}`).digest('hex').slice(0, 20)}`;
     currentIds.add(capabilityId);
     const current = mcpTaskCapabilityDisposers.get(capabilityId);
     if (current?.fingerprint === fingerprint && current.execute === executeTool) continue;
@@ -281,7 +281,7 @@ function syncJinkyMcpTaskCapabilities(
       }
       if (Buffer.byteLength(JSON.stringify(resolvedArguments), 'utf8') > 16 * 1024) throw new Error('Resolved MCP tool arguments exceeded the 16 KB safety limit.');
       if (context.signal?.aborted) throw new DOMException('MCP tool execution was cancelled before dispatch.', 'AbortError');
-      const result = await executeTool(tool.serverId, tool.toolName, resolvedArguments as Record<string, unknown>, true, undefined, context.signal);
+      const result = await executeTool(tool.serverId, tool.toolName, resolvedArguments as Record<string, unknown>, true, undefined, context.signal, tool.endpoint);
       const toolResult = result && typeof result === 'object' && Object.prototype.hasOwnProperty.call(result, 'result')
         ? (result as { result: unknown }).result
         : result;
