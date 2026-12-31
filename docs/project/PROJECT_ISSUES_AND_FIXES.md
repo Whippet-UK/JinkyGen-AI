@@ -1,3 +1,10 @@
+## Local STT ingress validation and payload bounds — v1.6.577 (2026-12-31)
+
+- **Observed weakness:** the local `/api/jinky/stt` route forwarded caller-provided base64 and MIME type directly to the voice sidecar. It did not enforce the frontend's WAV-only contract, a payload size bound, base64 syntax or a WAV container header.
+- **Fix attempt:** shared validation now caps encoded payloads at 8 MiB, checks canonical base64, accepts only WAV and WAV alias MIME types, and normalizes to `audio/wav`. The server additionally verifies RIFF/WAVE bytes after decoding before forwarding.
+- **Coverage added:** test source for valid payloads, missing/malformed/oversized payloads, MIME rejection and canonical MIME output.
+- **Status:** source/test changes committed; tests, typecheck, build and actual microphone/Whisper runtime acceptance not performed.
+
 ## Humour preference persistence dependency — v1.6.576 (2026-12-31)
 
 - **Observed defect:** v1.6.575 included `humourLevel` in the serialized preferences object but omitted it from the React effect dependency list. The selected value could therefore remain unsaved until another preference changed or the component remounted.
