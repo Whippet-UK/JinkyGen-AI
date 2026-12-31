@@ -2010,3 +2010,10 @@ Blender-to-Unreal 5.9 game-asset exports now include source object scale and Eul
 
 
 - MCP task executors now recheck the complete live server/tool snapshot (endpoint, description, input schema and output schema) immediately before dispatch, in addition to the one-use approval and adapter-level endpoint check. A changed tool requires a fresh plan and approval. Commit: `88ded24488cd9726f07a64335c7932e52bd00c17`.
+
+
+## Jinky productivity integration routing — 2026-12-31
+
+- Auto Orchestrate now sends explicit calendar/event, email/inbox, contacts, messaging, cloud-drive and common productivity-platform requests into the existing local task planner. Read/check/search requests are classified read-only; send/schedule/invite/reply/create/update and other changes require explicit task approval.
+- This is intent routing only. The live dynamic MCP capability registry remains authoritative for actual integrations and exact tools. No connector is invented or enabled by this change, and the existing allowlist, endpoint/schema pinning, output-reference validation, cancellation and one-use approval remain in force.
+- Added routing coverage for calendar reads, Gmail search, email sending and calendar scheduling. Commits: `20f16c731c224aec3c53f030cce3db349eba6a14`, `b46d7512c9b231f5cea3212ac5d0b0ec867ba732`, `f3d6e3de645ecdedffdb0cfe1038e5f30e08e607`, `282a18f3dd3f6258ac6e6543d2a585d288ef782d`, `63f1bb9da0c2a741ce1c66d69e8846ab235fedd6`.
