@@ -155,6 +155,10 @@ test('resolveJinkyAutonomousRoute classifies every job mode without auto-executi
   const workspaceQuestion = resolveJinkyAutonomousRoute('auto-orchestrate', 'How do I inspect project files?');
   assert.equal(workspaceQuestion.kind, 'chat');
 
+  const mcpToolRequest = resolveJinkyAutonomousRoute('auto-orchestrate', 'Use the connected MCP server to list repository issues.');
+  assert.equal(mcpToolRequest.kind, 'task-plan');
+  assert.equal(mcpToolRequest.readOnly, true);
+
   const blenderCheck = resolveJinkyAutonomousRoute('auto-orchestrate', 'Check Blender status.');
   assert.equal(blenderCheck.kind, 'task-plan');
   assert.equal(blenderCheck.capabilityId, 'blender-read');
