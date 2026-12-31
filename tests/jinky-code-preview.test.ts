@@ -25,15 +25,15 @@ test('does not treat ordinary prose or JSX/TSX as runnable HTML', () => {
 test('sandboxed preview exposes a bounded, explicitly registered simulation action bridge', async () => {
   const { buildSandboxedPreviewHtml } = await import('../src/components/jinky/JinkyCodePreviewPanel.tsx');
   const html = buildSandboxedPreviewHtml('<!doctype html><html><head></head><body></body></html>', 'preview-1:0');
-  assert.match(html, /reportState: function\\(state\\)/);
-  assert.match(html, /registerAction: function\\(id, description, handler\\)/);
+  assert.match(html, /reportState: function\(state\)/);
+  assert.match(html, /registerAction: function\(id, description, handler\)/);
   assert.match(html, /simulation-actions/);
   assert.match(html, /simulation-command-result/);
-  assert.match(html, /event\\.source !== window\\.parent/);
-  assert.match(html, /payloadJson\\.length > 4000/);
-  assert.match(html, /json\\.length > 12000/);
+  assert.match(html, /event\.source !== window\.parent/);
+  assert.match(html, /payloadJson\.length > 4000/);
+  assert.match(html, /json\.length > 12000/);
   assert.match(html, /at most 20 actions/);
-  assert.match(html, /entry\\.handler\\(JSON\\.parse\\(payloadJson\\)\\)/);
-  assert.doesNotMatch(html, /\\beval\\s*\\(/);
-  assert.doesNotMatch(html, /new Function\\s*\\(/);
+  assert.match(html, /entry\.handler\(JSON\.parse\(payloadJson\)\)/);
+  assert.doesNotMatch(html, /\beval\s*\(/);
+  assert.doesNotMatch(html, /new Function\s*\(/);
 });
