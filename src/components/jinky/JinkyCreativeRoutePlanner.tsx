@@ -660,7 +660,7 @@ export const JinkyCreativeRoutePlanner: React.FC<{ initialBrief: string; project
         throw new Error(payload?.summary || payload?.error || 'Live CUA session could not start.');
       }
       setCuaStopMessage(payload?.message || 'Live CUA session accepted. Jinky is working on the desktop task.');
-      onTaskStarted?.(typeof payload?.runtime?.lastSessionJobId === 'string' ? payload.runtime.lastSessionJobId : undefined);
+      onTaskStarted?.(typeof payload?.jobId === 'string' ? payload.jobId : undefined);
       setCuaLiveConsent(false);
       await loadCuaStatus(false);
     } catch (error) {
