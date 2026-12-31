@@ -341,7 +341,29 @@ export function resolveJinkyAutonomousRoute(jobMode: JinkyDirectJobMode, prompt:
     };
   }
 
-  // Remaining auto-orchestrate prompts: check if clearly informational.
+  // General managed-work requests are delegated to the local planner when
+  // they clearly name a resource Jinky can inspect or operate. Questions and
+  // generic information requests stay conversational.
+  const asksForManagedAction = /\b(inspect|review|check|read|list|find|search|create|update|edit|delete|remove|organize|summarize|analyse|analyze|compare|verify|build|generate|export|import|run|execute)\b/i.test(clean);
+  const namesManagedResource = /\b(project|workspace|file|folder|document|spreadsheet|presentation|code|repository|github|asset|studio|blender|unreal|audio|video|image|website|game|task|process|app|application)\b/i.test(clean);
+  if (jobMode === 'auto-orchestrate' && !isInstructionalQuestion && asksForManagedAction && namesManagedResource) {
+    const readOnlyIntent = /\b(inspect|review|check|read|list|find|search|summarize|analyse|analyze|compare|verify)\b/i.test(clean)
+      && !/\b(create|update|edit|delete|remove|organize|build|generate|export|import|run|execute|write|save|move|rename)\b/i.test(clean);
+    return {
+      kind: 'task-plan',
+      jobMode,
+      directJob: null,
+      capabilityId: null,
+      operation: null,
+      requiresApproval: !readOnlyIntent,
+      readOnly: readOnlyIntent,
+      reason: readOnlyIntent
+        ? 'Explicit managed-resource inspection routed to the local planner.'
+        : 'Explicit managed-resource operation routed to the local planner and approval workflow.',
+    };
+  }
+
+  // Remaining auto-orchestrate prompts: keep informational requests conversational.
   if (isStatusOrQuery) {
     return chat('Informational/status request kept read-only; no generation job started.');
   }
