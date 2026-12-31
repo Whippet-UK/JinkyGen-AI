@@ -2091,6 +2091,9 @@ async function getJinkyVoiceStatus() {
         sttAvailable: health.sttAvailable === true,
         sttLoaded: health.sttLoaded === true,
         whisperModel: typeof health.whisperModel === 'string' ? health.whisperModel : 'base',
+        whisperModelRepo: typeof health.whisperModelRepo === 'string' ? health.whisperModelRepo : null,
+        whisperLocalOnly: health.whisperLocalOnly === true,
+        sttError: typeof health.sttError === 'string' && health.sttError ? health.sttError : null,
         whisperComputeType: typeof health.whisperComputeType === 'string' ? health.whisperComputeType : 'int8',
         sidecarUrl: config.baseUrl,
         lastError: typeof health.error === 'string' && health.error ? health.error : jinkyVoiceProcessState?.lastError ?? null,
@@ -2123,6 +2126,9 @@ async function getJinkyVoiceStatus() {
     sttAvailable: false,
     sttLoaded: false,
     whisperModel: 'base',
+    whisperModelRepo: 'Systran/faster-whisper-base',
+    whisperLocalOnly: String(process.env.WHISPER_LOCAL_ONLY || '').trim().toLowerCase() in ['1', 'true', 'yes'],
+    sttError: null,
     whisperComputeType: 'int8',
     sidecarUrl: config.baseUrl,
     lastError: jinkyVoiceProcessState?.lastError ?? null,
@@ -2178,12 +2184,13 @@ function execFileCapture(
   command: string,
   args: string[],
   timeoutMs = 15_000,
+  env?: NodeJS.ProcessEnv,
 ): Promise<{ code: number; stdout: string; stderr: string; error?: string }> {
   return new Promise((resolve) => {
     execFile(
       command,
       args,
-      { cwd: __dirname, timeout: timeoutMs, windowsHide: true, maxBuffer: 1024 * 1024 },
+      { cwd: __dirname, timeout: timeoutMs, windowsHide: true, maxBuffer: 1024 * 1024, ...(env ? { env } : {}) },
       (err, stdout, stderr) => {
         if (err) {
           const execErr = err as NodeJS.ErrnoException & { code?: number | string };
@@ -3606,6 +3613,13 @@ async function startServer() {
       pyCand.command,
       [...pyCand.prefixArgs, '-c', whisperCacheScript],
       900_000,
+      {
+        ...process.env,
+        ...(String(process.env.WHISPER_LOCAL_ONLY || '').trim().toLowerCase() === 'true'
+          || ['1', 'yes'].includes(String(process.env.WHISPER_LOCAL_ONLY || '').trim().toLowerCase())
+          ? {}
+          : { HF_HUB_OFFLINE: '0', TRANSFORMERS_OFFLINE: '0' }),
+      },
     );
     if (whisperCacheRes.code !== 0) {
       const detail = (whisperCacheRes.stderr || whisperCacheRes.stdout || whisperCacheRes.error || '').trim().split(/\r?\n/).slice(-8).join(' ');
