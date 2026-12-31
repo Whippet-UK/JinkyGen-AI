@@ -5,7 +5,7 @@
 ## Source hierarchy and interpretation
 
 - **Foundation:** the supplied PDF, *Build Jarvis with Claude Opus 5.6* (Zubair Trabzada / AI Workshop, December 2026), defines the twelve ordered build prompts and their explicit verification requirements.
-- **Broader feature vision:** the companion demonstration video, [I Built JARVIS with Claude Opus 5.6 (INSANE Results!)](https://www.youtube.com/watch?v=qmP3M8hrPoU), demonstrates additional capabilities that are not fully specified in the PDF. The video must be treated as an additional requirements source, not merely as a promotional summary of the twelve prompts.
+- **Broader feature vision:** two companion videos are part of the original chat history: [Qwen 4, but it's JARVIS... it's insane](https://www.youtube.com/watch?v=mrgN2-IkTb0), the first video linked in the original request, and [I Gave JARVIS Opus 5.6 and Now It Can Simulate ANYTHING!](https://www.youtube.com/watch?v=qmP3M8hrPoU&t=16s), the later simulation-focused reference. Both demonstrate capabilities not fully specified in the PDF. The full source set and corrected requirements are recorded below.
 - **Implementation base:** PanelForge's existing Jinky architecture, local inference, local knowledge, task history, studio integrations and consent-gated Computer Use remain the starting point. The video does not authorise replacing local inference with a paid cloud model, adding credentials, or installing a new provider/dependency.
 - **Evidence rule:** a feature shown in the video is a demonstrated product capability, not proof that PanelForge already implements it. Each item below needs a source/code/test/runtime cross-check before it can be marked delivered.
 
@@ -103,3 +103,51 @@ This is a targeted source review, not runtime acceptance. It checks the existing
 
 ### Audit conclusion
 The source review finds useful partial foundations for model selection, response style, image vision and screen capture, but it does **not** establish parity with the video's voice-directed model switching, humour/personality adjustment, active-simulation Q&A, live camera eyes, read-only screen sharing or continuous simulation conversation. These remain targeted audit/acceptance items. No application source changed in this audit.
+
+
+## Corrected source set and expanded video requirements — 2026-12-31
+
+The newly committed `Build-Jarvis.txt` chat history establishes that **two distinct companion videos** were part of the original conversation. The previous version of this crosswalk treated only the simulation-focused video as the broader video source. That was incomplete. Both videos now belong to the requirements set:
+
+1. **Local personal-assistant demonstration:** [Qwen 4, but it's JARVIS... it's insane](https://www.youtube.com/watch?v=mrgN2-IkTb0). This was the first video linked in the original request. Its published description and chapter list demonstrate local model switching by voice, Google Calendar, client-invoice/document creation, browser/desktop work in Meta Ads Manager, camera-based object understanding and second-brain file retrieval, with Google Drive and Telegram mentioned as connected tools. The transcript in `Build-Jarvis.txt` also records Gmail/Canva as examples of connected tools.
+2. **Simulation-focused demonstration:** [I Gave JARVIS Opus 5.6 and Now It Can Simulate ANYTHING!](https://www.youtube.com/watch?v=qmP3M8hrPoU&t=16s). This is the later video linked alongside the twelve-prompt PDF. Its simulation, conversational iteration, saved work and creative demonstration requirements are represented by VID-01–VID-06 above.
+
+The first video is the missing source that must not be overlooked. The requirements below extend the existing table rather than replacing the simulation requirements.
+
+### Additional requirements from the original local-assistant video
+
+| ID | Capability | Demonstrated outcome / acceptance target | PanelForge audit status |
+|---|---|---|---|
+| VID-07 | Voice-directed local brain switching, reinforced by both videos | Change between already-installed local models by natural-language voice command. Keep Jinky's identity, active conversation, memory, tool permissions and task state; confirm the model actually loaded. | **Partial.** Manual GGUF selection exists; voice-directed switch and continuity are not evidenced end-to-end. Use only models already present/configured (user named Qwen 3.5, Gemma 4 and other installed models). Do not download Qwen 4 or substitute a provider. |
+| VID-08 | Real calendar workflows | Retrieve the user's authorised calendar information conversationally; event creation/changes should use connected authenticated tools and the existing approval model. | **Not yet audited against current connected-tool registry and runtime.** Existing natural-language calendar routing was added in recent mainline work; that alone does not prove a working authenticated calendar connector or read/write acceptance. |
+| VID-09 | Document and invoice production | Find authorised customer/project records and existing templates, create a real editable invoice/document in the approved destination, validate its contents and return the actual file/link. Never invent customer data, prices, dates or payment terms; require confirmation for consequential external delivery. | **Not yet audited end-to-end.** Existing workspace file operations and creative/document capabilities are foundations, not proof of this complete workflow. |
+| VID-10 | Browser/desktop task execution in real applications | Understand the visible application, complete a multi-step workflow such as preparing an advertising campaign, detect and correct a configuration error, show progress and stop at the agreed draft/review boundary. | **Partial foundation.** Consent-gated CUA, screen capture, task history and approvals exist. A real Windows workflow with reliable visual grounding, interruption and verification remains to be accepted. Never publish or spend without explicit final approval. |
+| VID-11 | Live camera visual input | User explicitly enables a camera, shows an object and asks Jinky to describe/identify it; she communicates uncertainty and can be stopped immediately. | **Not evidenced as a live camera path.** Attached-image/local vision support is not equivalent to a camera capture lifecycle. |
+| VID-12 | Second-brain file and folder recall | Search authorised local files/folders, retrieve the correct source material, cite or open the evidence, and use it in the current conversation and relevant task. The visible knowledge representation should reflect the user's curated scope. | **Partial foundation.** Local RAG, project/workspace files and a relationship graph exist. The full authorised-folder second-brain experience, scale, freshness, citations and visual navigation need end-to-end audit. Do not silently scan the whole drive. |
+| VID-13 | Connected personal and work tools | Use authenticated, user-authorised tools such as Calendar, Drive, Gmail, Telegram and other configured services; choose the right tool, map results into a task and verify the result. | **Not yet audited as a complete set.** Existing MCP adapters and natural-language routing do not prove each named provider is connected, permitted and tested. Only expose providers actually configured by the user; no invented connection or credential. |
+| VID-14 | Hardware-aware local model choice | Inspect actual RAM/VRAM/GPU and inference compatibility, discover installed models, explain quantisation/context trade-offs and recommend only models that fit. | **Partial foundation.** Hardware/VRAM monitoring and local GGUF selection exist. Compatibility scoring, measured fit/performance and model-preserving switch acceptance need review. No automatic model downloads. |
+
+### User decisions recovered from the chat history
+
+These are explicit scope decisions, not assumptions:
+
+- The assistant is **Jinky** (she/her). “Jarvis” is the inspiration/reference, not a second assistant, product name or mode.
+- The feature must be integrated into the Jinky that already exists throughout PanelForge. It is not a new standalone application or a second assistant panel competing with her current systems.
+- Use the user's existing local models. The history names Qwen 3.5, Gemma 4 and other already-installed models; the Qwen 4 model in the demonstration is not a request to download or replace the user's models.
+- Keep local inference as the default. No Claude/Anthropic dependency, mandatory paid API, silent cloud fallback, new credentials or model download.
+- The 3D work is **game asset creation for Blender and Unreal Engine 5.9**: props, characters, weapons, vehicles, buildings, environments, procedural meshes, materials, UVs, rigging/animation, optimisation and a usable game-ready handoff. CAD, engineering-fit modelling and 3D printing are explicitly out of scope.
+- Existing PanelForge studios, project history, asset provenance, task orchestrator, capability registry, approvals, resource scheduler and action feed must be reused and upgraded where needed; a visible feature or registered capability is not proof of an executable end-to-end workflow.
+- The user's requested working style is substantial, connected implementation batches (ideally several areas together), not repeated tiny changes or progress summaries. The sole active build objective is completing and wiring up Jinky's expanded Jarvis-style capabilities; do not drift into unrelated PanelForge maintenance or reopen unrelated completed phases.
+
+### Historical implementation record in Build-Jarvis.txt
+
+The uploaded chat-history file is a 193 KB, 5,700+ line chronological record. It documents substantial work already completed and must be used alongside current source and Git history to avoid redoing it. Notable recorded deliveries include:
+- v1.6.456 shared Jinky operating contract and subsequent Computer Use, knowledge and CUA improvements.
+- v1.6.462 relationship map; v1.6.463 curated persistent memory; v1.6.464 knowledge storage hardening; v1.6.465–468 Office extraction/security/evidence work; v1.6.469–473 graph, evidence, retrieval and embedding-cache improvements.
+- v1.6.474 onward: Blender-to-Unreal 5.9 asset handoff and extensive iterative exporter/importer validation, including static meshes, collision options, skeletal export/import, animation metadata, rig structure, optimisation and geometry/shading diagnostics. The history explicitly says this was not yet a complete automated character/animation pipeline at those checkpoints.
+- v1.6.479–504: voice cancellation/queue/resource handling, local knowledge retrieval/indexing/privacy, document extraction and related regression coverage.
+- v1.6.505: live NVIDIA GPU/VRAM reporting.
+- Later continuation records v1.6.511–517: shared typed/voice knowledge enrichment, model-selection integrity, knowledge/conversation separation, retrieved-document safety, CUA polling reliability, model/voice status consistency and workspace request ordering.
+- Subsequent repository history (outside the uploaded transcript's earlier checkpoint) includes the v1.6.547 Whisper model download repair and the v1.6.548–551 documentation/CI work. These newer commits must be checked in current Git history; do not treat the chat file's last recorded version as today's repository head.
+
+**Important:** The chat history contains both earlier assistant assessments and later corrections. Treat statements such as “implemented” as historical claims to verify against current source, tests, current branch and real runtime. A commit or UI control alone is not end-to-end acceptance.
