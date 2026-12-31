@@ -1,3 +1,10 @@
+## CI-001 follow-up — TypeScript parser blockers (2026-12-31, v1.6.555)
+
+- **Evidence:** Windows Actions run [52893166597](https://github.com/Whippet-UK/PanelForge/actions/runs/52893166597), checked out commit `30ea25782bf49844a4955d8e0624dfe976a1c8c2`. The Python checks passed (Voice Generator 7/7; GIF FFmpeg 10/10), but TypeScript failed before AudioDeck/regression/build steps.
+- **Root causes identified from the compiler log and source:** apostrophes in single-quoted prompt/test literals in `server.ts` and `tests/jinky-task-services.test.ts`; a stray duplicate JSX node-render fragment in `src/components/jinky/JinkyLocalRagPanel.tsx`. The later server diagnostics were parser cascades from the broken prompt literals.
+- **Attempted fix (v1.6.555):** replaced the affected apostrophes with typographic apostrophes and removed only the duplicate JSX fragment. The existing graph node/edge renderers are retained.
+- **Status:** **fix committed; validation pending.** The current main head must complete TypeScript, AudioDeck API/bundle, all remaining Node/Jinky tests and production build before CI-001 can close. No local test runner was available in this GitHub-only session.
+
 ## CI-001 follow-up — TypeScript syntax blockers after Python test repair (2026-12-31, v1.6.554)
 
 - **Run:** [Windows Actions 52893166597](https://github.com/Whippet-UK/PanelForge/actions/runs/52893166597), head `30ea25782bf49844a4955d8e0624dfe976a1c8c2`, completed **failure**.
