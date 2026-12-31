@@ -185,7 +185,7 @@ function makeId(): string {
 }
 
 export function isAllowedRagFileName(name: string): boolean {
-  return /\.(txt|md|markdown|mdx|rst|json|csv|ts|tsx|js|jsx|mjs|cjs|py|cs|cpp|c|h|hpp|gd|gdshader|tscn|tres|glsl|hlsl|shader|xml|css|html|yml|yaml|toml|ini|log|sql|uproject|uplugin)$/i.test(name.trim());
+  return /\.(txt|md|markdown|mdx|rst|json|csv|ts|(ts|tsx|js|jsx|mjs|cjs|ics|py|cs|cpp|c|h|hpp|gd|gdshader|tscn|tres|glsl|hlsl|shader|xml|css|html|yml|yaml|toml|ini|log|sql|uproject|uplugin)$/i.test(name.trim());
 }
 
 export function sanitizeRagDocument(raw: unknown): RagDocument | null {
@@ -563,4 +563,57 @@ export function buildLocalKnowledgeGraph(documents: ReadonlyArray<RagDocument>, 
   const keep=new Set(ranked.map(n=>n.id));
   const edges=[...edgeMap.values()].filter(e=>keep.has(e.source)&&keep.has(e.target)).sort((a,b)=>b.weight-a.weight || a.source.localeCompare(b.source)).slice(0,100);
   return {nodes:ranked,edges};
+}
+
+
+/** Convert a user-exported iCalendar file into readable, locally indexed event notes. */
+export function convertIcsCalendarToText(source: string): string {
+  if (typeof source !== 'string' || source.length > 2 * 1024 * 1024) {
+    throw new Error('Calendar export is empty or exceeds the 2 MiB import limit.');
+  }
+  const unfolded = source.replace(/\r?\n[ \t]/g, '').replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+  if (!/BEGIN:VCALENDAR/i.test(unfolded)) throw new Error('This is not a valid iCalendar (VCALENDAR) export.');
+  const unescape = (value: string) => value
+    .replace(/\\n/gi, '\n').replace(/\\,/g, ',').replace(/\\;/g, ';').replace(/\\\\/g, '\\');
+  const displayDate = (value: string | undefined): string => {
+    if (!value) return '';
+    const raw = value.trim();
+    const match = raw.match(/^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})?(Z)?)?$/);
+    if (!match) return raw;
+    const [, year, month, day, hour, minute, second, utc] = match;
+    if (!hour) return `${year}-${month}-${day}`;
+    return `${year}-${month}-${day} ${hour}:${minute}${second ? ':' + second : ''}${utc ? ' UTC' : ''}`;
+  };
+  const events: string[] = [];
+  let current: string[] | null = null;
+  for (const line of unfolded.split('\n')) {
+    if (/^BEGIN:VEVENT$/i.test(line.trim())) { current = []; continue; }
+    if (/^END:VEVENT$/i.test(line.trim())) {
+      if (current) {
+        const fields = new Map<string, string>();
+        for (const entry of current) {
+          const split = entry.indexOf(':');
+          if (split < 0) continue;
+          const key = entry.slice(0, split).split(';')[0].toUpperCase();
+          if (!fields.has(key)) fields.set(key, unescape(entry.slice(split + 1)));
+        }
+        const summary = fields.get('SUMMARY') || 'Untitled event';
+        const parts = [`Event: ${summary}`];
+        const start = displayDate(fields.get('DTSTART'));
+        const end = displayDate(fields.get('DTEND'));
+        if (start) parts.push(`Start: ${start}`);
+        if (end) parts.push(`End: ${end}`);
+        if (fields.has('LOCATION')) parts.push(`Location: ${fields.get('LOCATION')}`);
+        if (fields.has('DESCRIPTION')) parts.push(`Description: ${fields.get('DESCRIPTION')}`);
+        if (fields.has('ORGANIZER')) parts.push(`Organizer: ${fields.get('ORGANIZER')}`);
+        if (fields.has('RRULE')) parts.push(`Recurrence rule: ${fields.get('RRULE')}`);
+        events.push(parts.join('\n'));
+      }
+      current = null;
+      continue;
+    }
+    if (current && line.trim()) current.push(line.trim());
+  }
+  if (!events.length) throw new Error('The calendar export contains no VEVENT entries.');
+  return `Imported calendar events (exported snapshot; not live calendar data)\n\n${events.join('\n\n---\n\n')}`;
 }
