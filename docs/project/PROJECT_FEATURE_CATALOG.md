@@ -1,3 +1,7 @@
+## Jinky nested local model discovery — v1.6.535
+
+- The local GGUF model selector now discovers models in the configured model directory and nested folders up to three levels deep, with a 1,200-entry scan bound, symlink exclusion and real-path containment checks. The explicitly configured base model path remains discoverable even when it is outside the scanned folder. Discovery does not move, download, modify or load model files.
+
 ## Jinky Computer Use task timeline — v1.6.534
 
 - The unified task-history timeline now records up to the latest 25 CUA action-type/outcome pairs as bounded progress events. It deliberately omits raw screen text, rationale, coordinates, frame data and audit detail; the dedicated CUA audit endpoint remains the detailed safety record.
