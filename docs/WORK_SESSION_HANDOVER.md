@@ -1932,3 +1932,6 @@ Blender-to-Unreal 5.9 game-asset exports now include source object scale and Eul
 
 
 - MCP tool results are now rendered as expandable task-result details and included in the bounded assistant completion summary persisted to conversation/project history. This ensures approved MCP work returns its structured result to the user instead of only a generic node-completed message. Commits: `6f15958f055278762eb91ecb58cc9a2a1dd3b8d7`, `fcfdb4ec96f706e45ab7432c47d86bcb018bd7cf`.
+
+
+- MCP task nodes now return a concise trusted completion message alongside the structured tool result, allowing the conversation to lead with the exact tool/server action while retaining the result payload. Commit: `850a7961c044fd968b11bdee1f3272d6dab501b4`.
