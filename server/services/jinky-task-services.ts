@@ -1,8 +1,9 @@
 import type { Express, Request, Response } from 'express';
+import { createHash } from 'node:crypto';
 import { parseJinkyTaskPlan, proposeJinkyAllInOneDag, validateJinkyTaskPlan, type JinkyTaskPlan } from './jinky-task-orchestrator.ts';
 import { buildJinkyContinuationPlan, compareJinkyTaskRuns, planJinkyTaskResume, type JinkyAssetIntegrityCheck } from './jinky-task-resume.ts';
 import { resolveCreativeAssetFile } from './creative-asset-services.ts';
-import { getRegisteredCreativeCapability, inspectCapabilityHealth, listRegisteredCreativeCapabilities } from './jinky-capability-registry.ts';
+import { getRegisteredCreativeCapability, inspectCapabilityHealth, listRegisteredCreativeCapabilities, registerCreativeCapability } from './jinky-capability-registry.ts';
 import { registerJinkyAudioDeckTaskExecutor } from './jinky-audio-deck-task-adapter.ts';
 import { registerJinkyAudioDeckProjectSummaryExecutor } from './jinky-audio-deck-project-summary-adapter.ts';
 import { registerJinkyAudioDeckJobStatusExecutor } from './jinky-audio-deck-job-status-adapter.ts';
@@ -66,7 +67,8 @@ import { registerJinkyGifStoryStoryboardExecutor } from './jinky-gif-story-story
 import { registerJinkyGifStoryExportExecutor } from './jinky-gif-story-export-adapter.ts';
 import { registerJinkyGifStoryCancelExportExecutor } from './jinky-gif-story-cancel-adapter.ts';
 import { registerJinkyGifStoryInterpolateExecutor } from './jinky-gif-story-interpolate-adapter.ts';
-import { executeJinkyTaskPlan, JinkyTaskExecutionError, listRegisteredJinkyTaskExecutors } from './jinky-task-execution.ts';
+import { executeJinkyTaskPlan, JinkyTaskExecutionError, listRegisteredJinkyTaskExecutors, registerJinkyTaskExecutor } from './jinky-task-execution.ts';
+import { listJinkyMcpTaskTools, runJinkyMcpToolApproved } from './jinky-mcp-adapter.ts';
 import { consumeJinkyTaskApproval, prepareJinkyTaskApproval } from './jinky-task-approval-services.ts';
 import { appendJinkyTaskJobProgress, clearJinkyTaskJobs, createJinkyTaskJob, deleteJinkyTaskJob, finishJinkyTaskJob, getJinkyTaskJob, listJinkyTaskJobs, recordJinkyTaskNodeOutput, sanitizeJinkyNodeOutputSummary } from './jinky-task-job-store.ts';
 
@@ -115,6 +117,57 @@ let gifStoryExportExecutorUnregister: (() => void) | null = null;
 let gifStoryCancelExportExecutorUnregister: (() => void) | null = null;
 let gifStoryInterpolateExecutorUnregister: (() => void) | null = null;
 let projectWorkspaceExecutorsUnregister: (() => void) | null = null;
+const mcpTaskCapabilityDisposers = new Map<string, { fingerprint: string; dispose: () => void }>();
+
+/** Keep the DAG registry aligned with the currently online, enabled and allowlisted MCP tools. */
+function syncJinkyMcpTaskCapabilities(): void {
+  const tools = listJinkyMcpTaskTools();
+  const currentIds = new Set<string>();
+  for (const tool of tools) {
+    const fingerprint = JSON.stringify(tool);
+    const capabilityId = `mcp-${createHash('sha1').update(`${tool.serverId}\\0${tool.toolName}\\0${tool.inputSchemaSummary}\\0${tool.description}`).digest('hex').slice(0, 20)}`;
+    currentIds.add(capabilityId);
+    const current = mcpTaskCapabilityDisposers.get(capabilityId);
+    if (current?.fingerprint === fingerprint) continue;
+    current?.dispose();
+    mcpTaskCapabilityDisposers.delete(capabilityId);
+    const unregisterCapability = registerCreativeCapability({
+      id: capabilityId,
+      purpose: `Call allowlisted MCP tool ${tool.toolName} on ${tool.serverName}.`,
+      operations: ['call'],
+      outputs: ['mcp-result'],
+      accepts: [],
+      dependencies: [],
+      execution: 'external-provider',
+      resource: 'low',
+      resourceDemand: { estimatedRamMb: 64, canRunSequentially: true },
+      availability: 'implemented',
+      permission: 'external-write',
+      notes: `MCP serverId=${tool.serverId}; exact toolName=${tool.toolName}; description=${tool.description}; input schema=${tool.inputSchemaSummary}. node.inputs must be the exact JSON argument object for this tool. The server and tool are rechecked against the live allowlist at execution.`,
+      healthCheck: async () => listJinkyMcpTaskTools().some(item =>
+        item.serverId === tool.serverId && item.toolName === tool.toolName &&
+        item.inputSchemaSummary === tool.inputSchemaSummary && item.description === tool.description
+      ) ? 'available' : 'unavailable',
+    });
+    const unregisterExecutor = registerJinkyTaskExecutor(capabilityId, 'call', async (node, context) => {
+      if (!node.inputs || typeof node.inputs !== 'object' || Array.isArray(node.inputs)) {
+        throw new Error('The approved MCP task node must contain a JSON object of tool arguments.');
+      }
+      if (context.signal?.aborted) throw new Error('MCP tool execution was cancelled before dispatch.');
+      return runJinkyMcpToolApproved(tool.serverId, tool.toolName, node.inputs as Record<string, unknown>, true);
+    });
+    mcpTaskCapabilityDisposers.set(capabilityId, {
+      fingerprint,
+      dispose: () => { unregisterExecutor(); unregisterCapability(); },
+    });
+  }
+  for (const [id, entry] of mcpTaskCapabilityDisposers) {
+    if (!currentIds.has(id)) {
+      entry.dispose();
+      mcpTaskCapabilityDisposers.delete(id);
+    }
+  }
+}
 
 export interface JinkyTaskServicesDeps {
   isLocalRequest: (req: Request) => boolean;
