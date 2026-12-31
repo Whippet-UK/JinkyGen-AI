@@ -1808,3 +1808,11 @@ Blender-to-Unreal 5.9 game-asset exports now include source object scale and Eul
 - The MCP panel now has an "Ask Jinky" field per enabled server. A proposal fills the existing tool argument editor and shows the model's summary; the user must still review/edit the arguments and click the existing Confirm & Run button. Planning does not call the MCP server.
 - Existing loopback-only endpoints, disabled-by-default registration, per-tool allowlisting, explicit `confirmed: true`, and no arbitrary command spawning remain unchanged.
 - Added service coverage for allowed-tool filtering and rejection of a model-proposed disallowed tool. Commits: `dc1794c24e7c0e93049270cb0e787413e81e2ab9`, `58eb25b8bfdb534c8dda19e731dc8db093ab016f`, `803f6f34ba34565557c03e1159c883f9e7fb2618`, `fb574939fe0194f1c2a64226c5af1d2983e5c8b6`, `eeb0e50941b1b65612721d2a6ff9d0e997303867`, `7cac3c10f30e1dc00967e23a878637fcf2d3c973`, `c3b93f11ec729688f20ce43a232bf4e49f7a8887`, `7593d4f0e98889e52fbf29bc7670848a6aaf646d`.
+
+
+## Jinky microphone level and MCP safety refinement — 2026-12-31
+
+- Added a live pre-STT microphone input-level meter to the voice controls. It reports the audio signal received by the browser independently of Whisper transcription, helping isolate Micstream/device transport from model-cache/setup errors. Whisper setup failures now pause repeated capture attempts and direct the user to the existing repair action; TTS remains independent.
+- Auto Orchestrate distinguishes launching Blender/Unreal (Computer Use with consent) from using Blender for a creative task (registered studio planner).
+- Potentially destructive or externally consequential MCP tools now receive high-impact confirmation styling, while the existing explicit confirmation remains mandatory.
+- Commits: `b42847e04bf13628a4b42d71985e43e0eacc1e9b`, `4736bd6d38fd4b1d7fad2a320ec2d7db9cf6ad9f`, `7bd19408891b53e5a9b7ba68dac3f6b15d76eec4`.
