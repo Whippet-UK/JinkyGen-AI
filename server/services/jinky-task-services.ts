@@ -170,7 +170,7 @@ function syncJinkyMcpTaskCapabilities(
       availability: 'implemented',
       permission: 'external-write',
       notes: `MCP serverId=${tool.serverId}; exact toolName=${tool.toolName}; input schema=${tool.inputSchemaSummary}; description=${tool.description}. node.inputs must be the exact JSON argument object for this tool. The server and tool are rechecked against the live allowlist at execution.`,
-      healthCheck: async () => listJinkyMcpTaskTools().some(item =>
+      healthCheck: async () => getTools().some(item =>
         item.serverId === tool.serverId && item.toolName === tool.toolName &&
         item.inputSchemaSummary === tool.inputSchemaSummary && item.description === tool.description
       ) ? 'available' : 'unavailable',
@@ -182,7 +182,7 @@ function syncJinkyMcpTaskCapabilities(
       const args = node.inputs as Record<string, unknown>;
       if (Buffer.byteLength(JSON.stringify(args), 'utf8') > 16 * 1024) throw new Error('MCP tool arguments exceeded the 16 KB safety limit.');
       if (context.signal?.aborted) throw new DOMException('MCP tool execution was cancelled before dispatch.', 'AbortError');
-      return runJinkyMcpToolApproved(tool.serverId, tool.toolName, args, true, undefined, context.signal);
+      return executeTool(tool.serverId, tool.toolName, args, true, undefined, context.signal);
     });
     mcpTaskCapabilityDisposers.set(capabilityId, {
       fingerprint,
