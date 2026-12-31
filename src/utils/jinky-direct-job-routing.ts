@@ -119,7 +119,7 @@ export function resolveJinkyAutonomousRoute(jobMode: JinkyDirectJobMode, prompt:
   const isStatusOrQuery = /\b(status|health|models?|checkpoints?|samplers?|loras?|inventory|projects?|list|index|progress|available|ready|outline|summary|recovery)\b/i.test(clean);
   const isMultiStage = /\b(and then|after that|then use|turn (?:it|this) into|make .* into|combine|composite|storyboard|sequence|batch|pipeline|full workflow|end[- ]to[- ]end)\b/i.test(clean);
   const namesDesktopSurface = /\b(desktop|screen|browser|chrome|edge|firefox|window|file explorer|taskbar|control panel|settings app)\b/i.test(clean);
-  const asksForDesktopAction = /\b(open|launch|click|type|press|scroll|drag|move|switch|focus|close|minimize|maximize|navigate|interact|select|enter|upload|download)\b/i.test(clean);
+  const asksForDesktopAction = /\b(open|launch|click|type|press|scroll|drag|move|switch|focus|close|minimize|maximize|navigate|interact|select|enter|upload|download|use|search|find|inspect)\b/i.test(clean);
   const isInstructionalQuestion = /^(how|what|why|when|where|can you explain|could you explain)\b/i.test(clean);
 
   // Route explicit OS/browser manipulation to the existing consent-gated CUA
