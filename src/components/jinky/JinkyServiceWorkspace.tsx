@@ -4357,6 +4357,7 @@ export const JinkyServiceWorkspace: React.FC = () => {
                         autoProposeDag={Boolean(message.autoProposeDag)}
                         autonomousRoute={message.autonomousRoute ?? null}
                         autoPrepareCua={Boolean(message.autoPrepareCua)}
+                        onTaskStarted={() => setTaskHistoryRefreshToken(value => value + 1)}
                         onTaskComplete={(summary, jobId) => {
                           setTaskHistoryRefreshToken(value => value + 1);
                           const routeKind = message.autonomousRoute?.kind ?? (message.autoPrepareCua ? 'computer-use' : 'task-plan');
