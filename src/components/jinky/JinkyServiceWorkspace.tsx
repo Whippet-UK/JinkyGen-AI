@@ -3378,7 +3378,7 @@ export const JinkyServiceWorkspace: React.FC = () => {
                     {voiceStatus
                       ? `Kokoro ONNX: ${voiceStatus.modelExists && voiceStatus.voicesExists ? 'models/voice detected' : 'models/voice files missing'} · Whisper STT: ${voiceStatus.whisperModel} (${voiceStatus.whisperComputeType} CPU${voiceStatus.whisperModelRepo ? ` · ${voiceStatus.whisperModelRepo}` : ''})${voiceStatus.whisperLocalOnly ? ' · cache-only' : ' · download enabled'}${voiceStatus.pythonBin ? ` · Python: ${voiceStatus.pythonBin}` : ''}`
                       : 'Checking models/voice/kokoro-v1.0.onnx and voices-v1.0.bin…'}
-                    {voiceStatus?.lastError ? ` · ${voiceStatus.lastError}` : ''}
+                    {voiceStatus?.lastError ? ` · TTS: ${voiceStatus.lastError}` : ''}{voiceStatus?.sttError ? ` · Microphone/STT: ${voiceStatus.sttError}` : ''}
                   </div>
                   {voiceCardFeedback && (
                     <div
