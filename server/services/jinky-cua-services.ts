@@ -183,7 +183,6 @@ export function registerJinkyCuaServices(app: Express, deps: JinkyCuaServiceDeps
         },
       }).then(async (result) => {
         lastSessionResult = result;
-        lastSessionFinishedAt = new Date().toISOString();
         if (taskJobId) {
           try {
             for (const entry of result.auditEntries.slice(-25)) {
@@ -218,6 +217,8 @@ export function registerJinkyCuaServices(app: Express, deps: JinkyCuaServiceDeps
             }).catch(() => undefined);
           }
         }
+        // Publish completion only after the unified task record has reached its final state.
+        lastSessionFinishedAt = new Date().toISOString();
       }).catch(async (error) => {
         lastSessionResult = {
           sessionId: getActiveCuaSession()?.sessionId ?? 'unknown',
@@ -231,6 +232,7 @@ export function registerJinkyCuaServices(app: Express, deps: JinkyCuaServiceDeps
           errorCode: 'cua-session-failed',
           message: lastSessionResult.summary,
         }).catch(() => undefined);
+        lastSessionFinishedAt = new Date().toISOString();
       }).finally(() => {
         sessionStarting = false;
       });
