@@ -18,6 +18,7 @@ import {
   type RagRetrievalMode,
 } from '../../utils/jinkyLocalRag';
 import { extractOfficeText, isSupportedOfficeFileName, MAX_OFFICE_ARCHIVE_BYTES } from '../../utils/jinkyOfficeExtraction';
+import { createEditableDocx, createInvoiceDocx } from '../../utils/jinkyDocxGenerator';
 import { InfoTooltip } from '../help/InfoTooltip';
 import { useInlineConfirm } from '../common/InlineConfirmDialog';
 
@@ -72,6 +73,17 @@ export const JinkyLocalRagPanel: React.FC<JinkyLocalRagPanelProps> = ({
   const [selectedGraphNode, setSelectedGraphNode] = useState<string | null>(null);
   const [feedback, setFeedback] = useState('');
   const [error, setError] = useState('');
+  const [docTitle, setDocTitle] = useState('Project document');
+  const [docBody, setDocBody] = useState('');
+  const [invoiceNumber, setInvoiceNumber] = useState('INV-001');
+  const [invoiceDate, setInvoiceDate] = useState(new Date().toISOString().slice(0, 10));
+  const [invoiceSeller, setInvoiceSeller] = useState('');
+  const [invoiceCustomer, setInvoiceCustomer] = useState('');
+  const [invoiceDescription, setInvoiceDescription] = useState('');
+  const [invoiceQuantity, setInvoiceQuantity] = useState('1');
+  const [invoiceUnitPrice, setInvoiceUnitPrice] = useState('0');
+  const [invoiceCurrency, setInvoiceCurrency] = useState('GBP');
+  const [invoiceNotes, setInvoiceNotes] = useState('');
 
   const visibleDocs = useMemo(
     () =>
@@ -577,6 +589,29 @@ export const JinkyLocalRagPanel: React.FC<JinkyLocalRagPanelProps> = ({
         <div className="flex items-center justify-between gap-2">
           <div className="rounded border border-slate-800 bg-[#0D1016] p-2 space-y-2">
         <div className="flex items-center justify-between gap-2">
+      <div className="rounded border border-slate-800 bg-[#0D1016] p-2 space-y-2">
+        <div><h4 className="text-[11px] font-semibold text-slate-200">Create editable Office files</h4><p className="text-[9px] text-slate-500">Generate genuine DOCX files locally. Nothing is uploaded or sent.</p></div>
+        <input value={docTitle} maxLength={180} onChange={e => setDocTitle(e.target.value)} placeholder="Document title" className="w-full rounded border border-slate-700 bg-[#0B0F15] px-2 py-1 text-[10px] text-slate-100" />
+        <textarea value={docBody} onChange={e => setDocBody(e.target.value)} rows={4} maxLength={100000} placeholder="Write or paste document content…" className="w-full rounded border border-slate-700 bg-[#0B0F15] px-2 py-1 text-[10px] text-slate-100" />
+        <button type="button" disabled={!docTitle.trim() || !docBody.trim()} onClick={() => { try { const bytes=createEditableDocx(docTitle,docBody); const url=URL.createObjectURL(new Blob([bytes.buffer as ArrayBuffer],{type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'})); const a=document.createElement('a'); a.href=url; a.download=(docTitle.replace(/[^a-z0-9-_]+/gi,'-').replace(/^-|-$/g,'')||'document')+'.docx'; a.click(); URL.revokeObjectURL(url); setFeedback('Created editable DOCX document locally.'); onActivity?.('Created editable DOCX document',docTitle); } catch(cause) { setError(cause instanceof Error?cause.message:'Could not create DOCX document.'); } }} className="rounded border border-sky-500/40 bg-sky-500/10 px-2 py-1 text-[10px] text-sky-100 disabled:opacity-40">Create DOCX document</button>
+        <div className="border-t border-slate-800 pt-2 space-y-1.5">
+          <h5 className="text-[10px] font-semibold text-slate-200">Invoice</h5>
+          <div className="grid gap-1.5 sm:grid-cols-2">
+            <input value={invoiceNumber} maxLength={80} onChange={e=>setInvoiceNumber(e.target.value)} placeholder="Invoice number" className="rounded border border-slate-700 bg-[#0B0F15] px-2 py-1 text-[10px] text-slate-100"/>
+            <input type="date" value={invoiceDate} onChange={e=>setInvoiceDate(e.target.value)} className="rounded border border-slate-700 bg-[#0B0F15] px-2 py-1 text-[10px] text-slate-100"/>
+            <input value={invoiceSeller} maxLength={180} onChange={e=>setInvoiceSeller(e.target.value)} placeholder="Seller / your business" className="rounded border border-slate-700 bg-[#0B0F15] px-2 py-1 text-[10px] text-slate-100"/>
+            <input value={invoiceCustomer} maxLength={180} onChange={e=>setInvoiceCustomer(e.target.value)} placeholder="Bill to / customer" className="rounded border border-slate-700 bg-[#0B0F15] px-2 py-1 text-[10px] text-slate-100"/>
+            <input value={invoiceDescription} maxLength={300} onChange={e=>setInvoiceDescription(e.target.value)} placeholder="Line item description" className="rounded border border-slate-700 bg-[#0B0F15] px-2 py-1 text-[10px] text-slate-100 sm:col-span-2"/>
+            <input type="number" min="0.001" step="any" value={invoiceQuantity} onChange={e=>setInvoiceQuantity(e.target.value)} aria-label="Invoice quantity" className="rounded border border-slate-700 bg-[#0B0F15] px-2 py-1 text-[10px] text-slate-100"/>
+            <input type="number" min="0" step="0.01" value={invoiceUnitPrice} onChange={e=>setInvoiceUnitPrice(e.target.value)} aria-label="Invoice unit price" className="rounded border border-slate-700 bg-[#0B0F15] px-2 py-1 text-[10px] text-slate-100"/>
+            <select value={invoiceCurrency} onChange={e=>setInvoiceCurrency(e.target.value)} className="rounded border border-slate-700 bg-[#0B0F15] px-2 py-1 text-[10px] text-slate-100"><option value="GBP">GBP (£)</option><option value="USD">USD ($)</option><option value="EUR">EUR (€)</option><option value="AUD">AUD ($)</option><option value="CAD">CAD ($)</option></select>
+            <input value={invoiceNotes} maxLength={2000} onChange={e=>setInvoiceNotes(e.target.value)} placeholder="Optional notes / payment terms" className="rounded border border-slate-700 bg-[#0B0F15] px-2 py-1 text-[10px] text-slate-100"/>
+          </div>
+          <button type="button" disabled={!invoiceNumber.trim()||!invoiceDate||!invoiceSeller.trim()||!invoiceCustomer.trim()||!invoiceDescription.trim()} onClick={() => { try { const bytes=createInvoiceDocx({invoiceNumber,issueDate:invoiceDate,seller:invoiceSeller,customer:invoiceCustomer,description:invoiceDescription,quantity:Number(invoiceQuantity),unitPrice:Number(invoiceUnitPrice),currency:invoiceCurrency,notes:invoiceNotes}); const url=URL.createObjectURL(new Blob([bytes.buffer as ArrayBuffer],{type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'})); const a=document.createElement('a'); a.href=url; a.download=(invoiceNumber.replace(/[^a-z0-9-_]+/gi,'-')||'invoice')+'.docx'; a.click(); URL.revokeObjectURL(url); setFeedback('Created editable invoice DOCX locally. Verify tax and payment details before issue.'); onActivity?.('Created editable invoice DOCX',invoiceNumber); } catch(cause) { setError(cause instanceof Error?cause.message:'Could not create invoice.'); } }} className="rounded border border-emerald-500/40 bg-emerald-500/10 px-2 py-1 text-[10px] text-emerald-100 disabled:opacity-40">Create invoice DOCX</button>
+          <p className="text-[9px] text-amber-300/80">Single-line template; VAT/tax, payment details, legal wording and invoice numbering require review before issue.</p>
+        </div>
+      </div>
+
           <div><h4 className="text-[11px] font-semibold text-slate-200">Persistent memory notes</h4>
             <p className="text-[9px] text-slate-500">Curated notes stored in the local knowledge index and available to retrieval.</p></div>
           <span className="text-[9px] text-slate-500">{memoryDocuments.length} in this scope</span>
