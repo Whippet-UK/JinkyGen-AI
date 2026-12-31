@@ -1,3 +1,11 @@
+## 237. Adjustable Jinky conversational character (v1.6.575, 2026-12-31)
+
+- Added a persisted Humour selector to the existing Jinky workspace: Off, Subtle wit and Playful. It is not a separate assistant/persona mode.
+- The local server sanitizes the setting and appends a bounded directive. Wit must remain natural and optional; high-stakes, distressing and safety-related topics remain serious. Accuracy, empathy, truthfulness and approval boundaries take priority.
+- Added unit test source for value sanitization and directive constraints. No dependencies changed.
+- **Validation:** GitHub source/doc writes only; tests, typecheck, build and browser runtime not executed.
+- **Next:** focused response-style tests and UI/server acceptance when a runnable environment is available; then continue outstanding Jarvis parity, connected workflows and local Windows acceptance.
+
 ## 236. Nested simulation schema definition validation (v1.6.574, 2026-12-31)
 
 - Extended the shared action catalogue sanitizer to recursively validate the supported schema grammar. Every property/item must declare a supported type; required keys must exist in declared properties; property/enum counts and nesting are bounded; numeric/string ranges must be valid; unsupported keywords and type/constraint combinations are rejected.
