@@ -5,6 +5,13 @@
 - **Coverage added:** malformed list, duplicate IDs, invalid ID, blank description, invalid/oversized schema, over-limit action count and successful normalization.
 - **Status:** source/test changes committed; automated execution, typecheck, build and browser confirmation not performed.
 
+## Simulation action catalogue boundary consistency — v1.6.573 (2026-12-31)
+
+- **Observed weakness:** preview and server independently filtered action metadata, silently truncating catalogues and potentially accepting duplicate identifiers. The two boundaries could therefore disagree about which action a proposal referred to.
+- **Fix attempt:** centralised validation in `sanitizeJinkySimulationActionCatalog`; both preview ingress and server request ingress now apply the same caps and reject the complete invalid catalogue rather than silently changing it.
+- **Coverage added:** malformed list, duplicate IDs, invalid ID, blank description, invalid/oversized schema, over-limit action count and successful normalization.
+- **Status:** source/test changes committed; automated execution, typecheck, build and browser confirmation not performed.
+
 ## Generated preview schema syntax defect — v1.6.572 (2026-12-31)
 
 - **Observed defect:** a TypeScript-only type assertion was inserted into the JavaScript string injected into the sandbox. That syntax is invalid in the browser runtime and would prevent bridge initialization.
