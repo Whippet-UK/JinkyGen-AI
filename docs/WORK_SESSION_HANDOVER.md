@@ -1,3 +1,31 @@
+## 223. Jinky Jarvis connected visual and simulation input checkpoint (v1.6.559–561, 2026-12-31)
+
+### Current repository state
+- Repository: `Whippet-UK/PanelForge`, branch `main`.
+- Latest application commit: `647b0cc77a681091cbf4cf35459cbf9398ab5649` (bounded simulation telemetry). Documentation reconciliation commit follows.
+- v1.6.558 task planner UI and approval/stream path are present in the existing Jinky workspace.
+- v1.6.559 adds opt-in, bounded one-way simulation-state reporting from the isolated preview into the next Jinky chat turn.
+- v1.6.560 adds explicit user-initiated camera preview and still-frame capture.
+- v1.6.561 adds separate read-only screen/window sharing and still-frame capture.
+
+### What is implemented vs accepted
+- Source implementation is present for the above features; the task planner requires explicit approval before execution.
+- Simulation state is opt-in and one-way; it is not yet a bidirectional command/control bridge.
+- Camera and screen sharing deliver captured stills through the existing local vision path; neither is continuous video.
+- No local tests/build, browser/device runtime session, STT acceptance or end-to-end task execution was performed in these feature batches. Do not describe them as runtime-verified or user-accepted.
+
+### Remaining build work
+1. Add a safe, allowlisted, user-approved bidirectional simulation command protocol; no arbitrary model-generated code/eval.
+2. Finish voice/STT setup and verify real microphone conversation and spoken model switching on the user's Windows machine.
+3. Complete the PDF twelve-stage and companion-video feature crosswalk, prioritising simulation shelf/reopen, voice interaction, and real CUA workflows.
+4. Implement Calendar, document/invoice, browser and second-brain workflows only against services/data that are actually connected; preserve approval for external writes/publishing/spend.
+5. Validate end-to-end task proposal, decline/no-execution, approval, streamed progress and task-history recording in a safe local test project.
+6. Obtain browser/device acceptance for camera and screen sharing, including start/capture/stop and denied-permission paths.
+
+### Readiness
+- **Not ready to call the Jarvis-style Jinky experience complete.** The connected task-planning and visual-input foundations are in source, but simulation control, STT/device acceptance, remaining feature parity and end-to-end runtime acceptance are outstanding.
+- No reliable completion date can be promised before the remaining implementation and user-machine checks are completed. Continue implementation in substantial batches; report readiness only when the integrated flows are working, not merely present in source.
+
 ## 222. Jinky chat-to-task orchestration integration (v1.6.558, 2026-12-31)
 
 ### Repository checkpoint
