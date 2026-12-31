@@ -587,6 +587,7 @@ export const JinkyCodePreviewPanel: React.FC<JinkyCodePreviewPanelProps> = ({
                 {savingRuntimeState ? 'Saving state…' : 'Save session state'}
               </button>
             )}
+            {stateAdapterAvailable && <span className="self-center text-[10px] text-slate-500">Stores this preview’s opt-in JSON state with its shelf entry; previews without an adapter can save HTML only.</span>}
             <button
               type="button"
               onClick={() => void handleCopy()}
