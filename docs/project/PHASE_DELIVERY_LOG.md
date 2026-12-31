@@ -3847,3 +3847,10 @@ Separate visual understanding of a user-selected screen/window from computer con
 ### Delivery and limits
 - User chooses the screen/window in the browser picker. Video only; no CUA session, mouse or keyboard action. A still frame is attached to the next user-submitted Jinky prompt.
 - Source implementation only; no runtime browser/device tests. No dependency/model/provider/credential change.
+
+## v1.6.566 — Jinky simulation state handshake reliability (2026-12-31)
+
+- **Files uploaded:** `src/components/jinky/JinkyCodePreviewPanel.tsx`; `tests/jinky-code-preview.test.ts`; `docs/project/PROJECT_CHANGELOG.md`; `docs/project/PROJECT_ISSUES_AND_FIXES.md`; `docs/project/PHASE_DELIVERY_LOG.md`; `docs/history/INDEX.md`; `docs/WORK_SESSION_HANDOVER.md`.
+- **Delivered in source:** restore handshake deduplication by preview nonce; 15-second session-save timeout; timeout cleanup on response, preview/content change and unmount; source-level regression assertions.
+- **Not changed:** models, dependencies, credentials, external providers, Gina_AI, existing avatar/collapse UI, or other studios.
+- **Validation:** GitHub writes confirmed. No tests, typecheck, build or browser runtime were executed. Runtime acceptance remains pending.
