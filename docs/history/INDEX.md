@@ -1,3 +1,5 @@
+- **v1.6.555 (2026-12-31):** Repaired malformed single-quoted Jinky system-prompt/test strings and removed a duplicate malformed JSX graph fragment in Local RAG. Source-only correction; full Windows CI validation pending.
+
 ## 2026-12-31 — v1.6.554 CI status and remaining work queue
 
 - Verified Windows run `52893166597` on main `30ea25782bf49844a4955d8e0624dfe976a1c8c2`: Voice Generator 7/7 and GIF FFmpeg tests 10/10 pass, but TypeScript parsing fails in `server.ts`, `JinkyLocalRagPanel.tsx` and `jinky-task-services.test.ts`; downstream tests/build are skipped. Recorded the concrete next gates and Jinky scope/acceptance work in the handover and issue register. No application source changed.
