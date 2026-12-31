@@ -600,6 +600,15 @@ export function registerJinkyTaskServices(app: Express, deps: JinkyTaskServicesD
         if (workspaceErrors.length) throw new Error(workspaceErrors.join(' '));
         const mcpErrors = validateJinkyMcpTaskPlan(validatedPlan.plan);
         if (mcpErrors.length) throw new Error(mcpErrors.join(' '));
+        const displayPlan: JinkyTaskPlan = {
+          ...validatedPlan.plan,
+          nodes: validatedPlan.plan.nodes.map(node => {
+            const capability = getRegisteredCreativeCapability(node.capabilityId);
+            return capability?.id.startsWith('mcp-')
+              ? { ...node, purpose: `${capability.purpose} ${node.purpose}`.slice(0, 500) }
+              : node;
+          }),
+        };
         const nodeReadiness = validatedPlan.plan.nodes.map(node => {
           const capability = getRegisteredCreativeCapability(node.capabilityId)!;
           return {
@@ -617,7 +626,7 @@ export function registerJinkyTaskServices(app: Express, deps: JinkyTaskServicesD
           prompt,
           clauses: [prompt],
           unmatchedClauses: [],
-          preview: validatedPlan,
+          preview: { ...validatedPlan, plan: displayPlan },
           errors: [],
           nodeReadiness,
           allExecutorsRegistered: nodeReadiness.every(item => item.executorRegistered),
