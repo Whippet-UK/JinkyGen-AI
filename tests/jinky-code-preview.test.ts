@@ -30,6 +30,7 @@ test('sandboxed preview exposes a bounded, explicitly registered simulation acti
   assert.match(html, /registerAction: function\(id, description, handler\)/);
   assert.match(html, /simulation-actions/);
   assert.match(html, /simulation-command-result/);
+  assert.match(html, /request-simulation-actions/);
   assert.match(html, /event\.source !== window\.parent/);
   assert.match(html, /payloadJson\.length > 4000/);
   assert.match(html, /json\.length > 12000/);
