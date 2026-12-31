@@ -1,3 +1,10 @@
+## v1.6.570 — simulation action schema enforcement (2026-12-31)
+
+- Added shared validation for required fields, supported primitive types, enums, numeric/string bounds, nested array/object values and disallowed extra properties.
+- Both proposal loading and final Send approved action path reject schema-invalid arguments before posting to the sandbox.
+- Existing schema-less handlers remain compatible; sandbox handler validation remains authoritative.
+- Regression test source added. Automated execution, typecheck, build and browser testing were not performed.
+
 ## v1.6.569 — typed Jinky simulation action contracts (2026-12-31)
 
 - Updated sandbox action registration to accept optional bounded JSON Schema-style argument metadata.
