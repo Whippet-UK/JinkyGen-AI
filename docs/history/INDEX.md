@@ -1206,3 +1206,6 @@ Exact historical snapshots previously stored in the repository root are retained
 
 
 - **v1.6.586 (2026-12-31):** Fixed Jinky local STT timeout handling when fetch receives headers but response-body JSON stalls; timeout aborts now remain visible instead of becoming empty transcripts. Added delayed-body and malformed-JSON regression tests. Automated/Windows acceptance pending.
+
+
+- v1.6.587 (2026-12-31, implementation in source): Completed the explicit voice-directed local GGUF switch lifecycle: pause microphone, stop and verify managed runtime exit, select only a uniquely matched installed model, restart and wait for ready, restart local voice sidecar and resume capture. Added success/already-stopped/failed-stop sequence tests. No tests/build/runtime acceptance run; no model downloads or cloud fallback.
