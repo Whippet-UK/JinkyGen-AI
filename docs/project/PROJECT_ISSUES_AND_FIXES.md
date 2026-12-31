@@ -1,3 +1,9 @@
+## Humour preference persistence dependency — v1.6.576 (2026-12-31)
+
+- **Observed defect:** v1.6.575 included `humourLevel` in the serialized preferences object but omitted it from the React effect dependency list. The selected value could therefore remain unsaved until another preference changed or the component remounted.
+- **Fix attempt:** added `humourLevel` to the persistence effect dependencies.
+- **Status:** source correction committed; no automated or browser validation performed.
+
 ## Adjustable Jinky conversational character — v1.6.575 (2026-12-31)
 
 - **Gap:** VID-02 was only partially addressed by Standard/Direct/Step-by-step response profiles; there was no user-adjustable humour/personality preference.
