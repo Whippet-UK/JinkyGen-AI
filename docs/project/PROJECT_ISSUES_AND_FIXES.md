@@ -1140,3 +1140,11 @@ Additive record. Prior entries remain in git history.
 - **Observed gap:** the sandboxed Live App Preview reported runtime errors but had no structured state channel. Chat received no active simulation identity or state, so Jinky could not reliably answer questions about live entities/metrics/variables.
 - **Implementation (v1.6.559):** added `window.PanelForgeJinky.reportState(snapshot)` to the injected preview shim; the parent accepts messages only from the active iframe and matching preview ID/nonce. Workspace includes the latest state with the next chat turn. Server validates required fields and enforces a 12,000-character JSON cap, then frames it as untrusted data rather than instructions. Jinky's generation prompt now asks new interactive previews to report compact state at startup and on changes.
 - **Status:** **bridge implemented in source; runtime acceptance pending.** Existing previews must call the bridge; arbitrary generated code will not be introspected automatically. No local tests/build or runtime simulation was executed. Bidirectional simulation controls and a registered action contract remain outstanding.
+
+
+## JINKY-CAMERA-001 — Jinky had no direct camera-to-chat input (2026-12-31)
+
+- **Observed gap:** existing attached-photo vision supported static uploads, but no explicit browser camera capture path was available in the main Jinky composer.
+- **Implementation (v1.6.560):** added user-initiated `getUserMedia` camera start (video only), visible active state, explicit frame capture to JPEG, attachment to the existing Jinky photo pipeline, and Stop/cleanup handling. The frame is sent only when the user submits a chat prompt; the existing local vision projector readiness and honesty behavior remain in force.
+- **Safety/privacy:** no camera starts automatically; browser permission is required; no audio track; visible indicator and stop action; no continuous background frame upload.
+- **Status:** **implemented in source; device/browser runtime acceptance pending.** Test permission grant/denial, capture, attach/send to a local vision-capable model, stop, and unmount cleanup. Do not claim continuous live video understanding.
