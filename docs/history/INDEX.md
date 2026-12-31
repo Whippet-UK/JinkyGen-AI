@@ -1182,4 +1182,5 @@ Exact historical snapshots previously stored in the repository root are retained
 
 - **v1.6.561 (2026-12-31, implementation in source):** Added separate browser `getDisplayMedia` read-only screen/window sharing to the Jinky composer, with explicit picker, visible active state, stop handling and user-captured still frames routed through existing local vision attachments. No CUA input/control is invoked; no runtime acceptance claimed.
 - **v1.6.566 (2026-12-31):** Hardened Jinky simulation session-state persistence: one restore dispatch per preview nonce and a bounded save timeout with cleanup; added regression-test source. Commits: `acbce18497071a357fbf08e736f40c3faa10ba55`, `3a10984ce32a84bf0bb56df4988639489d6f1889`. Runtime/tests pending.
+- **v1.6.567 (2026-12-31):** Added dependency-free Node VM execution tests for the Jinky preview bridge lifecycle (save/restore, telemetry, registered action, late adapter and parent-source validation). Test execution and browser acceptance pending.
 
