@@ -2815,7 +2815,7 @@ export const JinkyServiceWorkspace: React.FC = () => {
               const { sentences, remainder } = splitCompletedSentences(sentenceBufferRef.current);
               sentenceBufferRef.current = remainder;
               for (const sentence of sentences) {
-                ttsEchoTextsRef.current = [...ttsEchoTextsRef.current.slice(-11), sentence];
+                ttsEchoTextsRef.current = [...ttsEchoTextsRef.current.slice(-127), sentence];
                 speechQueueRef.current.enqueue(sentence, getActiveVoiceOverrides());
               }
             }
@@ -2870,7 +2870,7 @@ export const JinkyServiceWorkspace: React.FC = () => {
         const finalSpeakText = (sentenceBufferRef.current + trailingChunk).trim();
         sentenceBufferRef.current = '';
         if (finalSpeakText) {
-          ttsEchoTextsRef.current = [...ttsEchoTextsRef.current.slice(-11), finalSpeakText];
+          ttsEchoTextsRef.current = [...ttsEchoTextsRef.current.slice(-127), finalSpeakText];
           speechQueueRef.current.enqueue(finalSpeakText, getActiveVoiceOverrides());
         }
       }
