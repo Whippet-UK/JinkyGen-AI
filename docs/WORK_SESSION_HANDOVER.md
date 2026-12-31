@@ -1,3 +1,11 @@
+## 243. TTS echo matcher correctness correction (v1.6.581, 2026-12-31)
+
+- Found and fixed doubled backslashes in the component-local TTS echo regexes. The intended Unicode property matching and whitespace normalization were not being applied as intended.
+- Extracted `isLikelyJinkyTtsEcho(transcript, spokenTexts)` into `src/utils/jinkyVoice.ts` and wired the existing microphone transcript path to the pure helper. Matching is case-insensitive, punctuation/whitespace-normalized, Unicode-aware, ordered for partial word sequences, and retains the conservative three-word threshold for sequence matching.
+- Added `tests/jinky-tts-echo.test.ts` covering exact/punctuated/Unicode/partial/reordered/short utterances and empty history.
+- **Validation:** source/doc writes only; no tests, typecheck, build, browser or physical microphone/TTS acceptance performed.
+- **Next:** execute the focused tests and verify Jinky's own voice no longer interrupts itself while real user speech still interrupts.
+
 ## 242. Cancel pending camera and screen permission requests (v1.6.580, 2026-12-31)
 
 - Added `cameraPendingSource` state and a visible pending indicator for browser camera and screen-share permission prompts.
