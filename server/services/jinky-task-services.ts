@@ -478,11 +478,11 @@ export function registerJinkyTaskServices(app: Express, deps: JinkyTaskServicesD
     const executorKeys = new Set(registeredExecutors.map(item => `${item.capabilityId}:${item.operation}`));
     const capabilityCatalogue = listRegisteredCreativeCapabilities().map(capability => ({
       id: capability.id,
-      purpose: capability.purpose,
-      operations: capability.operations.filter(operation => executorKeys.has(`${capability.id}:${operation}`)),
+      purpose: capability.purpose.slice(0, 180),
+      operations: capability.operations.filter(operation => executorKeys.has(`${capability.id}:${operation}`)).slice(0, 24),
       permission: capability.permission,
-      outputs: capability.outputs,
-      notes: capability.notes,
+      outputs: capability.outputs.slice(0, 12),
+      notes: capability.notes.slice(0, 200),
     })).filter(capability => capability.operations.length > 0);
     let proposal = proposeJinkyAllInOneDag(prompt, registeredExecutors);
     let plannerSource: 'local-model' | 'deterministic-fallback' = 'deterministic-fallback';
