@@ -2044,3 +2044,9 @@ Blender-to-Unreal 5.9 game-asset exports now include source object scale and Eul
 
 
 - Unified CUA task history also captures up to 25 safe action-type/outcome progress events from the session audit, without copying screen text, rationale, coordinates, frames or detailed audit payloads. The detailed CUA audit remains separate and authoritative. Commits: `ff3734c1e22b6a001c6615c3925ae9634aeb1748`, `2c7ad01efde2bb177c6c69152a3dd06c909283d3`.
+
+
+## Jinky nested local model discovery — 2026-12-31
+
+- GGUF discovery now traverses the configured local model directory to depth three, bounded to 1,200 entries, skipping hidden folders and symlinks and enforcing real-path containment. The explicitly configured base-model path remains discoverable even outside the scan root. No model is moved, downloaded, modified or loaded by discovery.
+- Commit: `74987a093ac2fa2dd1ad65f0b0c719069f7cfeac`; catalogue: `cd187b35d81a1f5bb743b06e1a9ba3ee481ee744`.
