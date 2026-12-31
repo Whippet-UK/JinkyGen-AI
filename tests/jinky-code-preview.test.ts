@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { Script } from 'node:vm';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { extractPreviewArtifact } from '../src/components/jinky/JinkyCodePreviewPanel.tsx';
+import { buildSandboxedPreviewHtml, extractPreviewArtifact } from '../src/components/jinky/JinkyCodePreviewPanel.tsx';
 import { parseJinkySimulationActionProposal } from '../src/utils/jinkySimulationActions.ts';
 
 
@@ -25,6 +25,15 @@ function createPreviewBridge(previewId = 'bridge-test:0') {
       registered.push(listener);
       listeners.set(type, registered);
     },
+  } as unknown as {
+    parent: typeof parent;
+    localStorage: { setItem(): void; removeItem(): void };
+    addEventListener(type: string, listener: (event: { source: unknown; data: unknown }) => void): void;
+    PanelForgeJinky: {
+      registerStateAdapter(save: () => unknown, restore: (state: unknown) => unknown): unknown;
+      registerAction(id: string, description: string, handler: (args: unknown) => unknown): unknown;
+      reportState(state: unknown): void;
+    };
   };
   const html = buildSandboxedPreviewHtml('<!doctype html><html><head></head><body></body></html>', previewId);
   const shim = html.match(/<script data-panelforge-preview-shim="1">([\\s\\S]*?)<\\/script>/);
@@ -132,7 +141,7 @@ test('runs the sandbox bridge save, restore, telemetry and approved action lifec
     state: { count: 9 },
   });
   await new Promise(resolve => setImmediate(resolve));
-  assert.deepEqual(restored, { count: 9 });
+  assert.deepEqual(JSON.parse(JSON.stringify(restored)), { count: 9 });
   const restore = bridge.outbound.map(item => plainMessage(item.message)).find(message => message.type === 'simulation-state-restore-result');
   assert.equal(restore?.ok, true);
 
@@ -144,7 +153,7 @@ test('runs the sandbox bridge save, restore, telemetry and approved action lifec
     payload: { count: 14 },
   });
   await new Promise(resolve => setImmediate(resolve));
-  assert.deepEqual(state, { count: 14 });
+  assert.deepEqual(JSON.parse(JSON.stringify(state)), { count: 14 });
   const messages = bridge.outbound.map(item => plainMessage(item.message));
   assert.ok(messages.some(message => message.type === 'simulation-state' && (message.state as { metrics?: { count?: number } })?.metrics?.count === 14));
   assert.ok(messages.some(message => message.type === 'simulation-command-result' && message.commandId === 'command-1' && message.ok === true));
@@ -165,7 +174,7 @@ test('queues a saved simulation snapshot until a late state adapter registers', 
     (snapshot: unknown) => { restored = snapshot; return { restored: true }; },
   );
   await new Promise(resolve => setImmediate(resolve));
-  assert.deepEqual(restored, { level: 4 });
+  assert.deepEqual(JSON.parse(JSON.stringify(restored)), { level: 4 });
   assert.ok(bridge.outbound.map(item => plainMessage(item.message)).some(message =>
     message.type === 'simulation-state-restore-result' && message.requestId === 'restore-late' && message.ok === true,
   ));
