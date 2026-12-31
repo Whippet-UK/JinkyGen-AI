@@ -81,7 +81,7 @@ export function saveJinkySimulationRuntimeState(
   state: unknown,
   savedAt = new Date().toISOString(),
 ): JinkySavedSimulation[] {
-  let serialized: string;
+  let serialized: string | undefined;
   try {
     serialized = JSON.stringify(state);
   } catch {
