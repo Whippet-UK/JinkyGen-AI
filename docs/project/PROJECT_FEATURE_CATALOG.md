@@ -1,3 +1,7 @@
+## Jinky live task-history updates — v1.6.541
+
+- Task history refreshes when a DAG or consented Computer Use job is created and again when it reaches a final state. Running records and their bounded event timelines therefore appear while work is in progress, without relying on a manual refresh.
+
 ## Jinky unified execution timeline UI — v1.6.540
 
 - Inspecting a task-history record now shows its bounded execution timeline, including preflight, node progress and final outcome. Computer Use records include only safe action-type/outcome events; detailed redacted-screen/audit information remains in the dedicated CUA audit view.
