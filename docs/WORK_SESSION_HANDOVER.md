@@ -2116,3 +2116,14 @@ Blender-to-Unreal 5.9 game-asset exports now include source object scale and Eul
 
 - **Immediate next actions:** (1) establish live STT acceptance using the existing status diagnostics and a short spoken phrase, recording exact status/error and transcript result; (2) if it fails, capture the sidecar/STT diagnostic and fix that path before adding features; (3) add/test a bounded 900 ms phrase-join buffer if needed to meet Prompt 02; (4) complete the remaining prompt-by-prompt source/test crosswalk and update statuses only with evidence.
 - **This checkpoint changed documentation only.** No application source, dependency, model, credential, or user machine setting was changed. No test, Windows runtime, microphone, or audio playback validation was run in this session.
+
+
+## Jinky Whisper model download repair — 2026-12-31 (v1.6.547)
+
+- User clarified the symptom: Kokoro text-to-speech playback works, but speaking to Jinky fails. The exact microphone error says no appropriate cached snapshot folder exists and outgoing traffic is disabled. This points to the **Faster-Whisper speech-to-text model**, not Kokoro TTS.
+- Root cause found in the existing install route: it read `WHISPER_LOCAL_ONLY` and could pass `local_files_only=True` during the very action intended to download the missing model; it also preserved Hugging Face/Transformers offline flags when cache-only mode was set. Thus the button existed but could be prevented from downloading.
+- v1.6.547 source correction: the explicit Install / Repair operation now sets `local_files_only=False` and overrides `WHISPER_LOCAL_ONLY=0`, `HF_HUB_OFFLINE=0`, and `TRANSFORMERS_OFFLINE=0` for the model-preparation subprocess only. Normal runtime sidecar settings remain unchanged. The UI no longer hides Install / Repair merely because Kokoro files are absent.
+- TTS remains a separate, already user-confirmed working path. Do not conflate Kokoro playback with Whisper microphone recognition.
+- **Not yet verified:** no local model download, build, automated test, or Windows microphone test was run by this source-only session. Keep VOICE-003 open. Required user-side acceptance: run Install / Repair while connected to the internet; check that the model download completes, sidecar reports `sttLoaded=true`, then speak a short phrase and confirm the transcript is sent to Jinky.
+- **Next coding action if acceptance still fails:** inspect the full sidecar startup log and the exact effective environment for the Python process; do not change or replace the local model architecture without approval.
+
