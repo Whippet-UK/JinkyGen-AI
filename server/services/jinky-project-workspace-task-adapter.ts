@@ -35,6 +35,10 @@ export function validateJinkyProjectWorkspaceTaskPlan(plan: unknown, expectedPro
     const node = rawNode as Record<string, unknown>;
     const capabilityId = typeof node.capabilityId === 'string' ? node.capabilityId : '';
     if (capabilityId !== 'project-workspace-read' && capabilityId !== 'project-workspace-write') continue;
+    if (!expectedProjectId || !PROJECT_ID_PATTERN.test(expectedProjectId)) {
+      errors.push(`Node ${index + 1}: the active project context is missing; workspace operations cannot be planned without an open project.`);
+      continue;
+    }
     const operation = typeof node.operation === 'string' ? node.operation : '';
     const expectedTool = PROJECT_TOOL_BY_CAPABILITY[capabilityId][operation];
     const inputs = node.inputs && typeof node.inputs === 'object' && !Array.isArray(node.inputs)
