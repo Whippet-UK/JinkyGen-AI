@@ -215,3 +215,8 @@ VID-05 now has a separate browser permission-based screen/window snapshot path i
 ## v1.6.587 source update — voice-directed local model switching
 
 VID-07 now has a complete source-level switch lifecycle using only installed GGUF models. It pauses microphone capture, stops and verifies the PanelForge-managed runtime, selects the uniquely matched model, restarts and waits for ready status, then restarts the local voice sidecar before resuming capture. The conversation remains in the existing Jinky workspace. Test execution and local runtime acceptance remain pending.
+
+
+## v1.6.592 source update — invoice validation
+
+Invoice generation now validates strict calendar dates, enforces due-date ordering and applies generator-level metadata length limits, with regression coverage. This hardens VID-09 document creation but does not complete invoice templates, tax compliance or delivery. Tests/build and Office rendering remain pending.
