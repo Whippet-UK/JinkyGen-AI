@@ -1882,3 +1882,6 @@ Blender-to-Unreal 5.9 game-asset exports now include source object scale and Eul
 
 
 - Added source coverage for the MCP RPC timeout/cancellation distinction using a local delayed endpoint; timeout must surface as `TimeoutError`, explicit AbortSignal as `AbortError`. Commit: `b2eac26fc17835673ed127dc51d5a9739914c9bb`.
+
+
+- Microphone device recovery: if a selected virtual input disappears or its device ID goes stale, capture retries the OS default input and the UI updates the selected device to the actual active track, allowing a replacement Micstream input to be chosen. Commits: `2eee8ebb21ff8ecc8efaed0846832f73894a4d20`, `09ddedf702f89a6b9eca2b6052940acfc20a4a95`, `ad216e9b0f789ca5a5259dcca8cb9f44d729f97d`.
