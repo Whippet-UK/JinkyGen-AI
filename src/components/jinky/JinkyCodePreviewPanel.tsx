@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { validateJinkySimulationActionArguments } from '../../utils/jinkySimulationActions';
+import { sanitizeJinkySimulationActionCatalog, validateJinkySimulationActionArguments } from '../../utils/jinkySimulationActions';
 import { AppWindow, Archive, Check, Code, Copy, Download, Eye, Maximize2, Minimize2, PanelBottom, PanelRight, RotateCcw, X } from 'lucide-react';
 
 export interface PreviewArtifact {
@@ -286,14 +286,6 @@ export function buildSandboxedPreviewHtml(rawHtml: string, previewId: string): s
   return helperScript + '\n' + rawHtml;
 }
 
-function isSafeSimulationArgumentSchema(value: unknown): value is Record<string, unknown> {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
-  try {
-    const serialized = JSON.stringify(value);
-    return typeof serialized === 'string' && serialized.length <= 2000 && JSON.parse(serialized).type === 'object';
-  } catch { return false; }
-}
-
 interface JinkyCodePreviewPanelProps {
   artifact: PreviewArtifact;
   previewId: string;
@@ -410,17 +402,14 @@ export const JinkyCodePreviewPanel: React.FC<JinkyCodePreviewPanelProps> = ({
         return;
       }
       if (data.type === 'simulation-actions') {
-        if (!Array.isArray(data.actions)) return;
-        const safeActions = data.actions.filter((item): item is { id: string; description: string; argumentSchema?: Record<string, unknown> } =>
-          Boolean(item) && typeof item === 'object' &&
-          typeof (item as { id?: unknown }).id === 'string' &&
-          /^[a-z][a-z0-9._-]{0,63}$/.test((item as { id: string }).id) &&
-          typeof (item as { description?: unknown }).description === 'string' &&
-          (item as { description: string }).description.length <= 120 &&
-          ((item as { argumentSchema?: unknown }).argumentSchema === undefined || isSafeSimulationArgumentSchema((item as { argumentSchema?: unknown }).argumentSchema)),
-        ).slice(0, 20).map(item => ({ id: item.id, description: item.description, ...((item as { argumentSchema?: Record<string, unknown> }).argumentSchema ? { argumentSchema: (item as { argumentSchema: Record<string, unknown> }).argumentSchema } : {}) }));
-        setSimulationActions(safeActions);
-        onSimulationActionsChange?.(previewId, safeActions);
+        const catalogue = sanitizeJinkySimulationActionCatalog(data.actions);
+        if (!catalogue.ok) {
+          setSimulationActions([]);
+          onSimulationActionsChange?.(previewId, []);
+          return;
+        }
+        setSimulationActions(catalogue.actions);
+        onSimulationActionsChange?.(previewId, catalogue.actions);
         return;
       }
       if (data.type === 'simulation-state-adapter') {
