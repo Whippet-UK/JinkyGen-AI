@@ -3611,7 +3611,7 @@ export const JinkyServiceWorkspace: React.FC = () => {
                 </div>
               </div>
               <div className="flex flex-wrap items-center gap-2 shrink-0">
-                {voiceStatus?.scriptExists && voiceStatus.modelExists && voiceStatus.voicesExists && (
+                {voiceStatus?.scriptExists && (
                   <button
                     type="button"
                     onClick={() => void installVoicePackages()}
