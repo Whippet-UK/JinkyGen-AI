@@ -1,3 +1,7 @@
+## Jinky automatic managed-workspace discovery — v1.6.524
+
+- Auto Orchestrate now recognises clear project/workspace/file/folder actions and routes them through the same local-model DAG planner when an active project context is available. Instructional questions remain ordinary chat, and project mutations remain approval-gated.
+
 ## Jinky workspace task pre-approval validation — v1.6.523
 
 - Workspace task plans now undergo the existing project-tool argument validator before an approval ticket is issued. The plan's capability ID, operation, exact tool ID, active project UUID and complete tool-specific arguments must agree.
