@@ -34,6 +34,7 @@ import { registerAudioDeckExportServices } from './server/services/audiodeck-exp
 import { registerVoiceGeneratorServices } from './server/services/voice-generator-services.ts';
 import { consumeJinkyPatchApproval, prepareJinkyPatchApproval } from './server/services/jinky-patch-approval-services.ts';
 import { getJinkyResponseStyleDirective, sanitizeJinkyResponseStyle, type JinkyResponseStyle } from './src/utils/jinkyResponseStyle.ts';
+import { sanitizeJinkySimulationActionCatalog } from './src/utils/jinkySimulationActions.ts';
 import { registerJinkyMcpAdapterServices } from './server/services/jinky-mcp-adapter.ts';
 import { registerJinkyCuaServices } from './server/services/jinky-cua-services.ts';
 import { registerJinkyUnrealMcpServices } from './server/services/jinky-unreal-mcp.ts';
@@ -3061,18 +3062,10 @@ async function startServer() {
 
     let simulationActionsContext = '';
     if (req.body?.simulationActions !== undefined && req.body?.simulationActions !== null) {
-      if (!Array.isArray(req.body.simulationActions)) return res.status(400).json({ error: 'Simulation actions must be a list.' });
-      const safeActions = req.body.simulationActions.slice(0, 20).filter((item: unknown): item is { id: string; description: string; argumentSchema?: Record<string, unknown> } => {
-        if (!item || typeof item !== 'object') return false;
-        const action = item as { id?: unknown; description?: unknown; argumentSchema?: unknown };
-        if (!(typeof action.id === 'string' && /^[a-z][a-z0-9._-]{0,63}$/.test(action.id) &&
-          typeof action.description === 'string' && action.description.trim().length > 0 && action.description.length <= 120)) return false;
-        if (action.argumentSchema === undefined) return true;
-        if (!action.argumentSchema || typeof action.argumentSchema !== 'object' || Array.isArray(action.argumentSchema) || (action.argumentSchema as { type?: unknown }).type !== 'object') return false;
-        try { return JSON.stringify(action.argumentSchema).length <= 2000; } catch { return false; }
-      }).map((item) => ({ id: item.id, description: item.description.trim(), ...(item.argumentSchema ? { argumentSchema: item.argumentSchema } : {}) }));
+      const catalogue = sanitizeJinkySimulationActionCatalog(req.body.simulationActions);
+      if (!catalogue.ok) return res.status(400).json({ error: catalogue.error });
+      const safeActions = catalogue.actions;
       const serializedActions = JSON.stringify(safeActions);
-      if (serializedActions.length > 4000) return res.status(413).json({ error: 'Registered simulation actions exceed the 4,000 character limit.' });
       if (safeActions.length > 0) {
         simulationActionsContext = [
           '<untrusted_registered_simulation_actions>',
