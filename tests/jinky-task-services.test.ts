@@ -601,3 +601,95 @@ test('managed project workspace writes are exposed as approval-gated registered 
     await new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
   }
 });
+
+
+test('local task DAG can plan and execute an allowlisted MCP integration only after one-use approval', async () => {
+  const mcpTool = {
+    serverId: 'docs-server',
+    serverName: 'Local Docs',
+    toolName: 'search_docs',
+    description: 'Search the local document collection.',
+    inputSchemaSummary: '{query: string}',
+  };
+  let calls = 0;
+  let plannedCapabilityId = '';
+  const app = express();
+  app.use(express.json());
+  app.use((req, _res, next) => {
+    const address = (req.socket.remoteAddress ?? '').replace(/^::ffff:/, '');
+    (req as any).isLoopback = address === '127.0.0.1' || address === '::1';
+    next();
+  });
+  registerJinkyTaskServices(app, {
+    isLocalRequest: req => Boolean((req as any).isLoopback),
+    listMcpTaskTools: () => [mcpTool],
+    executeMcpTool: async (serverId, toolName, args, approved) => {
+      assert.equal(serverId, 'docs-server');
+      assert.equal(toolName, 'search_docs');
+      assert.deepEqual(args, { query: 'onboarding guide' });
+      assert.equal(approved, true);
+      calls += 1;
+      return { matches: ['onboarding.md'] };
+    },
+    planWithLocalModel: async (_prompt, catalogue) => {
+      const capability = catalogue.find(item => item.id.startsWith('mcp-') && item.notes.includes('search_docs'));
+      assert.ok(capability, 'the local planner receives the relevant allowlisted MCP capability');
+      plannedCapabilityId = capability.id;
+      return JSON.stringify({
+        schemaVersion: 1,
+        summary: 'Search the local documentation for the onboarding guide.',
+        nodes: [{
+          id: 'search-onboarding',
+          capabilityId: capability.id,
+          operation: 'call',
+          purpose: 'Search the local docs for the onboarding guide.',
+          dependsOn: [],
+          outputFormats: ['mcp-result'],
+          inputs: { query: 'onboarding guide' },
+        }],
+      });
+    },
+    reviewWithLocalModel: async () => ({
+      status: 'reviewed',
+      summary: 'The allowlisted document search returned a result.',
+      checks: ['The MCP call returned a structured result.'],
+    }),
+  });
+  const server = app.listen(0, '127.0.0.1');
+  await new Promise<void>(resolve => server.once('listening', resolve));
+  const address = server.address();
+  if (!address || typeof address === 'string') throw new Error('MCP task integration server did not bind.');
+  const base = `http://127.0.0.1:${address.port}`;
+  try {
+    const proposed = await fetch(base + '/api/jinky/tasks/propose-dag', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ prompt: 'Search the local documents for the onboarding guide.', jobMode: 'auto-orchestrate' }),
+    });
+    assert.equal(proposed.status, 200);
+    const proposal = await proposed.json() as any;
+    assert.equal(proposal.plannerSource, 'local-model');
+    assert.equal(proposal.preview.plan.nodes[0].capabilityId, plannedCapabilityId);
+    assert.equal(proposal.nodeReadiness[0].permission, 'external-write');
+    assert.equal(calls, 0);
+
+    const preparedResponse = await fetch(base + '/api/jinky/tasks/prepare', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ plan: proposal.preview.plan }),
+    });
+    assert.equal(preparedResponse.status, 201);
+    const prepared = await preparedResponse.json() as any;
+    assert.ok(prepared.preview.approvalsRequired.some((item: any) => item.permission === 'external-write'));
+    assert.equal(calls, 0);
+
+    const execution = await fetch(base + '/api/jinky/tasks/approve', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ approvalId: prepared.approvalId, approved: true }),
+    });
+    assert.equal(execution.status, 200);
+    const result = await execution.json() as any;
+    assert.equal(result.ok, true);
+    assert.equal(calls, 1);
+  } finally {
+    await new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
+  }
+});
