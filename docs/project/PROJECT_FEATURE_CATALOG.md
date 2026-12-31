@@ -1,3 +1,9 @@
+## Jinky approved MCP task integration — v1.6.526
+
+- Enabled, online, discovered and explicitly allowlisted local MCP tools are now exposed as dynamic Jinky task capabilities. The local planner receives the exact tool names and bounded input-schema summaries and can propose calls as nodes in a multi-stage task plan.
+- Every MCP node is marked `external-write`, requires explicit one-use task approval, and is rechecked against the live enabled/online/allowlisted server configuration immediately before dispatch. Arguments are bounded to 16 KB; no model-proposed endpoint, shell command or unallowlisted tool is accepted.
+- Auto Orchestrate recognises explicit MCP/tool/integration requests and routes them through the local planning workflow. Existing manual MCP planning and call controls remain available.
+
 ## Jinky selectable microphone inputs — v1.6.525
 
 - Jinky microphone capture can now target an explicitly selected browser audio-input device rather than relying only on the Windows default. The active device is discovered after permission is granted, device changes refresh the available list, and the selector restarts capture against the chosen input. This supports selecting a Micstream virtual input where it is exposed by Windows/browser.
