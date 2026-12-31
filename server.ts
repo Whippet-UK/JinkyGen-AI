@@ -3635,9 +3635,9 @@ async function startServer() {
       'import os',
       'from faster_whisper import WhisperModel',
       "size = (os.environ.get('WHISPER_MODEL_SIZE') or 'base').strip() or 'base'",
-      "local_only = (os.environ.get('WHISPER_LOCAL_ONLY') or '').strip().lower() in {'1', 'true', 'yes'}",
+      "local_only = False  # Explicit install/repair action must fetch a missing model even when runtime is cache-only.",
       "print(f'Preparing Faster-Whisper model: {size} (CPU int8); local-only={local_only}', flush=True)",
-      "WhisperModel(size, device='cpu', compute_type='int8', local_files_only=local_only)",
+      "WhisperModel(size, device='cpu', compute_type='int8', local_files_only=False)",
       "print(f'Faster-Whisper model {size} is cached and ready.', flush=True)",
     ].join('; ');
     const whisperCacheRes = await execFileCapture(
@@ -3646,10 +3646,11 @@ async function startServer() {
       900_000,
       {
         ...process.env,
-        ...(String(process.env.WHISPER_LOCAL_ONLY || '').trim().toLowerCase() === 'true'
-          || ['1', 'yes'].includes(String(process.env.WHISPER_LOCAL_ONLY || '').trim().toLowerCase())
-          ? {}
-          : { HF_HUB_OFFLINE: '0', TRANSFORMERS_OFFLINE: '0' }),
+        // This button is an explicit user request to download missing STT assets.
+        // Do not let runtime cache-only/offline settings block this one setup operation.
+        WHISPER_LOCAL_ONLY: '0',
+        HF_HUB_OFFLINE: '0',
+        TRANSFORMERS_OFFLINE: '0',
       },
     );
     if (whisperCacheRes.code !== 0) {
