@@ -293,3 +293,12 @@
 - Preserved PanelForge's existing local-inference and consent-gated Computer Use constraints; no paid provider, new model, credential, dependency or application source change was approved or made.
 - Recorded the failed Windows CI run on the preceding main head: three Python voice-generator tests could not import NumPy, so TypeScript and production-build steps were skipped. This must be resolved before that head is called CI-validated.
 - **Validation:** reviewed the supplied 20-page PDF, the linked companion video summary/transcript and current repository records; documentation-only changes. No application tests or runtime acceptance were performed.
+
+
+## v1.6.557 — 2026-12-31 — Windows TypeScript validation repair
+
+- Fixed strict TypeScript errors exposed when the Windows validation workflow finally progressed past the Python prerequisites: nullable Computer Use task error metadata, optional Express route parameters, typed MCP capability ranking and task-plan validation order, Local RAG import byte accounting, Office ZIP decompression buffer typing, and speech-queue test signal capture.
+- Updated task-plan tests to include the required typed input/output asset fields and Office test File stubs to use an explicit unknown intermediary cast.
+- This is a narrow validation repair only; no Jarvis feature scope, dependency, model, credential, or runtime behaviour was intentionally expanded. No local test/build was run in this session; a fresh Windows workflow must confirm the corrections and continue through the remaining tests and production build.
+- **Affected files:** `server/services/jinky-cua-services.ts`, `server/services/jinky-project-tool-services.ts`, `server/services/jinky-task-services.ts`, `src/components/jinky/JinkyLocalRagPanel.tsx`, `src/utils/jinkyOfficeExtraction.ts`, `tests/jinky-office-extraction.test.ts`, `tests/jinky-task-execution.test.ts`, `tests/jinky-voice-code-filter.test.ts`.
+- **Dependencies:** none changed.
