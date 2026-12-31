@@ -1,3 +1,11 @@
+## v1.6.553 — 2026-12-31 — Repair hybrid Voice Generator CI fixtures
+
+- Investigated Windows Actions run [52892516506](https://github.com/Whippet-UK/PanelForge/actions/runs/52892516506). NumPy and SciPy installed successfully; the Python suite then exposed two invalid test fixtures that wrote plain marker bytes (for example, `b"xtts"` / `b"row"`) into files consumed by the real WAV normalizer.
+- Updated the two hybrid worker test synthesizer stubs to emit small, valid 24 kHz mono PCM WAV files using Python's standard-library `wave` module. The tests now exercise the intended normalization/stitching path instead of failing at the WAV container parser.
+- No application runtime code, dependency, model, provider, credential or configuration changed. This is a test-fixture correction, not a Voice Generator runtime fix.
+- **Validation:** source/test fixture review and GitHub Actions log diagnosis. Local Python execution was not available in this GitHub-only session. A fresh Windows Actions run must pass the Python tests and proceed through TypeScript, AudioDeck API tests and production build before CI-001 is closed.
+- **Files changed:** `tests/voice_generator_backend_test.py`, `docs/project/PROJECT_CHANGELOG.md`, `docs/project/PROJECT_ISSUES_AND_FIXES.md`, `docs/project/PHASE_DELIVERY_LOG.md`, `docs/WORK_SESSION_HANDOVER.md`, `docs/history/INDEX.md`.
+
 ## v1.6.552 — 2026-12-31 — Reconcile full Jinky chat history and both video sources
 
 - Read the user-added `Build-Jarvis.txt` (the original chronological conversation, 193 KB / 5,700+ lines) and recovered explicit product decisions, historical implementation batches and the original source links.
