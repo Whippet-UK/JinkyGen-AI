@@ -1,3 +1,8 @@
+## v1.6.583 — TTS echo grace wiring correction (2026-12-31)
+
+- Corrected the microphone transcript gate so the post-playback grace window introduced in v1.6.582 is actually consulted after TTS reports playback completion. Explicit stop/clear commands remain exempt.
+- No tests/typecheck/build or physical microphone acceptance performed.
+
 ## v1.6.582 — delayed STT/TTS echo race correction (2026-12-31)
 
 - Retained bounded TTS spoken-text history for a six-second grace period after playback ends, covering slower asynchronous Whisper results. Echo history and grace state are still cleared immediately on explicit cancellation or playback error.
