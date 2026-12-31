@@ -1859,3 +1859,6 @@ Blender-to-Unreal 5.9 game-asset exports now include source object scale and Eul
 
 
 - Follow-up MCP adapter details: dynamic capability notes now carry the exact server UUID plus each allowlisted tool name and bounded input-schema summary, so the planner can populate the task node's server/tool identity without guessing. MCP tool calls also inherit task cancellation through the underlying JSON-RPC fetch. Commits: `8a58a14bb9d6cf8ef6cd48cbbfc9a1f44dab3740`, `8c5fcbf024010967239fe8ed880465ebb5413e0e`, `d1dc61208c8256c5d123d4af3e33c6205596ed3f`, `3a516be3dd7596ae16ff558a43954027fdc97e7c`, `5cbe017a25f3e0173ee8eee531d1de6b1e38726c`, `39a5bb98390b68e3be2273e6c8940a99fa73eb2c`.
+
+
+- Added an isolated MCP adapter regression case that creates a temporary local MCP configuration and verifies enabled/online/allowlisted tools become stable registered task operations, with exact server/tool matching and 16 KB argument bounds. Commit: `163b17c960e1b94a2c4d12eb46f29493c29ae934`. The test is source coverage only; no runtime result is being claimed.
