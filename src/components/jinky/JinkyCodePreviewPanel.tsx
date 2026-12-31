@@ -218,6 +218,7 @@ interface JinkyCodePreviewPanelProps {
   onClose: () => void;
   onRuntimeState?: (state: unknown) => void;
   onSimulationActionsChange?: (actions: Array<{ id: string; description: string }>) => void;
+  proposedAction?: { actionId: string; arguments: Record<string, unknown> } | null;
   onSaveToShelf?: (artifact: PreviewArtifact) => void;
   isSavedToShelf?: boolean;
 }
@@ -237,6 +238,7 @@ export const JinkyCodePreviewPanel: React.FC<JinkyCodePreviewPanelProps> = ({
   onClose,
   onRuntimeState,
   onSimulationActionsChange,
+  proposedAction = null,
   onSaveToShelf,
   isSavedToShelf = false,
 }) => {
@@ -523,6 +525,13 @@ export const JinkyCodePreviewPanel: React.FC<JinkyCodePreviewPanelProps> = ({
                 <div key={action.id} className="rounded border border-slate-800 p-2">
                   <div className="text-xs text-slate-200">{action.description}</div>
                   <div className="mt-1 font-mono text-[10px] text-slate-500">{action.id}</div>
+                  {proposedAction?.actionId === action.id && (
+                    <div className="mt-2 rounded border border-cyan-800/70 bg-cyan-950/30 p-2">
+                      <p className="text-[10px] text-cyan-200">Jinky proposed this action from your natural-language request. Review the arguments before sending.</p>
+                      <button type="button" onClick={() => setSimulationArgs(current => ({ ...current, [action.id]: JSON.stringify(proposedAction.arguments, null, 2) }))}
+                        className="mt-1 rounded border border-cyan-700 px-2 py-1 text-[10px] font-medium text-cyan-100 hover:bg-cyan-900/50">Load proposal for review</button>
+                    </div>
+                  )}
                   <textarea aria-label={action.id + ' arguments as JSON'} value={simulationArgs[action.id] ?? '{}'}
                     onChange={event => setSimulationArgs(current => ({ ...current, [action.id]: event.target.value }))}
                     rows={2} maxLength={4000} className="mt-2 w-full rounded border border-slate-700 bg-[#0E1218] p-2 font-mono text-[10px] text-slate-200" />
