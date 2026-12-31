@@ -1,3 +1,11 @@
+## Jinky general managed-work routing and local output review — v1.6.523
+
+- Auto Orchestrate now routes explicit project/workspace/file/document/code/asset/studio inspection and modification requests into the local-model task planner when the request is imperative rather than a how-to question. Read-only intent is classified separately from writes; the plan is still validated and the explicit one-use approval path remains in force.
+- The selected autonomous job mode and preferred capability/operation are passed as advisory hints to the local planner. The model is instructed to prefer the exact registered operation when available; the capability registry and validator remain authoritative.
+- After approved execution, the server checks that each planned node has exactly one recorded output-evidence summary, then asks the active local model for a bounded post-run evidence review. Missing/duplicate evidence is flagged deterministically. Review failures do not undo completed work, trigger retries, or claim artifact quality was checked.
+- The task result UI and originating conversation now show the local review status, summary and checks. The review is explicitly limited to execution metadata; actual image/audio/video/file quality still requires the appropriate studio or user inspection.
+- All planning and review inference stays on the active local llama.cpp model. No cloud-model fallback was added.
+
 ## Jinky conversational Computer Use routing — v1.6.522
 
 - Auto Orchestrate now recognises explicit desktop/browser manipulation requests and opens the existing CUA live-session workflow with the requested goal prefilled. Informational questions remain normal chat; no desktop input is sent automatically.
