@@ -5,6 +5,8 @@ export interface JinkySavedSimulation {
   kindLabel: string;
   characterCount: number;
   savedAt: string;
+  runtimeState?: unknown;
+  runtimeStateSavedAt?: string;
 }
 
 export const JINKY_SIMULATION_SHELF_KEY = 'panelforge.jinky.simulation-shelf.v1';
@@ -26,6 +28,17 @@ export function loadJinkySimulationShelf(): JinkySavedSimulation[] {
           typeof item.kindLabel !== 'string' || typeof item.savedAt !== 'string') continue;
       if (totalChars + item.html.length > JINKY_SIMULATION_SHELF_CHAR_LIMIT) continue;
       totalChars += item.html.length;
+      let runtimeState: unknown;
+      let runtimeStateSavedAt: string | undefined;
+      if (item.runtimeState !== undefined) {
+        try {
+          const stateJson = JSON.stringify(item.runtimeState);
+          if (typeof stateJson === 'string' && stateJson.length <= 12000) {
+            runtimeState = JSON.parse(stateJson) as unknown;
+            runtimeStateSavedAt = typeof item.runtimeStateSavedAt === 'string' ? item.runtimeStateSavedAt.slice(0, 64) : undefined;
+          }
+        } catch { /* Ignore invalid optional runtime state; retain the HTML artifact. */ }
+      }
       items.push({
         id: item.id.slice(0, 120),
         title: item.title.slice(0, 120),
@@ -33,6 +46,7 @@ export function loadJinkySimulationShelf(): JinkySavedSimulation[] {
         kindLabel: item.kindLabel.slice(0, 80),
         characterCount: item.html.length,
         savedAt: item.savedAt.slice(0, 64),
+        ...(runtimeState !== undefined ? { runtimeState, runtimeStateSavedAt } : {}),
       });
       if (items.length >= JINKY_SIMULATION_SHELF_LIMIT) break;
     }
@@ -58,6 +72,32 @@ export function saveJinkySimulationShelfItem(
       throw new Error('The simulation shelf is full. Remove an older simulation before saving another.');
     }
   }
+  return next;
+}
+
+export function saveJinkySimulationRuntimeState(
+  current: JinkySavedSimulation[],
+  id: string,
+  state: unknown,
+  savedAt = new Date().toISOString(),
+): JinkySavedSimulation[] {
+  let serialized: string;
+  try {
+    serialized = JSON.stringify(state);
+  } catch {
+    throw new Error('This simulation state cannot be saved as JSON.');
+  }
+  if (typeof serialized !== 'string' || serialized.length > 12000) {
+    throw new Error('Simulation session state exceeds the 12,000 character limit.');
+  }
+  const safeState = JSON.parse(serialized) as unknown;
+  let found = false;
+  const next = current.map(item => {
+    if (item.id !== id) return item;
+    found = true;
+    return { ...item, runtimeState: safeState, runtimeStateSavedAt: savedAt };
+  });
+  if (!found) throw new Error('Save this simulation to the shelf before saving its session state.');
   return next;
 }
 
