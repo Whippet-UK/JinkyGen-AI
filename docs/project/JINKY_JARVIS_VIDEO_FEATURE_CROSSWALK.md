@@ -2,6 +2,11 @@
 
 **Status:** Initial source-grounded requirements capture, 2026-12-31. This document supplements the twelve-prompt PDF; it does not replace it.
 
+## Latest implementation update — v1.6.564 (2026-12-31)
+
+- PDF Stage 7 / live simulation iteration now has a source-level natural-language proposal path: the active preview's bounded registered-action catalogue is passed to local Jinky chat; Jinky can return a structured `jinky-action` block; the preview offers a review-only load into its JSON editor; explicit Send approved action remains mandatory.
+- This does not yet persist live simulation runtime state or prove a successful end-to-end browser interaction. Stage 7 remains partially delivered pending runtime validation; Stage 8 session-state serialization/rehydration remains outstanding.
+
 ## Source hierarchy and interpretation
 
 - **Foundation:** the supplied PDF, *Build Jarvis with Claude Opus 5.6* (Zubair Trabzada / AI Workshop, December 2026), defines the twelve ordered build prompts and their explicit verification requirements.
