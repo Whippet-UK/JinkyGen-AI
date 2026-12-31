@@ -4,6 +4,7 @@
 - Updated Jinky's system instructions to use only the exact registered action IDs and, when a requested adjustment and all arguments are clear, return a structured ```jinky-action JSON proposal. Jinky must ask rather than guess missing arguments and must never claim execution.
 - Added a bounded client parser for the structured proposal. The active preview displays a matching proposal with a **Load proposal for review** action; this only fills the JSON editor. The user must still inspect/edit the arguments and click **Send approved action**. No proposal is auto-executed.
 - Added a parent-to-preview load handshake so action registries are re-announced after iframe load; this avoids losing an early registration message before the parent listener is ready.
+- The action registry is explicitly re-requested after iframe load and cleared on preview reload/content change, preventing stale controls from a prior preview instance.
 - Stale proposals are ignored: only the latest assistant message is considered, and the proposal must match an action registered by the currently active preview.
 - Added parser tests for a valid proposal, invalid action identifiers, non-object arguments and oversized payloads.
 - **Validation:** source commits and test source committed; tests, TypeScript, build and browser runtime were not executed in this session. The complete natural-language proposal → explicit approval → preview handler → returned state loop still needs runtime verification.
