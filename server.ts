@@ -5177,7 +5177,8 @@ Write-Output $changed
       }
       const controller = new AbortController();
       const abortFromRequest = () => controller.abort();
-      requestSignal?.addEventListener('abort', abortFromRequest, { once: true });
+      if (requestSignal?.aborted) controller.abort();
+      else requestSignal?.addEventListener('abort', abortFromRequest, { once: true });
       const timeout = setTimeout(() => controller.abort(), 90_000);
       try {
         const modelsResponse = await fetch(`http://${config.host}:${config.port}/v1/models`, {
