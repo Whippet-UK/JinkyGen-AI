@@ -486,3 +486,61 @@ export function registerJinkyMcpAdapterServices(app: Express, deps: JinkyMcpAdap
     }
   });
 }
+
+
+export interface JinkyMcpTaskTool {
+  serverId: string;
+  serverName: string;
+  toolName: string;
+  description: string;
+  inputSchemaSummary: string;
+}
+
+/** Live snapshot of tools that are enabled, discovered, online and explicitly allowlisted. */
+export function listJinkyMcpTaskTools(storageDir = path.join(process.cwd(), 'server', 'storage')): JinkyMcpTaskTool[] {
+  const config = loadConfig(path.join(storageDir, 'jinky-mcp-config.json'));
+  return config.servers
+    .filter(server => server.enabled && server.lastHealth === 'online')
+    .flatMap(server => server.discoveredTools
+      .filter(tool => isMcpToolAllowed(server, tool.name))
+      .slice(0, MAX_MCP_ALLOWED_TOOLS)
+      .map(tool => ({
+        serverId: server.id,
+        serverName: server.name,
+        toolName: tool.name,
+        description: tool.description.slice(0, 500),
+        inputSchemaSummary: tool.inputSchemaSummary.slice(0, 500),
+      })));
+}
+
+/** Executes only after the caller has an explicit one-use approval for this exact task node. */
+export async function runJinkyMcpToolApproved(
+  serverId: string,
+  toolName: string,
+  args: Record<string, unknown>,
+  approved: boolean,
+  storageDir = path.join(process.cwd(), 'server', 'storage'),
+): Promise<{ serverId: string; tool: string; result: unknown }> {
+  if (approved !== true) throw new Error('Explicit task approval is required before invoking an MCP tool.');
+  if (!args || typeof args !== 'object' || Array.isArray(args) || Buffer.byteLength(JSON.stringify(args), 'utf8') > 16 * 1024) {
+    throw new Error('MCP tool arguments must be a JSON object no larger than 16 KB.');
+  }
+  const config = loadConfig(path.join(storageDir, 'jinky-mcp-config.json'));
+  const server = config.servers.find(item => item.id === serverId);
+  if (!server || !server.enabled || server.lastHealth !== 'online' || !isMcpToolAllowed(server, toolName)) {
+    throw new Error('The MCP server or tool is no longer enabled, online and allowlisted.');
+  }
+  const session = await initializeMcpSession(server.endpoint, 'PanelForge-Jinky');
+  const { result } = await postMcpJsonRpc(
+    server.endpoint,
+    'tools/call',
+    { name: toolName, arguments: args },
+    3,
+    {
+      sessionId: session.sessionId,
+      protocolVersion: session.protocolVersion,
+      timeoutMs: MCP_TOOL_CALL_TIMEOUT_MS,
+    },
+  );
+  return { serverId: server.id, tool: toolName, result };
+}
