@@ -1,3 +1,8 @@
+## Jinky workspace task pre-approval validation — v1.6.523
+
+- Workspace task plans now undergo the existing project-tool argument validator before an approval ticket is issued. The plan's capability ID, operation, exact tool ID, active project UUID and complete tool-specific arguments must agree.
+- The prepare endpoint binds workspace nodes to the active project UUID supplied by the conversation. Missing project context, cross-project mismatches, incomplete file checksums and invalid paths are rejected before approval, rather than failing after the user approves.
+
 ## Jinky workspace task results in conversation — v1.6.522
 
 - Approved managed-workspace task results now return a concise operation summary. Workspace reads/exports and workspace indexes are surfaced in an expandable result section in the Jinky conversation, with bounded display length and truncation notices where applicable.
