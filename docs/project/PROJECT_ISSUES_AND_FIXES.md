@@ -1,3 +1,9 @@
+## Simulation action schema envelope hardening — v1.6.571 (2026-12-31)
+
+- **Observed defect:** v1.6.570's source-level regression assertion still expected the old three-parameter function declaration, and schema acceptance did not require an object root. Child message serialization also needed a guarded path for malformed/cyclic metadata.
+- **Fix attempt:** require a root `type: object`, safely serialize/cap child metadata, reject invalid registrations and mirror the root-type check at the server boundary; update the stale assertion and add malformed/oversized registration cases.
+- **Status:** committed source/test changes only. No automated execution or browser confirmation; treat as an attempted fix pending runtime validation.
+
 ## Simulation action schema enforcement — v1.6.570 (2026-12-31)
 
 - **Gap:** v1.6.569 made schemas available to Jinky but the final UI send path still relied on handler-side validation.
