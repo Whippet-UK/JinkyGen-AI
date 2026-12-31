@@ -2071,3 +2071,6 @@ Blender-to-Unreal 5.9 game-asset exports now include source object scale and Eul
 
 
 - Unified task history also refreshes when a new DAG or consented CUA job is created, so running records appear without a manual refresh; it refreshes again after final success/failure/stop. Commits: `9d040e2aa040a1d97f8c447d95756668ce01386c`, `4a1000e2a30100c2300cbcc59871ebd9ef2b9593`.
+
+
+- The CUA session-accepted response now returns its persisted task job ID directly and no longer awaits a second runtime/status snapshot after desktop execution has started. A status-probe failure can no longer turn an already-running session into a false HTTP start failure or mark its task record failed while actions continue. The UI refreshes status separately. Commits: `e5010c9a8abe0c7d0175c09fe0182668bde04031`, `8540e511e6358832f6fdc2d54a8e6bf1dd363dde`.
