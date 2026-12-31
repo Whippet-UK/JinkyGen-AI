@@ -590,3 +590,13 @@
 - Added sequencing regression tests for the running-runtime path, already-stopped path and stop failure. The sequence will not select/restart/resume after a failed stop.
 - Validation: source and test files committed through GitHub. Tests, typecheck and production build were not run in this session; Windows Actions was deliberately not used as a gate. Real local model/voice acceptance remains pending.
 - Affected files: src/components/jinky/JinkyServiceWorkspace.tsx, src/utils/jinkyVoice.ts, tests/jinky-voice-code-filter.test.ts. No dependencies/models/providers changed.
+
+
+## v1.6.592 — 2026-12-31 — Invoice date and metadata validation
+
+- Invoice DOCX generation now requires real calendar dates in YYYY-MM-DD format; impossible dates such as 30 February are rejected.
+- Optional due dates must be valid dates on or after the issue date.
+- Added explicit length bounds for invoice number, seller/customer names, payment details and notes so the generator enforces limits even when called outside the current UI.
+- Added regression cases for leap/calendar validity, due-date ordering and metadata bounds.
+- Validation: source and tests committed; tests, typecheck and production build have not been executed in this environment. Windows CI was not polled.
+- Affected files: src/utils/jinkyDocxGenerator.ts, tests/jinky-docx-generator.test.ts.
