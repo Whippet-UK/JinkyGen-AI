@@ -1929,3 +1929,6 @@ Blender-to-Unreal 5.9 game-asset exports now include source object scale and Eul
 - Approved MCP DAGs can now pass results between sequential tool calls with the bounded `jinkyRef` marker. Both proposal and preparation validate that references are exact marker objects, point only to direct declared dependencies, and use a safe property/array path. Execution resolves references only after the dependency output exists, deep-clones JSON-safe values, and enforces the existing 16 KB MCP argument bound.
 - This enables multi-step integrations (e.g. resolve a query, search a document source, then send the resulting text) within one visible plan and one-use approval. No expression evaluation, arbitrary property access, or implicit tool call was introduced.
 - Latest documentation commit: `1550ac03a06ee0d722c155b630b7cb3229fd13f9`.
+
+
+- MCP tool results are now rendered as expandable task-result details and included in the bounded assistant completion summary persisted to conversation/project history. This ensures approved MCP work returns its structured result to the user instead of only a generic node-completed message. Commits: `6f15958f055278762eb91ecb58cc9a2a1dd3b8d7`, `fcfdb4ec96f706e45ab7432c47d86bcb018bd7cf`.
