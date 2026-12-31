@@ -118,6 +118,52 @@ let gifStoryInterpolateExecutorUnregister: (() => void) | null = null;
 let projectWorkspaceExecutorsUnregister: (() => void) | null = null;
 const mcpTaskCapabilityDisposers = new Map<string, { fingerprint: string; execute: typeof runJinkyMcpToolApproved; dispose: () => void }>();
 
+function resolveMcpTaskArgumentReferences(
+  value: unknown,
+  node: { dependsOn: readonly string[] },
+  dependencyResults: ReadonlyMap<string, unknown>,
+): unknown {
+  if (Array.isArray(value)) return value.map(item => resolveMcpTaskArgumentReferences(item, node, dependencyResults));
+  if (!value || typeof value !== 'object') return value;
+  const record = value as Record<string, unknown>;
+  if (Object.prototype.hasOwnProperty.call(record, 'jinkyRef')) {
+    if (Object.keys(record).length !== 1 || !record.jinkyRef || typeof record.jinkyRef !== 'object' || Array.isArray(record.jinkyRef)) {
+      throw new Error('A Jinky dependency reference must be the only property in its marker object.');
+    }
+    const reference = record.jinkyRef as Record<string, unknown>;
+    const nodeId = typeof reference.nodeId === 'string' ? reference.nodeId : '';
+    const path = typeof reference.path === 'string' ? reference.path : '';
+    if (!nodeId || !node.dependsOn.includes(nodeId) || !path || path.length > 240) {
+      throw new Error('A Jinky dependency reference must point to a declared direct dependency and a bounded result path.');
+    }
+    const segments = path.replace(/\[(\d{1,4})\]/g, '.$1').split('.').filter(Boolean);
+    if (!segments.length || segments.length > 12 || segments.some(segment =>
+      !/^[A-Za-z0-9_-]{1,80}$/.test(segment) || ['__proto__', 'prototype', 'constructor'].includes(segment)
+    )) {
+      throw new Error('The Jinky dependency reference path is invalid or unsafe.');
+    }
+    let resolved: unknown = dependencyResults.get(nodeId);
+    for (const segment of segments) {
+      if (Array.isArray(resolved) && /^\d+$/.test(segment)) {
+        resolved = resolved[Number(segment)];
+      } else if (resolved && typeof resolved === 'object' && Object.prototype.hasOwnProperty.call(resolved, segment)) {
+        resolved = (resolved as Record<string, unknown>)[segment];
+      } else {
+        throw new Error(`The dependency result path "${path}" was not present in node "${nodeId}".`);
+      }
+    }
+    if (resolved === undefined) throw new Error('The dependency reference resolved to no value.');
+    try { return JSON.parse(JSON.stringify(resolved)); }
+    catch { throw new Error('The referenced dependency result is not JSON-safe.'); }
+  }
+  const output: Record<string, unknown> = {};
+  for (const [key, item] of Object.entries(record)) {
+    if (['__proto__', 'prototype', 'constructor'].includes(key)) throw new Error('Unsafe key in MCP tool arguments.');
+    output[key] = resolveMcpTaskArgumentReferences(item, node, dependencyResults);
+  }
+  return output;
+}
+
 /** Keep the DAG registry aligned with the currently online, enabled and allowlisted MCP tools. */
 function validateJinkyMcpTaskPlan(plan: unknown): string[] {
   if (!plan || typeof plan !== 'object' || !Array.isArray((plan as { nodes?: unknown }).nodes)) return [];
@@ -179,10 +225,13 @@ function syncJinkyMcpTaskCapabilities(
       if (!node.inputs || typeof node.inputs !== 'object' || Array.isArray(node.inputs)) {
         throw new Error('The approved MCP task node must contain a JSON object of tool arguments.');
       }
-      const args = node.inputs as Record<string, unknown>;
-      if (Buffer.byteLength(JSON.stringify(args), 'utf8') > 16 * 1024) throw new Error('MCP tool arguments exceeded the 16 KB safety limit.');
+      const resolvedArguments = resolveMcpTaskArgumentReferences(node.inputs, node, context.dependencyResults);
+      if (!resolvedArguments || typeof resolvedArguments !== 'object' || Array.isArray(resolvedArguments)) {
+        throw new Error('Resolved MCP tool arguments must remain a JSON object.');
+      }
+      if (Buffer.byteLength(JSON.stringify(resolvedArguments), 'utf8') > 16 * 1024) throw new Error('Resolved MCP tool arguments exceeded the 16 KB safety limit.');
       if (context.signal?.aborted) throw new DOMException('MCP tool execution was cancelled before dispatch.', 'AbortError');
-      return executeTool(tool.serverId, tool.toolName, args, true, undefined, context.signal);
+      return executeTool(tool.serverId, tool.toolName, resolvedArguments as Record<string, unknown>, true, undefined, context.signal);
     });
     mcpTaskCapabilityDisposers.set(capabilityId, {
       fingerprint,
