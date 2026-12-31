@@ -168,6 +168,8 @@ export const JinkyMcpAdapterPanel: React.FC<{
     setError('');
     setNotice('');
     setMcpProposal(null);
+    setActiveCall(null);
+    setCallResult(null);
     try {
       const response = await fetch(`/api/jinky/mcp/servers/${encodeURIComponent(server.id)}/plan`, {
         method: 'POST',
