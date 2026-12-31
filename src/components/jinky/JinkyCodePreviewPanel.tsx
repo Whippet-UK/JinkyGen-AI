@@ -143,6 +143,7 @@ export function buildSandboxedPreviewHtml(rawHtml: string, previewId: string): s
     if (!data || data.previewId !== previewId) return;
     if (data.source === 'panelforge-jinky-parent' && data.type === 'request-simulation-actions') {
       publishActions();
+      window.parent.postMessage({ source: 'panelforge-jinky-preview', previewId: previewId, type: 'simulation-state-adapter', available: Boolean(simulationStateAdapter) }, '*');
       return;
     }
     if (data.source === 'panelforge-jinky-parent' && data.type === 'request-simulation-state-save') {
@@ -400,7 +401,17 @@ export const JinkyCodePreviewPanel: React.FC<JinkyCodePreviewPanelProps> = ({
         return;
       }
       if (data.type === 'simulation-state-adapter') {
-        setStateAdapterAvailable(data.available === true);
+        const available = data.available === true;
+        setStateAdapterAvailable(available);
+        if (available && initialRuntimeState !== undefined) {
+          iframeRef.current?.contentWindow?.postMessage({
+            source: 'panelforge-jinky-parent',
+            type: 'restore-simulation-state',
+            previewId: expectedId,
+            requestId: 'shelf-restore-' + previewId,
+            state: initialRuntimeState,
+          }, '*');
+        }
         return;
       }
       if (data.type === 'simulation-state-save-result') {
@@ -443,7 +454,7 @@ export const JinkyCodePreviewPanel: React.FC<JinkyCodePreviewPanelProps> = ({
     };
     window.addEventListener('message', onMessage);
     return () => window.removeEventListener('message', onMessage);
-  }, [previewId, reloadNonce, onRuntimeState, onRuntimeStateSaved, onSimulationActionsChange]);
+  }, [previewId, reloadNonce, initialRuntimeState, onRuntimeState, onRuntimeStateSaved, onSimulationActionsChange]);
 
   useEffect(() => {
     if (!resizingHeight) return;
@@ -705,24 +716,11 @@ export const JinkyCodePreviewPanel: React.FC<JinkyCodePreviewPanelProps> = ({
               title="Jinky live app preview"
               sandbox="allow-scripts allow-forms"
               srcDoc={sandboxedHtml}
-              onLoad={() => {
-                const target = iframeRef.current?.contentWindow;
-                const iframePreviewId = previewId + ':' + String(reloadNonce);
-                target?.postMessage({
-                  source: 'panelforge-jinky-parent',
-                  type: 'request-simulation-actions',
-                  previewId: iframePreviewId,
-                }, '*');
-                if (initialRuntimeState !== undefined) {
-                  target?.postMessage({
-                    source: 'panelforge-jinky-parent',
-                    type: 'restore-simulation-state',
-                    previewId: iframePreviewId,
-                    requestId: 'shelf-restore-' + previewId,
-                    state: initialRuntimeState,
-                  }, '*');
-                }
-              }}
+              onLoad={() => iframeRef.current?.contentWindow?.postMessage({
+                source: 'panelforge-jinky-parent',
+                type: 'request-simulation-actions',
+                previewId: previewId + ':' + String(reloadNonce),
+              }, '*')}
               className={'h-full w-full bg-white' + (resizingHeight || isParentResizing ? ' pointer-events-none select-none' : '')}
             />
           ) : (
