@@ -1,4 +1,5 @@
 import { validateJinkyTaskPlan, type JinkyTaskPlanNode, type JinkyTaskPlanPreview } from './jinky-task-orchestrator.ts';
+import { resolveJinkyTaskArgumentReferences } from './jinky-task-dependency-bindings.ts';
 import { getRegisteredCreativeCapability, inspectCapabilityHealth, inspectCapabilityResources } from './jinky-capability-registry.ts';
 import { getJinkyHardwareProfile } from './jinky-hardware-profile.ts';
 import { acquireJinkyExclusiveGpuLease, assessJinkyTaskResources, type JinkyResourceAssessment } from './jinky-resource-scheduler.ts';
@@ -211,7 +212,15 @@ export async function executeJinkyTaskPlan(
         () => emit(options, 'running', 'Waiting for the exclusive GPU slot; another approved task is using the GPU.', completedNodeIds, nodes.size, node),
       );
       if (options.signal?.aborted) throw new JinkyTaskExecutionError('cancelled', 'Task execution was cancelled while waiting for GPU resources.', id);
-      const output = await handlers.get(id)!(node, {
+      const resolvedInputs = resolveJinkyTaskArgumentReferences(node.inputs, node, results);
+      const resolvedInputJson = resolvedInputs === undefined ? '' : JSON.stringify(resolvedInputs) ?? '';
+      if (Buffer.byteLength(resolvedInputJson, 'utf8') > 128 * 1024) {
+        throw new Error('Resolved task inputs exceeded the 128 KB dependency-data safety limit.');
+      }
+      const executionNode: JinkyTaskPlanNode = resolvedInputs === undefined
+        ? node
+        : { ...node, inputs: resolvedInputs as JinkyTaskPlanNode['inputs'] };
+      const output = await handlers.get(id)!(executionNode, {
         signal: options.signal,
         dependencyResults: results,
         onProgress: message => emit(options, 'running', message, completedNodeIds, nodes.size, node),
