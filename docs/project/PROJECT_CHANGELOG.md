@@ -1,3 +1,23 @@
+## v1.6.561 — 2026-12-31 — Read-only screen sharing for Jinky
+
+- Added an explicit Share screen action using the browser's display picker, with a visible read-only state, frame capture, stop handling and track cleanup. Captured frames reuse Jinky's existing local vision attachment path; no desktop input/control is started.
+- Runtime/device acceptance remains pending.
+
+## v1.6.560 — 2026-12-31 — User-controlled camera snapshots for Jinky
+
+- Added explicit camera start, visible preview/active state, capture-frame and stop controls in the existing Jinky composer. Camera access is requested only after a user click; video only is captured, and frames are sent with the next submitted prompt through the existing vision path.
+- Runtime/device acceptance remains pending.
+
+## v1.6.559 — 2026-12-31 — Live simulation state in Jinky conversation
+
+- Added an opt-in, bounded JSON state-reporting bridge from the active isolated preview to the parent Jinky workspace. The workspace retains only the active preview's latest snapshot and includes it as untrusted runtime context with the next chat request. Preview identity/nonce checks and a 12 KB bound are enforced.
+- This is one-way telemetry. Bidirectional simulation commands, generated-preview adoption and runtime acceptance remain outstanding.
+
+## v1.6.558 — 2026-12-31 — Jinky chat-to-task orchestration integration
+
+- Added an embedded task planner to the existing Jinky workspace. It proposes a capability-checked DAG, displays readiness/permissions, obtains a one-use approval ticket, and requires an explicit Approve & Run or Decline decision before streaming execution. Task history refreshes after terminal execution.
+- Source integration is recorded in the handover; end-to-end runtime acceptance remains pending.
+
 ## v1.6.556 — 2026-12-31 — Jinky voice-directed installed local model selection
 
 - Added explicit spoken/typed model-selection phrase recognition in `src/utils/jinkyVoice.ts`, resolving requests only against the GGUF models already enumerated by Jinky.
