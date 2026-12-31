@@ -1,3 +1,5 @@
+- **v1.6.556 (2026-12-31):** Added voice-directed local model selection to existing Jinky. Exact installed-model matching only; ambiguous/unknown requests handled safely; no switch while server is running; added parser regression tests. Windows CI and user-machine voice acceptance pending.
+
 - **v1.6.555 (2026-12-31):** Repaired malformed single-quoted Jinky system-prompt/test strings and removed a duplicate malformed JSX graph fragment in Local RAG. Source-only correction; full Windows CI validation pending.
 
 ## 2026-12-31 — v1.6.554 CI status and remaining work queue
