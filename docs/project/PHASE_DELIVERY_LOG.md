@@ -1,3 +1,9 @@
+## v1.6.589 — editable local Office output (2026-12-31)
+
+- Added local DOCX generation for editable text documents and basic one-line invoices. No upload or external delivery is performed.
+- Added optional due date, currency selection, calculated line totals, bounded inputs and numeric overflow validation.
+- Added focused DOCX round-trip tests and package script. Execution/build/Office-application acceptance remain pending.
+
 ## v1.6.588 — local calendar export ingestion (2026-12-31)
 
 - Jinky's local knowledge importer now accepts user-exported .ics calendars and indexes readable event summaries for offline retrieval.
