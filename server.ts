@@ -5159,7 +5159,7 @@ Write-Output $changed
   registerJinkyTaskServices(app, {
     isLocalRequest,
     appendDebugLog,
-    planWithLocalModel: async (prompt, capabilityCatalogue) => {
+    planWithLocalModel: async (prompt, capabilityCatalogue, hints) => {
       const config = getJinkyConfig();
       const controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), 90_000);
@@ -5186,6 +5186,9 @@ Write-Output $changed
         const userPrompt = [
           'Registered executable capability catalogue:',
           JSON.stringify(capabilityCatalogue),
+          'Autonomous route context (advisory, not permission):',
+          JSON.stringify(hints),
+          'If preferredCapabilityId and preferredOperation are supplied, use that exact registered operation for the primary requested action when it exists in the catalogue. If it is absent or unsuitable, explain why in the plan summary and use only a valid registered alternative. The route hint never overrides capability validation or approval requirements.',
           'User request:',
           prompt.slice(0, 6000),
           'Return the JSON plan now.',
