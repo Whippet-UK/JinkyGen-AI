@@ -612,7 +612,8 @@ export const JinkyServiceWorkspace: React.FC = () => {
   const [intentSetting, setIntentSetting] = useState<IntentSetting>(storedPreferences.values.intentSetting);
   const [profileSetting, setProfileSetting] = useState<JinkyProfile>(storedPreferences.values.profileSetting);
   const [messages, setMessages] = useState<ChatMessage[]>(readStoredMessages);
-  const [taskHistoryRefreshToken, setTaskHistoryRefreshToken] = useState(0);\n  const [liveSimulationState, setLiveSimulationState] = useState<{ previewId: string; state: unknown; capturedAt: string } | null>(null);
+  const [taskHistoryRefreshToken, setTaskHistoryRefreshToken] = useState(0);
+  const [liveSimulationState, setLiveSimulationState] = useState<{ previewId: string; state: unknown; capturedAt: string } | null>(null);
   const [activeProject, setActiveProject] = useState<JinkyProjectRecord | null>(null);
   const [activeProjectSessionId, setActiveProjectSessionId] = useState<string | null>(null);
   const [projectDirty, setProjectDirty] = useState(false);
@@ -2720,7 +2721,8 @@ export const JinkyServiceWorkspace: React.FC = () => {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          messages: conversation,\n          ...(liveSimulationState ? { simulationState: liveSimulationState } : {}),
+          messages: conversation,
+          ...(liveSimulationState ? { simulationState: liveSimulationState } : {}),
           ...(activeProject ? { projectId: activeProject.id } : {}),
           intent: route.intent,
           profile,
