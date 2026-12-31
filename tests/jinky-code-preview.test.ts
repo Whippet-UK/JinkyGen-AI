@@ -31,7 +31,7 @@ function createPreviewBridge(previewId = 'bridge-test:0') {
     addEventListener(type: string, listener: (event: { source: unknown; data: unknown }) => void): void;
     PanelForgeJinky: {
       registerStateAdapter(save: () => unknown, restore: (state: unknown) => unknown): unknown;
-      registerAction(id: string, description: string, handler: (args: unknown) => unknown): unknown;
+      registerAction(id: string, description: string, handler: (args: unknown) => unknown, argumentSchema?: Record<string, unknown>): unknown;
       reportState(state: unknown): void;
     };
   };
@@ -116,11 +116,14 @@ test('runs the sandbox bridge save, restore, telemetry and approved action lifec
     state = { count: payload.count };
     bridge.window.PanelForgeJinky.reportState({ metrics: { count: state.count } });
     return { count: state.count };
-  });
+  }, { type: 'object', properties: { count: { type: 'integer', minimum: 0, maximum: 100 } }, required: ['count'], additionalProperties: false });
 
   const registered = bridge.outbound.map(item => plainMessage(item.message));
   assert.ok(registered.some(message => message.type === 'simulation-state-adapter' && message.available === true));
-  assert.ok(registered.some(message => message.type === 'simulation-actions' && Array.isArray(message.actions)));
+  const actionCatalogue = registered.find(message => message.type === 'simulation-actions');
+  assert.ok(actionCatalogue && Array.isArray(actionCatalogue.actions));
+  const publishedAction = (actionCatalogue?.actions as Array<Record<string, unknown>>).find(action => action.id === 'set-count');
+  assert.deepEqual(plainMessage(publishedAction?.argumentSchema), { type: 'object', properties: { count: { type: 'integer', minimum: 0, maximum: 100 } }, required: ['count'], additionalProperties: false });
 
   bridge.dispatch({
     source: 'panelforge-jinky-parent',
