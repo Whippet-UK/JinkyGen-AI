@@ -14,7 +14,7 @@ const registered = new Map<string, RegisteredServer>();
 const MAX_MCP_TASK_ARGUMENTS_BYTES = 16 * 1024;
 
 function capabilityIdFor(serverId: string): string {
-  return `mcp-${serverId.replace(/[^a-z0-9]/gi, '').toLowerCase()}`;
+  return `mcp-${serverId.toLowerCase()}`;
 }
 
 function operationIdFor(toolName: string): string {
