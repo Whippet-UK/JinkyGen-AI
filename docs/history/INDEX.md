@@ -1,3 +1,7 @@
+## 2026-12-31 — v1.6.547 Jinky Whisper STT model download repair
+
+- Fixed the explicit voice repair setup path to override offline/cache-only flags and permit fetching a missing Faster-Whisper model; retained local-only runtime behaviour. Kept the install control visible when the sidecar script exists. Source-level attempt only; Windows model download and microphone acceptance remain pending.
+
 ## 2026-12-31 — v1.6.546 Jinky Jarvis Prompt-Pack and STT Status Reconciliation
 
 - Recorded the twelve-prompt Jarvis target as a separate user-directed follow-on; reconciled existing local Faster-Whisper STT, microphone capture, setup diagnostics and the earlier TTS/STT proxy fix against the prompt pack. Live Windows STT remains unconfirmed, and the requested 900 ms cross-fragment phrase buffer is not present in the inspected path. Updated the handover and VOICE-003 issue record; documentation only, no runtime validation.
