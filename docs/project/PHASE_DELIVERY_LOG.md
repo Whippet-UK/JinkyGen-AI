@@ -3980,3 +3980,28 @@ Separate visual understanding of a user-selected screen/window from computer con
 - **Delivered in source:** preserve the 60-second local STT timeout when response headers arrive but JSON body consumption stalls; retain malformed-JSON fallback for non-timeout cases; add regression coverage for both.
 - **Dependencies/models/providers:** none changed.
 - **Validation:** GitHub writes confirmed. Tests, typecheck, production build and Windows microphone/sidecar acceptance not yet run. CI result pending.
+
+
+## v1.6.587 — Voice-directed local model switch lifecycle
+
+### Intent
+Make the existing explicit voice model command a complete local model switch rather than returning a manual stop/restart instruction.
+
+### Delivered
+- Pauses microphone capture during a runtime transition.
+- Stops the PanelForge-managed llama.cpp process and polls for confirmed process exit before selecting a model.
+- Resolves only against the existing installed GGUF catalogue, starts the selected model and polls until the local status endpoint reports ready.
+- Restarts the local Faster-Whisper/Kokoro sidecar before resuming microphone capture when voice listening was active.
+- Keeps the existing Jinky conversation in the workspace and rejects an unsafe stop of externally managed runtimes.
+- Added sequencing tests for running, already-stopped and failed-stop paths.
+
+### Files
+- src/components/jinky/JinkyServiceWorkspace.tsx
+- src/utils/jinkyVoice.ts
+- tests/jinky-voice-code-filter.test.ts
+- Project changelog, issue register, crosswalk, history index and handover.
+
+### Validation and limits
+- Direct GitHub source commits; no dependency/model/provider/credential changes.
+- No tests, typecheck or production build run in this session. Windows Actions was not used as a gate at the user's direction.
+- Real local model switching, model-ready confirmation, voice-sidecar restart and spoken follow-up remain runtime acceptance items.
