@@ -1,3 +1,7 @@
+## Jinky workspace task results in conversation — v1.6.522
+
+- Approved managed-workspace task results now return a concise operation summary. Workspace reads/exports and workspace indexes are surfaced in an expandable result section in the Jinky conversation, with bounded display length and truncation notices where applicable.
+
 ## Jinky managed workspace task integration — v1.6.521
 
 - Added registered task adapters for the active managed project workspace. The local planner can now propose bounded workspace listing, reading, export and quarantine-index operations, plus create/folder/import/update/copy/move/rename/quarantine/restore operations when the active project context is supplied.
