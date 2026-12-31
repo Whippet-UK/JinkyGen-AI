@@ -1879,3 +1879,6 @@ Blender-to-Unreal 5.9 game-asset exports now include source object scale and Eul
 
 
 - MCP RPC timeout handling now distinguishes a timer-triggered timeout from an explicit task AbortSignal cancellation, so task status/recovery does not mislabel slow MCP endpoints as user-cancelled. Commit: `2a0c51ea8193f129e1696542b1b6745995cd3429`; feature catalogue: `963be08438390dd993230bca0b65c55f003166d7`.
+
+
+- Added source coverage for the MCP RPC timeout/cancellation distinction using a local delayed endpoint; timeout must surface as `TimeoutError`, explicit AbortSignal as `AbortError`. Commit: `b2eac26fc17835673ed127dc51d5a9739914c9bb`.
