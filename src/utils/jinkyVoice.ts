@@ -665,6 +665,7 @@ export async function startMicSilenceMonitor(options: {
   onSpeechStateChange: (state: 'listening' | 'recording' | 'transcribing') => void;
   onTranscript: (text: string) => void;
   onError: (message: string) => void;
+  onLevel?: (rms: number) => void;
 }): Promise<MicCaptureController> {
   if (!navigator.mediaDevices?.getUserMedia) {
     throw new Error('Microphone capture is not supported in this browser.');
