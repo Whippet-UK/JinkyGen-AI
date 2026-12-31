@@ -2,10 +2,11 @@
 
 **Status:** Initial source-grounded requirements capture, 2026-12-31. This document supplements the twelve-prompt PDF; it does not replace it.
 
-## Latest implementation update — v1.6.564 (2026-12-31)
+## Latest implementation update — v1.6.565 (2026-12-31)
 
-- PDF Stage 7 / live simulation iteration now has a source-level natural-language proposal path: the active preview's bounded registered-action catalogue is passed to local Jinky chat; Jinky can return a structured `jinky-action` block; the preview offers a review-only load into its JSON editor; explicit Send approved action remains mandatory.
-- This does not yet persist live simulation runtime state or prove a successful end-to-end browser interaction. Stage 7 remains partially delivered pending runtime validation; Stage 8 session-state serialization/rehydration remains outstanding.
+- PDF Stage 7 / live simulation iteration has a source-level natural-language proposal path: the active preview's bounded registered-action catalogue is passed to local Jinky chat; Jinky can return a structured `jinky-action` block; the preview offers a review-only load into its JSON editor; explicit Send approved action remains mandatory.
+- PDF Stage 8 now has an opt-in runtime-state persistence contract: simulations can register `window.PanelForgeJinky.registerStateAdapter(save, restore)`; users explicitly save a bounded JSON snapshot to the local shelf; reopening sends it to the registered restore callback after adapter discovery. Simulations without adapters remain HTML-only.
+- Stage 7/8 remain partially delivered pending automated validation and browser acceptance of natural-language control, save/reload/reopen/restore and state correctness.
 
 ## Source hierarchy and interpretation
 
@@ -32,7 +33,7 @@ The PDF defines:
 
 The PDF's standing safety requirements remain: generated code executes outside the host page in an isolated window; the UI identifies the model that actually did the work; saved simulations reopen rather than being rebuilt; and Computer Use stops before final Send/Post/Publish/Pay/Buy/Order/Delete/Confirm actions.
 
-**Stage 8 status (v1.6.563): partial source delivery.** The existing Jinky workspace now has a browser-local Simulation shelf that saves HTML previews independently of conversation history and reopens them without model regeneration. It is bounded to 12 items, 500,000 characters per artifact and 3,000,000 aggregate characters. It does not yet restore the running JavaScript heap or live simulation state; a save/restore contract and browser reload acceptance remain outstanding.
+**Stage 8 status (v1.6.563–565): partial source delivery.** The existing Jinky workspace has a browser-local Simulation shelf that saves HTML previews independently of conversation history and reopens them without model regeneration. It is bounded to 12 items, 500,000 HTML characters per artifact and 3,000,000 aggregate HTML characters. v1.6.565 adds an opt-in `registerStateAdapter(save, restore)` contract and a 12,000-character JSON snapshot stored with the shelf item; the preview discovers the adapter after load and supplies the saved state to its restore callback. Simulations without an adapter remain HTML-only. Automated and browser save/reload/restore acceptance remain outstanding.
 
 ## Additional capabilities demonstrated in the video
 
