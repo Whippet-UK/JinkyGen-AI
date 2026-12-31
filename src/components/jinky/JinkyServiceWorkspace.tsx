@@ -3438,13 +3438,10 @@ export const JinkyServiceWorkspace: React.FC = () => {
   const previewOpen = Boolean(activePreviewId && activePreviewArtifact);
   const pendingSimulationActionProposal = useMemo(() => {
     if (!activePreviewId || liveSimulationActions?.previewId !== activePreviewId) return null;
-    for (let index = messages.length - 1; index >= 0; index -= 1) {
-      const message = messages[index];
-      if (message.role !== 'assistant') continue;
-      const proposal = parseJinkySimulationActionProposal(message.content);
-      if (proposal && liveSimulationActions.actions.some(action => action.id === proposal.actionId)) return proposal;
-    }
-    return null;
+    const latestAssistantMessage = [...messages].reverse().find(message => message.role === 'assistant');
+    if (!latestAssistantMessage) return null;
+    const proposal = parseJinkySimulationActionProposal(latestAssistantMessage.content);
+    return proposal && liveSimulationActions.actions.some(action => action.id === proposal.actionId) ? proposal : null;
   }, [activePreviewId, liveSimulationActions, messages]);
   const sideDocked = previewOpen && previewLayout.dockMode === 'right';
 
