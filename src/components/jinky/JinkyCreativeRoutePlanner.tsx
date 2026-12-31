@@ -1068,6 +1068,15 @@ export const JinkyCreativeRoutePlanner: React.FC<{ initialBrief: string; project
       const outputList = outputs && typeof outputs === 'object' ? Object.values(outputs) as any[] : [];
       const generatedImages = outputList.flatMap((output: any) => Array.isArray(output?.images) ? output.images : []);
       const generatedAssets = outputList.flatMap((output: any) => Array.isArray(output?.assets) ? output.assets : []);
+      const stepDetails = outputs && typeof outputs === 'object' && !Array.isArray(outputs)
+        ? Object.entries(outputs as Record<string, unknown>).flatMap(([nodeId, rawOutput]) => {
+            const output = rawOutput as any;
+            if (typeof output?.message !== 'string' || !output.message.trim()) return [];
+            const node = planSnapshot.nodes.find(item => item.id === nodeId);
+            const label = node ? `${node.capabilityId}:${node.operation}` : nodeId;
+            return [`STEP ${label}\n${output.message.trim().slice(0, 1800)}`];
+          })
+        : [];
       const workspaceDetails = outputList.flatMap((output: any) => {
         const result = output?.result;
         if (typeof result?.content === 'string' && typeof result?.path === 'string') {
@@ -1097,7 +1106,7 @@ export const JinkyCreativeRoutePlanner: React.FC<{ initialBrief: string; project
         catch { serialized = '[MCP result could not be serialized for display.]'; }
         return [`MCP TOOL: ${output.tool} · server ${output.serverId}\n${serialized.slice(0, 12000)}${serialized.length > 12000 ? '\n[Result preview truncated.]' : ''}`];
       });
-      const taskResultDetails = [...workspaceDetails, ...mcpDetails];
+      const taskResultDetails = [...stepDetails, ...workspaceDetails, ...mcpDetails];
       setTaskOutputPreview(taskResultDetails.join('\n\n').slice(0, 24000));
       const isImageGenPlan = planSnapshot.nodes.every(node => node.capabilityId === 'image-studio' && node.operation === 'generate');
       if (isImageGenPlan && generatedImages.length !== planSnapshot.nodes.length) {
@@ -1109,10 +1118,12 @@ export const JinkyCreativeRoutePlanner: React.FC<{ initialBrief: string; project
         ? completedPayload.verification as TaskVerification
         : null;
       setTaskVerification(verification);
-      const customMessage = outputList.find((output: any) => typeof output?.message === 'string')?.message;
+      const customMessages = outputList.filter((output: any) => typeof output?.message === 'string' && output.message.trim());
       const baseCompletionSummary = isImageGenPlan
         ? `Image Studio completed ${generatedImages.length} sequential image step(s). Each PNG is registered as a versioned shared asset.`
-        : customMessage || `Task completed (${outputList.length} node result${outputList.length === 1 ? '' : 's'}).`;
+        : customMessages.length > 1
+          ? `Task completed (${outputList.length} node result${outputList.length === 1 ? '' : 's'}).`
+          : customMessages[0]?.message || `Task completed (${outputList.length} node result${outputList.length === 1 ? '' : 's'}).`;
       const taskDetailsSummary = taskResultDetails.length
         ? `\n\nTask result details:\n${taskResultDetails.join('\n\n').slice(0, 6000)}`
         : '';
