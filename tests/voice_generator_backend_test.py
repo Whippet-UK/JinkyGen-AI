@@ -11,6 +11,7 @@ import socket
 import sys
 import tempfile
 import types
+import wave
 import unittest
 from unittest import mock
 
@@ -21,6 +22,16 @@ SPEC = importlib.util.spec_from_file_location("panelforge_voice_backend_under_te
 assert SPEC and SPEC.loader
 backend = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(backend)
+
+
+def write_test_wav(path: Path) -> Path:
+    """Create a small valid PCM WAV for hybrid pipeline integration tests."""
+    with wave.open(str(path), "wb") as output:
+        output.setnchannels(1)
+        output.setsampwidth(2)
+        output.setframerate(24000)
+        output.writeframes(b"\\x10\\x00" * 240)
+    return path
 
 
 class FakeAudioSegment:
@@ -95,7 +106,7 @@ class VoiceGeneratorWorkerTests(unittest.TestCase):
         def fake_synthesize(row, options, workdir, index, total_rows=1):
             row_calls.append((index, row["engine"], row["text"]))
             target = workdir / f"mock_row_{index}.wav"
-            target.write_bytes(row["engine"].encode("utf-8"))
+            write_test_wav(target)
             return target
 
         def fake_postprocess(source, output_format, normalize, trim_silence,
@@ -141,7 +152,7 @@ class VoiceGeneratorWorkerTests(unittest.TestCase):
         def fake_synthesize(row, options, workdir, index, total_rows=1):
             row_calls.append((row["engine"], row["text"]))
             target = workdir / f"alias_row_{index}.wav"
-            target.write_bytes(b"row")
+            write_test_wav(target)
             return target
 
         def fake_postprocess(source, output_format, normalize, trim_silence,
