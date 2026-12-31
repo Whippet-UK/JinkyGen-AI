@@ -380,6 +380,7 @@ test('DAG planner passes autonomous route hints to the local model and validates
         jobMode: 'auto-orchestrate',
         preferredCapabilityId: 'planner-hint-test',
         preferredOperation: 'run',
+        projectId: '123e4567-e89b-42d3-a456-426614174000',
       }),
     });
     assert.equal(response.status, 200);
@@ -390,6 +391,7 @@ test('DAG planner passes autonomous route hints to the local model and validates
       jobMode: 'auto-orchestrate',
       preferredCapabilityId: 'planner-hint-test',
       preferredOperation: 'run',
+      projectId: '123e4567-e89b-42d3-a456-426614174000',
     });
   } finally {
     unregisterExecutor();
