@@ -2068,3 +2068,6 @@ Blender-to-Unreal 5.9 game-asset exports now include source object scale and Eul
 
 
 - Expanded task-history records now render their bounded execution event timeline when inspected. This exposes creative DAG progress and the safe Computer Use action-type/outcome events in the same history view, without exposing detailed CUA audit payloads. Commit: `5b4b03aaab14a765bcd990079b9c21b97edd21e6`.
+
+
+- Unified task history also refreshes when a new DAG or consented CUA job is created, so running records appear without a manual refresh; it refreshes again after final success/failure/stop. Commits: `9d040e2aa040a1d97f8c447d95756668ce01386c`, `4a1000e2a30100c2300cbcc59871ebd9ef2b9593`.
