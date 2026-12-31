@@ -1,3 +1,10 @@
+## 245. Apply TTS echo grace to delayed STT results (v1.6.583, 2026-12-31)
+
+- Found that the v1.6.582 grace window was not reached after playback: the workspace guarded the detector with `voiceSpeakingRef.current`, which is false during the post-playback interval.
+- Removed the redundant speaking-only gate. Every non-explicit-stop/clear transcript now passes through the helper, which checks whether playback or the six-second grace interval is active before matching. Explicit stop/clear commands remain actionable.
+- **Validation:** source read-back only; no tests, typecheck, build, browser or microphone/TTS runtime acceptance.
+- **Next:** test delayed Whisper results after Kokoro playback and confirm genuine speech still interrupts normally.
+
 ## 244. Delayed TTS echo transcription race (v1.6.582, 2026-12-31)
 
 - The microphone's VAD/Whisper request can complete after Kokoro playback reports that it has stopped. Clearing the echo history at that instant left delayed transcripts unfiltered and could cause Jinky to interrupt itself.
