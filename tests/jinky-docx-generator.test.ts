@@ -34,6 +34,9 @@ test('editable document generator produces a complete Office Open XML package', 
   assert.match(entries.get('word/document.xml')!, /Project plan/);
   assert.match(entries.get('word/document.xml')!, /Milestones &amp; delivery/);
   assert.match(entries.get('word/document.xml')!, /w:pStyle w:val="Title"/);
+  const controlSafe = readStoredZip(createEditableDocx('Safe title', 'A\\u0000B')).get('word/document.xml')!;
+  assert.match(controlSafe, /AB/);
+  assert.doesNotMatch(controlSafe, /\\u0000/);
 });
 
 test('invoice generator creates editable invoice fields and calculates line totals', () => {
