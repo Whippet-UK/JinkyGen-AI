@@ -156,6 +156,19 @@ test('resolveJinkyAutonomousRoute classifies every job mode without auto-executi
   const workspaceQuestion = resolveJinkyAutonomousRoute('auto-orchestrate', 'How do I inspect project files?');
   assert.equal(workspaceQuestion.kind, 'chat');
 
+  const calendarRead = resolveJinkyAutonomousRoute('auto-orchestrate', 'Check my calendar for tomorrow.');
+  assert.equal(calendarRead.kind, 'task-plan');
+  assert.equal(calendarRead.readOnly, true);
+  const emailRead = resolveJinkyAutonomousRoute('auto-orchestrate', 'Search my Gmail inbox for the latest invoice.');
+  assert.equal(emailRead.kind, 'task-plan');
+  assert.equal(emailRead.readOnly, true);
+  const emailSend = resolveJinkyAutonomousRoute('auto-orchestrate', 'Send an email to the project team with the release notes.');
+  assert.equal(emailSend.kind, 'task-plan');
+  assert.equal(emailSend.requiresApproval, true);
+  const calendarWrite = resolveJinkyAutonomousRoute('auto-orchestrate', 'Schedule a project review meeting in my calendar.');
+  assert.equal(calendarWrite.kind, 'task-plan');
+  assert.equal(calendarWrite.requiresApproval, true);
+
   const mcpToolRequest = resolveJinkyAutonomousRoute('auto-orchestrate', 'Use the connected MCP server to list repository issues.');
   assert.equal(mcpToolRequest.kind, 'task-plan');
   assert.equal(mcpToolRequest.readOnly, true);
