@@ -35,6 +35,7 @@ import { registerVoiceGeneratorServices } from './server/services/voice-generato
 import { consumeJinkyPatchApproval, prepareJinkyPatchApproval } from './server/services/jinky-patch-approval-services.ts';
 import { getJinkyHumourDirective, getJinkyResponseStyleDirective, sanitizeJinkyHumourLevel, sanitizeJinkyResponseStyle, type JinkyHumourLevel, type JinkyResponseStyle } from './src/utils/jinkyResponseStyle.ts';
 import { sanitizeJinkySimulationActionCatalog } from './src/utils/jinkySimulationActions.ts';
+import { validateJinkySttAudioPayload } from './src/utils/jinkyVoice.ts';
 import { registerJinkyMcpAdapterServices } from './server/services/jinky-mcp-adapter.ts';
 import { registerJinkyCuaServices } from './server/services/jinky-cua-services.ts';
 import { registerJinkyUnrealMcpServices } from './server/services/jinky-unreal-mcp.ts';
@@ -3784,9 +3785,14 @@ async function startServer() {
 
   app.post('/api/jinky/stt', async (req, res) => {
     if (!isLocalRequest(req)) return res.status(403).json({ error: 'Jinky speech recognition is available only on this PC.' });
-    const audioBase64 = typeof req.body?.audioBase64 === 'string' ? req.body.audioBase64.trim() : '';
-    const mimeType = typeof req.body?.mimeType === 'string' && req.body.mimeType.trim() ? req.body.mimeType.trim() : 'audio/wav';
-    if (!audioBase64) return res.status(400).json({ error: 'audioBase64 is required for STT.' });
+    const validatedAudio = validateJinkySttAudioPayload(req.body?.audioBase64, req.body?.mimeType);
+    if (!validatedAudio.ok) return res.status(validatedAudio.status).json({ error: validatedAudio.error });
+    const audioBuffer = Buffer.from(validatedAudio.audioBase64, 'base64');
+    if (audioBuffer.length < 44 || audioBuffer.toString('ascii', 0, 4) !== 'RIFF' || audioBuffer.toString('ascii', 8, 12) !== 'WAVE') {
+      return res.status(400).json({ error: 'The microphone recording does not contain a valid WAV header. Please restart microphone listening and try again.' });
+    }
+    const audioBase64 = validatedAudio.audioBase64;
+    const mimeType = validatedAudio.mimeType;
 
     const config = getJinkyVoiceConfig();
     const controller = new AbortController();
