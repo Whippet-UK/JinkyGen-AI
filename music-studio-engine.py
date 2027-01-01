@@ -103,6 +103,10 @@ def generate(args) -> int:
             dummy_xf.ops = dummy_ops
             sys.modules["xformers"] = dummy_xf
             sys.modules["xformers.ops"] = dummy_ops
+        try:
+            import spacy  # noqa: F401
+        except Exception:
+            sys.modules["spacy"] = types.ModuleType("spacy")
         from audiocraft.models import AudioGen
         try:
             from audiocraft.modules.transformer import set_efficient_attention_backend
