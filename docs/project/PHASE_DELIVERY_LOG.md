@@ -1,3 +1,9 @@
+## v1.6.607 — All-in-One Migration + Python Space Optimizer (2027-01-01)
+
+- Combined pip cache purge (`8.63 GB`), `C:\Gina_AI` → `C:\JinkyGen-AI` transfer, `g_env` move with NTFS junction (`mklink /J`), SHA-256 verified NTFS hardlink deduplication of `triposr-runtime\venv` against `g_env`, and `.env` (`PYTHON_BIN` → `g_env`) / path updates into `scripts/Migrate-GinaAI-To-JinkyGenAI.bat`.
+- **Affected files (local pending batch):** `scripts/Migrate-GinaAI-To-JinkyGenAI.bat`, `docs/WORK_SESSION_HANDOVER.md`, `docs/project/PROJECT_CHANGELOG.md`, `docs/project/PHASE_DELIVERY_LOG.md`, `docs/history/INDEX.md`.
+- **Validation:** Static review only (Windows execution pending). No dependencies changed.
+
 ## v1.6.606 — Read-Only Python / Torch Dependency Audit Tool (2027-01-01)
 
 - Added `scripts/Audit-Python-Envs.bat` (read-only) to inspect all `site-packages` folders, Python versions, `torch`/CUDA/cache sizes, and diff the two largest environments into identical duplicates, unique packages, and version conflicts.

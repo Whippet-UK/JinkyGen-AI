@@ -1,3 +1,10 @@
+## v1.6.607 — 2027-01-01 — Combine Gina_AI migration + pip cache purge + g_env junction + TripoSR hardlink dedup
+
+- **Goal:** Give the user one single `.bat` script informed by their real Windows audit (`30.68 GB` across 6 envs + `8.63 GB` pip cache) to migrate `C:\Gina_AI` → `C:\JinkyGen-AI` and reclaim **~13 GB** safely without breaking Forge, ACE-Step, ComfyUI (Python 3.13), or TripoSR (`numpy 2.5.5`).
+- **Updated:** `scripts/Migrate-GinaAI-To-JinkyGenAI.bat` now combines (a) optional pip cache purge, (b) shared folder transfer (`D`/`M`/`C`), (c) `g_env` move + NTFS junction at `C:\Gina_AI\g_env`, (d) atomic SHA-256 verified NTFS hardlink deduplication of `triposr-runtime\venv` against `g_env`, and (e) `.env` (setting `PYTHON_BIN` to `g_env`) + hardcoded path updates with backups.
+- **Dependencies:** No dependencies added, removed, or upgraded.
+- **Validation:** Static review only (Windows execution pending; `pwsh` unavailable in Linux container).
+
 ## v1.6.606 — 2027-01-01 — Read-only Python / Torch dependency audit tool (`scripts/Audit-Python-Envs.bat`)
 
 - **Goal:** Give exact visibility into duplicate `torch`/CUDA `site-packages` GB, Python minor versions, unique packages, and version conflicts across `C:\JinkyGen-AI` and `C:\Gina_AI` (including `triposr-runtime\venv` and `g_env`) before consolidating.

@@ -1,3 +1,18 @@
+## 267. All-in-One Migration + Python Space Optimizer (`scripts/Migrate-GinaAI-To-JinkyGenAI.bat`) (v1.6.607, 2027-01-01)
+
+- **Status:** `PREPARED (static review only — Windows execution pending)`
+- **Informed by real audit (`python-env-audit.txt`, 2027-01-01):**
+  - `C:\Users\ineme\AppData\Local\pip\cache`: **8.63 GB** leftover wheels (safe purge).
+  - `C:\Gina_AI\g_env` (`8.61 GB`, Python 3.12.10, `torch 2.6.0+cu124`) & `C:\JinkyGen-AI\triposr-runtime\venv` (`5.08 GB`, Python 3.12.10, `torch 2.6.0+cu124`) share exact `torch`/`torchvision` binaries while differing on `numpy` (`1.26.4` vs `2.5.5`) and `transformers` (`5.17.0` vs `5.27.1`).
+  - Kept isolated: `forge-webui\venv` (`torch 2.3.1+cu121`, 101 conflicts), `ACE-Step-1.5\.venv` (`torch 2.7.1+cu128`), `ComfyUI python_embeded` (Python 3.13.14), `GPU Memory Cleaner\.venv` (Python 3.14.6).
+- **Upgraded `scripts/Migrate-GinaAI-To-JinkyGenAI.bat` into one combined script:**
+  1. Optional purge of `%LOCALAPPDATA%\pip\cache` (**~8.63 GB** immediate win).
+  2. Move (`M`) / Copy (`C`) / Dry Run (`D`) of all shared `C:\Gina_AI` folders into `C:\JinkyGen-AI`.
+  3. **`g_env` Junction mode (`J`, default):** Moves `g_env` into `C:\JinkyGen-AI\g_env` and creates a 0-byte NTFS junction at `C:\Gina_AI\g_env` so old `pip.exe`/`uvicorn.exe` shims keep working while all 8.61 GB live in `C:\JinkyGen-AI`.
+  4. **SHA-256 verified NTFS hardlink dedup (`Y`, default):** Replaces byte-identical files `>= 64 KB` in `triposr-runtime\venv\Lib\site-packages` with atomic NTFS hardlinks to `C:\JinkyGen-AI\g_env\Lib\site-packages` (reclaiming **~4.4+ GB** while preserving TripoSR's `numpy 2.5.5` and `transformers 5.27.1`).
+  5. Updates `.env` (including `PYTHON_BIN` pointing compatible Python 3.12 tools to `C:\JinkyGen-AI\g_env\Scripts\python.exe`) and hardcoded runtime `C:\Gina_AI` paths with full backups under `logs\`.
+- **Next step:** User runs `C:\JinkyGen-AI\scripts\Migrate-GinaAI-To-JinkyGenAI.bat` with **`D`** (Dry Run) first to confirm exact reclaimable GB, then **`M`** + **`Y`** (pip purge) + **`J`** (`g_env` junction) + **`Y`** (TripoSR hardlinks).
+
 ## 266. Read-Only Python / Torch Dependency Audit Script (v1.6.606, 2027-01-01)
 
 - **Status:** `PREPARED (static review only — Windows run pending)`
