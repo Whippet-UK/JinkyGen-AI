@@ -26,7 +26,7 @@ All Stage 1 hero props live here in **both** Python (`.py`) and ready-to-paste B
 ## 3 Ways to Run
 
 ### 1. Point Blender MCP at a file path (`execute_file`) — Recommended
-After pulling & restarting PanelForge, click **Discover** on **Blender MCP (port 9876)** and enable **`execute_file`**.
+After pulling & restarting JinkyGen AI, click **Discover** on **Blender MCP (port 9876)** and enable **`execute_file`**.
 
 Run **all 6 props in 1 shot**:
 ```json

@@ -1,4 +1,4 @@
-// Copyright PanelForge. Auto-generated for CartelLife3D (Phase 1)
+// Copyright JinkyGen AI. Auto-generated for CartelLife3D (Phase 1)
 using UnrealBuildTool;
 using System.Collections.Generic;
 

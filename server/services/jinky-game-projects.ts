@@ -1,7 +1,7 @@
 /**
  * Generic UE 5.9 Multi-Project Manager & Standalone Windows `.exe` Packager.
  *
- * Works for Couch to Cartel AND every future game project created in PanelForge:
+ * Works for Couch to Cartel AND every future game project created in JinkyGen AI:
  * - Lists, creates (Blank starter or Couch to Cartel template), switches, and safely deletes
  *   UE 5.9 projects inside `storage/jinky-projects/`.
  * - Packages any UE 5.9 project into a standalone Windows `.exe` via UE's real
@@ -472,10 +472,10 @@ export async function createGameProject(
     Category: '',
     Description:
       recipeId === 'couch_to_cartel_ue59'
-        ? `${displayName} — generated from PanelForge Couch to Cartel template.`
+        ? `${displayName} — generated from JinkyGen AI Couch to Cartel template.`
         : recipeId === 'cartel_life_3d'
           ? `${displayName} — CartelLife3D playable 1st/3rd-person UE 5.9 game with zero-bake realistic PBR.`
-          : `${displayName} — blank Unreal Engine 5.9 project created by PanelForge Game Builder.`,
+          : `${displayName} — blank Unreal Engine 5.9 project created by JinkyGen AI Game Builder.`,
     Plugins: [
       { Name: 'ModelContextProtocol', Enabled: true },
       { Name: 'PythonScriptPlugin', Enabled: true },

@@ -363,7 +363,7 @@ export const JinkyWebsitePreview: React.FC<Props> = ({ projectId, sessionId, pla
               <input value={draft.heroAlt ?? ''} maxLength={240} disabled={!ready} placeholder="Describe the hero image" onChange={e => setDraft({ ...draft, heroAlt: e.target.value })} className="mt-1 w-full rounded bg-[#0B0F15] p-2 text-xs text-slate-200" />
             </label>
             <label className="text-[10px] text-slate-400">Footer note (optional)
-              <input value={draft.footerNote ?? ''} maxLength={400} disabled={!ready} placeholder="e.g. Built locally with PanelForge" onChange={e => setDraft({ ...draft, footerNote: e.target.value })} className="mt-1 w-full rounded bg-[#0B0F15] p-2 text-xs text-slate-200" />
+              <input value={draft.footerNote ?? ''} maxLength={400} disabled={!ready} placeholder="e.g. Built locally with JinkyGen AI" onChange={e => setDraft({ ...draft, footerNote: e.target.value })} className="mt-1 w-full rounded bg-[#0B0F15] p-2 text-xs text-slate-200" />
             </label>
           </div>
         </>

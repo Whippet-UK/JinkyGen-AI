@@ -12,7 +12,7 @@ Reusable **1-shot Blender 5.x pack** for Tier 3 (`suburban_grow_house`, `/Game/M
 Parked non-overlapping at `Y = 14.5` in Blender (clear of Stage 1 `Y=0`, Shared `Y=4.5`, Tier 2 `Y=9.5`).
 
 ## Run via **Build Full Project**
-PanelForge runs all registered Blender packs (18 GLBs total) and launches UE 5.9 once via `scripts/build_c2c_ue59_all.py`.
+JinkyGen AI runs all registered Blender packs (18 GLBs total) and launches UE 5.9 once via `scripts/build_c2c_ue59_all.py`.
 
 ## Manual commands
 - **All 4 props (`execute_file`):** `{"path": "scripts/blender_c2c_tier3_grow_house/all_tier3_grow_house.json"}`

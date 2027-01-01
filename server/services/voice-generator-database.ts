@@ -39,7 +39,7 @@ function ensureDbLocation(): string {
       accessSync(dir, constants.R_OK | constants.W_OK);
       // Directory permissions alone do not prove SQLite can open the file.
       // Probe the actual database path so a stale/corrupt/unavailable primary
-      // file automatically falls back to the private PanelForge fallback database.
+      // file automatically falls back to the private JinkyGen AI fallback database.
       const probe = new DatabaseSync(candidate);
       probe.exec('PRAGMA user_version;');
       probe.close();
@@ -78,7 +78,7 @@ export function closeVoiceDatabase(): void {
 
 function getDb(): DatabaseSync {
   if (db) return db;
-  // node:sqlite does not create parent directories. Ensure PanelForge Voice Generator data
+  // node:sqlite does not create parent directories. Ensure JinkyGen AI Voice Generator data
   // directory exists before opening the database so a first-run install cannot
   // fail with "unable to open database file".
   const databasePath = ensureDbLocation();

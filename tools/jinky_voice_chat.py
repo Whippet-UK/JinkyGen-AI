@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-PanelForge Phase 17 — Offline Local Voice Chat for Jinky / llama-server.exe
+JinkyGen AI Phase 17 — Offline Local Voice Chat for Jinky / llama-server.exe
 ===========================================================================
 
 Tailored for your PC setup:
@@ -30,7 +30,7 @@ Tailored for your PC setup:
    Once cached locally, you can set WHISPER_LOCAL_ONLY = True below for 100% offline runs.
 
 4. Start your local model:
-   - Either click "Start Jinky" inside PanelForge (which launches llama-server.exe on 127.0.0.1:8080),
+   - Either click "Start Jinky" inside JinkyGen AI (which launches llama-server.exe on 127.0.0.1:8080),
    - OR set AUTO_START_LLAMA_SERVER = True below to auto-launch llama-server.exe directly with
      C:\\Gina_AI\\models\\llm\\Huihui-Qwen3-8B-abliterated-v2.i1-Q4_K_M.gguf.
 
@@ -62,13 +62,13 @@ os.environ.setdefault("ORT_DISABLE_ALL_GPU", "1")
 # =============================================================================
 USE_MIC = False  # False = standard terminal input(), True = mic + CPU faster-whisper (0 VRAM)
 
-# Matches PanelForge server.ts defaults (127.0.0.1:8080)
+# Matches JinkyGen AI server.ts defaults (127.0.0.1:8080)
 LLAMA_SERVER_HOST = os.environ.get("JINKY_HOST", "127.0.0.1")
 LLAMA_SERVER_PORT = int(os.environ.get("JINKY_PORT", "8080"))
 LLAMA_BASE_URL = f"http://{LLAMA_SERVER_HOST}:{LLAMA_SERVER_PORT}"
 LLAMA_CHAT_URL = f"{LLAMA_BASE_URL}/v1/chat/completions"
 
-# Optional direct auto-launch if llama-server.exe isn't already running from PanelForge
+# Optional direct auto-launch if llama-server.exe isn't already running from JinkyGen AI
 AUTO_START_LLAMA_SERVER = False
 LLAMA_SERVER_EXE = os.environ.get(
     "JINKY_LLAMA_SERVER_PATH", r"C:\Gina_AI\tools\llama.cpp\llama-server.exe"
@@ -562,7 +562,7 @@ def main() -> None:
         if active_model_id is None:
             print(
                 f"[LLM Error] llama-server.exe is not responding at {LLAMA_BASE_URL}.\n"
-                "Click 'Start Jinky' inside PanelForge first, or set AUTO_START_LLAMA_SERVER = True.",
+                "Click 'Start Jinky' inside JinkyGen AI first, or set AUTO_START_LLAMA_SERVER = True.",
                 file=sys.stderr,
             )
             sys.exit(1)

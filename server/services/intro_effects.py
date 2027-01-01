@@ -16,7 +16,7 @@ Signature convention:
 
 NOTE:
     Requires `numpy` and `opencv-python` (plus optional `scipy`) on local workstations.
-    PanelForge ships a matching zero-dependency TypeScript live-preview module at
+    JinkyGen AI ships a matching zero-dependency TypeScript live-preview module at
     `src/utils/streamInjectIntroEffects.ts`.
 """
 

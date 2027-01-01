@@ -19,7 +19,7 @@ if not exist "%VENV_PY%" (
     exit /b 1
 )
 
-echo Starting PanelForge local TripoSR sidecar on http://127.0.0.1:%PORT% ...
+echo Starting JinkyGen AI local TripoSR sidecar on http://127.0.0.1:%PORT% ...
 echo Keep this window open while using TripoSR AI (360) in Image Studio.
 echo.
 

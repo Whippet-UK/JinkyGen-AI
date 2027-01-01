@@ -680,7 +680,7 @@ export const VoiceGeneratorWorkspace: React.FC<{ onAddLog?: (level:'INFO'|'WARN'
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-[9px]">
           <div><div className="font-bold uppercase tracking-widest text-emerald-300">1 · Main voice</div><div className="text-slate-400 mt-1">XTTS v2 speaks the dialogue. Select an XTTS system voice or cloned reference recording.</div></div>
           <div><div className="font-bold uppercase tracking-widest text-sky-300">2 · Non-verbal layer</div><div className="text-slate-400 mt-1">Bark handles rows such as [sigh], [laughter], [gasp], ambience and other expressive cues.</div></div>
-          <div><div className="font-bold uppercase tracking-widest text-slate-300">3 · Stitch</div><div className="text-slate-400 mt-1">PanelForge renders each row with its own engine, then stitches the timeline into one output.</div></div>
+          <div><div className="font-bold uppercase tracking-widest text-slate-300">3 · Stitch</div><div className="text-slate-400 mt-1">JinkyGen AI renders each row with its own engine, then stitches the timeline into one output.</div></div>
         </div>
       ) : (
         <div className="text-[9px] text-slate-500">
@@ -1248,7 +1248,7 @@ export const VoiceGeneratorWorkspace: React.FC<{ onAddLog?: (level:'INFO'|'WARN'
           )}
         </div>
 
-        {/* XTTS reference upload stays inside PanelForge storage. */}
+        {/* XTTS reference upload stays inside JinkyGen AI storage. */}
         {(engine === 'xtts_v2' || mode === 'hybrid' || voiceCategory === 'cloned') && (
           <label
             className="mt-3 block rounded-lg border border-dashed border-slate-700 bg-slate-950 p-4 text-center transition-colors hover:border-emerald-500/60"
@@ -1258,7 +1258,7 @@ export const VoiceGeneratorWorkspace: React.FC<{ onAddLog?: (level:'INFO'|'WARN'
             <input type="file" accept=".wav,.mp3,audio/wav,audio/mpeg" className="hidden" onChange={event => { const file = event.target.files?.[0]; if (file) void uploadClone(file); event.currentTarget.value = ''; }} />
             <Upload className="mx-auto h-5 w-5 text-emerald-300"/>
             <div className="mt-2 text-[9px] font-bold text-slate-300">Drop or choose a 3–10s XTTS reference</div>
-            <div className="mt-1 text-[8px] text-slate-600">WAV or MP3 · max 30 MB · stored in PanelForge only</div>
+            <div className="mt-1 text-[8px] text-slate-600">WAV or MP3 · max 30 MB · stored in JinkyGen AI only</div>
             {clonePath && <div className="mt-2 truncate font-mono text-[8px] text-emerald-300">Reference ready: {clonePath.split(/[\\/]/).pop()}</div>}
           </label>
         )}

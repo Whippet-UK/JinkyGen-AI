@@ -734,7 +734,7 @@ export const JinkyToolArmoryModal: React.FC<JinkyToolArmoryModalProps> = ({
                     <div className="mt-1.5 text-[10px] text-slate-400">
                       {isLoopbackMcpUrl(selectedCustomTool.mcpUrl)
                         ? 'Loopback address — eligible to register and allowlist inside Jinky\'s MCP panel.'
-                        : 'Remote address — stored as a reference bookmark only. PanelForge\'s MCP adapter allows loopback addresses only.'}
+                        : 'Remote address — stored as a reference bookmark only. JinkyGen AI\'s MCP adapter allows loopback addresses only.'}
                     </div>
                   </div>
 

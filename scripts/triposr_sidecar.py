@@ -1,4 +1,4 @@
-"""Local TripoSR 360-degree Image-to-3D AI Sidecar for PanelForge.
+"""Local TripoSR 360-degree Image-to-3D AI Sidecar for JinkyGen AI.
 
 Strictly bound to loopback (127.0.0.1:8195 by default). Never fakes output:
 if PyTorch, the TripoSR repository, or model weights are not installed locally,
@@ -74,7 +74,7 @@ def _install_skimage_torchmcubes_fallback() -> bool:
 
 
 def _vertex_cluster_preview(mesh: Any, target_cells: int = 24, max_tris: int = 3400) -> list[dict[str, Any]]:
-    """Build a hole-free decimated triangle list for PanelForge's Canvas 2D 3D preview."""
+    """Build a hole-free decimated triangle list for JinkyGen AI's Canvas 2D 3D preview."""
     import numpy as np
 
     verts = np.asarray(mesh.vertices, dtype=np.float32)
@@ -440,7 +440,7 @@ except ImportError:
 def build_app(runtime: TripoSRRuntime):
     from fastapi import FastAPI, HTTPException
 
-    app = FastAPI(title="PanelForge Local TripoSR Sidecar", version="1.0.1")
+    app = FastAPI(title="JinkyGen AI Local TripoSR Sidecar", version="1.0.1")
 
     @app.get("/health")
     def health():
@@ -484,7 +484,7 @@ def build_app(runtime: TripoSRRuntime):
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="PanelForge Local TripoSR Image-to-3D Sidecar")
+    parser = argparse.ArgumentParser(description="JinkyGen AI Local TripoSR Image-to-3D Sidecar")
     parser.add_argument("--host", default="127.0.0.1", help="Bind host (loopback recommended)")
     parser.add_argument("--port", type=int, default=int(os.environ.get("TRIPOSR_PORT", "8195")))
     parser.add_argument("--repo", type=Path, default=DEFAULT_REPO_DIR)

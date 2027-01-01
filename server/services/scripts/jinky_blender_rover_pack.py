@@ -1,4 +1,4 @@
-"""Fixed, non-interactive PanelForge Blender 5.x Rover Delivery asset pack generator.
+"""Fixed, non-interactive JinkyGen AI Blender 5.x Rover Delivery asset pack generator.
 
 Invoked only by jinky-godot-pipeline.ts with:
   blender --background --factory-startup --disable-autoexec --python-exit-code 1 --python jinky_blender_rover_pack.py -- <output_dir>

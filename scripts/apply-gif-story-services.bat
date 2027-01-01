@@ -21,5 +21,5 @@ if %errorlevel% equ 0 (
   node "scripts\apply-gif-story-services.mjs"
 )
 echo.
-echo Done. Pull latest UI files if needed, then restart PanelForge.
+echo Done. Pull latest UI files if needed, then restart JinkyGen AI.
 pause

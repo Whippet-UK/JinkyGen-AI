@@ -2,7 +2,7 @@
 setlocal enabledelayedexpansion
 
 echo ========================================================================
-echo   PanelForge - Local TripoSR (360-Degree AI Image-to-3D) Installer
+echo   JinkyGen AI - Local TripoSR (360-Degree AI Image-to-3D) Installer
 echo ========================================================================
 echo.
 echo This installs an isolated Python environment inside:
@@ -12,7 +12,7 @@ echo   1. VAST-AI-Research/TripoSR repository
 echo   2. PyTorch CUDA 12.1 + FastAPI + Uvicorn + Trimesh + rembg
 echo   3. stabilityai/TripoSR weights (~1.7 GB) from Hugging Face
 echo.
-echo Your existing ComfyUI, Forge, and PanelForge Python environments are NOT modified.
+echo Your existing ComfyUI, Forge, and JinkyGen AI Python environments are NOT modified.
 echo.
 
 set "ROOT=%~dp0.."
@@ -98,7 +98,7 @@ if errorlevel 1 (
 echo [5/6] Attempting optional native torchmcubes build (safe to skip if C++ Build Tools absent)...
 "%VENV_PY%" -m pip install --no-build-isolation "git+https://github.com/tatsy/torchmcubes.git"
 if errorlevel 1 (
-    echo [INFO] torchmcubes did not compile. PanelForge will automatically use scikit-image marching cubes fallback.
+    echo [INFO] torchmcubes did not compile. JinkyGen AI will automatically use scikit-image marching cubes fallback.
 )
 
 if exist "%MODEL_DIR%\model.ckpt" if exist "%MODEL_DIR%\config.yaml" (
@@ -121,7 +121,7 @@ echo   - Repo    : %REPO_DIR%
 echo   - Weights : %MODEL_DIR%
 echo.
 echo Next step:
-echo   - Open PanelForge -> Image Studio -> Image to 3D -> Engine: TripoSR AI (360)
+echo   - Open JinkyGen AI -> Image Studio -> Image to 3D -> Engine: TripoSR AI (360)
 echo   - Click "Start TripoSR" (or double-click scripts\Start-TripoSR.bat)
 echo.
 echo Tip for 8 GB GPUs (RTX 3070 Ti): free ComfyUI VRAM before running TripoSR.

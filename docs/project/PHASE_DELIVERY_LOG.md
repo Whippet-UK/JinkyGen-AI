@@ -1,3 +1,8 @@
+## v1.6.609 — Fix ACE-Step uv Trampoline After Move & Rebrand Remaining Active Strings (2027-01-01)
+
+- Updated `server/services/music-studio-services.ts` to bypass stale `uv` `.exe` trampolines by launching ACE-Step directly via `.venv\Scripts\python.exe` (`pyproject.toml` entry point), preferring `C:\JinkyGen-AI` paths; replaced 135 remaining user-facing `PanelForge` strings across 75 active files with **JinkyGen AI** / `C:/JinkyGen-AI` (preserving `Config/PanelForge/project_meta.json` and internal compatibility keys); updated 2 assertions in `tests/voice-generator-services.test.ts`.
+- **Validation:** `compile_applet` PASS, `lint_applet` PASS, `py_compile` 86/86 OK, 38/38 re-run tests PASS (live Windows ACE-Step test pending). No dependencies changed.
+
 ## v1.6.608 — Route Automatic Pip Installs & Python Resolvers to Shared `g_env` (2027-01-01)
 
 - Wired `server.ts` (`/api/jinky/voice/install` + `resolvePythonBin` + `resolveVoicePythonCandidate`), `Install-JinkyGen-AI.bat` (`[5b/7]`), `music-studio-services.ts`, `voice-generator-services.ts`, and `stream-inject-master.ts` to prefer shared `g_env` (`numpy>=1.26.4,<2` pinned for `g_env` safety); updated `Install-TripoSR.bat` to match Python 3.12 when `g_env` exists (keeping its venv isolated for hardlink dedup); added `JINKY_VOICE_PYTHON` to `Migrate-GinaAI-To-JinkyGenAI.bat`.

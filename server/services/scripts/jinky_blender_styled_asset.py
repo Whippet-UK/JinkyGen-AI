@@ -1,4 +1,4 @@
-"""Fixed, non-interactive PanelForge Blender styled asset preset.
+"""Fixed, non-interactive JinkyGen AI Blender styled asset preset.
 
 Invoked only by jinky-blender-presets.ts with:
   blender --background --factory-startup --disable-autoexec --python-exit-code 1

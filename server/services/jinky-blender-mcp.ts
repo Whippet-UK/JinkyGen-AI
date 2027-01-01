@@ -192,7 +192,7 @@ export async function resolveAllowedBlenderScriptPath(
 
   const allowed = allowedRoots.some((root) => isPathInsideDir(realCandidate, root));
   if (!allowed) {
-    throw new Error('Script path must be inside the PanelForge scripts/ or storage/ directory.');
+    throw new Error('Script path must be inside the JinkyGen AI scripts/ or storage/ directory.');
   }
 
   const stat = await fs.stat(realCandidate);

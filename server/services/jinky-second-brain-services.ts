@@ -271,7 +271,7 @@ function buildRootPresets(): SecondBrainRootPreset[] {
   const workspace = process.cwd();
   const home = os.homedir();
   const candidates: Array<{ id: string; label: string; target: string }> = [
-    { id: 'workspace', label: 'PanelForge Workspace', target: workspace },
+    { id: 'workspace', label: 'JinkyGen AI Workspace', target: workspace },
     { id: 'home', label: 'Home Folder', target: home },
     { id: 'desktop', label: 'Desktop', target: path.join(home, 'Desktop') },
     { id: 'documents', label: 'Documents', target: path.join(home, 'Documents') },

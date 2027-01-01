@@ -413,7 +413,7 @@ export function proposeJinkyAllInOneDag(
       clauses,
       unmatchedClauses,
       preview: null,
-      errors: ['No registered PanelForge capabilities matched this brief yet. Try naming specific steps (e.g. Image Studio, Render Studio, GIF Story, Music Studio, Blender, AudioDeck, or StreamInject).'],
+      errors: ['No registered JinkyGen AI capabilities matched this brief yet. Try naming specific steps (e.g. Image Studio, Render Studio, GIF Story, Music Studio, Blender, AudioDeck, or StreamInject).'],
       nodeReadiness: [],
       allExecutorsRegistered: false,
       autoExecutes: false,

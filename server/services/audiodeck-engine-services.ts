@@ -28,7 +28,7 @@ export function registerAudioDeckEngineServices(app: Express, deps: AudioDeckEng
     const rawVoice = typeof req.body?.voice === 'string' ? req.body.voice.trim() : '';
     const rawLanguage = typeof req.body?.language === 'string' ? req.body.language.trim() : '';
     const rawText = typeof req.body?.text === 'string' ? req.body.text.trim() : '';
-    const text = rawText || 'Hello, this is a short local voice preview in PanelForge.';
+    const text = rawText || 'Hello, this is a short local voice preview in JinkyGen AI.';
     if (text.length > 160) {
       return res.status(400).json({ error: 'Voice audition text must be 160 characters or fewer.' });
     }

@@ -1,4 +1,4 @@
-"""Imports a generated PanelForge .glb 3D mesh into a clean Blender scene, frames
+"""Imports a generated JinkyGen AI .glb 3D mesh into a clean Blender scene, frames
 the camera + 3-point lighting, switches 3D viewports to Material Preview so textures
 are immediately visible, packs textures, and saves a ready-to-open .blend file.
 

@@ -1,3 +1,13 @@
+## v1.6.609 — 2027-01-01 — Bypass stale ACE-Step uv trampoline & clean 135 remaining user-facing `PanelForge` strings
+
+- **Goal:** Fix Music Studio ACE-Step startup after moving `C:\Gina_AI\third_party\ACE-Step-1.5` → `C:\JinkyGen-AI\third_party\ACE-Step-1.5` (`error: uv trampoline failed to canonicalize script path`) and remove remaining user-facing `PanelForge` strings across active UI/server/script files.
+- **Changes:**
+  - `server/services/music-studio-services.ts`: `startAceStepProcess()` now prefers `C:\JinkyGen-AI` paths and launches `<root>\.venv\Scripts\python.exe` directly via the `acestep-api` entry point read from `pyproject.toml`, bypassing the stale `uv` `.exe` trampoline.
+  - Replaced **135** remaining user-facing `PanelForge` / `C:/PanelForge` strings across **75** active files (`src/`, `server/`, `tools/`, `scripts/`, `music-studio-engine.py`, `gif-story-maker/backend/ai_engine.py`) with **JinkyGen AI** / `C:/JinkyGen-AI`, and updated matching assertions in `tests/voice-generator-services.test.ts`.
+  - Restored `Config/PanelForge/project_meta.json` in `server/services/jinky-game-projects.ts` and preserved internal compatibility identifiers (`PANELFORGE_*`, `panelforge.*`, `window.PanelForgeJinky`, `managedByPanelForge`, `LICENSES/`, `metadata.json`, historical docs).
+- **Dependencies:** No dependencies added, removed, or upgraded.
+- **Validation:** `compile_applet` PASS, `lint_applet` (`tsc --noEmit`) PASS, `py_compile` 86/86 OK, 38/38 re-run tests PASS (plus 5 other targeted test files PASS); live Windows ACE-Step test pending user run.
+
 ## v1.6.608 — 2027-01-01 — Route automatic pip installs & compatible Python 3.12 resolvers through shared `g_env`
 
 - **Goal:** Ensure startup scripts and UI install buttons automatically target `C:\JinkyGen-AI\g_env\Scripts\python.exe` (keeping `numpy<2` safe inside `g_env`) without modifying incompatible isolated venvs (`forge-webui`, `ACE-Step`, `ComfyUI`, `GPU Memory Cleaner`).

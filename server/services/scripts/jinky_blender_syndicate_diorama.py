@@ -1,4 +1,4 @@
-"""Automated PanelForge Blender 5.x Couch to Cartel diorama asset pack generator.
+"""Automated JinkyGen AI Blender 5.x Couch to Cartel diorama asset pack generator.
 
 Invoked by jinky-godot-syndicate.ts with:
   blender --background --factory-startup --disable-autoexec --python-exit-code 1 \

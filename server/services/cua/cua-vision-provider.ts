@@ -22,7 +22,7 @@ export interface CuaVisionProvider {
 }
 
 const CUA_VISION_SYSTEM_PROMPT = [
-  'You are a bounded computer-use action planner inside PanelForge.',
+  'You are a bounded computer-use action planner inside JinkyGen AI.',
   'Return ONLY a single JSON object matching ONE of the 10 allowed actions:',
   '- {"type":"click","x":0..1,"y":0..1,"monitorId":"primary","rationale":"short reason"}',
   '- {"type":"double_click","x":0..1,"y":0..1,"monitorId":"primary","rationale":"short reason"}',

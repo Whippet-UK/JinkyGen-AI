@@ -600,7 +600,7 @@ export const TOOL_ARMORY_ENTRIES: ToolArmoryEntry[] = [
       'To track the endpoint URL now, save it using "+ Add your own tool" in Tool Armory.',
     ],
     gotchas: [
-      'Canva Connect requires registering an exact redirect URI and is NOT yet wired to PanelForge\'s backend OAuth.',
+      'Canva Connect requires registering an exact redirect URI and is NOT yet wired to JinkyGen AI\'s backend OAuth.',
       'Autofill templates require Canva Enterprise/Teams brand template features on many accounts.',
       'Never store Canva client secrets in browser localStorage or VITE_ variables.',
     ],
@@ -733,11 +733,11 @@ export const TOOL_ARMORY_ENTRIES: ToolArmoryEntry[] = [
       'To actually invoke Zapier from Jinky\'s loopback-only MCP adapter, route it through a trusted local loopback MCP proxy.',
     ],
     gotchas: [
-      'PanelForge\'s built-in MCP adapter blocks remote https:// URLs for security — pasting a Zapier URL directly into the MCP panel will be rejected.',
+      'JinkyGen AI\'s built-in MCP adapter blocks remote https:// URLs for security — pasting a Zapier URL directly into the MCP panel will be rejected.',
       'Every Zap action consumes Zapier task quota on your account.',
       'If your personal MCP URL ever leaks, rotate it immediately inside zapier.com/mcp.',
     ],
-    securityNote: 'PanelForge\'s built-in MCP adapter enforces loopback-only URLs. Do not share your personal Zapier MCP URL publicly.',
+    securityNote: 'JinkyGen AI\'s built-in MCP adapter enforces loopback-only URLs. Do not share your personal Zapier MCP URL publicly.',
   },
   {
     id: 'figma',
@@ -1136,7 +1136,7 @@ export const TOOL_ARMORY_ENTRIES: ToolArmoryEntry[] = [
       'To query it via Jinky\'s MCP panel, wrap it behind a local loopback MCP proxy.',
     ],
     gotchas: [
-      'No API key is required for public docs search, but PanelForge\'s built-in MCP adapter rejects remote https:// URLs.',
+      'No API key is required for public docs search, but JinkyGen AI\'s built-in MCP adapter rejects remote https:// URLs.',
     ],
     securityNote: 'Public documentation requires no API key.',
   },

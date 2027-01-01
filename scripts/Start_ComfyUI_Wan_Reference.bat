@@ -2,7 +2,7 @@
 setlocal
 title ComfyUI - Gina Backend (Wan Video Studio)
 
-rem PanelForge Phase 19 reference launcher aligned with the user's existing Gina setup.
+rem JinkyGen AI Phase 19 reference launcher aligned with the user's existing Gina setup.
 rem This file is a repository reference only; it does not edit the user's local launcher.
 rem Usage: Start_ComfyUI_Wan_Reference.bat [8^|12^|16^|24^|32] [minimum^|medium^|maximum] [offload-mode]
 rem Defaults: 8 GB + Maximum. Existing g_env and ComfyUI installation are reused.

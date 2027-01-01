@@ -234,7 +234,7 @@ export const JinkyLocalRagPanel: React.FC<JinkyLocalRagPanelProps> = ({
       const response = await fetch('/api/jinky/rag/embeddings', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ input: 'PanelForge embedding probe' }),
+        body: JSON.stringify({ input: 'JinkyGen AI embedding probe' }),
       });
       const data = await response.json() as { dimensions?: number; error?: string };
       if (!response.ok) {

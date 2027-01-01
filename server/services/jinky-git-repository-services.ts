@@ -208,20 +208,20 @@ async function validateSelectedFolder(input: unknown, deps: JinkyGitRepositorySe
   const segments = selectedPath.split(/[\\/]+/).filter(Boolean);
   if (segments.some(segment => SENSITIVE_SEGMENTS.has(segment.toLowerCase()))) throw new Error('Git access is blocked for sensitive system or credential folders.');
   const applicationRoot = await fs.realpath(deps.applicationRoot || path.resolve(__dirname, '../..')).catch(() => path.resolve(deps.applicationRoot || path.resolve(__dirname, '../..')));
-  if (isWithin(applicationRoot, selectedPath) || isWithin(selectedPath, applicationRoot)) throw new Error('The PanelForge application folder and its parent cannot be linked as a Git repository.');
+  if (isWithin(applicationRoot, selectedPath) || isWithin(selectedPath, applicationRoot)) throw new Error('The JinkyGen AI application folder and its parent cannot be linked as a Git repository.');
   const inside = await optionalGit(selectedPath, ['rev-parse', '--is-inside-work-tree'], deps, signal);
   if (inside !== 'true') throw new Error('The selected folder is not inside a Git working tree.');
   const top = await runGit(selectedPath, ['rev-parse', '--show-toplevel'], deps, signal);
   const repositoryRoot = await fs.realpath(path.resolve(selectedPath, top.trim()));
   if (!samePath(selectedPath, repositoryRoot)) throw new Error('Choose the Git repository root folder itself, not a subfolder inside the repository.');
   if (!isWithin(allowedRoot, repositoryRoot)) throw new Error('The Git repository root resolves outside the explicitly allowed folder.');
-  if (isWithin(applicationRoot, repositoryRoot) || isWithin(repositoryRoot, applicationRoot)) throw new Error('The PanelForge application folder cannot be linked as a Git repository.');
+  if (isWithin(applicationRoot, repositoryRoot) || isWithin(repositoryRoot, applicationRoot)) throw new Error('The JinkyGen AI application folder cannot be linked as a Git repository.');
   const common = await runGit(repositoryRoot, ['rev-parse', '--git-common-dir'], deps, signal);
   const commonDirectory = await fs.realpath(path.resolve(repositoryRoot, common.trim()));
   if (!isWithin(allowedRoot, commonDirectory)) throw new Error('The Git metadata directory resolves outside the explicitly allowed folder.');
   const commonSegments = commonDirectory.split(/[\\\\/]+/).filter(Boolean);
   if (commonSegments.some(segment => SENSITIVE_SEGMENTS.has(segment.toLowerCase()))) throw new Error('Git metadata is inside a sensitive system or credential folder.');
-  if (isWithin(applicationRoot, commonDirectory) || isWithin(commonDirectory, applicationRoot)) throw new Error('Git metadata inside the PanelForge application folder is not allowed.');
+  if (isWithin(applicationRoot, commonDirectory) || isWithin(commonDirectory, applicationRoot)) throw new Error('Git metadata inside the JinkyGen AI application folder is not allowed.');
   const repositoryId = repositoryIdentity(commonDirectory, repositoryRoot);
   return { selectedPath, repositoryRoot, repositoryId };
 }
@@ -727,7 +727,7 @@ async function inspectMergedDeliveryBranchCleanup(
   const blockers: string[] = [];
   const branchName = delivery.branchName;
   const apiBase = 'https://api.github.com/repos/' + encodeURIComponent(session.owner) + '/' + encodeURIComponent(session.repository);
-  if (!/^panelforge\/delivery\/[0-9]{8}-[a-f0-9]{8}$/i.test(branchName)) blockers.push('Only a generated PanelForge delivery branch can be cleaned up.');
+  if (!/^panelforge\/delivery\/[0-9]{8}-[a-f0-9]{8}$/i.test(branchName)) blockers.push('Only a generated JinkyGen AI delivery branch can be cleaned up.');
   if (!branchName || branchName === delivery.defaultBranch) blockers.push('The target is not a separate delivery branch.');
   const [pull, branch, defaultBranch, commits, openPulls] = await Promise.all([
     githubApiGet(apiBase + '/pulls/' + delivery.number, session.token, deps, signal),
@@ -2039,7 +2039,7 @@ export function registerJinkyGitRepositoryServices(app: Express, deps: JinkyGitR
       const newline = String.fromCharCode(10);
       const pullBody = {
         title: approval.commitMessage, head: approval.branchName, base: approval.defaultBranch,
-        body: '## PanelForge approved delivery' + newline + newline +
+        body: '## JinkyGen AI approved delivery' + newline + newline +
           'Created from an explicitly reviewed, one-use-approved Git delivery.' + newline + newline +
           'Commit: ' + commitSha + newline + newline + 'Files:' + newline +
           approval.selectedPaths.map(file => '- ' + file).join(newline),

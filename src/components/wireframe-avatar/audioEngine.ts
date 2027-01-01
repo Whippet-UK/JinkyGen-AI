@@ -92,7 +92,7 @@ export class AvatarAudioEngine {
     return true;
   }
 
-  /** Taps any node from PanelForge's own graph. The node keeps its existing routing. */
+  /** Taps any node from JinkyGen AI's own graph. The node keeps its existing routing. */
   attachNode(node: AudioNode): boolean {
     const analyser = this.ensureAnalyser(node.context as AudioContext);
     if (!this.connected.some((c) => c.from === node && c.to === analyser)) this.link(node, analyser);

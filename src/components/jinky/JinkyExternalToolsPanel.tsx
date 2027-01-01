@@ -342,7 +342,7 @@ export const JinkyExternalToolsPanel: React.FC<{
             <p className="mt-0.5 text-[10px] text-slate-500">{status.phaser.reason}</p>
             {status.phaser.publicUrl && (
               <p className="mt-0.5 text-[10px] text-sky-300">
-                Local script URL (when running PanelForge): <code>{`http://localhost:3000${status.phaser.publicUrl}`}</code>
+                Local script URL (when running JinkyGen AI): <code>{`http://localhost:3000${status.phaser.publicUrl}`}</code>
               </p>
             )}
           </div>

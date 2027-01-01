@@ -145,7 +145,7 @@ function createGpuRelease(): () => void {
 
 /**
  * Process-wide FIFO lease for exclusive GPU nodes. It serializes competing task
- * plans within this PanelForge server process; it is not a cross-process lock.
+ * plans within this JinkyGen AI server process; it is not a cross-process lock.
  */
 export async function acquireJinkyExclusiveGpuLease(
   demand: { exclusiveGpu?: boolean } | undefined,

@@ -13,7 +13,7 @@ v1.6.434 (Option A overhaul):
 Run headless (Windows):
   "D:\\Epic Games\\UE_5.9\\Engine\\Binaries\\Win64\\UnrealEditor-Cmd.exe" ^
     "C:\\JinkyGen-AI\\storage\\jinky-projects\\CartelLife3D\\CartelLife3D.uproject" ^
-    -ExecutePythonScript="C:/PanelForge/scripts/cartel_life_3d/build_cartel_life_world.py" ^
+    -ExecutePythonScript="C:/JinkyGen-AI/scripts/cartel_life_3d/build_cartel_life_world.py" ^
     -unattended -nop4 -nosplash -stdout -FullStdOutLogOutput
 """
 

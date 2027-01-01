@@ -629,7 +629,7 @@ export const JinkyCreativeRoutePlanner: React.FC<{ initialBrief: string; project
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         cache: 'no-store',
-        body: JSON.stringify({ goal: 'Verify CUA safeguards in dry-run mode', windowTitle: 'PanelForge Studio', x: 0.5, y: 0.42 }),
+        body: JSON.stringify({ goal: 'Verify CUA safeguards in dry-run mode', windowTitle: 'JinkyGen AI Studio', x: 0.5, y: 0.42 }),
       });
       const payload = await res.json();
       if (!res.ok) throw new Error(payload?.error || 'CUA dry-run check failed.');
@@ -1718,7 +1718,7 @@ export const JinkyCreativeRoutePlanner: React.FC<{ initialBrief: string; project
             <div className="rounded border border-slate-800 bg-[#080B10] p-2 space-y-1.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-[9px] font-semibold text-slate-200">Live desktop control (consent-gated)</span>
-                <span className="text-[9px] text-slate-500">Always prefer direct PanelForge studio APIs when available.</span>
+                <span className="text-[9px] text-slate-500">Always prefer direct JinkyGen AI studio APIs when available.</span>
               </div>
               <div className="flex flex-wrap items-center gap-1.5">
                 <input

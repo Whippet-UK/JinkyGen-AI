@@ -269,7 +269,7 @@ export async function sendImageStudioAssetToBlender(
         pngFilename,
         pngUrl: `${baseUrl}/${encodeURIComponent(pngFilename)}`,
         pngBytes: decoded.buffer.length,
-        note: `Image staged locally, but Blender was not found on this machine (${blender.reason}). Run PanelForge on your Windows host with Blender installed to export .glb / .blend files.`,
+        note: `Image staged locally, but Blender was not found on this machine (${blender.reason}). Run JinkyGen AI on your Windows host with Blender installed to export .glb / .blend files.`,
       };
     }
 

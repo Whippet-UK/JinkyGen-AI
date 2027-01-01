@@ -427,7 +427,7 @@ function readStoredZip(buffer: Buffer): Map<string, Buffer> {
   for (let offset = buffer.length - 22; offset >= Math.max(0, buffer.length - 65557); offset--) {
     if (buffer.readUInt32LE(offset) === 0x06054b50) { endOffset = offset; break; }
   }
-  if (endOffset < 0) throw new Error('The uploaded file is not a supported PanelForge project ZIP.');
+  if (endOffset < 0) throw new Error('The uploaded file is not a supported JinkyGen AI project ZIP.');
   const disk = buffer.readUInt16LE(endOffset + 4);
   const centralDisk = buffer.readUInt16LE(endOffset + 6);
   const diskCount = buffer.readUInt16LE(endOffset + 8);
@@ -1080,7 +1080,7 @@ export function registerJinkyProjectArchiveServices(app: Express, deps: JinkyPro
       res.setHeader('Content-Type', 'application/zip');
       res.setHeader('Content-Disposition', 'attachment; filename="' + safeName + '.panelforge-project.zip"');
       res.setHeader('Cache-Control', 'no-store');
-      res.setHeader('X-PanelForge-Excluded-File-Count', String(archive.excluded.length));
+      res.setHeader('X-JinkyGen AI-Excluded-File-Count', String(archive.excluded.length));
       await writeStoredZip(res, archive.entries);
       return undefined;
     } catch (error) {
@@ -1100,7 +1100,7 @@ export function registerJinkyProjectArchiveServices(app: Express, deps: JinkyPro
     },
     express.raw({ type: ['application/zip', 'application/octet-stream'], limit: '512mb' }),
     async (req, res) => {
-      if (!Buffer.isBuffer(req.body) || req.body.length < 100) return res.status(400).json({ error: 'Choose a valid PanelForge project ZIP backup.' });
+      if (!Buffer.isBuffer(req.body) || req.body.length < 100) return res.status(400).json({ error: 'Choose a valid JinkyGen AI project ZIP backup.' });
       try {
         const restored = await restoreProjectArchive(req.body);
         return res.status(201).json({

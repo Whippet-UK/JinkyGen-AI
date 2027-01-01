@@ -46,7 +46,7 @@ let lastSessionJobId: string | null = null;
 export function registerJinkyCuaServices(app: Express, deps: JinkyCuaServiceDeps): void {
   const localOnly = (req: Request, res: import('express').Response): boolean => {
     if (deps.isLocalRequest(req)) return true;
-    res.status(403).json({ error: 'Jinky computer use is available to local PanelForge clients only.' });
+    res.status(403).json({ error: 'Jinky computer use is available to local JinkyGen AI clients only.' });
     return false;
   };
 
@@ -313,7 +313,7 @@ export function registerJinkyCuaServices(app: Express, deps: JinkyCuaServiceDeps
       });
       const installed = await inspectCuaDriver();
       if (!installed.installed) {
-        return res.status(500).json({ error: 'Installer completed but cua-driver is not yet discoverable. Open a new PanelForge process or inspect the installer output.', output: String(result.stdout ?? '').slice(-4000), status: installed });
+        return res.status(500).json({ error: 'Installer completed but cua-driver is not yet discoverable. Open a new JinkyGen AI process or inspect the installer output.', output: String(result.stdout ?? '').slice(-4000), status: installed });
       }
       let startMessage = 'Cua Driver installed.';
       try {

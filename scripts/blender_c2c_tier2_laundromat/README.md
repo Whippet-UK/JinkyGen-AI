@@ -12,7 +12,7 @@ Reusable **1-shot Blender 5.x pack** for Tier 2 (`downtown_laundromat`, `/Game/M
 Parked non-overlapping at `Y = 9.5` in Blender (clear of Stage 1 at `Y = 0` and Shared Props at `Y = 4.5`). Floor coordinates inside UE 5.9 are mathematically validated in `scripts/c2c_ue59_layout_math.py`.
 
 ## Recommended: Run via **Build Full Project** button
-Inside PanelForge, **Build Full Project** runs all registered Blender packs (now 14 GLBs total) and launches UE 5.9 once via `scripts/build_c2c_ue59_all.py`.
+Inside JinkyGen AI, **Build Full Project** runs all registered Blender packs (now 14 GLBs total) and launches UE 5.9 once via `scripts/build_c2c_ue59_all.py`.
 
 ## Manual commands
 - **All 4 props (`execute_file`):** `{"path": "scripts/blender_c2c_tier2_laundromat/all_tier2_laundromat.json"}`

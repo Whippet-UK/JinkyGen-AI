@@ -519,15 +519,27 @@ function findUvExecutable(): string | null {
 function startAceStepProcess(apiUrl: string): { message: string } {
   if (process.platform !== 'win32') throw new Error('Automatic ACE-Step startup is currently supported on Windows only. Configure and start the local API manually on this platform.');
   if (aceStepProcess && aceStepProcess.exitCode === null && !aceStepProcess.killed) {
-    return { message: 'PanelForge has already launched ACE-Step; waiting for its API to become ready.' };
+    return { message: 'JinkyGen AI has already launched ACE-Step; waiting for its API to become ready.' };
   }
-  const root = path.resolve(process.env.ACESTEP_ROOT || path.join('C:\\Gina_AI', 'third_party', 'ACE-Step-1.5'));
+  const rootCandidates = [
+    process.env.ACESTEP_ROOT?.trim() || '',
+    path.join('C:\\JinkyGen-AI', 'third_party', 'ACE-Step-1.5'),
+    path.join('C:\\Gina_AI', 'third_party', 'ACE-Step-1.5'),
+  ].filter(Boolean);
+  const root = path.resolve(rootCandidates.find(dir => fs.existsSync(dir)) || rootCandidates[0]);
   const explicitScriptConfigured = Boolean(process.env.ACESTEP_START_SCRIPT?.trim());
-  const configuredScript = (process.env.ACESTEP_START_SCRIPT || path.join('C:\\Gina_AI', 'scripts', 'Start_ACEStep_Singing_API.bat')).trim();
+  const scriptCandidates = [
+    process.env.ACESTEP_START_SCRIPT?.trim() || '',
+    path.join('C:\\JinkyGen-AI', 'scripts', 'Start_ACEStep_Singing_API.bat'),
+    path.join('C:\\Gina_AI', 'scripts', 'Start_ACEStep_Singing_API.bat'),
+  ].filter(Boolean);
+  const configuredScript = scriptCandidates.find(p => fs.existsSync(p)) || scriptCandidates[0];
   const script = configuredScript ? path.resolve(configuredScript) : '';
   const isGinaDefaultLauncher = Boolean(script && path.basename(script).toLowerCase() === 'start_acestep_singing_api.bat' && path.basename(path.dirname(script)).toLowerCase() === 'scripts');
   const port = new URL(apiUrl).port || (new URL(apiUrl).protocol === 'https:' ? '443' : '80');
-  if (!fs.existsSync(path.join(root, 'pyproject.toml')) && !(script && fs.existsSync(script))) {
+  const venvPython = path.join(root, '.venv', 'Scripts', 'python.exe');
+  const hasVenvPython = fs.existsSync(venvPython);
+  if (!fs.existsSync(path.join(root, 'pyproject.toml')) && !hasVenvPython && !(script && fs.existsSync(script))) {
     throw new Error(`ACE-Step installation was not found. Set ACESTEP_ROOT or ACESTEP_START_SCRIPT. Checked: ${root}`);
   }
   const logDir = path.join(musicStorageRoot(), 'logs');
@@ -536,8 +548,8 @@ function startAceStepProcess(apiUrl: string): { message: string } {
   aceStepLaunchOutput = [];
   fs.appendFileSync(aceStepLaunchLogPath, `\n--- ACE-Step launch ${new Date().toISOString()} ---\nRoot: ${root}\nAPI: ${apiUrl}\n`, 'utf8');
   const logFd = fs.openSync(aceStepLaunchLogPath, 'a');
-  // Mirror the supplied Gina launcher flags. Prefer a discovered uv.exe so a
-  // missing PATH entry cannot make the batch wrapper exit with code 1.
+  // Mirror the supplied Gina launcher flags. Prefer ACE-Step's own .venv python.exe
+  // directly so moving ACE-Step-1.5 between folders never fails on stale uv .exe trampolines.
   const env = {
     ...process.env,
     ACESTEP_API_HOST: '127.0.0.1',
@@ -555,15 +567,33 @@ function startAceStepProcess(apiUrl: string): { message: string } {
     PYTHONUNBUFFERED: '1',
     PYTHONIOENCODING: 'utf-8',
   };
+  const aceArgs = ['--host', '127.0.0.1', '--port', port, '--init-llm', '--lm-model-path', 'acestep-5Hz-lm-0.6B'];
   const uvExecutable = findUvExecutable();
-  const uvArgs = ['run', '--no-sync', 'acestep-api', '--host', '127.0.0.1', '--port', port, '--init-llm', '--lm-model-path', 'acestep-5Hz-lm-0.6B'];
+  const uvArgs = ['run', '--no-sync', 'acestep-api', ...aceArgs];
   let child: ChildProcess;
-  let launchMethod: 'batch' | 'uv';
+  let launchMethod: 'python' | 'batch' | 'uv';
   if (explicitScriptConfigured && !isGinaDefaultLauncher && script && fs.existsSync(script)) {
     child = spawn(process.env.ComSpec || 'cmd.exe', ['/d', '/s', '/c', `call "${script}"`], {
       cwd: root, detached: true, stdio: ['ignore', logFd, logFd], windowsHide: true, env,
     });
     launchMethod = 'batch';
+  } else if (hasVenvPython) {
+    // Bypass .venv\Scripts\acestep-api.exe (uv trampoline embeds the old pre-move path)
+    // and invoke the declared pyproject.toml entry point directly via ACE-Step's Python.
+    const bootstrapCode = [
+      'import importlib, pathlib, re, sys',
+      'p = pathlib.Path("pyproject.toml")',
+      'text = p.read_text(encoding="utf-8") if p.exists() else ""',
+      'm = re.search(r\'(?m)^\\s*acestep-api\\s*=\\s*["\\\']([^"\\\':]+):([^"\\\']+)["\\\']\', text)',
+      'mod, fn = (m.group(1), m.group(2)) if m else ("acestep.api_server", "main")',
+      'sys.argv = ["acestep-api", *sys.argv[1:]]',
+      'getattr(importlib.import_module(mod), fn)()',
+    ].join('\n');
+    child = spawn(venvPython, ['-c', bootstrapCode, ...aceArgs], {
+      cwd: root, detached: true, stdio: ['ignore', logFd, logFd], windowsHide: true, env,
+    });
+    launchMethod = 'python';
+    fs.appendFileSync(aceStepLaunchLogPath, `Using direct ACE-Step venv Python (bypassing uv trampoline): ${venvPython}\n`, 'utf8');
   } else if (uvExecutable) {
     child = spawn(uvExecutable, uvArgs, {
       cwd: root, detached: true, stdio: ['ignore', logFd, logFd], windowsHide: true, env,
@@ -584,7 +614,8 @@ function startAceStepProcess(apiUrl: string): { message: string } {
   }
   fs.closeSync(logFd);
   aceStepProcess = child;
-  aceStepStartState = { state: 'starting', message: `ACE-Step launch requested via the existing ${launchMethod === 'batch' ? 'Gina launcher' : 'uv'} command; waiting for the local API health check.`, startedAt: new Date().toISOString() };
+  const launchLabel = launchMethod === 'python' ? 'ACE-Step .venv Python' : launchMethod === 'batch' ? 'ACE-Step launcher' : 'uv';
+  aceStepStartState = { state: 'starting', message: `ACE-Step launch requested via ${launchLabel}; waiting for the local API health check.`, startedAt: new Date().toISOString() };
   child.once('error', error => {
     appendAceStepLaunchOutput(error.message);
     aceStepStartState = { ...aceStepStartState, state: 'failed', message: `ACE-Step process could not start: ${error.message}.${aceStepLaunchDiagnostic()}` };
@@ -600,7 +631,7 @@ function startAceStepProcess(apiUrl: string): { message: string } {
         if (aceStepStartState.state !== 'starting' || await aceStepHealthy(apiUrl)) return;
         aceStepStartState = {
           ...aceStepStartState, state: 'failed',
-          message: `ACE-Step ${launchMethod} launcher exited before the API was confirmed (code ${code ?? 'none'}, signal ${signal ?? 'none'}).${aceStepLaunchDiagnostic()} See the local launch log in PanelForge storage for full output.`,
+          message: `ACE-Step ${launchMethod} launcher exited before the API was confirmed (code ${code ?? 'none'}, signal ${signal ?? 'none'}).${aceStepLaunchDiagnostic()} See the local launch log in JinkyGen AI storage for full output.`,
         };
       })();
     }

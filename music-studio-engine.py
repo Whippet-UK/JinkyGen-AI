@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""PanelForge Music Studio local-only AudioCraft and Demucs worker.
+"""JinkyGen AI Music Studio local-only AudioCraft and Demucs worker.
 
 This worker deliberately uses only already-present Python packages and model
 files. It disables Hugging Face/Transformers online resolution and refuses to

@@ -1,4 +1,4 @@
-"""Fixed, non-interactive PanelForge Blender multi-object scene composition preset.
+"""Fixed, non-interactive JinkyGen AI Blender multi-object scene composition preset.
 
 Invoked only by jinky-blender-presets.ts with:
   blender --background --factory-startup --disable-autoexec --python-exit-code 1

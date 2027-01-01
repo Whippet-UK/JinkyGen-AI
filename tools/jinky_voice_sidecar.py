@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-PanelForge Jinky Local Voice Sidecar (CPU-Only Kokoro TTS + Faster-Whisper STT)
+JinkyGen AI Jinky Local Voice Sidecar (CPU-Only Kokoro TTS + Faster-Whisper STT)
 ================================================================================
 
 Runs strictly on CPU + system RAM so 100% of GPU VRAM (RTX 3070 Ti 8 GB) stays

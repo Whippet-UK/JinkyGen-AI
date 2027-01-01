@@ -1,5 +1,5 @@
 /**
- * Optional zero-edit hook for PanelForge's TTS player.
+ * Optional zero-edit hook for JinkyGen AI's TTS player.
  *
  * `JinkySpeechQueue` plays each sentence with `new Audio(blobUrl)` and keeps that
  * element private, so there is nothing to pass as the `audioElement` prop.

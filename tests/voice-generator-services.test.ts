@@ -30,7 +30,7 @@ const unavailableDiagnostics = {
   cache_search: { bark: ['C:/test/bark-cache'], xtts_v2: ['C:/test/tts-cache'] },
   engine_blockers: {
     bark: ["Python module 'pydub' is missing from the configured interpreter.", "Python module 'torch' is missing from the configured interpreter.", "Python module 'transformers' is missing from the configured interpreter.", "Python module 'numpy' is missing from the configured interpreter.", "Python module 'scipy' is missing from the configured interpreter."],
-    xtts_v2: ["Python module 'TTS' (Coqui TTS) is missing from the configured interpreter.", 'XTTS v2 model.pth/config.json were not found in the configured/default TTS cache locations.', 'Coqui XTTS terms have not been explicitly acknowledged; PanelForge will not accept them automatically.'],
+    xtts_v2: ["Python module 'TTS' (Coqui TTS) is missing from the configured interpreter.", 'XTTS v2 model.pth/config.json were not found in the configured/default TTS cache locations.', 'Coqui XTTS terms have not been explicitly acknowledged; JinkyGen AI will not accept them automatically.'],
   },
   ffmpeg: false,
   ffprobe: false,
@@ -190,7 +190,7 @@ test('Voice creation rejects traversal outside PanelForge clone storage', async 
     },
   });
   assert.equal(result.statusCode, 400);
-  assert.match(result.body.error, /PanelForge-owned clone sample/i);
+  assert.match(result.body.error, /JinkyGen AI-owned clone sample/i);
 });
 
 test('Voice CRUD routes create, favourite, categorize and delete custom voices', async () => {
@@ -334,7 +334,7 @@ test('Generation rejects a worker output path outside PanelForge audio storage',
     body: { mode: 'standard', engine: 'bark', text: 'Output confinement test' },
   });
   assert.equal(result.statusCode, 503);
-  assert.match(result.body.error, /outside PanelForge storage/i);
+  assert.match(result.body.error, /outside JinkyGen AI storage/i);
   rmSync(outsidePath, { force: true });
 });
 

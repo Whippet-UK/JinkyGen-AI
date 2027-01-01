@@ -173,7 +173,7 @@ export function planJinkyTaskResume(record: JinkyResumeSourceRecord): JinkyTaskR
   let resumable = false;
   let reason: string;
   if (record.status === 'running') {
-    reason = 'The task is still running in this PanelForge session; wait for it to finish or cancel it first.';
+    reason = 'The task is still running in this JinkyGen AI session; wait for it to finish or cancel it first.';
   } else if (record.status === 'completed') {
     reason = 'The task already completed; there is nothing to continue.';
   } else if (record.errorCode && PRE_RUN_REJECTION_CODES.has(record.errorCode)) {

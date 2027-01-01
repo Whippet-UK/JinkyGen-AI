@@ -37,7 +37,7 @@ except ImportError as exc:  # pragma: no cover
     print(
         f"[stream-inject-py-worker] Missing optional dependency ({exc}). "
         "Install with: pip install numpy scipy opencv-python ffmpeg-python. "
-        "PanelForge continues to run all FX natively via Node.js + FFmpeg.",
+        "JinkyGen AI continues to run all FX natively via Node.js + FFmpeg.",
         file=sys.stderr,
     )
     sys.exit(2)

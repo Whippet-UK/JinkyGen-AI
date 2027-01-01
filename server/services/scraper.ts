@@ -1385,8 +1385,8 @@ function buildCheatSheetMarkdown(categoryFilter?: string): string {
   };
   const lines: string[] = [
     filter && validCategories.includes(filter as ScrapeCommandCategory)
-      ? `**PanelForge Slash-Command Scraper — ${categoryLabels[filter as ScrapeCommandCategory]}** (0 LLM tokens used)`
-      : '**PanelForge Slash-Command Scraper Cheat Sheet** (0 LLM tokens used)',
+      ? `**JinkyGen AI Slash-Command Scraper — ${categoryLabels[filter as ScrapeCommandCategory]}** (0 LLM tokens used)`
+      : '**JinkyGen AI Slash-Command Scraper Cheat Sheet** (0 LLM tokens used)',
     '',
   ];
   for (const cat of validCategories) {

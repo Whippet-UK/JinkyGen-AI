@@ -16,7 +16,7 @@ export interface ReferenceLicenseEntry {
 }
 
 /**
- * Authoritative upstream reference matrix for PanelForge engines and model families.
+ * Authoritative upstream reference matrix for JinkyGen AI engines and model families.
  * Informational only — not legal advice. Exact local files still require per-file
  * SHA-256 / revision review before commercial clearance.
  */

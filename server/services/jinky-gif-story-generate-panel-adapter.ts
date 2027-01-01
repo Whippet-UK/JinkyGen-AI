@@ -89,15 +89,15 @@ export function createJinkyGifStoryGeneratePanelExecutor(
     if (typeof panelId !== 'string' || !PANEL_ID.test(panelId) ||
         typeof sourceUrl !== 'string' || !STORAGE_URL.test(sourceUrl) ||
         STORAGE_URL.exec(sourceUrl)?.[1] !== panelId || payload.media_type !== 'image') {
-      throw new Error('GIF Story did not return a valid still-panel identifier and PanelForge-owned PNG URL.');
+      throw new Error('GIF Story did not return a valid still-panel identifier and JinkyGen AI-owned PNG URL.');
     }
-    context.onProgress('Still panel generated. Retrieving the bounded PanelForge-owned PNG for shared asset registration.');
+    context.onProgress('Still panel generated. Retrieving the bounded JinkyGen AI-owned PNG for shared asset registration.');
     const imageResponse = await fetchImpl(`${origin}${sourceUrl}`, {
       method: 'GET', headers: { Accept: 'image/png' }, cache: 'no-store',
       signal: AbortSignal.timeout(15_000),
     });
     if (!imageResponse.ok || !/^image\/png(?:\s*;|$)/i.test(imageResponse.headers.get('content-type') || '')) {
-      throw new Error('GIF Story panel PNG could not be retrieved from local PanelForge storage.');
+      throw new Error('GIF Story panel PNG could not be retrieved from local JinkyGen AI storage.');
     }
     const declaredLength = Number(imageResponse.headers.get('content-length') || 0);
     if (declaredLength > MAX_PNG_BYTES) throw new Error('GIF Story panel PNG exceeded the 18 MB shared-asset limit.');

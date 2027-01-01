@@ -1,4 +1,4 @@
-// Copyright PanelForge. Auto-generated for CartelLife3D (Phase 1)
+// Copyright JinkyGen AI. Auto-generated for CartelLife3D (Phase 1)
 using UnrealBuildTool;
 
 public class __CL_MODULE__ : ModuleRules

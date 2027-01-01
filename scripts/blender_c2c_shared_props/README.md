@@ -12,7 +12,7 @@ Reusable **1-shot Blender 5.x pack** containing the 4 shared assets reused acros
 All `.glb` files export cleanly to `C:\JinkyGen-AI\storage\jinky-projects\couch-to-cartel-ue59\Content\Models\` (with Desktop fallback). Each script removes and recreates only its own collection so re-running never creates duplicate meshes.
 
 ## Recommended: Run via **Build Full Project** button
-Inside PanelForge, **Build Full Project** runs Stage 1 + this Shared Props pack automatically (live Blender MCP if open, headless `blender --background --python` if closed).
+Inside JinkyGen AI, **Build Full Project** runs Stage 1 + this Shared Props pack automatically (live Blender MCP if open, headless `blender --background --python` if closed).
 
 ## Run manually via Blender MCP `execute_file`
 - **All 4 props in 1 shot:**

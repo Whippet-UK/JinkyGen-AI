@@ -453,7 +453,7 @@ export function SystemHubWorkspace({
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <h3 className="text-sm font-semibold">OpenAPI Explorer ({openApi?.openapi ?? '3.1.0'})</h3>
-                  <InfoTooltip label="OpenAPI Explorer" description="Live machine-readable list of local PanelForge HTTP API routes for inspecting studios, asset recovery, licensing, and diagnostics." />
+                  <InfoTooltip label="OpenAPI Explorer" description="Live machine-readable list of local JinkyGen AI HTTP API routes for inspecting studios, asset recovery, licensing, and diagnostics." />
                   {openApi && (
                     <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-medium text-slate-300">
                       v{openApi.info.version} · {openApiRows.length} routes

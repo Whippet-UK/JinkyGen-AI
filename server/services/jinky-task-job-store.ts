@@ -331,7 +331,7 @@ async function reconcileInterruptedJob(record: JinkyTaskJobRecord): Promise<Jink
     at: record.updatedAt,
     stage: 'failed',
     nodeId: null,
-    message: 'PanelForge restarted while this task was active; its final state could not be confirmed. Check the studio job before retrying.',
+    message: 'JinkyGen AI restarted while this task was active; its final state could not be confirmed. Check the studio job before retrying.',
     completedNodeIds: record.completedNodeIds,
     totalNodes: record.totalNodes,
   });

@@ -620,7 +620,7 @@ export async function scaffoldCouchToCartelUnrealProject(
     '2. To build the Stage 1 cutaway diorama (`L_Stage1_Couch`) in one click: inside UE 5.9 open **Tools → Execute Python Script…** and select `Scripts/build_c2c_stage1.py`.',
     '3. Confirm the **Model Context Protocol** plugin is enabled under `Edit > Plugins`.',
     '4. Go to `Edit > Editor Preferences > Agentic Workflows > Model Context Protocol`, enable **Auto Start Server**, and verify endpoint `http://127.0.0.1:8000/mcp`.',
-    '5. Back in PanelForge/Jinky, click **Check UE 5.9 & MCP** and **Register in MCP Adapter**, then allowlist the tools you want Jinky to run.',
+    '5. Back in JinkyGen AI/Jinky, click **Check UE 5.9 & MCP** and **Register in MCP Adapter**, then allowlist the tools you want Jinky to run.',
     '6. Run the short step-by-step prompts in `Docs/JINKY_MCP_PROMPTS.md` using your local model (100% free & local).',
     '7. Blender game-asset handoff: run the repository script `scripts/jinky_blender_game_export.py` to export selected meshes as individual FBX files plus a manifest, copy the FBX files into `Content/Incoming/Blender/`, then run `Scripts/import_blender_game_assets.py` inside the UE editor. Imported assets are organised under `/Game/GameAssets/`; inspect materials, collision, LODs and scale before use.',
     '',

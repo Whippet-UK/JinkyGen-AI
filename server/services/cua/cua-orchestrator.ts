@@ -295,7 +295,7 @@ export function getCuaRuntimeStatus(overrides?: {
       noHiddenChainOfThought: true,
     },
     auditEntryCount: listCuaAuditEntries(200).length,
-    approvalNote: 'Direct PanelForge studio APIs are always preferred over OS mouse/keyboard automation. Live desktop control is wired behind explicit session consent and per-action high-impact confirmation; it stays unavailable until run on a Windows GUI desktop with CUA_VISION_PROVIDER explicitly configured.',
+    approvalNote: 'Direct JinkyGen AI studio APIs are always preferred over OS mouse/keyboard automation. Live desktop control is wired behind explicit session consent and per-action high-impact confirmation; it stays unavailable until run on a Windows GUI desktop with CUA_VISION_PROVIDER explicitly configured.',
   };
 }
 
@@ -686,7 +686,7 @@ export async function runCuaDryRunPreview(options?: {
   y?: number;
 }): Promise<CuaSessionResult> {
   const goal = (options?.goal?.trim() || 'Verify CUA safeguards in dry-run mode').slice(0, 300);
-  const windowTitle = (options?.windowTitle?.trim() || 'PanelForge Studio').slice(0, 120);
+  const windowTitle = (options?.windowTitle?.trim() || 'JinkyGen AI Studio').slice(0, 120);
   const x = typeof options?.x === 'number' && Number.isFinite(options.x) ? Math.min(1, Math.max(0, options.x)) : 0.5;
   const y = typeof options?.y === 'number' && Number.isFinite(options.y) ? Math.min(1, Math.max(0, options.y)) : 0.5;
   const syntheticBytes = Buffer.from(`panelforge-dry-run:${goal}:${windowTitle}`);

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Read-only diagnostics for PanelForge Voice Generator.
+"""Read-only diagnostics for JinkyGen AI Voice Generator.
 
 This script never imports Bark/Coqui models, patches site-packages, writes caches,
 installs dependencies, or downloads model files.
@@ -113,7 +113,7 @@ def engine_blockers(engine: str, modules: dict[str, bool], bark_cache: dict, xtt
         if not xtts_cache:
             blockers.append("XTTS v2 model.pth/config.json were not found in the configured/default TTS cache locations.")
         if not coqui_terms_accepted:
-            blockers.append("Coqui XTTS terms have not been explicitly acknowledged; PanelForge will not accept them automatically.")
+            blockers.append("Coqui XTTS terms have not been explicitly acknowledged; JinkyGen AI will not accept them automatically.")
     if not ffmpeg:
         blockers.append("FFmpeg was not found on the configured interpreter's PATH.")
     if not ffprobe:

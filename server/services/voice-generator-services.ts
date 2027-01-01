@@ -93,7 +93,7 @@ async function getDiagnostics(): Promise<PythonDiagnostics> {
     return { ok: false, error: 'The configured Gina Python interpreter was not found. Set VOICE_GENERATOR_PYTHON to the existing g_env executable; no interpreter will be installed.' };
   }
   if (!fsSync.existsSync(diagnosticsScript)) {
-    return { ok: false, error: 'PanelForge read-only diagnostics script is missing.' };
+    return { ok: false, error: 'JinkyGen AI read-only diagnostics script is missing.' };
   }
   const env = {
     ...process.env,
@@ -129,7 +129,7 @@ function assertEngineReady(diagnostics: PythonDiagnostics, engine: 'bark' | 'xtt
   if (engineReady(diagnostics, engine)) return;
   const label = engine === 'bark' ? 'Bark' : 'XTTS v2';
   const consent = engine === 'xtts_v2' && !diagnostics.coqui_terms_accepted ? ' Review the Coqui XTTS terms and set COQUI_TOS_AGREED=1 yourself only if you accept them.' : '';
-  throw new Error(label + ' is not ready from the existing local environment. Check the read-only engine status and configured cache paths. PanelForge will not download models or install dependencies.' + consent);
+  throw new Error(label + ' is not ready from the existing local environment. Check the read-only engine status and configured cache paths. JinkyGen AI will not download models or install dependencies.' + consent);
 }
 
 async function findVoice(voiceId: unknown): Promise<VoiceRecord | null> {
@@ -141,9 +141,9 @@ async function findVoice(voiceId: unknown): Promise<VoiceRecord | null> {
 function storedClonePath(relative: unknown): string | null {
   const value = String(relative || '').trim();
   if (!value) return null;
-  if (path.isAbsolute(value)) throw new Error('Voice reference paths must be stored inside PanelForge Voice Generator storage.');
+  if (path.isAbsolute(value)) throw new Error('Voice reference paths must be stored inside JinkyGen AI Voice Generator storage.');
   const candidate = path.resolve(audioRoot, value);
-  if (!isInside(audioRoot, candidate) || !fsSync.existsSync(candidate)) throw new Error('The selected PanelForge voice reference file is missing or outside Voice Generator storage.');
+  if (!isInside(audioRoot, candidate) || !fsSync.existsSync(candidate)) throw new Error('The selected JinkyGen AI voice reference file is missing or outside Voice Generator storage.');
   return candidate;
 }
 
@@ -235,7 +235,7 @@ async function runPython(payload: any, onProgress?: (event: any) => void, regist
   if (signal?.aborted) throw new Error('Generation cancelled by client.');
   await fs.mkdir(audioRoot, { recursive: true });
   await fs.mkdir(path.join(dataRoot, 'tmp'), { recursive: true });
-  if (!fsSync.existsSync(backendScript)) throw new Error('PanelForge offline Voice Generator backend script is missing.');
+  if (!fsSync.existsSync(backendScript)) throw new Error('JinkyGen AI offline Voice Generator backend script is missing.');
   const python = pythonPath();
   if (!python || !fsSync.existsSync(python)) throw new Error('The existing Gina Python interpreter is unavailable. No Python installation or repair will be attempted.');
   const ttsHome = process.env.VOICE_GENERATOR_TTS_HOME || process.env.TTS_HOME;
@@ -321,7 +321,7 @@ async function runPython(payload: any, onProgress?: (event: any) => void, regist
       }
       const target = path.resolve(String(parsed.path || ''));
       if (!isInside(audioRoot, target) || !fsSync.existsSync(target)) {
-        reject(new Error('Voice Generator backend returned an output outside PanelForge storage or the file is missing.'));
+        reject(new Error('Voice Generator backend returned an output outside JinkyGen AI storage or the file is missing.'));
         return;
       }
       let asset: any = null;
@@ -490,9 +490,9 @@ export function registerVoiceGeneratorServices(app: Express, deps: VoiceGenerato
       const compatibility = Array.isArray(body.engine_compatibility) ? body.engine_compatibility.filter((item: unknown) => item === 'bark' || item === 'xtts') : [];
       if (!compatibility.length) return res.status(400).json({ ok: false, error: 'Select at least one supported engine.' });
       const cloneRelative = String(body.xtts_embedding_path || '').trim();
-      if (cloneRelative && path.isAbsolute(cloneRelative)) return res.status(400).json({ ok: false, error: 'Voice reference paths must be inside PanelForge storage.' });
+      if (cloneRelative && path.isAbsolute(cloneRelative)) return res.status(400).json({ ok: false, error: 'Voice reference paths must be inside JinkyGen AI storage.' });
       const cloneAbsolute = cloneRelative ? path.resolve(audioRoot, cloneRelative) : null;
-      if (cloneAbsolute && (!isInside(cloneRoot, cloneAbsolute) || !fsSync.existsSync(cloneAbsolute))) return res.status(400).json({ ok: false, error: 'The selected reference file is not a valid PanelForge-owned clone sample.' });
+      if (cloneAbsolute && (!isInside(cloneRoot, cloneAbsolute) || !fsSync.existsSync(cloneAbsolute))) return res.status(400).json({ ok: false, error: 'The selected reference file is not a valid JinkyGen AI-owned clone sample.' });
       const speakerNameXtts = String(body.speaker_name_xtts || '').trim();
       if (compatibility.includes('xtts') && !cloneRelative && !speakerNameXtts) return res.status(400).json({ ok: false, error: 'XTTS voices require a model speaker ID or an uploaded reference sample.' });
       const voice = await upsertVoice({
@@ -598,7 +598,7 @@ export function registerVoiceGeneratorServices(app: Express, deps: VoiceGenerato
       if (voice && !voice.engine_compatibility.includes(engine === 'bark' ? 'bark' : 'xtts')) return res.status(400).json({ ok: false, error: 'Selected voice is not compatible with this engine.' });
       const payload = {
         engine, mode: 'standard',
-        text: 'Hello. This is a PanelForge voice preview. The selected voice is ready for speech generation.',
+        text: 'Hello. This is a JinkyGen AI voice preview. The selected voice is ready for speech generation.',
         voice_id: voice?.voice_id,
         voice_preset: voice?.bark_prompt_path || 'v2/en_speaker_6',
         speaker: voice ? (voice.speaker_name_xtts || voice.speaker_name) : undefined,

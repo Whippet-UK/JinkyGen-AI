@@ -665,7 +665,7 @@ export const JinkyProjectManager: React.FC<JinkyProjectManagerProps> = ({ onCont
                 <span>Project Assets <span className="text-slate-500">({assets.length})</span></span>
                 <InfoTooltip label="Project Assets" description="Import supported image, audio, video, or font files (max 50 MB each) into this project, or link exact versions from other studios. Use the Workspace Browser below for UTF-8 text files." />
               </p>
-              <p className="text-[10px] text-slate-500">Choose individual files or a folder you explicitly select; supported media and font assets are copied into this project. You can also link exact-version outputs from other PanelForge studios without duplicating their files. Folder selection does not scan other locations.</p>
+              <p className="text-[10px] text-slate-500">Choose individual files or a folder you explicitly select; supported media and font assets are copied into this project. You can also link exact-version outputs from other JinkyGen AI studios without duplicating their files. Folder selection does not scan other locations.</p>
             </div>
             <label className="inline-flex cursor-pointer items-center gap-1 rounded border border-slate-700 px-2.5 py-1.5 text-[10px] text-slate-200 hover:border-red-400/50">
               <Upload className="h-3 w-3" /> {assetBusy ? 'Working…' : 'Import local assets'}
@@ -722,7 +722,7 @@ export const JinkyProjectManager: React.FC<JinkyProjectManagerProps> = ({ onCont
               ))}
             </div>
           )}
-          {assets.length === 0 && <p className="mt-2 text-[10px] text-slate-500">No assets linked to this project yet. Import local files or link an exact-version asset created by another PanelForge studio.</p>}
+          {assets.length === 0 && <p className="mt-2 text-[10px] text-slate-500">No assets linked to this project yet. Import local files or link an exact-version asset created by another JinkyGen AI studio.</p>}
           {assetBusy && <p className="mt-2 text-[10px] text-slate-500">Copying selected files into project storage and registering them…</p>}
         </div>
       )}

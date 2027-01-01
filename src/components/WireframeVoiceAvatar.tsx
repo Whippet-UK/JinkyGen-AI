@@ -17,7 +17,7 @@ import {
 import { AVATAR_BG, DEFAULT_IMAGE_SRC, type Anchor, type AvatarMode, type AvatarSettings } from './wireframe-avatar/types';
 
 export interface WireframeVoiceAvatarProps {
-  /** PanelForge's TTS <audio>/Audio element. Tapped without changing playback. */
+  /** JinkyGen AI's TTS <audio>/Audio element. Tapped without changing playback. */
   audioElement?: HTMLAudioElement | null;
   /** Any AudioNode from your own Web Audio graph (analysed, not re-routed). */
   audioNode?: AudioNode | null;
@@ -26,7 +26,7 @@ export interface WireframeVoiceAvatarProps {
   /** True while waiting for LLM / TTS output: shows the holographic scan wave. */
   isThinking?: boolean;
   /**
-   * Opt in to wrapping `window.Audio` so the avatar hears speech that PanelForge plays
+   * Opt in to wrapping `window.Audio` so the avatar hears speech that JinkyGen AI plays
    * with `new Audio(blobUrl)` (JinkySpeechQueue) without editing that file.
    */
   autoTapSpeechAudio?: boolean;

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""PanelForge local Bark + XTTS v2 audio backend.
+"""JinkyGen AI local Bark + XTTS v2 audio backend.
 
 Input is one JSON object on stdin. Output is one JSON object on stdout.
 Network access is blocked: Bark and XTTS model files must already be cached locally.
@@ -432,7 +432,7 @@ def bark_generate(text: str, options: dict[str, Any], output_wav: Path, progress
     # types) that require the legacy unpickler. Bark is only used here with
     # its trusted official Suno checkpoints, so explicitly opt out of the
     # safe default for this one-shot Bark process rather than weakening
-    # torch.load globally for the rest of this one-shot PanelForge worker.
+    # torch.load globally for the rest of this one-shot JinkyGen AI worker.
     original_torch_load = torch.load
 
     def bark_torch_load(*args: Any, **kwargs: Any):
@@ -597,7 +597,7 @@ def xtts_generate(text: str, options: dict[str, Any], output_wav: Path, progress
                 if match:
                     speaker = match
                 else:
-                    raise ValueError("XTTS v2 voice '" + speaker_str + "' is not available in the installed model. Refresh the voice inventory and choose a supported speaker; PanelForge will not silently substitute another voice.")
+                    raise ValueError("XTTS v2 voice '" + speaker_str + "' is not available in the installed model. Refresh the voice inventory and choose a supported speaker; JinkyGen AI will not silently substitute another voice.")
             else:
                 speaker = speaker_str
     else:

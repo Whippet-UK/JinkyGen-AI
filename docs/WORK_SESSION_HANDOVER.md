@@ -1,3 +1,17 @@
+## 269. Fix ACE-Step Launch After Folder Move & Clean Remaining User-Facing `PanelForge` Strings (v1.6.609, 2027-01-01)
+
+- **Status:** `COMPLETED & VERIFIED (Linux runtime / TypeScript / Vite / Python)` — Windows live Music Studio ACE-Step test pending user run.
+- **Confirmed on Windows (`v1.6.607` migration completed by user):**
+  - Freed **8.63 GB** (`pip` cache) + **4.39 GB** (`459` SHA-256 hardlinks in `triposr-runtime\venv`) = **13.02 GB freed**.
+  - Moved **169.83 GB** of shared assets (`models\llm`, `models\audio`, `tools\llama.cpp`, `ComfyUI_windows_portable`, `third_party\ACE-Step-1.5`, launchers) + **8.68 GB** `g_env` (NTFS junction at `C:\Gina_AI\g_env`).
+  - Everything works except ACE-Step in Music Studio (`error: uv trampoline failed to canonicalize script path` because `.venv\Scripts\acestep-api.exe` embeds the old `C:\Gina_AI\third_party\ACE-Step-1.5` path).
+- **Fixes implemented:**
+  - `server/services/music-studio-services.ts`: Updated `startAceStepProcess()` to check `C:\JinkyGen-AI` defaults before `C:\Gina_AI` and launch `<root>\.venv\Scripts\python.exe` directly via the `acestep-api` entry point parsed from `pyproject.toml` (falling back to `acestep.api_server:main`), bypassing the stale `uv` `.exe` trampoline completely. Falls back to `uv` or batch launcher only if `.venv\Scripts\python.exe` is absent.
+  - Cleaned **135** remaining user-facing `PanelForge` / `C:/PanelForge` occurrences across **75** active files (`src/`, `server/`, `tools/`, `scripts/`, `music-studio-engine.py`, `gif-story-maker/backend/ai_engine.py`) → **JinkyGen AI** / `C:/JinkyGen-AI`. Updated 2 matching assertions in `tests/voice-generator-services.test.ts`.
+  - **Preserved compatibility-critical tokens** so saved data/settings/existing projects never break: `PANELFORGE_*` `.env` vars, `panelforge.*` `localStorage` keys, `Config/PanelForge/project_meta.json` (restored in `server/services/jinky-game-projects.ts` so existing UE 5.9 projects remain discoverable), `window.PanelForgeJinky` bridge, `PanelForgeDisplayWindowPin`, `PanelForgeRtssReader`, `PanelForgeLiveDisplay`, `managedByPanelForge`, `LICENSES/DOCUMENTATION-LICENSE.md`, `metadata.json`, and historical records.
+- **Validation:** `compile_applet` PASS, `lint_applet` (`tsc --noEmit`) PASS, `py_compile` **86/86 OK**, 38/38 re-run tests PASS (`jinky-game-projects`, `voice-generator-services`, `jinky-music-studio-inventory-adapter`; plus `stream-inject-master`, `tool-armory`, `cua-core`, `jinky-c2c-pipeline`, `jinky-git-repository-services` all PASS). Live Windows ACE-Step test pending user run.
+- **Next step:** User syncs via **GitHub**, runs the 2-line Windows junction command for standalone `uv`/`.bat` use if desired, restarts `Start-JinkyGen-AI.bat`, and clicks Start ACE-Step in Music Studio.
+
 ## 268. Wire Automatic Startup / UI Pip Installs & Python Resolvers to Shared `g_env` (v1.6.608, 2027-01-01)
 
 - **Status:** `COMPLETED & VERIFIED (Linux runtime / TypeScript / Vite)` — Windows batch execution pending user run.

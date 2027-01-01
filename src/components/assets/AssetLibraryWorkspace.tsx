@@ -520,7 +520,7 @@ export function AssetLibraryWorkspace({
               </h2>
               <InfoTooltip
                 label="Creative Asset Library"
-                description="Browse immutable exact-version assets registered by PanelForge studios. Favorites, tags, and notes are stored in a separate sidecar so original files are never modified."
+                description="Browse immutable exact-version assets registered by JinkyGen AI studios. Favorites, tags, and notes are stored in a separate sidecar so original files are never modified."
               />
             </div>
             <p className="mt-0.5 text-xs text-slate-400">
@@ -545,7 +545,7 @@ export function AssetLibraryWorkspace({
             <button
               type="button"
               onClick={() => void openCapabilitiesModal()}
-              title="Inspect declared formats and import/reference/preview/edit/export support for all PanelForge studios"
+              title="Inspect declared formats and import/reference/preview/edit/export support for all JinkyGen AI studios"
               className="flex items-center gap-1.5 rounded-md border border-slate-700 bg-[#141A24] px-2.5 py-1.5 text-xs font-medium text-slate-200 hover:bg-slate-800 cursor-pointer"
             >
               <Layers className="h-3.5 w-3.5 text-sky-400" />
@@ -1296,7 +1296,7 @@ export function AssetLibraryWorkspace({
           <div className="flex max-h-[85vh] w-full max-w-4xl flex-col overflow-hidden rounded-xl border border-slate-700 bg-[#0F131A] shadow-2xl">
             <div className="flex items-center justify-between border-b border-slate-800 px-5 py-3">
               <div>
-                <h3 className="text-sm font-bold text-slate-100">PanelForge Studio Capability Matrix</h3>
+                <h3 className="text-sm font-bold text-slate-100">JinkyGen AI Studio Capability Matrix</h3>
                 <p className="text-[11px] text-slate-400">
                   Declared media types, formats, and import/reference/preview/edit/export support across all studios.
                 </p>

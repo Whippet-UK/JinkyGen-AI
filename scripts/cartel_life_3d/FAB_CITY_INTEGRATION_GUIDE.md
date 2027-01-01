@@ -57,5 +57,5 @@ In UE 5.9 **Content Browser**:
    - `CL_Spawn_CashPallet_Laundromat`, `CL_Spawn_CashPallet_House`, `CL_Spawn_CashPallet_GrowHouse`, `CL_Spawn_CashPallet_Warehouse`, `CL_Spawn_CashPallet_Mansion`
    - `CL_Spawn_Dumpster_Alley`, `CL_Spawn_Dumpster_North`
    - `CL_Spawn_PlayerCar` *(parked flat on the asphalt road)*
-5. Click **File → Save All**, then close Unreal Editor and click **Package .exe** inside PanelForge!
+5. Click **File → Save All**, then close Unreal Editor and click **Package .exe** inside JinkyGen AI!
    - Minimap bounds, car drive limits, safe zones, teleports, and exposure lock **all adjust automatically** to your marker positions.

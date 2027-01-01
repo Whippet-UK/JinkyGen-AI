@@ -1,4 +1,4 @@
-"""Fixed, non-interactive PanelForge Blender primitive preset.
+"""Fixed, non-interactive JinkyGen AI Blender primitive preset.
 
 This script is invoked only by jinky-blender-presets.ts with:
   blender --background --factory-startup --disable-autoexec --python-exit-code 1

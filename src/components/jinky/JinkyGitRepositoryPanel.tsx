@@ -482,7 +482,7 @@ export const JinkyGitRepositoryPanel: React.FC<{ projectId: string; record: (typ
     const token = tokenDraft.trim();
     setTokenDraft('');
     setBusy(true); setError(''); setRemoteAuth(null); setFastForwardPreparation(null); setFastForwardResult(null); setDeliveryApproval(null); setDeliveryResult(null); setPullRequestInspection(null); setCleanupPreparation(null); setCleanupResult(null);
-    beginRun('Authenticated GitHub policy preflight', 'The fine-grained token is sent only to the local PanelForge service. It is not written to history, settings, Git configuration or the remote URL.');
+    beginRun('Authenticated GitHub policy preflight', 'The fine-grained token is sent only to the local JinkyGen AI service. It is not written to history, settings, Git configuration or the remote URL.');
     try {
       const data = await readApi<RemoteAuthSession>(await fetch(base + '/remote/authenticate', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -833,7 +833,7 @@ export const JinkyGitRepositoryPanel: React.FC<{ projectId: string; record: (typ
             {remotePreflight && (
               <div className="mt-3 space-y-2 border-t border-slate-800 pt-2">
                 <p className="text-[9px] font-semibold text-slate-300">G3B authenticated permission and policy check</p>
-                <p className="text-[9px] text-slate-500">Use a fine-grained GitHub token restricted to this repository. Required permissions: Metadata read, Contents read/write, Pull requests read/write and Administration read. Set a short GitHub expiry. The token is held in PanelForge server memory for at most 10 minutes and is never saved to project history, settings or Git configuration.</p>
+                <p className="text-[9px] text-slate-500">Use a fine-grained GitHub token restricted to this repository. Required permissions: Metadata read, Contents read/write, Pull requests read/write and Administration read. Set a short GitHub expiry. The token is held in JinkyGen AI server memory for at most 10 minutes and is never saved to project history, settings or Git configuration.</p>
                 {!remoteAuth ? (
                   <div className="flex flex-wrap items-end gap-2">
                     <label className="min-w-0 flex-1 text-[9px] text-slate-400">Fine-grained GitHub token
@@ -1075,7 +1075,7 @@ export const JinkyGitRepositoryPanel: React.FC<{ projectId: string; record: (typ
           <p className="mt-1 text-[9px] text-slate-300">{recoveryMessage}</p>
           <p className="mt-1 break-all font-mono text-[8px] text-slate-500">{recoverySnapshot.branch} · HEAD {recoverySnapshot.head} · expires in {Math.ceil(recoverySnapshot.expiresInMs / 1000)}s</p>
           <p className="mt-1 text-[9px] text-slate-400">Saved before staging {recoverySnapshot.pathCount} path(s): {recoverySnapshot.paths.join(', ')}</p>
-          <p className="mt-1 text-[9px] text-amber-200">Recovery restores only the exact prior Git index. It does not restore or discard working-tree files. Snapshot is held in server memory for up to 30 minutes and is lost if PanelForge restarts.</p>
+          <p className="mt-1 text-[9px] text-amber-200">Recovery restores only the exact prior Git index. It does not restore or discard working-tree files. Snapshot is held in server memory for up to 30 minutes and is lost if JinkyGen AI restarts.</p>
           {!recoveryApproval && <button type="button" onClick={() => void prepareRecovery()} disabled={busy || !recoveryEligible} className="mt-2 rounded border border-amber-500/40 bg-amber-500/10 px-3 py-1.5 text-[9px] text-amber-100 disabled:opacity-40">Preview index recovery</button>}
           {recoveryApproval && (
             <div className="mt-2 rounded border border-amber-500/30 bg-slate-950/50 p-2">

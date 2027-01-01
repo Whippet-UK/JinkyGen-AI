@@ -1,4 +1,4 @@
-"""Fixed, non-interactive PanelForge Blender image-to-GLB / reference setup script.
+"""Fixed, non-interactive JinkyGen AI Blender image-to-GLB / reference setup script.
 
 Invoked only by jinky-blender-image-bridge.ts with:
   blender --background --factory-startup --disable-autoexec --python-exit-code 1
