@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import {
   ArrowUp,
   Brain,
@@ -34,6 +35,21 @@ import {
   runBrainForceIterations,
   type BrainLayoutVec3,
 } from './secondBrainForceLayout';
+import {
+  DEFAULT_THEME_CONFIG,
+  FOLDER_BACK_Z,
+  FOLDER_FRONT_REST_Z,
+  FOLDER_H,
+  FOLDER_TAB_H,
+  NEON_THEME_PRESETS,
+  buildFileNodeVisual,
+  buildFolderNodeVisual,
+  createSharedHologramAssets,
+  isHeavyModelFile,
+  type BrainNodeVisual,
+  type BrainThemeConfig,
+  type NeonThemePreset,
+} from './secondBrainHologram';
 
 interface JinkySecondBrainViewProps {
   onClose: () => void;
@@ -44,25 +60,17 @@ interface JinkySecondBrainViewProps {
   onToggleMic?: () => void;
 }
 
-type AccentThemeId = 'cyan' | 'magenta' | 'emerald' | 'sky';
 type ColorMode = 'type' | 'heatmap';
-
-const ACCENT_THEMES: Record<AccentThemeId, { label: string; hex: string; dimHex: string; linkHex: string; edgeHighlight: string }> = {
-  cyan: { label: 'Cyan', hex: '#22d3ee', dimHex: '#083344', linkHex: '#155e75', edgeHighlight: '#67e8f9' },
-  magenta: { label: 'Orchid', hex: '#f472b6', dimHex: '#500724', linkHex: '#831843', edgeHighlight: '#f9a8d4' },
-  emerald: { label: 'Emerald', hex: '#34d399', dimHex: '#022c22', linkHex: '#065f46', edgeHighlight: '#6ee7b7' },
-  sky: { label: 'Cobalt', hex: '#38bdf8', dimHex: '#082f49', linkHex: '#075985', edgeHighlight: '#7dd3fc' },
-};
 
 const NODE_TYPE_META: Array<{ type: SecondBrainNodeType; label: string; color: string }> = [
   { type: 'hub', label: 'Hubs', color: '#f8fafc' },
-  { type: 'folder', label: 'Folders', color: '#fb923c' },
+  { type: 'folder', label: 'Folders', color: '#FF0000' },
   { type: 'note', label: 'Notes', color: '#2dd4bf' },
   { type: 'code', label: 'Code', color: '#3b82f6' },
   { type: 'config', label: 'Config', color: '#facc15' },
   { type: 'data', label: 'Data', color: '#f472b6' },
   { type: 'media', label: 'Media', color: '#a78bfa' },
-  { type: 'other', label: 'Files', color: '#64748b' },
+  { type: 'other', label: 'Files', color: '#F79C5F' },
 ];
 
 const NODE_TYPE_COLORS = new Map<SecondBrainNodeType, string>(
@@ -70,10 +78,14 @@ const NODE_TYPE_COLORS = new Map<SecondBrainNodeType, string>(
 );
 
 const _tmpVec = new THREE.Vector3();
+const _tmpVecB = new THREE.Vector3();
+const _tmpMid = new THREE.Vector3();
 const _tmpTarget = new THREE.Vector3();
 const _tmpColor = new THREE.Color();
-const _dimColor = new THREE.Color('#132032');
-const _pathColor = new THREE.Color('#fde047');
+const _tmpFileColor = new THREE.Color();
+const _tmpPathColor = new THREE.Color();
+const _dimEdgeColor = new THREE.Color('#1c1018');
+const _shortestPathColor = new THREE.Color('#fde047');
 
 function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
@@ -89,38 +101,20 @@ function heatmapHex(ratio: number): string {
   return '#fb7185';
 }
 
-function createGlowTexture(): THREE.CanvasTexture {
-  const size = 128;
-  const canvas = document.createElement('canvas');
-  canvas.width = size;
-  canvas.height = size;
-  const ctx = canvas.getContext('2d')!;
-  const grad = ctx.createRadialGradient(size / 2, size / 2, 2, size / 2, size / 2, size / 2);
-  grad.addColorStop(0, 'rgba(255,255,255,0.95)');
-  grad.addColorStop(0.28, 'rgba(255,255,255,0.45)');
-  grad.addColorStop(0.62, 'rgba(255,255,255,0.12)');
-  grad.addColorStop(1, 'rgba(255,255,255,0)');
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, size, size);
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
-}
-
-function createLabelSprite(text: string, emphasize: boolean, maxAnisotropy: number): THREE.Sprite {
+function createHubLabelSprite(text: string, emphasize: boolean, maxAnisotropy: number): THREE.Sprite {
   const label = text.length > 26 ? text.slice(0, 25) + '…' : text;
   const canvas = document.createElement('canvas');
   const fontSize = emphasize ? 34 : 26;
   const ctx = canvas.getContext('2d')!;
   ctx.font = `${emphasize ? '700' : '600'} ${fontSize}px ui-sans-serif, system-ui, -apple-system, sans-serif`;
   const textWidth = Math.ceil(ctx.measureText(label).width);
-  canvas.width = Math.max(64, textWidth + 28);
+  canvas.width = Math.max(64, textWidth + 32);
   canvas.height = fontSize + 20;
   ctx.font = `${emphasize ? '700' : '600'} ${fontSize}px ui-sans-serif, system-ui, -apple-system, sans-serif`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.lineWidth = 6;
-  ctx.strokeStyle = 'rgba(4, 7, 13, 0.92)';
+  ctx.strokeStyle = 'rgba(4, 7, 13, 0.94)';
   ctx.strokeText(label, canvas.width / 2, canvas.height / 2);
   ctx.fillStyle = emphasize ? '#ffffff' : '#e2e8f0';
   ctx.fillText(label, canvas.width / 2, canvas.height / 2);
@@ -135,9 +129,9 @@ function createLabelSprite(text: string, emphasize: boolean, maxAnisotropy: numb
     depthWrite: false,
   });
   const sprite = new THREE.Sprite(material);
-  const scale = emphasize ? 0.095 : 0.072;
+  const scale = emphasize ? 0.095 : 0.070;
   sprite.scale.set(canvas.width * scale, canvas.height * scale, 1);
-  sprite.renderOrder = 20;
+  sprite.renderOrder = 22;
   return sprite;
 }
 
@@ -177,7 +171,9 @@ export const JinkySecondBrainView: React.FC<JinkySecondBrainViewProps> = ({
   const [showParticleFlow, setShowParticleFlow] = useState(true);
   const [autoRotate, setAutoRotate] = useState(true);
   const [showStarfield, setShowStarfield] = useState(true);
-  const [accentTheme, setAccentTheme] = useState<AccentThemeId>('cyan');
+  const [themeConfig, setThemeConfig] = useState<BrainThemeConfig>(() => ({ ...DEFAULT_THEME_CONFIG }));
+  const [activePresetId, setActivePresetId] = useState<NeonThemePreset['id'] | 'custom'>('crimson');
+  const [openFolderIds, setOpenFolderIds] = useState<Set<string>>(() => new Set());
   const [colorMode, setColorMode] = useState<ColorMode>('type');
   const [hiddenTypes, setHiddenTypes] = useState<Set<SecondBrainNodeType>>(() => new Set());
   const [leftCollapsed, setLeftCollapsed] = useState(false);
@@ -187,12 +183,13 @@ export const JinkySecondBrainView: React.FC<JinkySecondBrainViewProps> = ({
   const graphRef = useRef<SecondBrainGraph | null>(null);
   const selectedIdRef = useRef<string | null>(null);
   const hoveredIdRef = useRef<string | null>(null);
+  const openFolderIdsRef = useRef<Set<string>>(openFolderIds);
   const pathIdsRef = useRef<string[]>([]);
   const showHubLabelsRef = useRef(showHubLabels);
   const showParticleFlowRef = useRef(showParticleFlow);
   const autoRotateRef = useRef(autoRotate);
   const showStarfieldRef = useRef(showStarfield);
-  const accentThemeRef = useRef(accentTheme);
+  const themeConfigRef = useRef<BrainThemeConfig>(themeConfig);
   const colorModeRef = useRef(colorMode);
   const hiddenTypesRef = useRef(hiddenTypes);
 
@@ -252,12 +249,13 @@ export const JinkySecondBrainView: React.FC<JinkySecondBrainViewProps> = ({
   useEffect(() => { graphRef.current = graph; }, [graph]);
   useEffect(() => { selectedIdRef.current = selectedId; sceneApiRef.current?.updateVisualStyles(); }, [selectedId]);
   useEffect(() => { hoveredIdRef.current = hoveredId; sceneApiRef.current?.updateVisualStyles(); }, [hoveredId]);
+  useEffect(() => { openFolderIdsRef.current = openFolderIds; sceneApiRef.current?.updateVisualStyles(); }, [openFolderIds]);
   useEffect(() => { pathIdsRef.current = pathIds; sceneApiRef.current?.updateVisualStyles(); }, [pathIds]);
   useEffect(() => { showHubLabelsRef.current = showHubLabels; sceneApiRef.current?.updateVisualStyles(); }, [showHubLabels]);
   useEffect(() => { showParticleFlowRef.current = showParticleFlow; sceneApiRef.current?.updateVisualStyles(); }, [showParticleFlow]);
   useEffect(() => { autoRotateRef.current = autoRotate; }, [autoRotate]);
   useEffect(() => { showStarfieldRef.current = showStarfield; sceneApiRef.current?.updateVisualStyles(); }, [showStarfield]);
-  useEffect(() => { accentThemeRef.current = accentTheme; sceneApiRef.current?.updateVisualStyles(); }, [accentTheme]);
+  useEffect(() => { themeConfigRef.current = themeConfig; sceneApiRef.current?.updateVisualStyles(); }, [themeConfig]);
   useEffect(() => { colorModeRef.current = colorMode; sceneApiRef.current?.updateVisualStyles(); }, [colorMode]);
   useEffect(() => { hiddenTypesRef.current = hiddenTypes; sceneApiRef.current?.updateVisualStyles(); }, [hiddenTypes]);
 
@@ -266,6 +264,7 @@ export const JinkySecondBrainView: React.FC<JinkySecondBrainViewProps> = ({
     setScanError(null);
     setSelectedId(null);
     setPathEndId(null);
+    setOpenFolderIds(new Set());
     setFileContent(null);
     setFileError(null);
     try {
@@ -405,8 +404,18 @@ export const JinkySecondBrainView: React.FC<JinkySecondBrainViewProps> = ({
       sceneApiRef.current?.focusNode(nodeId);
       return;
     }
+    const clickedNode = graphRef.current?.nodes.find((item) => item.id === nodeId);
+    const wasSelected = selectedIdRef.current === nodeId;
     setPathEndId(null);
     setSelectedId(nodeId);
+    if (clickedNode && !clickedNode.isFile) {
+      setOpenFolderIds((prev) => {
+        const next = new Set(prev);
+        if (wasSelected && next.has(nodeId)) next.delete(nodeId);
+        else next.add(nodeId);
+        return next;
+      });
+    }
     sceneApiRef.current?.focusNode(nodeId);
   }, []);
 
@@ -458,30 +467,38 @@ export const JinkySecondBrainView: React.FC<JinkySecondBrainViewProps> = ({
       cameraGoalRef.current = null;
     });
 
-    // Warm/cool lighting rig so spheres have subtle 3D shading and glowing contrast.
-    const hemiLight = new THREE.HemisphereLight('#a5d8ff', '#0b1020', 0.9);
+    // Procedural environment reflections for dark translucent holographic glass
+    const pmremGenerator = new THREE.PMREMGenerator(renderer);
+    const roomEnv = new RoomEnvironment();
+    const envTarget = pmremGenerator.fromScene(roomEnv, 0.04);
+    scene.environment = envTarget.texture;
+    roomEnv.dispose();
+    pmremGenerator.dispose();
+
+    // Lighting rig tuned for translucent dark glass and glowing neon outlines
+    const hemiLight = new THREE.HemisphereLight('#cbd5e1', '#090d16', 0.85);
     scene.add(hemiLight);
-    const keyLight = new THREE.DirectionalLight('#fff5e6', 1.45);
-    keyLight.position.set(80, 120, 90);
+    const keyLight = new THREE.DirectionalLight('#fff4eb', 1.25);
+    keyLight.position.set(70, 110, 95);
     scene.add(keyLight);
-    const rimLight = new THREE.DirectionalLight('#38bdf8', 0.75);
+    const rimLight = new THREE.DirectionalLight('#ff6b6b', 0.65);
     rimLight.position.set(-90, -40, -100);
     scene.add(rimLight);
 
-    // Starfield background.
-    const starCount = 1400;
+    // Starfield background
+    const starCount = 1350;
     const starPos = new Float32Array(starCount * 3);
     const starColors = new Float32Array(starCount * 3);
     for (let i = 0; i < starCount; i += 1) {
-      const r = 190 + Math.random() * 320;
+      const r = 195 + Math.random() * 320;
       const theta = Math.random() * Math.PI * 2;
       const phi = Math.acos(2 * Math.random() - 1);
       starPos[i * 3] = r * Math.sin(phi) * Math.cos(theta);
       starPos[i * 3 + 1] = r * Math.cos(phi);
       starPos[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
       const tint = Math.random();
-      const c = tint > 0.75 ? new THREE.Color('#7dd3fc') : tint > 0.5 ? new THREE.Color('#cbd5e1') : new THREE.Color('#e2e8f0');
-      const dim = 0.45 + Math.random() * 0.55;
+      const c = tint > 0.78 ? new THREE.Color('#fca5a5') : tint > 0.52 ? new THREE.Color('#cbd5e1') : new THREE.Color('#e2e8f0');
+      const dim = 0.42 + Math.random() * 0.55;
       starColors[i * 3] = c.r * dim;
       starColors[i * 3 + 1] = c.g * dim;
       starColors[i * 3 + 2] = c.b * dim;
@@ -490,43 +507,53 @@ export const JinkySecondBrainView: React.FC<JinkySecondBrainViewProps> = ({
     starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
     starGeo.setAttribute('color', new THREE.BufferAttribute(starColors, 3));
     const starMat = new THREE.PointsMaterial({
-      size: 1.35,
+      size: 1.3,
       vertexColors: true,
       transparent: true,
-      opacity: 0.72,
+      opacity: 0.66,
       depthWrite: false,
     });
     const starPoints = new THREE.Points(starGeo, starMat);
     scene.add(starPoints);
 
-    const glowTexture = createGlowTexture();
-    const sphereGeo = new THREE.SphereGeometry(1, 20, 14);
+    const hologramAssets = createSharedHologramAssets();
     const graphGroup = new THREE.Group();
     scene.add(graphGroup);
 
-    const nodeMeshes = new Map<string, THREE.Mesh>();
-    const nodeHalos = new Map<string, THREE.Sprite>();
+    const nodeVisuals = new Map<string, BrainNodeVisual>();
     const labelSprites = new Map<string, THREE.Sprite>();
+    const childrenByParent = new Map<string, string[]>();
+    const nodeById = new Map<string, SecondBrainNode>();
     let hubIds = new Set<string>();
-    let lineSegments: THREE.LineSegments | null = null;
+    let inactiveLines: THREE.LineSegments | null = null;
+    let activeLines: THREE.LineSegments | null = null;
+    const activeTubeGroup = new THREE.Group();
+    graphGroup.add(activeTubeGroup);
     let flowPoints: THREE.Points | null = null;
     let flowProgress: Float32Array = new Float32Array(0);
     let flowSpeeds: Float32Array = new Float32Array(0);
     let flowEdges: Array<{ source: string; target: string }> = [];
     let raycastTargets: THREE.Object3D[] = [];
     let maxDegree = 1;
+    let lastTubeSignature = '';
+
+    const clearActiveTubes = () => {
+      for (const child of [...activeTubeGroup.children]) {
+        if (child instanceof THREE.Mesh) {
+          child.geometry.dispose();
+          (child.material as THREE.Material).dispose();
+        }
+        activeTubeGroup.remove(child);
+      }
+      lastTubeSignature = '';
+    };
 
     const clearGraphObjects = () => {
-      for (const mesh of nodeMeshes.values()) {
-        (mesh.material as THREE.Material).dispose();
-        graphGroup.remove(mesh);
+      for (const visual of nodeVisuals.values()) {
+        visual.dispose();
+        graphGroup.remove(visual.group);
       }
-      nodeMeshes.clear();
-      for (const halo of nodeHalos.values()) {
-        (halo.material as THREE.SpriteMaterial).dispose();
-        graphGroup.remove(halo);
-      }
-      nodeHalos.clear();
+      nodeVisuals.clear();
       for (const sprite of labelSprites.values()) {
         const mat = sprite.material as THREE.SpriteMaterial;
         mat.map?.dispose();
@@ -534,38 +561,130 @@ export const JinkySecondBrainView: React.FC<JinkySecondBrainViewProps> = ({
         graphGroup.remove(sprite);
       }
       labelSprites.clear();
-      if (lineSegments) {
-        lineSegments.geometry.dispose();
-        (lineSegments.material as THREE.Material).dispose();
-        graphGroup.remove(lineSegments);
-        lineSegments = null;
+      if (inactiveLines) {
+        inactiveLines.geometry.dispose();
+        (inactiveLines.material as THREE.Material).dispose();
+        graphGroup.remove(inactiveLines);
+        inactiveLines = null;
       }
+      if (activeLines) {
+        activeLines.geometry.dispose();
+        (activeLines.material as THREE.Material).dispose();
+        graphGroup.remove(activeLines);
+        activeLines = null;
+      }
+      clearActiveTubes();
       if (flowPoints) {
         flowPoints.geometry.dispose();
         (flowPoints.material as THREE.Material).dispose();
         graphGroup.remove(flowPoints);
         flowPoints = null;
       }
+      childrenByParent.clear();
+      nodeById.clear();
       raycastTargets = [];
       flowEdges = [];
     };
 
-    const getNodeBaseColorHex = (node: SecondBrainNode): string => {
-      if (colorModeRef.current === 'heatmap') {
-        return heatmapHex(node.degree / Math.max(1, maxDegree));
+    const computeActiveHierarchy = (focusId: string | null): { activeNodes: Set<string>; ancestorEdges: Array<[string, string]> } => {
+      const activeNodes = new Set<string>();
+      const ancestorEdges: Array<[string, string]> = [];
+      if (!focusId) return { activeNodes, ancestorEdges };
+
+      activeNodes.add(focusId);
+      // Walk UP the parent chain to root
+      let cursor = nodeById.get(focusId);
+      const seenUp = new Set<string>([focusId]);
+      while (cursor && cursor.parentId && !seenUp.has(cursor.parentId)) {
+        seenUp.add(cursor.parentId);
+        activeNodes.add(cursor.parentId);
+        ancestorEdges.push([cursor.parentId, cursor.id]);
+        cursor = nodeById.get(cursor.parentId);
       }
-      return NODE_TYPE_COLORS.get(node.type) ?? '#94a3b8';
+
+      // Walk DOWN descendants
+      const queue: string[] = [focusId];
+      const seenDown = new Set<string>([focusId]);
+      while (queue.length > 0 && seenDown.size < 160) {
+        const current = queue.shift()!;
+        const kids = childrenByParent.get(current);
+        if (!kids) continue;
+        for (const kidId of kids) {
+          if (seenDown.has(kidId)) continue;
+          seenDown.add(kidId);
+          activeNodes.add(kidId);
+          queue.push(kidId);
+        }
+      }
+
+      return { activeNodes, ancestorEdges };
     };
 
-    const updateVisualStyles = () => {
-      const currentGraph = graphRef.current;
-      starPoints.visible = showStarfieldRef.current;
-      if (!currentGraph) return;
+    const rebuildActiveTubes = (
+      focusId: string | null,
+      activePath: string[],
+      ancestorEdges: Array<[string, string]>,
+      pathHex: string,
+      glow: number,
+    ) => {
+      const tubePairs: Array<{ a: string; b: string; isShortest: boolean }> = [];
+      if (activePath.length > 1) {
+        for (let i = 0; i < activePath.length - 1; i += 1) {
+          tubePairs.push({ a: activePath[i], b: activePath[i + 1], isShortest: true });
+        }
+      } else if (focusId) {
+        for (const [parentId, childId] of ancestorEdges) {
+          tubePairs.push({ a: parentId, b: childId, isShortest: false });
+        }
+      }
 
-      const theme = ACCENT_THEMES[accentThemeRef.current];
-      const focusId = selectedIdRef.current ?? hoveredIdRef.current;
+      const capped = tubePairs.slice(0, 22);
+      const signature = `${capped.map((p) => `${p.a}>${p.b}:${p.isShortest ? 1 : 0}`).join('|')}|${pathHex}|${glow.toFixed(2)}`;
+      if (signature === lastTubeSignature) return;
+
+      clearActiveTubes();
+      lastTubeSignature = signature;
+
+      const hidden = hiddenTypesRef.current;
+      for (const pair of capped) {
+        const na = nodeById.get(pair.a);
+        const nb = nodeById.get(pair.b);
+        if (!na || !nb || hidden.has(na.type) || hidden.has(nb.type)) continue;
+        const pa = layoutRef.current.get(pair.a);
+        const pb = layoutRef.current.get(pair.b);
+        if (!pa || !pb) continue;
+        _tmpVec.set(pa.x, pa.y, pa.z);
+        _tmpVecB.set(pb.x, pb.y, pb.z);
+        if (_tmpVec.distanceToSquared(_tmpVecB) < 0.01) continue;
+        _tmpMid.copy(_tmpVec).lerp(_tmpVecB, 0.5);
+        _tmpMid.y += pair.isShortest ? 1.15 : 0.45;
+        const curve = new THREE.QuadraticBezierCurve3(
+          _tmpVec.clone(),
+          _tmpMid.clone(),
+          _tmpVecB.clone(),
+        );
+        const tubeGeo = new THREE.TubeGeometry(curve, 14, pair.isShortest ? 0.17 : 0.11, 6, false);
+        const tubeMat = new THREE.MeshBasicMaterial({
+          color: pair.isShortest ? _shortestPathColor : pathHex,
+          transparent: true,
+          opacity: Math.min(1, (pair.isShortest ? 0.92 : 0.72) * Math.max(0.55, glow)),
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+        });
+        const tube = new THREE.Mesh(tubeGeo, tubeMat);
+        tube.renderOrder = 3;
+        activeTubeGroup.add(tube);
+      }
+    };
+
+    const syncPathlines = () => {
+      const currentGraph = graphRef.current;
+      if (!currentGraph || !inactiveLines || !activeLines) return;
+
+      const theme = themeConfigRef.current;
+      const glow = theme.neonGlowIntensity;
+      const focusId = hoveredIdRef.current ?? selectedIdRef.current;
       const activePath = pathIdsRef.current;
-      const pathSet = new Set(activePath);
       const pathEdgeKeys = new Set<string>();
       for (let i = 0; i < activePath.length - 1; i += 1) {
         const a = activePath[i];
@@ -573,115 +692,241 @@ export const JinkySecondBrainView: React.FC<JinkySecondBrainViewProps> = ({
         pathEdgeKeys.add(a < b ? `${a}|${b}` : `${b}|${a}`);
       }
 
-      const neighborSet = new Set<string>();
+      const { activeNodes, ancestorEdges } = computeActiveHierarchy(focusId);
+      const hidden = hiddenTypesRef.current;
+
+      const inPosAttr = inactiveLines.geometry.getAttribute('position') as THREE.BufferAttribute;
+      const inColAttr = inactiveLines.geometry.getAttribute('color') as THREE.BufferAttribute;
+      const inPos = inPosAttr.array as Float32Array;
+      const inCol = inColAttr.array as Float32Array;
+
+      const acPosAttr = activeLines.geometry.getAttribute('position') as THREE.BufferAttribute;
+      const acColAttr = activeLines.geometry.getAttribute('color') as THREE.BufferAttribute;
+      const acPos = acPosAttr.array as Float32Array;
+      const acCol = acColAttr.array as Float32Array;
+
+      _tmpPathColor.set(theme.pathlineColor);
+      let inCount = 0;
+      let acCount = 0;
+
+      for (let i = 0; i < currentGraph.edges.length; i += 1) {
+        const edge = currentGraph.edges[i];
+        const srcNode = nodeById.get(edge.source);
+        const dstNode = nodeById.get(edge.target);
+        if (!srcNode || !dstNode || hidden.has(srcNode.type) || hidden.has(dstNode.type)) continue;
+        const a = layoutRef.current.get(edge.source);
+        const b = layoutRef.current.get(edge.target);
+        if (!a || !b) continue;
+
+        const key = edge.source < edge.target ? `${edge.source}|${edge.target}` : `${edge.target}|${edge.source}`;
+        const isShortest = pathEdgeKeys.has(key);
+        const isDirect = Boolean(focusId && (edge.source === focusId || edge.target === focusId));
+        const isHierarchy = Boolean(focusId && activeNodes.has(edge.source) && activeNodes.has(edge.target));
+        const isActive = isShortest || isDirect || isHierarchy;
+
+        if (isActive) {
+          const idx = acCount * 6;
+          acPos[idx] = a.x; acPos[idx + 1] = a.y; acPos[idx + 2] = a.z;
+          acPos[idx + 3] = b.x; acPos[idx + 4] = b.y; acPos[idx + 5] = b.z;
+          _tmpColor.copy(isShortest ? _shortestPathColor : _tmpPathColor);
+          const mult = isShortest ? 1.0 : Math.min(1.35, 0.85 + glow * 0.35);
+          acCol[idx] = Math.min(1, _tmpColor.r * mult);
+          acCol[idx + 1] = Math.min(1, _tmpColor.g * mult);
+          acCol[idx + 2] = Math.min(1, _tmpColor.b * mult);
+          acCol[idx + 3] = acCol[idx];
+          acCol[idx + 4] = acCol[idx + 1];
+          acCol[idx + 5] = acCol[idx + 2];
+          acCount += 1;
+        } else {
+          const idx = inCount * 6;
+          inPos[idx] = a.x; inPos[idx + 1] = a.y; inPos[idx + 2] = a.z;
+          inPos[idx + 3] = b.x; inPos[idx + 4] = b.y; inPos[idx + 5] = b.z;
+          if (focusId) {
+            _tmpColor.copy(_tmpPathColor).lerp(_dimEdgeColor, 0.45);
+          } else {
+            _tmpColor.copy(_tmpPathColor);
+          }
+          inCol[idx] = _tmpColor.r;
+          inCol[idx + 1] = _tmpColor.g;
+          inCol[idx + 2] = _tmpColor.b;
+          inCol[idx + 3] = _tmpColor.r;
+          inCol[idx + 4] = _tmpColor.g;
+          inCol[idx + 5] = _tmpColor.b;
+          inCount += 1;
+        }
+      }
+
+      inactiveLines.geometry.setDrawRange(0, inCount * 2);
+      inPosAttr.needsUpdate = true;
+      inColAttr.needsUpdate = true;
+      (inactiveLines.material as THREE.LineBasicMaterial).opacity = 0.25;
+
+      activeLines.geometry.setDrawRange(0, acCount * 2);
+      acPosAttr.needsUpdate = true;
+      acColAttr.needsUpdate = true;
+      (activeLines.material as THREE.LineBasicMaterial).opacity = 1.0;
+
+      rebuildActiveTubes(focusId, activePath, ancestorEdges, theme.pathlineColor, glow);
+    };
+
+    const updateVisualStyles = () => {
+      const currentGraph = graphRef.current;
+      starPoints.visible = showStarfieldRef.current;
+      if (!currentGraph) return;
+
+      const theme = themeConfigRef.current;
+      const glow = theme.neonGlowIntensity;
+      const glassOp = theme.glassOpacity;
+      const focusId = hoveredIdRef.current ?? selectedIdRef.current;
+      const activePath = pathIdsRef.current;
+      const pathSet = new Set(activePath);
+      const openIds = openFolderIdsRef.current;
+      const { activeNodes } = computeActiveHierarchy(focusId);
+
+      // Include direct graph neighbors (imports/wikilinks/tags) in active set
+      const relatedSet = new Set<string>(activeNodes);
       if (focusId) {
-        neighborSet.add(focusId);
+        relatedSet.add(focusId);
         for (const edge of currentGraph.edges) {
-          if (edge.source === focusId) neighborSet.add(edge.target);
-          else if (edge.target === focusId) neighborSet.add(edge.source);
+          if (edge.source === focusId) relatedSet.add(edge.target);
+          else if (edge.target === focusId) relatedSet.add(edge.source);
         }
       }
 
       const hidden = hiddenTypesRef.current;
       const showAllLabels = showHubLabelsRef.current;
+      const isHeatmap = colorModeRef.current === 'heatmap';
+
+      _tmpFileColor.set(theme.fileCardAccent);
 
       for (const node of currentGraph.nodes) {
         const visible = !hidden.has(node.type);
-        const mesh = nodeMeshes.get(node.id);
-        const halo = nodeHalos.get(node.id);
-        if (!mesh || !halo) continue;
-        mesh.visible = visible;
-        halo.visible = visible;
-        if (!visible) continue;
+        const visual = nodeVisuals.get(node.id);
+        if (!visual) continue;
+        visual.group.visible = visible;
+        if (!visible) {
+          const sp = labelSprites.get(node.id);
+          if (sp) sp.visible = false;
+          continue;
+        }
 
         const isPathNode = pathSet.has(node.id);
-        const isFocus = node.id === focusId;
-        const isRelated = !focusId || neighborSet.has(node.id) || isPathNode;
-        const mat = mesh.material as THREE.MeshStandardMaterial;
-        const haloMat = halo.material as THREE.SpriteMaterial;
+        const isHovered = node.id === hoveredIdRef.current;
+        const isSelected = node.id === selectedIdRef.current;
+        const isOpen = openIds.has(node.id);
+        const isRelated = !focusId || relatedSet.has(node.id) || isPathNode;
+        const dimFactor = isRelated ? 1 : 0.28;
 
-        const baseHex = isPathNode && activePath.length > 1 ? '#fde047' : getNodeBaseColorHex(node);
-        _tmpColor.set(baseHex);
-        if (isRelated) {
-          mat.color.copy(_tmpColor);
-          mat.emissive.copy(_tmpColor);
-          mat.emissiveIntensity = isFocus || isPathNode ? 1.15 : node.type === 'hub' ? 0.65 : 0.42;
-          mat.opacity = 1;
-          haloMat.color.copy(_tmpColor);
-          haloMat.opacity = isFocus || isPathNode ? 0.72 : node.type === 'hub' ? 0.42 : 0.24;
-        } else {
-          mat.color.copy(_dimColor);
-          mat.emissive.copy(_dimColor);
-          mat.emissiveIntensity = 0.08;
-          mat.opacity = 0.22;
-          haloMat.opacity = 0.04;
-        }
+        if (visual.kind === 'folder') {
+          const hexColor = isPathNode && activePath.length > 1
+            ? '#fde047'
+            : isHeatmap
+              ? heatmapHex(node.degree / Math.max(1, maxDegree))
+              : theme.folderNeonEdge;
+          _tmpColor.set(hexColor);
+          const edgeBoost = isHovered || isSelected || isOpen ? 1.45 : isPathNode ? 1.3 : 1.0;
 
-        const wantLabel =
-          (node.id === hoveredIdRef.current)
-          || node.id === selectedIdRef.current
-          || isPathNode
-          || (showAllLabels && hubIds.has(node.id))
-          || (Boolean(focusId) && neighborSet.has(node.id) && node.degree >= 3);
+          visual.backGlassMat.opacity = glassOp * (isRelated ? 1 : 0.55);
+          visual.frontGlassMat.opacity = Math.min(0.96, (glassOp + 0.04) * (isRelated ? 1 : 0.55));
+          visual.backGlassMat.emissive.copy(_tmpColor);
+          visual.frontGlassMat.emissive.copy(_tmpColor);
+          visual.backGlassMat.emissiveIntensity = (0.09 * glow * edgeBoost) * dimFactor;
+          visual.frontGlassMat.emissiveIntensity = (0.14 * glow * edgeBoost) * dimFactor;
 
-        let sprite = labelSprites.get(node.id);
-        if (wantLabel && !sprite) {
-          sprite = createLabelSprite(node.name, isFocus || isPathNode || node.depth === 0, maxAnisotropy);
-          const pos = layoutRef.current.get(node.id);
-          const radius = mesh.scale.x;
-          if (pos) sprite.position.set(pos.x, pos.y + radius + 1.9, pos.z);
-          labelSprites.set(node.id, sprite);
-          graphGroup.add(sprite);
-        }
-        if (sprite) {
-          sprite.visible = visible && wantLabel;
-          (sprite.material as THREE.SpriteMaterial).opacity = isRelated ? 0.96 : 0.18;
-        }
-      }
+          visual.backEdgeMat.color.copy(_tmpColor);
+          visual.frontEdgeMat.color.copy(_tmpColor);
+          visual.backEdgeMat.opacity = Math.min(1, (0.70 * glow * edgeBoost) * dimFactor);
+          visual.frontEdgeMat.opacity = Math.min(1, (0.88 * glow * edgeBoost) * dimFactor);
+          visual.tabBarMat.color.copy(_tmpColor);
+          visual.tabBarMat.opacity = Math.min(1, (0.92 * glow * edgeBoost) * dimFactor);
+          visual.railMat.color.copy(_tmpColor);
+          visual.railMat.opacity = Math.min(0.9, (0.36 * glow * edgeBoost) * dimFactor);
+          visual.tabLabelMat.opacity = isRelated ? 0.98 : 0.30;
+          visual.frontLabelMat.opacity = isRelated ? 0.92 : 0.25;
 
-      if (lineSegments) {
-        const colAttr = lineSegments.geometry.getAttribute('color') as THREE.BufferAttribute;
-        const arr = colAttr.array as Float32Array;
-        const dimEdge = new THREE.Color('#0c1524');
-        const linkBase = new THREE.Color(theme.linkHex);
-        const linkHi = new THREE.Color(theme.edgeHighlight);
-        const nodeById = new Map(currentGraph.nodes.map((node) => [node.id, node]));
+          visual.haloMat.color.copy(_tmpColor);
+          visual.haloMat.opacity = Math.min(0.75, ((visual.isHub ? 0.34 : 0.18) * glow * edgeBoost) * dimFactor);
 
-        for (let i = 0; i < currentGraph.edges.length; i += 1) {
-          const edge = currentGraph.edges[i];
-          const srcNode = nodeById.get(edge.source);
-          const dstNode = nodeById.get(edge.target);
-          const visible = Boolean(srcNode && dstNode && !hidden.has(srcNode.type) && !hidden.has(dstNode.type));
-          const key = edge.source < edge.target ? `${edge.source}|${edge.target}` : `${edge.target}|${edge.source}`;
-          const isPathEdge = pathEdgeKeys.has(key);
-          const isConnected = focusId && (edge.source === focusId || edge.target === focusId);
-
-          if (!visible) {
-            _tmpColor.set('#04070d');
-          } else if (isPathEdge) {
-            _tmpColor.copy(_pathColor);
-          } else if (isConnected) {
-            _tmpColor.copy(linkHi);
-          } else if (focusId) {
-            _tmpColor.copy(dimEdge);
-          } else {
-            _tmpColor.copy(linkBase);
+          for (const inner of visual.innerCards) {
+            inner.glassMat.emissive.copy(_tmpFileColor);
+            inner.glassMat.emissiveIntensity = ((inner.isHeavy ? 0.36 : 0.18) * glow * (isOpen ? 1.35 : 1)) * dimFactor;
+            inner.glassMat.opacity = Math.min(0.9, (glassOp + (inner.isHeavy ? 0.20 : 0.08)) * (isOpen ? 1.1 : 0.9));
+            inner.edgeMat.color.copy(_tmpFileColor);
+            inner.edgeMat.opacity = Math.min(1, ((inner.isHeavy ? 0.96 : 0.72) * glow * (isOpen ? 1.3 : 1)) * dimFactor);
+            inner.barMat.color.copy(_tmpFileColor);
+            inner.barMat.opacity = Math.min(1, (0.90 * glow * (isOpen ? 1.2 : 1)) * dimFactor);
           }
-          const idx = i * 6;
-          arr[idx] = _tmpColor.r;
-          arr[idx + 1] = _tmpColor.g;
-          arr[idx + 2] = _tmpColor.b;
-          arr[idx + 3] = _tmpColor.r;
-          arr[idx + 4] = _tmpColor.g;
-          arr[idx + 5] = _tmpColor.b;
+
+          const wantHubLabel =
+            isHovered
+            || isSelected
+            || isPathNode
+            || (showAllLabels && hubIds.has(node.id));
+          let sprite = labelSprites.get(node.id);
+          if (wantHubLabel && !sprite) {
+            sprite = createHubLabelSprite(node.name, isSelected || isPathNode || node.depth === 0, maxAnisotropy);
+            const pos = layoutRef.current.get(node.id);
+            if (pos) {
+              sprite.position.set(pos.x, pos.y + (FOLDER_H * 0.5 + FOLDER_TAB_H) * visual.baseScale + 1.85, pos.z);
+            }
+            labelSprites.set(node.id, sprite);
+            graphGroup.add(sprite);
+          }
+          if (sprite) {
+            sprite.visible = wantHubLabel;
+            (sprite.material as THREE.SpriteMaterial).opacity = isRelated ? 0.96 : 0.22;
+          }
+        } else {
+          // Leaf glass data card or heavy .gguf/.safetensors model block
+          const hexColor = isPathNode && activePath.length > 1
+            ? '#fde047'
+            : isHeatmap
+              ? heatmapHex(node.degree / Math.max(1, maxDegree))
+              : theme.fileCardAccent;
+          _tmpColor.set(hexColor);
+          const focusBoost = isHovered || isSelected ? 1.45 : isPathNode ? 1.3 : 1.0;
+
+          visual.glassMat.opacity = Math.min(0.95, (glassOp + (visual.isHeavy ? 0.22 : 0.08)) * (isRelated ? 1 : 0.50));
+          visual.glassMat.emissive.copy(_tmpColor);
+          visual.glassMat.emissiveIntensity = ((visual.isHeavy ? 0.36 : 0.14) * glow * focusBoost) * dimFactor;
+          visual.edgeMat.color.copy(_tmpColor);
+          visual.edgeMat.opacity = Math.min(1, ((visual.isHeavy ? 0.98 : 0.80) * glow * focusBoost) * dimFactor);
+          visual.barMat.color.copy(_tmpColor);
+          visual.barMat.opacity = Math.min(1, (0.95 * glow * focusBoost) * dimFactor);
+          visual.labelMat.opacity = isRelated ? 0.96 : 0.28;
+          if (visual.coreMat) {
+            visual.coreMat.color.copy(_tmpColor);
+            visual.coreMat.emissive.copy(_tmpColor);
+            visual.coreMat.emissiveIntensity = (0.62 * glow * focusBoost) * dimFactor;
+            visual.coreMat.opacity = isRelated ? 0.30 : 0.08;
+          }
+          visual.haloMat.color.copy(_tmpColor);
+          visual.haloMat.opacity = Math.min(0.75, ((visual.isHeavy ? 0.42 : 0.15) * glow * focusBoost) * dimFactor);
+
+          const wantCardLabel = isHovered || isSelected || isPathNode;
+          let sprite = labelSprites.get(node.id);
+          if (wantCardLabel && !sprite) {
+            sprite = createHubLabelSprite(node.name, isSelected || isPathNode, maxAnisotropy);
+            const pos = layoutRef.current.get(node.id);
+            if (pos) sprite.position.set(pos.x, pos.y + visual.baseScale * 1.1 + 1.5, pos.z);
+            labelSprites.set(node.id, sprite);
+            graphGroup.add(sprite);
+          }
+          if (sprite) {
+            sprite.visible = wantCardLabel;
+            (sprite.material as THREE.SpriteMaterial).opacity = isRelated ? 0.96 : 0.22;
+          }
         }
-        colAttr.needsUpdate = true;
       }
+
+      syncPathlines();
 
       if (flowPoints) {
         flowPoints.visible = showParticleFlowRef.current;
-        (flowPoints.material as THREE.PointsMaterial).color.set(theme.edgeHighlight);
+        (flowPoints.material as THREE.PointsMaterial).color.set(theme.pathlineColor);
+        (flowPoints.material as THREE.PointsMaterial).opacity = Math.min(1, 0.78 * Math.max(0.5, glow));
       }
+      rimLight.color.set(theme.pathlineColor);
     };
 
     const applyPositions = () => {
@@ -689,29 +934,19 @@ export const JinkySecondBrainView: React.FC<JinkySecondBrainViewProps> = ({
       if (!currentGraph) return;
       for (const node of currentGraph.nodes) {
         const pos = layoutRef.current.get(node.id);
-        const mesh = nodeMeshes.get(node.id);
-        const halo = nodeHalos.get(node.id);
+        const visual = nodeVisuals.get(node.id);
         const sprite = labelSprites.get(node.id);
-        if (!pos || !mesh || !halo) continue;
-        mesh.position.set(pos.x, pos.y, pos.z);
-        halo.position.set(pos.x, pos.y, pos.z);
-        if (sprite) sprite.position.set(pos.x, pos.y + mesh.scale.x + 1.9, pos.z);
-      }
-      if (lineSegments) {
-        const posAttr = lineSegments.geometry.getAttribute('position') as THREE.BufferAttribute;
-        const arr = posAttr.array as Float32Array;
-        for (let i = 0; i < currentGraph.edges.length; i += 1) {
-          const edge = currentGraph.edges[i];
-          const a = layoutRef.current.get(edge.source);
-          const b = layoutRef.current.get(edge.target);
-          if (!a || !b) continue;
-          const idx = i * 6;
-          arr[idx] = a.x; arr[idx + 1] = a.y; arr[idx + 2] = a.z;
-          arr[idx + 3] = b.x; arr[idx + 4] = b.y; arr[idx + 5] = b.z;
+        if (!pos || !visual) continue;
+        visual.group.position.set(pos.x, pos.y, pos.z);
+        if (sprite) {
+          const yOff = visual.kind === 'folder'
+            ? (FOLDER_H * 0.5 + FOLDER_TAB_H) * visual.baseScale + 1.85
+            : visual.baseScale * 1.1 + 1.5;
+          sprite.position.set(pos.x, pos.y + yOff, pos.z);
         }
-        posAttr.needsUpdate = true;
-        lineSegments.geometry.computeBoundingSphere();
       }
+      lastTubeSignature = '';
+      syncPathlines();
     };
 
     const fitCamera = () => {
@@ -726,10 +961,10 @@ export const JinkySecondBrainView: React.FC<JinkySecondBrainViewProps> = ({
       if (!pos) return;
       _tmpTarget.set(pos.x, pos.y, pos.z);
       const dir = camera.position.clone().sub(controls.target);
-      if (dir.lengthSq() < 1) dir.set(0, 0.3, 1);
+      if (dir.lengthSq() < 1) dir.set(0, 0.25, 1);
       dir.normalize();
       cameraGoalRef.current = {
-        pos: _tmpTarget.clone().addScaledVector(dir, 34),
+        pos: _tmpTarget.clone().addScaledVector(dir, 26),
         target: _tmpTarget.clone(),
       };
     };
@@ -738,62 +973,83 @@ export const JinkySecondBrainView: React.FC<JinkySecondBrainViewProps> = ({
       clearGraphObjects();
       maxDegree = Math.max(1, ...nextGraph.nodes.map((node) => node.degree));
       hubIds = new Set(nextGraph.hubs.map((hub) => hub.id));
-      nextGraph.nodes.forEach((node) => {
-        if (node.depth === 0 || (node.type === 'hub' && node.degree >= 2)) hubIds.add(node.id);
-      });
 
       for (const node of nextGraph.nodes) {
-        const radius = node.depth === 0
-          ? 3.1
-          : Math.max(0.85, Math.min(2.7, 0.8 + Math.log2(node.degree + 1) * 0.42));
-        const baseColor = getNodeBaseColorHex(node);
-        const mat = new THREE.MeshStandardMaterial({
-          color: baseColor,
-          emissive: baseColor,
-          emissiveIntensity: node.type === 'hub' ? 0.65 : 0.42,
-          roughness: 0.34,
-          metalness: 0.18,
-          transparent: true,
-          opacity: 1,
-        });
-        const mesh = new THREE.Mesh(sphereGeo, mat);
-        mesh.scale.setScalar(radius);
-        mesh.userData = { nodeId: node.id };
-        nodeMeshes.set(node.id, mesh);
-        raycastTargets.push(mesh);
-        graphGroup.add(mesh);
+        nodeById.set(node.id, node);
+        if (node.depth === 0 || (node.type === 'hub' && node.degree >= 2)) hubIds.add(node.id);
+        if (node.parentId) {
+          const list = childrenByParent.get(node.parentId);
+          if (list) list.push(node.id);
+          else childrenByParent.set(node.parentId, [node.id]);
+        }
+      }
 
-        const haloMat = new THREE.SpriteMaterial({
-          map: glowTexture,
-          color: baseColor,
-          transparent: true,
-          opacity: node.type === 'hub' ? 0.42 : 0.24,
-          blending: THREE.AdditiveBlending,
-          depthWrite: false,
-        });
-        const halo = new THREE.Sprite(haloMat);
-        halo.scale.setScalar(radius * 4.4);
-        nodeHalos.set(node.id, halo);
-        graphGroup.add(halo);
+      // Build direct child file lookup so each folder carries tucked-in inner cards
+      const childFilesByFolder = new Map<string, SecondBrainNode[]>();
+      for (const node of nextGraph.nodes) {
+        if (!node.isFile || !node.parentId) continue;
+        const list = childFilesByFolder.get(node.parentId);
+        if (list) list.push(node);
+        else childFilesByFolder.set(node.parentId, [node]);
+      }
+
+      const theme = themeConfigRef.current;
+      for (const node of nextGraph.nodes) {
+        if (!node.isFile) {
+          const kids = childFilesByFolder.get(node.id) ?? [];
+          const folderVisual = buildFolderNodeVisual(
+            node,
+            kids,
+            hologramAssets,
+            theme,
+            maxAnisotropy,
+            hubIds.has(node.id),
+          );
+          nodeVisuals.set(node.id, folderVisual);
+          raycastTargets.push(folderVisual.hitbox);
+          graphGroup.add(folderVisual.group);
+        } else {
+          const fileVisual = buildFileNodeVisual(node, hologramAssets, theme, maxAnisotropy);
+          nodeVisuals.set(node.id, fileVisual);
+          raycastTargets.push(fileVisual.hitbox);
+          graphGroup.add(fileVisual.group);
+        }
       }
 
       if (nextGraph.edges.length > 0) {
-        const edgePositions = new Float32Array(nextGraph.edges.length * 6);
-        const edgeColors = new Float32Array(nextGraph.edges.length * 6);
-        const lineGeo = new THREE.BufferGeometry();
-        lineGeo.setAttribute('position', new THREE.BufferAttribute(edgePositions, 3));
-        lineGeo.setAttribute('color', new THREE.BufferAttribute(edgeColors, 3));
-        const lineMat = new THREE.LineBasicMaterial({
+        // Inactive pathline layer (0.25 subtle opacity)
+        const inGeo = new THREE.BufferGeometry();
+        inGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(nextGraph.edges.length * 6), 3));
+        inGeo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(nextGraph.edges.length * 6), 3));
+        const inMat = new THREE.LineBasicMaterial({
           vertexColors: true,
           transparent: true,
-          opacity: 0.56,
+          opacity: 0.25,
           depthWrite: false,
         });
-        lineSegments = new THREE.LineSegments(lineGeo, lineMat);
-        graphGroup.add(lineSegments);
+        inactiveLines = new THREE.LineSegments(inGeo, inMat);
+        inactiveLines.frustumCulled = false;
+        inactiveLines.renderOrder = 0;
+        graphGroup.add(inactiveLines);
 
-        // Particle flow sprites gliding along edges.
-        const maxFlow = Math.min(nextGraph.edges.length, 260);
+        // Active hierarchy pathline layer (1.0 boosted neon opacity)
+        const acGeo = new THREE.BufferGeometry();
+        acGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(nextGraph.edges.length * 6), 3));
+        acGeo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(nextGraph.edges.length * 6), 3));
+        const acMat = new THREE.LineBasicMaterial({
+          vertexColors: true,
+          transparent: true,
+          opacity: 1.0,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+        });
+        activeLines = new THREE.LineSegments(acGeo, acMat);
+        activeLines.frustumCulled = false;
+        activeLines.renderOrder = 2;
+        graphGroup.add(activeLines);
+
+        // Glowing data pulses gliding along pathlines
+        const maxFlow = Math.min(nextGraph.edges.length, 240);
         flowEdges = nextGraph.edges.slice(0, maxFlow).map((edge) => ({ source: edge.source, target: edge.target }));
         const flowPos = new Float32Array(maxFlow * 3);
         flowProgress = new Float32Array(maxFlow);
@@ -805,14 +1061,15 @@ export const JinkySecondBrainView: React.FC<JinkySecondBrainViewProps> = ({
         const flowGeo = new THREE.BufferGeometry();
         flowGeo.setAttribute('position', new THREE.BufferAttribute(flowPos, 3));
         const flowMat = new THREE.PointsMaterial({
-          size: 1.45,
-          color: ACCENT_THEMES[accentThemeRef.current].edgeHighlight,
+          size: 1.35,
+          color: theme.pathlineColor,
           transparent: true,
-          opacity: 0.85,
+          opacity: 0.78,
           blending: THREE.AdditiveBlending,
           depthWrite: false,
         });
         flowPoints = new THREE.Points(flowGeo, flowMat);
+        flowPoints.renderOrder = 3;
         graphGroup.add(flowPoints);
       }
 
@@ -823,7 +1080,7 @@ export const JinkySecondBrainView: React.FC<JinkySecondBrainViewProps> = ({
 
     sceneApiRef.current = { rebuildScene, applyPositions, updateVisualStyles, fitCamera, focusNode };
 
-    // Raycasting for click / Shift+Click / hover.
+    // Raycasting for click / Shift+Click / hover
     const raycaster = new THREE.Raycaster();
     const pointer = new THREE.Vector2();
     let pointerDownPos = { x: 0, y: 0 };
@@ -835,7 +1092,7 @@ export const JinkySecondBrainView: React.FC<JinkySecondBrainViewProps> = ({
       pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
       raycaster.setFromCamera(pointer, camera);
       const hits = raycaster.intersectObjects(raycastTargets, false);
-      const visibleHit = hits.find((hit) => hit.object.visible);
+      const visibleHit = hits.find((hit) => hit.object.parent?.visible ?? hit.object.visible);
       return (visibleHit?.object.userData?.nodeId as string | undefined) ?? null;
     };
 
@@ -851,11 +1108,12 @@ export const JinkySecondBrainView: React.FC<JinkySecondBrainViewProps> = ({
       } else if (!event.shiftKey) {
         setPathEndId(null);
         setSelectedId(null);
+        setOpenFolderIds(new Set());
       }
     };
     const onPointerMove = (event: PointerEvent) => {
       const now = performance.now();
-      if (now - lastHoverCheck < 50) return;
+      if (now - lastHoverCheck < 40) return;
       lastHoverCheck = now;
       const hitId = getHitNodeId(event);
       renderer.domElement.style.cursor = hitId ? 'pointer' : 'grab';
@@ -921,18 +1179,85 @@ export const JinkySecondBrainView: React.FC<JinkySecondBrainViewProps> = ({
         }
       }
 
+      // Smooth interactive accordion folder animations & upright camera-facing yaw
+      const hovered = hoveredIdRef.current;
+      const selected = selectedIdRef.current;
+      const openIds = openFolderIdsRef.current;
+      const camX = camera.position.x;
+      const camZ = camera.position.z;
+
+      for (const visual of nodeVisuals.values()) {
+        if (!visual.group.visible) continue;
+        const pos = layoutRef.current.get(visual.nodeId);
+        if (pos) {
+          // Keep every folder & card upright in 3D space while facing the viewer cleanly around Y
+          visual.group.rotation.y = Math.atan2(camX - pos.x, camZ - pos.z);
+        }
+
+        const isHovered = visual.nodeId === hovered;
+        const isSelected = visual.nodeId === selected;
+
+        if (visual.kind === 'folder') {
+          const isOpen = openIds.has(visual.nodeId);
+          // Hover tilts front cover forward ~15° (0.262 rad); Open slides cover forward on Z and fans inner cards
+          const targetTilt = isOpen ? 0.35 : isHovered ? 0.262 : 0;
+          const targetFrontZ = isOpen ? FOLDER_FRONT_REST_Z + 0.78 : FOLDER_FRONT_REST_Z;
+          const targetFan = isOpen ? 1 : 0;
+          const targetScale = visual.baseScale * (isOpen ? 1.12 : isHovered || isSelected ? 1.07 : 1.0);
+
+          visual.currentTilt = THREE.MathUtils.damp(visual.currentTilt, targetTilt, 8.5, dt);
+          visual.currentFrontZ = THREE.MathUtils.damp(visual.currentFrontZ, targetFrontZ, 7.5, dt);
+          visual.currentFan = THREE.MathUtils.damp(visual.currentFan, targetFan, 7.0, dt);
+          visual.currentScale = THREE.MathUtils.damp(visual.currentScale, targetScale, 8.0, dt);
+
+          visual.frontPivot.rotation.x = visual.currentTilt;
+          visual.frontPivot.position.z = visual.currentFrontZ;
+          visual.group.scale.setScalar(visual.currentScale);
+
+          const fan = visual.currentFan;
+          for (let i = 0; i < visual.innerCards.length; i += 1) {
+            const inner = visual.innerCards[i];
+            const frac = inner.count > 1 ? i / (inner.count - 1) : 0.5;
+            const spread = frac - 0.5;
+            const restX = spread * 0.16;
+            const restY = -0.18 + i * 0.035;
+            const restZ = FOLDER_BACK_Z + 0.12 + frac * 0.22;
+
+            // Fan cards smoothly upward and outward like an accordion drawer in local 3D space
+            const openX = spread * 0.92;
+            const openY = 0.22 + frac * 0.88;
+            const openZ = FOLDER_BACK_Z + 0.26 + frac * 0.62;
+            const openRotX = -0.06 + frac * 0.26;
+            const openRotZ = -spread * 0.14;
+
+            inner.group.position.set(
+              restX + (openX - restX) * fan,
+              restY + (openY - restY) * fan,
+              restZ + (openZ - restZ) * fan,
+            );
+            inner.group.rotation.x = openRotX * fan;
+            inner.group.rotation.z = openRotZ * fan;
+          }
+        } else {
+          const targetScale = visual.baseScale * (isSelected ? 1.24 : isHovered ? 1.15 : 1.0);
+          visual.currentScale = THREE.MathUtils.damp(visual.currentScale, targetScale, 8.5, dt);
+          visual.group.scale.setScalar(visual.currentScale);
+        }
+      }
+
       if (flowPoints && flowPoints.visible && flowEdges.length > 0) {
         const attr = flowPoints.geometry.getAttribute('position') as THREE.BufferAttribute;
         const arr = attr.array as Float32Array;
         const hidden = hiddenTypesRef.current;
-        const activeGraph = graphRef.current;
         for (let i = 0; i < flowEdges.length; i += 1) {
           flowProgress[i] += flowSpeeds[i] * dt;
           if (flowProgress[i] > 1) flowProgress[i] -= 1;
           const e = flowEdges[i];
+          const srcNode = nodeById.get(e.source);
+          const dstNode = nodeById.get(e.target);
           const a = layoutRef.current.get(e.source);
           const b = layoutRef.current.get(e.target);
-          if (!a || !b || (activeGraph && hidden.size > 0 && i >= activeGraph.edges.length)) {
+          if (!a || !b || !srcNode || !dstNode || hidden.has(srcNode.type) || hidden.has(dstNode.type)) {
             arr[i * 3] = 0; arr[i * 3 + 1] = -9999; arr[i * 3 + 2] = 0;
             continue;
           }
@@ -971,8 +1296,8 @@ export const JinkySecondBrainView: React.FC<JinkySecondBrainViewProps> = ({
       renderer.domElement.removeEventListener('pointermove', onPointerMove);
       controls.dispose();
       clearGraphObjects();
-      sphereGeo.dispose();
-      glowTexture.dispose();
+      hologramAssets.dispose();
+      envTarget.dispose();
       starGeo.dispose();
       starMat.dispose();
       renderer.dispose();
@@ -998,7 +1323,18 @@ export const JinkySecondBrainView: React.FC<JinkySecondBrainViewProps> = ({
     sceneApiRef.current?.fitCamera();
   };
 
-  const accent = ACCENT_THEMES[accentTheme];
+  const applyNeonPreset = (preset: NeonThemePreset) => {
+    setActivePresetId(preset.id);
+    setThemeConfig({ ...preset.theme });
+  };
+
+  const updateThemeField = <K extends keyof BrainThemeConfig>(key: K, value: BrainThemeConfig[K]) => {
+    setActivePresetId('custom');
+    setThemeConfig((prev) => ({ ...prev, [key]: value }));
+  };
+
+  const accentHex = themeConfig.folderNeonEdge;
+  const accent = { hex: accentHex };
 
   return (
     <div
@@ -1238,9 +1574,26 @@ export const JinkySecondBrainView: React.FC<JinkySecondBrainViewProps> = ({
                     <div className="mt-0.5 break-all font-mono text-[9px] text-slate-400">
                       {selectedNode.relativePath}
                     </div>
-                    <div className="mt-1 flex flex-wrap gap-x-2 text-[9px] text-slate-400">
-                      <span>{selectedNode.isFile ? formatBytes(selectedNode.sizeBytes) : 'Folder'}</span>
+                    <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[9px] text-slate-400">
+                      <span>{selectedNode.isFile ? (isHeavyModelFile(selectedNode) ? `Model · ${formatBytes(selectedNode.sizeBytes)}` : formatBytes(selectedNode.sizeBytes)) : 'Folder'}</span>
                       <span>{selectedNode.degree} links</span>
+                      {!selectedNode.isFile && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setOpenFolderIds((prev) => {
+                              const next = new Set(prev);
+                              if (next.has(selectedNode.id)) next.delete(selectedNode.id);
+                              else next.add(selectedNode.id);
+                              return next;
+                            });
+                          }}
+                          className="rounded border px-1.5 py-0.5 text-[9px] font-medium text-slate-100 hover:bg-slate-800"
+                          style={{ borderColor: `${themeConfig.folderNeonEdge}99` }}
+                        >
+                          {openFolderIds.has(selectedNode.id) ? 'Close drawer' : 'Open drawer'}
+                        </button>
+                      )}
                     </div>
                   </div>
 
@@ -1391,33 +1744,136 @@ export const JinkySecondBrainView: React.FC<JinkySecondBrainViewProps> = ({
               </label>
             </div>
 
-            {/* Theme */}
-            <div className="rounded-md border border-slate-800 bg-[#0b1220] p-2 space-y-1.5">
-              <div className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Theme</div>
-              <div className="grid grid-cols-4 gap-1">
-                {(Object.keys(ACCENT_THEMES) as AccentThemeId[]).map((key) => (
-                  <button
-                    key={key}
-                    type="button"
-                    onClick={() => setAccentTheme(key)}
-                    title={ACCENT_THEMES[key].label}
-                    className={'h-6 rounded border ' + (accentTheme === key ? 'border-white' : 'border-slate-700')}
-                    style={{ background: `linear-gradient(135deg, ${ACCENT_THEMES[key].dimHex} 45%, ${ACCENT_THEMES[key].hex} 100%)` }}
-                  />
-                ))}
+            {/* Neon Color Theme Customizer */}
+            <div className="rounded-md border border-slate-800 bg-[#0b1220] p-2 space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">
+                  Neon Customizer
+                </span>
+                <button
+                  type="button"
+                  onClick={() => applyNeonPreset(NEON_THEME_PRESETS[0])}
+                  className="text-[9px] text-slate-400 hover:text-slate-100"
+                  title="Reset to Crimson Red default theme"
+                >
+                  Reset
+                </button>
               </div>
-              <div className="grid grid-cols-2 gap-1">
+
+              <div className="grid grid-cols-1 gap-1">
+                {NEON_THEME_PRESETS.map((preset) => {
+                  const isActive = activePresetId === preset.id;
+                  return (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      onClick={() => applyNeonPreset(preset)}
+                      className={'flex items-center justify-between gap-2 rounded border px-2 py-1 text-left text-[10px] font-medium transition-colors ' + (isActive ? 'bg-slate-800/90 text-white' : 'border-slate-700/80 bg-[#080d16] text-slate-300 hover:bg-slate-800')}
+                      style={isActive ? { borderColor: preset.swatch } : undefined}
+                    >
+                      <span className="flex items-center gap-1.5">
+                        <span
+                          className="h-2.5 w-2.5 shrink-0 rounded-sm border border-white/25"
+                          style={{ backgroundColor: preset.swatch }}
+                        />
+                        <span>{preset.label}</span>
+                      </span>
+                      <span className="font-mono text-[9px] text-slate-400">
+                        {preset.swatch.toUpperCase()}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="space-y-1.5 border-t border-slate-800/90 pt-2">
+                <label className="flex items-center justify-between gap-2 text-[10px] text-slate-300">
+                  <span>Folder Neon Edge</span>
+                  <span className="flex items-center gap-1.5">
+                    <span className="font-mono text-[9px] text-slate-400 uppercase">{themeConfig.folderNeonEdge}</span>
+                    <input
+                      type="color"
+                      value={themeConfig.folderNeonEdge}
+                      onChange={(event) => updateThemeField('folderNeonEdge', event.target.value)}
+                      className="h-5 w-7 cursor-pointer rounded border border-slate-600 bg-transparent p-0"
+                    />
+                  </span>
+                </label>
+                <label className="flex items-center justify-between gap-2 text-[10px] text-slate-300">
+                  <span>3D Pathline</span>
+                  <span className="flex items-center gap-1.5">
+                    <span className="font-mono text-[9px] text-slate-400 uppercase">{themeConfig.pathlineColor}</span>
+                    <input
+                      type="color"
+                      value={themeConfig.pathlineColor}
+                      onChange={(event) => updateThemeField('pathlineColor', event.target.value)}
+                      className="h-5 w-7 cursor-pointer rounded border border-slate-600 bg-transparent p-0"
+                    />
+                  </span>
+                </label>
+                <label className="flex items-center justify-between gap-2 text-[10px] text-slate-300">
+                  <span>File Card Accent</span>
+                  <span className="flex items-center gap-1.5">
+                    <span className="font-mono text-[9px] text-slate-400 uppercase">{themeConfig.fileCardAccent}</span>
+                    <input
+                      type="color"
+                      value={themeConfig.fileCardAccent}
+                      onChange={(event) => updateThemeField('fileCardAccent', event.target.value)}
+                      className="h-5 w-7 cursor-pointer rounded border border-slate-600 bg-transparent p-0"
+                    />
+                  </span>
+                </label>
+              </div>
+
+              <div className="space-y-1.5 border-t border-slate-800/90 pt-2">
+                <label className="block space-y-0.5 text-[10px] text-slate-300">
+                  <span className="flex items-center justify-between">
+                    <span>Glass Opacity</span>
+                    <span className="font-mono text-[9px] text-slate-400">{Math.round(themeConfig.glassOpacity * 100)}%</span>
+                  </span>
+                  <input
+                    type="range"
+                    min={0.05}
+                    max={0.85}
+                    step={0.01}
+                    value={themeConfig.glassOpacity}
+                    onChange={(event) => updateThemeField('glassOpacity', Number(event.target.value))}
+                    className="w-full"
+                    style={{ accentColor: themeConfig.folderNeonEdge }}
+                  />
+                </label>
+                <label className="block space-y-0.5 text-[10px] text-slate-300">
+                  <span className="flex items-center justify-between">
+                    <span>Neon Glow</span>
+                    <span className="font-mono text-[9px] text-slate-400">{Math.round(themeConfig.neonGlowIntensity * 100)}%</span>
+                  </span>
+                  <input
+                    type="range"
+                    min={0.10}
+                    max={1.50}
+                    step={0.01}
+                    value={themeConfig.neonGlowIntensity}
+                    onChange={(event) => updateThemeField('neonGlowIntensity', Number(event.target.value))}
+                    className="w-full"
+                    style={{ accentColor: themeConfig.pathlineColor }}
+                  />
+                </label>
+              </div>
+
+              <div className="grid grid-cols-2 gap-1 border-t border-slate-800/90 pt-2">
                 <button
                   type="button"
                   onClick={() => setColorMode('type')}
-                  className={'rounded border py-1 text-[10px] font-medium ' + (colorMode === 'type' ? 'border-cyan-400/70 bg-cyan-500/20 text-cyan-100' : 'border-slate-700 bg-[#080d16] text-slate-400 hover:bg-slate-800')}
+                  className={'rounded border py-1 text-[10px] font-medium ' + (colorMode === 'type' ? 'bg-slate-800 text-white' : 'border-slate-700 bg-[#080d16] text-slate-400 hover:bg-slate-800')}
+                  style={colorMode === 'type' ? { borderColor: themeConfig.folderNeonEdge } : undefined}
                 >
-                  By type
+                  Neon Theme
                 </button>
                 <button
                   type="button"
                   onClick={() => setColorMode('heatmap')}
-                  className={'rounded border py-1 text-[10px] font-medium ' + (colorMode === 'heatmap' ? 'border-cyan-400/70 bg-cyan-500/20 text-cyan-100' : 'border-slate-700 bg-[#080d16] text-slate-400 hover:bg-slate-800')}
+                  className={'rounded border py-1 text-[10px] font-medium ' + (colorMode === 'heatmap' ? 'bg-slate-800 text-white' : 'border-slate-700 bg-[#080d16] text-slate-400 hover:bg-slate-800')}
+                  style={colorMode === 'heatmap' ? { borderColor: themeConfig.folderNeonEdge } : undefined}
                 >
                   Heatmap
                 </button>
@@ -1493,7 +1949,7 @@ export const JinkySecondBrainView: React.FC<JinkySecondBrainViewProps> = ({
 
       {/* Bottom control hint */}
       <div className="pointer-events-none absolute bottom-3 left-1/2 z-10 -translate-x-1/2 rounded-full border border-slate-800/80 bg-[#080d16]/85 px-3 py-1 text-[10px] text-slate-400">
-        drag = orbit · scroll = zoom · click = focus · shift+click = trace path · esc = close
+        drag = orbit · scroll = zoom · hover = peek folder · click = open drawer · shift+click = trace path · esc = close
       </div>
 
       {/* Inline PC drive & folder browser */}
