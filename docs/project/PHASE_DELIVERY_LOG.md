@@ -1,3 +1,9 @@
+## v1.6.608 — Route Automatic Pip Installs & Python Resolvers to Shared `g_env` (2027-01-01)
+
+- Wired `server.ts` (`/api/jinky/voice/install` + `resolvePythonBin` + `resolveVoicePythonCandidate`), `Install-JinkyGen-AI.bat` (`[5b/7]`), `music-studio-services.ts`, `voice-generator-services.ts`, and `stream-inject-master.ts` to prefer shared `g_env` (`numpy>=1.26.4,<2` pinned for `g_env` safety); updated `Install-TripoSR.bat` to match Python 3.12 when `g_env` exists (keeping its venv isolated for hardlink dedup); added `JINKY_VOICE_PYTHON` to `Migrate-GinaAI-To-JinkyGenAI.bat`.
+- **Affected files (local pending batch):** `server.ts`, `Install-JinkyGen-AI.bat`, `server/services/music-studio-services.ts`, `server/services/voice-generator-services.ts`, `server/services/stream-inject-master.ts`, `scripts/Install-TripoSR.bat`, `scripts/Migrate-GinaAI-To-JinkyGenAI.bat`, `docs/WORK_SESSION_HANDOVER.md`, `docs/project/PROJECT_CHANGELOG.md`, `docs/project/PHASE_DELIVERY_LOG.md`, `docs/history/INDEX.md`.
+- **Validation:** `compile_applet` PASS, `lint_applet` PASS, 25/25 targeted tests PASS (Windows `.bat` run pending). No dependencies changed.
+
 ## v1.6.607 — All-in-One Migration + Python Space Optimizer (2027-01-01)
 
 - Combined pip cache purge (`8.63 GB`), `C:\Gina_AI` → `C:\JinkyGen-AI` transfer, `g_env` move with NTFS junction (`mklink /J`), SHA-256 verified NTFS hardlink deduplication of `triposr-runtime\venv` against `g_env`, and `.env` (`PYTHON_BIN` → `g_env`) / path updates into `scripts/Migrate-GinaAI-To-JinkyGenAI.bat`.

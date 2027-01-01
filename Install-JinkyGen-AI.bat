@@ -265,21 +265,60 @@ echo [5b/7] Checking Jinky local voice Python packages [kokoro-onnx, faster-whis
 echo   - Source      : https://pypi.org/ [pip install only; pre-downloaded models stay in models\voice]
 echo [5b/7] Checking voice pip packages >> "%LOGFILE%"
 
-set "VOICE_PY=python"
+set "VOICE_PY="
+set "VOICE_NUMPY_SPEC=numpy"
+set "VOICE_IS_GENV=0"
+if exist "%ROOT%\g_env\Scripts\python.exe" (
+  set "VOICE_PY=%ROOT%\g_env\Scripts\python.exe"
+  set "VOICE_IS_GENV=1"
+  set "VOICE_NUMPY_SPEC=numpy>=1.26.4,<2"
+  goto :check_voice_imports
+)
+if exist "C:\JinkyGen-AI\g_env\Scripts\python.exe" (
+  set "VOICE_PY=C:\JinkyGen-AI\g_env\Scripts\python.exe"
+  set "VOICE_IS_GENV=1"
+  set "VOICE_NUMPY_SPEC=numpy>=1.26.4,<2"
+  goto :check_voice_imports
+)
+if exist "C:\Gina_AI\g_env\Scripts\python.exe" (
+  set "VOICE_PY=C:\Gina_AI\g_env\Scripts\python.exe"
+  set "VOICE_IS_GENV=1"
+  set "VOICE_NUMPY_SPEC=numpy>=1.26.4,<2"
+  goto :check_voice_imports
+)
 python --version >nul 2>nul
-if %errorlevel% equ 0 goto :check_voice_imports
+if %errorlevel% equ 0 (
+  set "VOICE_PY=python"
+  goto :check_voice_imports
+)
 py -3 --version >nul 2>nul
 if %errorlevel% neq 0 goto :voice_pip_warn
 set "VOICE_PY=py -3"
 
 :check_voice_imports
-%VOICE_PY% -c "import kokoro_onnx, faster_whisper, numpy" >nul 2>nul
+if "%VOICE_PY%"=="py -3" (
+  py -3 -c "import kokoro_onnx, faster_whisper, numpy" >nul 2>nul
+) else (
+  "%VOICE_PY%" -c "import kokoro_onnx, faster_whisper, numpy" >nul 2>nul
+)
 if %errorlevel% equ 0 goto :voice_pip_ok
 
-echo   - Installing kokoro-onnx, faster-whisper, and numpy via %VOICE_PY%...
-%VOICE_PY% -m pip install --upgrade kokoro-onnx faster-whisper numpy >> "%LOGFILE%" 2>&1
+if "%VOICE_IS_GENV%"=="1" (
+  echo   - Using shared g_env Python: "%VOICE_PY%" [keeping numpy^<2 safe]
+) else (
+  echo   - Installing kokoro-onnx, faster-whisper, and %VOICE_NUMPY_SPEC% via %VOICE_PY%...
+)
+if "%VOICE_PY%"=="py -3" (
+  py -3 -m pip install --upgrade kokoro-onnx faster-whisper "%VOICE_NUMPY_SPEC%" >> "%LOGFILE%" 2>&1
+) else (
+  "%VOICE_PY%" -m pip install --upgrade kokoro-onnx faster-whisper "%VOICE_NUMPY_SPEC%" >> "%LOGFILE%" 2>&1
+)
 if %errorlevel% neq 0 goto :voice_pip_warn
-%VOICE_PY% -c "import kokoro_onnx, faster_whisper, numpy" >nul 2>nul
+if "%VOICE_PY%"=="py -3" (
+  py -3 -c "import kokoro_onnx, faster_whisper, numpy" >nul 2>nul
+) else (
+  "%VOICE_PY%" -c "import kokoro_onnx, faster_whisper, numpy" >nul 2>nul
+)
 if %errorlevel% equ 0 goto :voice_pip_ok
 
 :voice_pip_warn
@@ -288,8 +327,8 @@ echo   [WARN] Voice pip install failed >> "%LOGFILE%"
 goto :voice_pip_done
 
 :voice_pip_ok
-echo   [OK] Python voice packages verified [kokoro-onnx, faster-whisper, numpy].
-echo   [OK] Voice pip packages ready >> "%LOGFILE%"
+echo   [OK] Python voice packages verified [kokoro-onnx, faster-whisper, numpy] in %VOICE_PY%.
+echo   [OK] Voice pip packages ready in %VOICE_PY% >> "%LOGFILE%"
 
 :voice_pip_done
 echo.

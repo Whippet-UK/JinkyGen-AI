@@ -29,7 +29,14 @@ if errorlevel 1 (
 )
 
 set "PY_CMD="
-py -3.11 --version >nul 2>nul && set "PY_CMD=py -3.11"
+if exist "%ROOT%\g_env\Scripts\python.exe" (
+    py -3.12 --version >nul 2>nul && set "PY_CMD=py -3.12"
+    echo [INFO] Shared g_env detected. Keeping TripoSR venv isolated ^(different numpy/transformers^).
+    echo [INFO] Matching Python 3.12 lets scripts\Migrate-GinaAI-To-JinkyGenAI.bat hardlink shared torch files.
+)
+if not defined PY_CMD (
+    py -3.11 --version >nul 2>nul && set "PY_CMD=py -3.11"
+)
 if not defined PY_CMD (
     py -3.10 --version >nul 2>nul && set "PY_CMD=py -3.10"
 )
@@ -40,7 +47,7 @@ if not defined PY_CMD (
     python --version >nul 2>nul && set "PY_CMD=python"
 )
 if not defined PY_CMD (
-    echo [ERROR] Python 3.10/3.11/3.12 was not found. Install Python 3.11 and re-run.
+    echo [ERROR] Python 3.10/3.11/3.12 was not found. Install Python 3.12 and re-run.
     goto :fail
 )
 

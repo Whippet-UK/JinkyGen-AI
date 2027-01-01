@@ -563,6 +563,7 @@ if ((Test-Path -LiteralPath (Join-Path $DestRoot 'scripts\Start_ACEStep_Singing_
 if ($gEnvInDest -or $hasGEnvSrc) {
   $gEnvPy = if ($keepGEnvAtOld) { Join-Path $gEnvSrc 'Scripts\python.exe' } else { Join-Path $gEnvDst 'Scripts\python.exe' }
   $desiredEnv['PYTHON_BIN']             = $gEnvPy
+  $desiredEnv['JINKY_VOICE_PYTHON']     = $gEnvPy
   $desiredEnv['VOICE_GENERATOR_PYTHON'] = $gEnvPy
   $desiredEnv['MUSIC_STUDIO_PYTHON']    = $gEnvPy
   $desiredEnv['GIF_STORY_PYTHON']       = $gEnvPy

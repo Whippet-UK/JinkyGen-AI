@@ -1,3 +1,11 @@
+## v1.6.608 — 2027-01-01 — Route automatic pip installs & compatible Python 3.12 resolvers through shared `g_env`
+
+- **Goal:** Ensure startup scripts and UI install buttons automatically target `C:\JinkyGen-AI\g_env\Scripts\python.exe` (keeping `numpy<2` safe inside `g_env`) without modifying incompatible isolated venvs (`forge-webui`, `ACE-Step`, `ComfyUI`, `GPU Memory Cleaner`).
+- **Affected files:** `server.ts`, `Install-JinkyGen-AI.bat`, `server/services/music-studio-services.ts`, `server/services/voice-generator-services.ts`, `server/services/stream-inject-master.ts`, `scripts/Install-TripoSR.bat`, `scripts/Migrate-GinaAI-To-JinkyGenAI.bat`, `docs/WORK_SESSION_HANDOVER.md`, `docs/project/PROJECT_CHANGELOG.md`, `docs/project/PHASE_DELIVERY_LOG.md`, `docs/history/INDEX.md`.
+- **Changes:** Added shared `g_env` auto-discovery (`GINA_ROOT\g_env`, app-local `g_env`, `C:\JinkyGen-AI\g_env`, `C:\Gina_AI\g_env`) to `server.ts`, `Install-JinkyGen-AI.bat`, `music-studio-services.ts`, `voice-generator-services.ts`, and `stream-inject-master.ts`; pinned `numpy>=1.26.4,<2` when auto-installing voice packages into `g_env`; updated `Install-TripoSR.bat` to prefer Python 3.12 when `g_env` exists (while keeping its venv isolated for hardlink dedup); added `JINKY_VOICE_PYTHON` to `.env` updates in `Migrate-GinaAI-To-JinkyGenAI.bat`.
+- **Dependencies:** No dependencies added, removed, or upgraded.
+- **Validation:** `compile_applet` PASS, `lint_applet` (`tsc --noEmit`) PASS, 25/25 targeted tests PASS; Windows `.bat` runtime check pending user run.
+
 ## v1.6.607 — 2027-01-01 — Combine Gina_AI migration + pip cache purge + g_env junction + TripoSR hardlink dedup
 
 - **Goal:** Give the user one single `.bat` script informed by their real Windows audit (`30.68 GB` across 6 envs + `8.63 GB` pip cache) to migrate `C:\Gina_AI` → `C:\JinkyGen-AI` and reclaim **~13 GB** safely without breaking Forge, ACE-Step, ComfyUI (Python 3.13), or TripoSR (`numpy 2.5.5`).

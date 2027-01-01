@@ -125,9 +125,16 @@ function configuredPython(): { command: string; prefix: string[] } {
   const configured = (process.env.MUSIC_STUDIO_PYTHON || process.env.PYTHON_BIN || '').trim();
   if (configured) return { command: configured.replace(/^"|"$/g, ''), prefix: [] };
   if (process.platform === 'win32') {
-    // Reuse Gina's existing interpreter if present; never install into or alter it.
-    const existingGinaPython = path.join('C:\\Gina_AI', 'g_env', 'Scripts', 'python.exe');
-    if (fs.existsSync(existingGinaPython)) return { command: existingGinaPython, prefix: [] };
+    const ginaRoot = (process.env.GINA_ROOT || '').trim();
+    const candidates = [
+      ginaRoot ? path.join(ginaRoot, 'g_env', 'Scripts', 'python.exe') : '',
+      path.join(__dirname, 'g_env', 'Scripts', 'python.exe'),
+      path.join('C:\\JinkyGen-AI', 'g_env', 'Scripts', 'python.exe'),
+      path.join('C:\\Gina_AI', 'g_env', 'Scripts', 'python.exe'),
+    ].filter(Boolean);
+    for (const candidate of candidates) {
+      if (fs.existsSync(candidate)) return { command: candidate, prefix: [] };
+    }
     return { command: 'py', prefix: ['-3'] };
   }
   return { command: 'python3', prefix: [] };

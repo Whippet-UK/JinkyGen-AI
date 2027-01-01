@@ -25,6 +25,24 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 const execFileAsync = promisify(execFile);
 
+function resolveStreamInjectPython(): string {
+  const configured = (process.env.PYTHON_BIN || '').trim().replace(/^"|"$/g, '');
+  if (configured) return configured;
+  if (process.platform === 'win32') {
+    const ginaRoot = (process.env.GINA_ROOT || '').trim();
+    const candidates = [
+      ginaRoot ? path.join(ginaRoot, 'g_env', 'Scripts', 'python.exe') : '',
+      path.join(process.cwd(), 'g_env', 'Scripts', 'python.exe'),
+      'C:\\JinkyGen-AI\\g_env\\Scripts\\python.exe',
+      'C:\\Gina_AI\\g_env\\Scripts\\python.exe',
+    ].filter(Boolean);
+    const found = candidates.find((p) => fs.existsSync(p));
+    if (found) return found;
+    return 'python';
+  }
+  return 'python3';
+}
+
 const VALID_TRANSITIONS = new Set<MasterTransitionType>([
   'cut',
   'crossfade',
@@ -590,7 +608,7 @@ export async function runMasterAssembly(
   });
 
   const startedMs = Date.now();
-  const pythonBin = process.platform === 'win32' ? 'python' : 'python3';
+  const pythonBin = resolveStreamInjectPython();
   const args = [
     assemblerScriptPath(),
     '--manifest', manifestPath,
@@ -719,7 +737,7 @@ async function pickFilesWithOsDialog(options: {
   ].join('\n');
 
   const payload = JSON.stringify({ multiple: options.multiple, filetypes: filterMap[options.family] });
-  const pythonBin = process.platform === 'win32' ? 'python' : 'python3';
+  const pythonBin = resolveStreamInjectPython();
 
   return new Promise<string[]>((resolve, reject) => {
     const child = spawn(pythonBin, ['-c', script, payload], { stdio: ['ignore', 'pipe', 'pipe'] });

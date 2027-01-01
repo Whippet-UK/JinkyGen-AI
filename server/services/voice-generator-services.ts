@@ -46,11 +46,19 @@ type PythonDiagnostics = {
 const pythonPath = () => {
   const configured = String(process.env.VOICE_GENERATOR_PYTHON || '').trim();
   if (configured) return configured;
-  const ginaRoot = process.env.GINA_ROOT || (process.platform === 'win32' ? 'C:\\Gina_AI' : '');
+  const ginaRoot = (process.env.GINA_ROOT || '').trim();
+  if (process.platform === 'win32') {
+    const candidates = [
+      ginaRoot ? path.join(ginaRoot, 'g_env', 'Scripts', 'python.exe') : '',
+      path.join(process.cwd(), 'g_env', 'Scripts', 'python.exe'),
+      path.join('C:\\JinkyGen-AI', 'g_env', 'Scripts', 'python.exe'),
+      path.join('C:\\Gina_AI', 'g_env', 'Scripts', 'python.exe'),
+    ].filter(Boolean);
+    const found = candidates.find((p) => fsSync.existsSync(p));
+    return found || candidates[0] || '';
+  }
   if (!ginaRoot) return '';
-  return process.platform === 'win32'
-    ? path.join(ginaRoot, 'g_env', 'Scripts', 'python.exe')
-    : path.join(ginaRoot, 'g_env', 'bin', 'python3');
+  return path.join(ginaRoot, 'g_env', 'bin', 'python3');
 };
 
 function localOnly(deps: VoiceGeneratorServicesDeps, req: Request, res: Response): boolean {

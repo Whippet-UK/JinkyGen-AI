@@ -2204,6 +2204,18 @@ function isExecutablePython(candidate: string): boolean {
   return !probe.error && probe.status === 0;
 }
 
+function getSharedGEnvPythonCandidates(): string[] {
+  if (process.platform !== 'win32') return [];
+  const ginaRoot = (process.env.GINA_ROOT || '').trim();
+  const candidates = [
+    ginaRoot ? path.join(ginaRoot, 'g_env', 'Scripts', 'python.exe') : '',
+    path.join(__dirname, 'g_env', 'Scripts', 'python.exe'),
+    'C:\\JinkyGen-AI\\g_env\\Scripts\\python.exe',
+    'C:\\Gina_AI\\g_env\\Scripts\\python.exe',
+  ].filter(Boolean);
+  return Array.from(new Set(candidates)).filter((p) => fs.existsSync(p));
+}
+
 function resolvePythonBin(): string {
   if (cachedPythonBin) return cachedPythonBin;
   const envCandidates = [
@@ -2213,15 +2225,16 @@ function resolvePythonBin(): string {
   ]
     .map((v) => (v || '').trim())
     .filter(Boolean);
+  const sharedGEnvCandidates = getSharedGEnvPythonCandidates();
   const defaultCandidates = process.platform === 'win32' ? ['python', 'python3'] : ['python3', 'python'];
-  const candidates = Array.from(new Set([...envCandidates, ...defaultCandidates]));
+  const candidates = Array.from(new Set([...envCandidates, ...sharedGEnvCandidates, ...defaultCandidates]));
   for (const candidate of candidates) {
     if (isExecutablePython(candidate)) {
       cachedPythonBin = candidate;
       return candidate;
     }
   }
-  const fallback = envCandidates[0] || defaultCandidates[0];
+  const fallback = envCandidates[0] || sharedGEnvCandidates[0] || defaultCandidates[0];
   cachedPythonBin = fallback;
   return fallback;
 }
@@ -2273,6 +2286,11 @@ async function resolveVoicePythonCandidate(options?: { preferPip?: boolean }): P
 
   const envBin = (process.env.JINKY_VOICE_PYTHON || process.env.PYTHON_BIN || process.env.GIF_STORY_PYTHON || '').trim();
   if (envBin) pushUnique(envBin);
+
+  // Prefer the shared Python 3.12 g_env before creating or touching separate system interpreters.
+  for (const sharedPy of getSharedGEnvPythonCandidates()) {
+    pushUnique(sharedPy);
+  }
 
   const venvVoicePython = process.platform === 'win32'
     ? path.join(__dirname, '.venv-voice', 'Scripts', 'python.exe')
@@ -3669,10 +3687,16 @@ async function startServer() {
     }
 
     const pyCand = await resolveVoicePythonCandidate({ preferPip: true });
-    appendDebugLog('Jinky / llama-server', 'info', `Installing CPU voice packages via ${pyCand.label} -m pip install...`);
+    const isSharedGEnv = /(?:^|[\\/])g_env(?:[\\/]|$)/i.test(pyCand.command);
+    const numpySpec = isSharedGEnv ? 'numpy>=1.26.4,<2' : 'numpy';
+    appendDebugLog(
+      'Jinky / llama-server',
+      'info',
+      `Installing CPU voice packages via ${pyCand.label} -m pip install (numpy spec: ${numpySpec}${isSharedGEnv ? '; keeping g_env numpy<2 safe' : ''})...`,
+    );
     const installRes = await execFileCapture(
       pyCand.command,
-      [...pyCand.prefixArgs, '-m', 'pip', 'install', '--upgrade', 'kokoro-onnx', 'faster-whisper', 'numpy'],
+      [...pyCand.prefixArgs, '-m', 'pip', 'install', '--upgrade', 'kokoro-onnx', 'faster-whisper', numpySpec],
       300_000,
     );
     if (installRes.code !== 0) {

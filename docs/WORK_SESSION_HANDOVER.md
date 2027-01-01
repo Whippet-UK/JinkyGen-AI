@@ -1,3 +1,19 @@
+## 268. Wire Automatic Startup / UI Pip Installs & Python Resolvers to Shared `g_env` (v1.6.608, 2027-01-01)
+
+- **Status:** `COMPLETED & VERIFIED (Linux runtime / TypeScript / Vite)` — Windows batch execution pending user run.
+- **User request:** Most `pip install` calls run automatically during startup or from UI buttons, so those paths must know to use `C:\JinkyGen-AI\g_env\Scripts\python.exe` automatically.
+- **Changes implemented:**
+  - `server.ts`: Added `getSharedGEnvPythonCandidates()` (`GINA_ROOT\g_env` → `<app>\g_env` → `C:\JinkyGen-AI\g_env` → `C:\Gina_AI\g_env`) to both `resolvePythonBin()` and `resolveVoicePythonCandidate()`. In `POST /api/jinky/voice/install`, enforced `'numpy>=1.26.4,<2'` when installing into `g_env` so clicking the UI voice-install button never upgrades `g_env`'s `numpy==1.26.4` to `numpy 2.x`.
+  - `Install-JinkyGen-AI.bat`: Updated `[5b/7]` auto voice `pip install` to prefer `%ROOT%\g_env` → `C:\JinkyGen-AI\g_env` → `C:\Gina_AI\g_env` before `python`/`py -3`, pinning `numpy>=1.26.4,<2` for `g_env`.
+  - `server/services/music-studio-services.ts`: Updated `configuredPython()` to check `GINA_ROOT\g_env`, local `g_env`, and `C:\JinkyGen-AI\g_env` before `C:\Gina_AI\g_env`.
+  - `server/services/voice-generator-services.ts`: Updated `pythonPath()` to check `GINA_ROOT\g_env`, `<cwd>\g_env`, and `C:\JinkyGen-AI\g_env` before `C:\Gina_AI\g_env`.
+  - `server/services/stream-inject-master.ts`: Added `resolveStreamInjectPython()` (`PYTHON_BIN` → shared `g_env` → `python`/`python3`) and used it in both Python `spawn()` calls.
+  - `scripts/Install-TripoSR.bat`: Keeps `triposr-runtime\venv` isolated (for its conflicting `numpy`/`transformers`), but prefers `py -3.12` when `g_env` exists so `Migrate-GinaAI-To-JinkyGenAI.bat` can hardlink shared `torch` files.
+  - `scripts/Migrate-GinaAI-To-JinkyGenAI.bat`: Now also writes `JINKY_VOICE_PYTHON` into `.env` alongside `PYTHON_BIN`, `VOICE_GENERATOR_PYTHON`, `MUSIC_STUDIO_PYTHON`, and `GIF_STORY_PYTHON`.
+- **Left untouched intentionally:** Isolated incompatible environments (`forge-webui\venv` `torch 2.3.1+cu121`, `ACE-Step-1.5\.venv` `torch 2.7.1+cu128`, `ComfyUI python_embeded` Python 3.13, `GPU Memory Cleaner\.venv` Python 3.14).
+- **Validation evidence:** `compile_applet` PASS, `lint_applet` (`tsc --noEmit`) PASS, 25/25 targeted tests PASS (`tests/voice-generator-services.test.ts`, `tests/stream-inject-master.test.ts`, `tests/jinky-music-studio-inventory-adapter.test.ts`). Windows `.bat` runtime execution pending user run.
+- **Next step:** Sync changes via the GitHub button and run `Migrate-GinaAI-To-JinkyGenAI.bat` (`D` Dry Run first, then `M` + `Y` + `J` + `Y`).
+
 ## 267. All-in-One Migration + Python Space Optimizer (`scripts/Migrate-GinaAI-To-JinkyGenAI.bat`) (v1.6.607, 2027-01-01)
 
 - **Status:** `PREPARED (static review only — Windows execution pending)`
