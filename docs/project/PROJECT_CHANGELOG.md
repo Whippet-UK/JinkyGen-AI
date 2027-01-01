@@ -1,3 +1,12 @@
+## v1.6.593 — 2026-12-31 — Second Brain 3D pop-up grid drawer, round particles, and bloom tuning
+
+- **Floating rows × columns 3D grid drawer:** Opening a folder now pops its actual child file/folder nodes above the folder in a camera-facing rows × columns grid (up to 6 columns, paginated at 24 items/page with `◀ Prev / Next ▶` and `Close grid` controls), auto-frames the camera so both folder and grid fit cleanly, suppresses duplicate white hub/card labels and crossing `'contains'` lasers, dims off-page children, tucks miniature inner pocket tabs down, and routes clicks directly to the real child cards.
+- **Inspector folder list:** Added a **Pop open grid / Close grid** toggle and a searchable **`Items in folder`** list inside the Inspector when a folder is open.
+- **Particle & bloom visual fixes:** Assigned `hologramAssets.glowTexture` (radial fade) to both `starPoints` and `flowPoints` with `alphaTest: 0.01` and `AdditiveBlending` so square red/white blocks render as soft round dots. Raised `UnrealBloomPass` threshold (`0.42` → `0.78`), reduced radius (`0.42` → `0.26`), and lowered strength (`0.55 * glow` → `min(0.42, 0.26 * glow)`) so white labels stay sharp.
+- **Affected files:** `src/components/jinky/JinkySecondBrainView.tsx`, `docs/WORK_SESSION_HANDOVER.md`, `docs/project/PROJECT_CHANGELOG.md`, `docs/project/PHASE_DELIVERY_LOG.md`, `docs/history/INDEX.md`.
+- **Dependencies:** No dependencies added, removed, or upgraded.
+- **Validation:** `npx tsx --test tests/jinky-second-brain.test.ts` PASS (1/1), `compile_applet` PASS, `lint_applet` (`tsc --noEmit`) PASS. Browser visual confirmation pending user refresh.
+
 ## v1.6.592 — 2026-12-31 — Second Brain full upgrade, resume-safety rules, and root doc tidy
 
 - **Second Brain (all 6 enhancements):**

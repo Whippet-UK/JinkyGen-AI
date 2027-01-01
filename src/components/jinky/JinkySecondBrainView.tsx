@@ -99,6 +99,16 @@ const AUDIO_EXTS = new Set(['.mp3', '.wav', '.ogg', '.flac', '.m4a']);
 const VIDEO_EXTS = new Set(['.mp4', '.webm', '.mov']);
 const MARKDOWN_EXTS = new Set(['.md', '.mdx']);
 const RECENT_ACTIVITY_COLOR = '#38bdf8';
+const DRAWER_PAGE_SIZE = 24;
+const DRAWER_COL_STEP = 2.65;
+const DRAWER_ROW_STEP = 1.95;
+
+function computeDrawerGridDims(itemCount: number): { cols: number; rows: number } {
+  if (itemCount <= 0) return { cols: 1, rows: 1 };
+  const cols = Math.min(6, Math.max(2, Math.ceil(Math.sqrt(itemCount * 1.45))));
+  const rows = Math.ceil(itemCount / cols);
+  return { cols, rows };
+}
 
 const NODE_TYPE_META: Array<{ type: SecondBrainNodeType; label: string; color: string }> = [
   { type: 'hub', label: 'Hubs', color: '#f8fafc' },
@@ -253,6 +263,8 @@ export const JinkySecondBrainView: React.FC<JinkySecondBrainViewProps> = ({
     initialPrefs.activePresetId ?? 'crimson',
   );
   const [openFolderIds, setOpenFolderIds] = useState<Set<string>>(() => new Set());
+  const [drawerPage, setDrawerPage] = useState(0);
+  const [drawerFilter, setDrawerFilter] = useState('');
   const [colorMode, setColorMode] = useState<BrainColorMode>(initialPrefs.colorMode ?? 'type');
   const [layoutMode, setLayoutMode] = useState<BrainLayoutMode>(initialPrefs.layoutMode ?? 'force');
   const [hiddenTypes, setHiddenTypes] = useState<Set<SecondBrainNodeType>>(() => new Set());
@@ -270,6 +282,7 @@ export const JinkySecondBrainView: React.FC<JinkySecondBrainViewProps> = ({
   const selectedIdRef = useRef<string | null>(null);
   const hoveredIdRef = useRef<string | null>(null);
   const openFolderIdsRef = useRef<Set<string>>(openFolderIds);
+  const drawerPageRef = useRef(drawerPage);
   const pathIdsRef = useRef<string[]>([]);
   const showHubLabelsRef = useRef(showHubLabels);
   const showParticleFlowRef = useRef(showParticleFlow);
@@ -294,7 +307,7 @@ export const JinkySecondBrainView: React.FC<JinkySecondBrainViewProps> = ({
     applyPositions: () => void;
     updateVisualStyles: () => void;
     fitCamera: () => void;
-    focusNode: (nodeId: string) => void;
+    focusNode: (nodeId: string, openDrawerCount?: number) => void;
   } | null>(null);
 
   const pathIds = useMemo(() => {
@@ -469,6 +482,39 @@ export const JinkySecondBrainView: React.FC<JinkySecondBrainViewProps> = ({
     themeConfig,
   ]);
 
+  const activeDrawerFolderId = useMemo(() => {
+    if (openFolderIds.size === 0) return null;
+    if (selectedNode && !selectedNode.isFile && openFolderIds.has(selectedNode.id)) return selectedNode.id;
+    if (selectedNode?.parentId && openFolderIds.has(selectedNode.parentId)) return selectedNode.parentId;
+    const first = openFolderIds.values().next().value;
+    return first ?? null;
+  }, [openFolderIds, selectedNode]);
+
+  const activeDrawerFolderNode = activeDrawerFolderId ? nodeMap.get(activeDrawerFolderId) ?? null : null;
+
+  const activeDrawerChildren = useMemo(() => {
+    if (!graph || !activeDrawerFolderId) return [];
+    return graph.nodes
+      .filter((node) => node.parentId === activeDrawerFolderId && !hiddenTypes.has(node.type))
+      .sort((a, b) => {
+        if (a.isFile !== b.isFile) return a.isFile ? 1 : -1;
+        return a.name.localeCompare(b.name);
+      });
+  }, [activeDrawerFolderId, graph, hiddenTypes]);
+
+  const drawerTotalPages = Math.max(1, Math.ceil(activeDrawerChildren.length / DRAWER_PAGE_SIZE));
+  const clampedDrawerPage = Math.min(drawerPage, drawerTotalPages - 1);
+
+  const filteredFolderInspectorItems = useMemo(() => {
+    const q = drawerFilter.trim().toLowerCase();
+    if (!q) return activeDrawerChildren;
+    return activeDrawerChildren.filter((item) => item.name.toLowerCase().includes(q));
+  }, [activeDrawerChildren, drawerFilter]);
+
+  useEffect(() => {
+    if (drawerPage !== clampedDrawerPage) setDrawerPage(clampedDrawerPage);
+  }, [clampedDrawerPage, drawerPage]);
+
   // Keep refs synced for the WebGL loop without tearing down the canvas.
   useEffect(() => { graphRef.current = graph; }, [graph]);
   useEffect(() => { recursiveSizesRef.current = recursiveSizes; sceneApiRef.current?.updateVisualStyles(); }, [recursiveSizes]);
@@ -476,6 +522,7 @@ export const JinkySecondBrainView: React.FC<JinkySecondBrainViewProps> = ({
   useEffect(() => { selectedIdRef.current = selectedId; sceneApiRef.current?.updateVisualStyles(); }, [selectedId]);
   useEffect(() => { hoveredIdRef.current = hoveredId; sceneApiRef.current?.updateVisualStyles(); }, [hoveredId]);
   useEffect(() => { openFolderIdsRef.current = openFolderIds; sceneApiRef.current?.updateVisualStyles(); }, [openFolderIds]);
+  useEffect(() => { drawerPageRef.current = clampedDrawerPage; sceneApiRef.current?.updateVisualStyles(); }, [clampedDrawerPage]);
   useEffect(() => { pathIdsRef.current = pathIds; sceneApiRef.current?.updateVisualStyles(); }, [pathIds]);
   useEffect(() => { showHubLabelsRef.current = showHubLabels; sceneApiRef.current?.updateVisualStyles(); }, [showHubLabels]);
   useEffect(() => { showParticleFlowRef.current = showParticleFlow; sceneApiRef.current?.updateVisualStyles(); }, [showParticleFlow]);
@@ -702,18 +749,32 @@ export const JinkySecondBrainView: React.FC<JinkySecondBrainViewProps> = ({
       sceneApiRef.current?.focusNode(nodeId);
       return;
     }
-    const clickedNode = graphRef.current?.nodes.find((item) => item.id === nodeId);
+    const currentGraph = graphRef.current;
+    const clickedNode = currentGraph?.nodes.find((item) => item.id === nodeId);
     const wasSelected = selectedIdRef.current === nodeId;
     setPathEndId(null);
     setSelectedId(nodeId);
+
     if (!fromInnerCard && clickedNode && !clickedNode.isFile) {
-      setOpenFolderIds((prev) => {
-        const next = new Set(prev);
-        if (wasSelected && next.has(nodeId)) next.delete(nodeId);
-        else next.add(nodeId);
-        return next;
-      });
+      const wasOpen = openFolderIdsRef.current.has(nodeId);
+      const willOpen = !(wasSelected && wasOpen);
+      setOpenFolderIds(willOpen ? new Set([nodeId]) : new Set());
+      if (!wasOpen) {
+        setDrawerPage(0);
+        setDrawerFilter('');
+      }
+      const directChildCount = currentGraph
+        ? currentGraph.nodes.filter((n) => n.parentId === nodeId && !hiddenTypesRef.current.has(n.type)).length
+        : 0;
+      sceneApiRef.current?.focusNode(nodeId, willOpen && directChildCount > 0 ? Math.min(directChildCount, DRAWER_PAGE_SIZE) : 0);
+      return;
     }
+
+    // If clicking a child node that lives inside the currently open folder drawer, keep the grid steady!
+    if (clickedNode?.parentId && openFolderIdsRef.current.has(clickedNode.parentId)) {
+      return;
+    }
+
     sceneApiRef.current?.focusNode(nodeId);
   }, []);
 
@@ -754,7 +815,7 @@ export const JinkySecondBrainView: React.FC<JinkySecondBrainViewProps> = ({
     container.innerHTML = '';
     container.appendChild(renderer.domElement);
 
-    // Hardware-GPU selective bloom pass; software WebGL renders directly for responsiveness.
+    // Hardware-GPU selective bloom pass; tuned high threshold so white text stays razor sharp without glare.
     let composer: EffectComposer | null = null;
     let bloomPass: UnrealBloomPass | null = null;
     let outputPass: OutputPass | null = null;
@@ -763,9 +824,9 @@ export const JinkySecondBrainView: React.FC<JinkySecondBrainViewProps> = ({
       composer.addPass(new RenderPass(scene, camera));
       bloomPass = new UnrealBloomPass(
         new THREE.Vector2(Math.max(1, Math.floor(width / 2)), Math.max(1, Math.floor(height / 2))),
-        enableBloomRef.current ? 0.55 * themeConfigRef.current.neonGlowIntensity : 0,
-        0.42,
-        0.42,
+        enableBloomRef.current ? Math.min(0.42, 0.26 * themeConfigRef.current.neonGlowIntensity) : 0,
+        0.26,
+        0.78,
       );
       composer.addPass(bloomPass);
       outputPass = new OutputPass();
@@ -801,7 +862,9 @@ export const JinkySecondBrainView: React.FC<JinkySecondBrainViewProps> = ({
     rimLight.position.set(-90, -40, -100);
     scene.add(rimLight);
 
-    // Starfield background
+    const hologramAssets = createSharedHologramAssets();
+
+    // Starfield background (using soft circular radial glow sprite so stars never render as squares)
     const starCount = 1350;
     const starPos = new Float32Array(starCount * 3);
     const starColors = new Float32Array(starCount * 3);
@@ -823,16 +886,18 @@ export const JinkySecondBrainView: React.FC<JinkySecondBrainViewProps> = ({
     starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
     starGeo.setAttribute('color', new THREE.BufferAttribute(starColors, 3));
     const starMat = new THREE.PointsMaterial({
-      size: 1.3,
+      size: 2.1,
+      map: hologramAssets.glowTexture,
+      alphaTest: 0.01,
       vertexColors: true,
       transparent: true,
-      opacity: 0.66,
+      opacity: 0.78,
+      blending: THREE.AdditiveBlending,
       depthWrite: false,
     });
     const starPoints = new THREE.Points(starGeo, starMat);
     scene.add(starPoints);
 
-    const hologramAssets = createSharedHologramAssets();
     const graphGroup = new THREE.Group();
     scene.add(graphGroup);
 
@@ -1038,9 +1103,14 @@ export const JinkySecondBrainView: React.FC<JinkySecondBrainViewProps> = ({
       let inCount = 0;
       let acCount = 0;
 
+      const openIds = openFolderIdsRef.current;
+      const activeOpenFolder = openIds.size > 0 ? openIds.values().next().value ?? null : null;
+
       for (let i = 0; i < currentGraph.edges.length; i += 1) {
         const edge = currentGraph.edges[i];
         if (hiddenEdges.has(edge.kind)) continue;
+        // Skip direct 'contains' lasers fanning out of the open folder so they don't slash across the popped-up 3D grid cards.
+        if (activeOpenFolder && edge.kind === 'contains' && (edge.source === activeOpenFolder || edge.target === activeOpenFolder)) continue;
         const srcNode = nodeById.get(edge.source);
         const dstNode = nodeById.get(edge.target);
         if (!srcNode || !dstNode || hidden.has(srcNode.type) || hidden.has(dstNode.type)) continue;
@@ -1140,7 +1210,23 @@ export const JinkySecondBrainView: React.FC<JinkySecondBrainViewProps> = ({
       }
 
       if (bloomPass) {
-        bloomPass.strength = enableBloomRef.current ? Math.min(0.95, 0.55 * glow) : 0;
+        bloomPass.strength = enableBloomRef.current ? Math.min(0.42, 0.26 * glow) : 0;
+      }
+
+      const activeOpenFolder = openIds.size > 0 ? openIds.values().next().value ?? null : null;
+      const drawerPageIds = new Set<string>();
+      const drawerAllChildIds = new Set<string>();
+      if (activeOpenFolder) {
+        const kids = (childrenByParent.get(activeOpenFolder) ?? [])
+          .map((id) => nodeById.get(id))
+          .filter((n): n is SecondBrainNode => Boolean(n && !hidden.has(n.type)))
+          .sort((a, b) => (a.isFile !== b.isFile ? (a.isFile ? 1 : -1) : a.name.localeCompare(b.name)));
+        for (const kid of kids) drawerAllChildIds.add(kid.id);
+        const totalPages = Math.max(1, Math.ceil(kids.length / DRAWER_PAGE_SIZE));
+        const page = Math.min(drawerPageRef.current, totalPages - 1);
+        for (const kid of kids.slice(page * DRAWER_PAGE_SIZE, (page + 1) * DRAWER_PAGE_SIZE)) {
+          drawerPageIds.add(kid.id);
+        }
       }
 
       _tmpFileColor.set(theme.fileCardAccent);
@@ -1161,8 +1247,10 @@ export const JinkySecondBrainView: React.FC<JinkySecondBrainViewProps> = ({
         const isHovered = node.id === hoveredIdRef.current;
         const isSelected = node.id === selectedIdRef.current;
         const isOpen = openIds.has(node.id);
+        const isInDrawerGrid = drawerPageIds.has(node.id);
+        const isDrawerOffPage = drawerAllChildIds.has(node.id) && !isInDrawerGrid;
         const isRecentOrChanged = node.isFile && (changed.has(node.path) || isRecentlyModified(node.modifiedAt));
-        const dimFactor = isRelated ? 1 : 0.28;
+        const dimFactor = isInDrawerGrid ? 1 : isDrawerOffPage ? 0.14 : isRelated ? 1 : 0.28;
 
         if (visual.kind === 'folder') {
           const hexColor = isPathNode && activePath.length > 1
@@ -1173,10 +1261,10 @@ export const JinkySecondBrainView: React.FC<JinkySecondBrainViewProps> = ({
                 ? diskSizeHex(sizes.get(node.id) ?? 0, maxSize)
                 : theme.folderNeonEdge;
           _tmpColor.set(hexColor);
-          const edgeBoost = isHovered || isSelected || isOpen ? 1.45 : isPathNode ? 1.3 : 1.0;
+          const edgeBoost = isHovered || isSelected || isOpen || isInDrawerGrid ? 1.38 : isPathNode ? 1.25 : 1.0;
 
-          visual.backGlassMat.opacity = glassOp * (isRelated ? 1 : 0.55);
-          visual.frontGlassMat.opacity = Math.min(0.96, (glassOp + 0.04) * (isRelated ? 1 : 0.55));
+          visual.backGlassMat.opacity = glassOp * (isRelated || isInDrawerGrid ? 1 : 0.55);
+          visual.frontGlassMat.opacity = Math.min(0.96, (glassOp + 0.04) * (isRelated || isInDrawerGrid ? 1 : 0.55));
           visual.backGlassMat.emissive.copy(_tmpColor);
           visual.frontGlassMat.emissive.copy(_tmpColor);
           visual.backGlassMat.emissiveIntensity = (0.09 * glow * edgeBoost) * dimFactor;
@@ -1190,34 +1278,36 @@ export const JinkySecondBrainView: React.FC<JinkySecondBrainViewProps> = ({
           visual.tabBarMat.opacity = Math.min(1, (0.92 * glow * edgeBoost) * dimFactor);
           visual.railMat.color.copy(_tmpColor);
           visual.railMat.opacity = Math.min(0.9, (0.36 * glow * edgeBoost) * dimFactor);
-          visual.tabLabelMat.opacity = isRelated ? 0.98 : 0.30;
-          visual.frontLabelMat.opacity = isRelated ? 0.92 : 0.25;
+          visual.tabLabelMat.opacity = isRelated || isInDrawerGrid ? 0.98 : 0.30;
+          visual.frontLabelMat.opacity = isRelated || isInDrawerGrid ? 0.92 : 0.25;
 
           visual.haloMat.color.copy(_tmpColor);
-          visual.haloMat.opacity = Math.min(0.75, ((visual.isHub ? 0.34 : 0.18) * glow * edgeBoost) * dimFactor);
+          visual.haloMat.opacity = Math.min(0.60, ((visual.isHub ? 0.26 : 0.16) * glow * edgeBoost) * dimFactor);
 
           for (const inner of visual.innerCards) {
             const innerNode = inner.fileNodeId ? nodeById.get(inner.fileNodeId) : undefined;
             const innerIsSelected = Boolean(inner.fileNodeId && inner.fileNodeId === selectedIdRef.current);
             const innerIsRecent = Boolean(innerNode && (changed.has(innerNode.path) || isRecentlyModified(innerNode.modifiedAt)));
             const innerAccent = innerIsSelected ? '#fde047' : innerIsRecent && activeColorMode === 'type' ? RECENT_ACTIVITY_COLOR : theme.fileCardAccent;
+            // When this folder is open, its real children pop above it in a clean grid — keep decorative pocket tabs subtle & label-free.
+            const pocketFade = isOpen ? 0.22 : 1;
             inner.glassMat.emissive.set(innerAccent);
-            inner.glassMat.emissiveIntensity = ((inner.isHeavy ? 0.36 : 0.18) * glow * (isOpen || innerIsSelected ? 1.4 : 1)) * dimFactor;
-            inner.glassMat.opacity = Math.min(0.92, (glassOp + (inner.isHeavy ? 0.20 : 0.08)) * (isOpen ? 1.1 : 0.9));
+            inner.glassMat.emissiveIntensity = ((inner.isHeavy ? 0.32 : 0.14) * glow) * dimFactor * pocketFade;
+            inner.glassMat.opacity = Math.min(0.85, (glassOp + 0.06) * pocketFade);
             inner.edgeMat.color.set(innerAccent);
-            inner.edgeMat.opacity = Math.min(1, ((inner.isHeavy ? 0.96 : 0.72) * glow * (isOpen || innerIsSelected ? 1.35 : 1)) * dimFactor);
+            inner.edgeMat.opacity = Math.min(1, ((inner.isHeavy ? 0.85 : 0.65) * glow) * dimFactor * pocketFade);
             inner.barMat.color.set(innerAccent);
-            inner.barMat.opacity = Math.min(1, (0.90 * glow * (isOpen || innerIsSelected ? 1.25 : 1)) * dimFactor);
+            inner.barMat.opacity = Math.min(1, (0.80 * glow) * dimFactor * pocketFade);
             if (inner.labelMat) {
-              inner.labelMat.opacity = isOpen ? 0.98 : 0.25;
+              inner.labelMat.opacity = isOpen ? 0 : 0.2;
             }
           }
 
+          // Hide giant white floating label sprite while this folder's pop-up grid is open (or for cards inside the grid) to keep titles clean.
           const wantHubLabel =
-            isHovered
-            || isSelected
-            || isPathNode
-            || (showAllLabels && hubIds.has(node.id));
+            !isOpen
+            && !isInDrawerGrid
+            && (isHovered || isSelected || isPathNode || (showAllLabels && hubIds.has(node.id)));
           let sprite = labelSprites.get(node.id);
           if (wantHubLabel && !sprite) {
             sprite = createHubLabelSprite(node.name, isSelected || isPathNode || node.depth === 0, maxAnisotropy);
@@ -1230,40 +1320,43 @@ export const JinkySecondBrainView: React.FC<JinkySecondBrainViewProps> = ({
           }
           if (sprite) {
             sprite.visible = wantHubLabel;
-            (sprite.material as THREE.SpriteMaterial).opacity = isRelated ? 0.96 : 0.22;
+            (sprite.material as THREE.SpriteMaterial).opacity = isRelated ? 0.94 : 0.22;
           }
         } else {
           // Leaf glass data card or heavy .gguf/.safetensors model block
           const hexColor = isPathNode && activePath.length > 1
             ? '#fde047'
-            : activeColorMode === 'heatmap'
-              ? heatmapHex(node.degree / Math.max(1, maxDegree))
-              : activeColorMode === 'size'
-                ? diskSizeHex(sizes.get(node.id) ?? node.sizeBytes, maxSize)
-                : isRecentOrChanged
-                  ? RECENT_ACTIVITY_COLOR
-                  : theme.fileCardAccent;
+            : isSelected && isInDrawerGrid
+              ? '#fde047'
+              : activeColorMode === 'heatmap'
+                ? heatmapHex(node.degree / Math.max(1, maxDegree))
+                : activeColorMode === 'size'
+                  ? diskSizeHex(sizes.get(node.id) ?? node.sizeBytes, maxSize)
+                  : isRecentOrChanged
+                    ? RECENT_ACTIVITY_COLOR
+                    : theme.fileCardAccent;
           _tmpColor.set(hexColor);
-          const focusBoost = isHovered || isSelected ? 1.45 : isPathNode ? 1.3 : isRecentOrChanged ? 1.18 : 1.0;
+          const focusBoost = isHovered || isSelected ? 1.40 : isPathNode ? 1.28 : isInDrawerGrid ? 1.15 : isRecentOrChanged ? 1.16 : 1.0;
 
-          visual.glassMat.opacity = Math.min(0.95, (glassOp + (visual.isHeavy ? 0.22 : 0.08)) * (isRelated ? 1 : 0.50));
+          visual.glassMat.opacity = Math.min(0.95, (glassOp + (visual.isHeavy ? 0.22 : isInDrawerGrid ? 0.16 : 0.08)) * (isRelated || isInDrawerGrid ? 1 : isDrawerOffPage ? 0.25 : 0.50));
           visual.glassMat.emissive.copy(_tmpColor);
-          visual.glassMat.emissiveIntensity = ((visual.isHeavy ? 0.36 : 0.14) * glow * focusBoost) * dimFactor;
+          visual.glassMat.emissiveIntensity = ((visual.isHeavy ? 0.34 : 0.14) * glow * focusBoost) * dimFactor;
           visual.edgeMat.color.copy(_tmpColor);
-          visual.edgeMat.opacity = Math.min(1, ((visual.isHeavy ? 0.98 : 0.80) * glow * focusBoost) * dimFactor);
+          visual.edgeMat.opacity = Math.min(1, ((visual.isHeavy ? 0.96 : 0.80) * glow * focusBoost) * dimFactor);
           visual.barMat.color.copy(_tmpColor);
-          visual.barMat.opacity = Math.min(1, (0.95 * glow * focusBoost) * dimFactor);
-          visual.labelMat.opacity = isRelated ? 0.96 : 0.28;
+          visual.barMat.opacity = Math.min(1, (0.92 * glow * focusBoost) * dimFactor);
+          visual.labelMat.opacity = isInDrawerGrid ? 1.0 : isRelated ? 0.96 : isDrawerOffPage ? 0.14 : 0.28;
           if (visual.coreMat) {
             visual.coreMat.color.copy(_tmpColor);
             visual.coreMat.emissive.copy(_tmpColor);
-            visual.coreMat.emissiveIntensity = (0.62 * glow * focusBoost) * dimFactor;
-            visual.coreMat.opacity = isRelated ? 0.30 : 0.08;
+            visual.coreMat.emissiveIntensity = (0.52 * glow * focusBoost) * dimFactor;
+            visual.coreMat.opacity = isRelated || isInDrawerGrid ? 0.28 : 0.06;
           }
           visual.haloMat.color.copy(_tmpColor);
-          visual.haloMat.opacity = Math.min(0.75, ((visual.isHeavy ? 0.42 : 0.15) * glow * focusBoost) * dimFactor);
+          visual.haloMat.opacity = Math.min(0.55, ((visual.isHeavy ? 0.32 : 0.13) * glow * focusBoost) * dimFactor);
 
-          const wantCardLabel = isHovered || isSelected || isPathNode;
+          // Cards arranged in the popped-up 3D grid already have razor-sharp CanvasTexture labels — suppress duplicate giant sprites there.
+          const wantCardLabel = !isInDrawerGrid && (isHovered || isSelected || isPathNode);
           let sprite = labelSprites.get(node.id);
           if (wantCardLabel && !sprite) {
             sprite = createHubLabelSprite(node.name, isSelected || isPathNode, maxAnisotropy);
@@ -1274,7 +1367,7 @@ export const JinkySecondBrainView: React.FC<JinkySecondBrainViewProps> = ({
           }
           if (sprite) {
             sprite.visible = wantCardLabel;
-            (sprite.material as THREE.SpriteMaterial).opacity = isRelated ? 0.96 : 0.22;
+            (sprite.material as THREE.SpriteMaterial).opacity = isRelated ? 0.94 : 0.22;
           }
         }
       }
@@ -1316,9 +1409,30 @@ export const JinkySecondBrainView: React.FC<JinkySecondBrainViewProps> = ({
       };
     };
 
-    const focusNode = (nodeId: string) => {
+    const focusNode = (nodeId: string, openDrawerCount = 0) => {
       const pos = layoutRef.current.get(nodeId);
       if (!pos) return;
+      if (openDrawerCount > 0) {
+        const folderVisual = nodeVisuals.get(nodeId);
+        const folderScale = folderVisual?.baseScale ?? 1.2;
+        const { cols, rows } = computeDrawerGridDims(openDrawerCount);
+        const baseY = pos.y + (FOLDER_H * 0.5 + FOLDER_TAB_H) * folderScale + 2.35;
+        const gridTopY = baseY + (rows - 1) * DRAWER_ROW_STEP + 1.2;
+        const midY = (pos.y - 1.2 + gridTopY) * 0.52;
+        _tmpTarget.set(pos.x, midY, pos.z);
+        const dir = camera.position.clone().sub(controls.target);
+        if (dir.lengthSq() < 1) dir.set(0, 0.18, 1);
+        dir.normalize();
+        const halfV = Math.max(4.5, (gridTopY - (pos.y - 1.6)) * 0.58);
+        const halfH = Math.max(6.0, (cols * DRAWER_COL_STEP) * 0.58) / Math.max(0.95, camera.aspect);
+        const tanHalfFov = Math.tan(THREE.MathUtils.degToRad(camera.fov * 0.5));
+        const dist = Math.max(22, (Math.max(halfV, halfH) / tanHalfFov) * 1.18);
+        cameraGoalRef.current = {
+          pos: _tmpTarget.clone().addScaledVector(dir, dist),
+          target: _tmpTarget.clone(),
+        };
+        return;
+      }
       _tmpTarget.set(pos.x, pos.y, pos.z);
       const dir = camera.position.clone().sub(controls.target);
       if (dir.lengthSq() < 1) dir.set(0, 0.25, 1);
@@ -1424,7 +1538,9 @@ export const JinkySecondBrainView: React.FC<JinkySecondBrainViewProps> = ({
         const flowGeo = new THREE.BufferGeometry();
         flowGeo.setAttribute('position', new THREE.BufferAttribute(flowPos, 3));
         const flowMat = new THREE.PointsMaterial({
-          size: 1.35,
+          size: 1.45,
+          map: hologramAssets.glowTexture,
+          alphaTest: 0.01,
           color: theme.pathlineColor,
           transparent: true,
           opacity: 0.78,
@@ -1455,14 +1571,14 @@ export const JinkySecondBrainView: React.FC<JinkySecondBrainViewProps> = ({
       pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
       raycaster.setFromCamera(pointer, camera);
 
-      // Prioritize fanned inner file cards belonging to OPEN folders so clicking a file in a drawer picks it directly.
+      // Note: When a folder is open, its real child cards pop into a spacious floating 3D grid above it (in raycastTargets).
+      // Only fall back to miniature inner tabs when a folder drawer is open with zero direct node visuals (rare empty fallback).
       const openIds = openFolderIdsRef.current;
       if (openIds.size > 0 && innerCardTargets.length > 0) {
         const activeInner = innerCardTargets.filter((obj) => {
           const parentFolderId = obj.userData?.parentFolderId as string | undefined;
           if (!parentFolderId || !openIds.has(parentFolderId)) return false;
-          const folderVisual = nodeVisuals.get(parentFolderId);
-          return Boolean(folderVisual?.group.visible);
+          return false;
         });
         if (activeInner.length > 0) {
           const innerHits = raycaster.intersectObjects(activeInner, false);
@@ -1572,24 +1688,78 @@ export const JinkySecondBrainView: React.FC<JinkySecondBrainViewProps> = ({
       const camX = camera.position.x;
       const camZ = camera.position.z;
 
+      // Compute spacious rows×columns pop-up grid targets above the active open folder.
+      const hiddenNow = hiddenTypesRef.current;
+      const activeOpenFolderId = openIds.size > 0 ? openIds.values().next().value ?? null : null;
+      const drawerGridTargets = new Map<string, { x: number; y: number; z: number }>();
+      if (activeOpenFolderId) {
+        const folderPos = layoutRef.current.get(activeOpenFolderId);
+        const folderVis = nodeVisuals.get(activeOpenFolderId);
+        if (folderPos && folderVis?.group.visible) {
+          const kids = (childrenByParent.get(activeOpenFolderId) ?? [])
+            .map((id) => nodeById.get(id))
+            .filter((n): n is SecondBrainNode => Boolean(n && !hiddenNow.has(n.type)))
+            .sort((a, b) => (a.isFile !== b.isFile ? (a.isFile ? 1 : -1) : a.name.localeCompare(b.name)));
+          const totalPages = Math.max(1, Math.ceil(kids.length / DRAWER_PAGE_SIZE));
+          const page = Math.min(drawerPageRef.current, totalPages - 1);
+          const pageItems = kids.slice(page * DRAWER_PAGE_SIZE, (page + 1) * DRAWER_PAGE_SIZE);
+          const { cols, rows } = computeDrawerGridDims(pageItems.length);
+
+          let fwdX = camX - folderPos.x;
+          let fwdZ = camZ - folderPos.z;
+          const len = Math.hypot(fwdX, fwdZ) || 1;
+          fwdX /= len;
+          fwdZ /= len;
+          const rightX = fwdZ;
+          const rightZ = -fwdX;
+          const baseY = folderPos.y + (FOLDER_H * 0.5 + FOLDER_TAB_H) * folderVis.baseScale + 2.35;
+
+          for (let i = 0; i < pageItems.length; i += 1) {
+            const col = i % cols;
+            const row = Math.floor(i / cols);
+            const offsetX = (col - (cols - 1) * 0.5) * DRAWER_COL_STEP;
+            const offsetY = (rows - 1 - row) * DRAWER_ROW_STEP;
+            drawerGridTargets.set(pageItems[i].id, {
+              x: folderPos.x + rightX * offsetX + fwdX * 1.8,
+              y: baseY + offsetY,
+              z: folderPos.z + rightZ * offsetX + fwdZ * 1.8,
+            });
+          }
+        }
+      }
+
       for (const visual of nodeVisuals.values()) {
         if (!visual.group.visible) continue;
-        const pos = layoutRef.current.get(visual.nodeId);
-        if (pos) {
-          // Keep every folder & card upright in 3D space while facing the viewer cleanly around Y
-          visual.group.rotation.y = Math.atan2(camX - pos.x, camZ - pos.z);
+        const basePos = layoutRef.current.get(visual.nodeId);
+        const gridTarget = drawerGridTargets.get(visual.nodeId);
+        if (gridTarget) {
+          visual.group.position.x = THREE.MathUtils.damp(visual.group.position.x, gridTarget.x, 9.0, dt);
+          visual.group.position.y = THREE.MathUtils.damp(visual.group.position.y, gridTarget.y, 9.0, dt);
+          visual.group.position.z = THREE.MathUtils.damp(visual.group.position.z, gridTarget.z, 9.0, dt);
+        } else if (basePos) {
+          visual.group.position.x = THREE.MathUtils.damp(visual.group.position.x, basePos.x, 7.5, dt);
+          visual.group.position.y = THREE.MathUtils.damp(visual.group.position.y, basePos.y, 7.5, dt);
+          visual.group.position.z = THREE.MathUtils.damp(visual.group.position.z, basePos.z, 7.5, dt);
         }
+
+        const curX = visual.group.position.x;
+        const curZ = visual.group.position.z;
+        // Keep every folder & card upright in 3D space while facing the viewer cleanly around Y
+        visual.group.rotation.y = Math.atan2(camX - curX, camZ - curZ);
 
         const isHovered = visual.nodeId === hovered;
         const isSelected = visual.nodeId === selected;
+        const isInGrid = Boolean(gridTarget);
 
         if (visual.kind === 'folder') {
           const isOpen = openIds.has(visual.nodeId);
-          // Hover tilts front cover forward ~15° (0.262 rad); Open slides cover forward on Z and fans inner cards
-          const targetTilt = isOpen ? 0.35 : isHovered ? 0.262 : 0;
-          const targetFrontZ = isOpen ? FOLDER_FRONT_REST_Z + 0.78 : FOLDER_FRONT_REST_Z;
-          const targetFan = isOpen ? 1 : 0;
-          const targetScale = visual.baseScale * (isOpen ? 1.12 : isHovered || isSelected ? 1.07 : 1.0);
+          // Hover tilts front cover forward ~15° (0.262 rad); Open slides cover forward on Z while child nodes rise in a grid above
+          const targetTilt = isOpen ? 0.36 : isHovered ? 0.262 : 0;
+          const targetFrontZ = isOpen ? FOLDER_FRONT_REST_Z + 0.72 : FOLDER_FRONT_REST_Z;
+          const targetFan = isOpen ? 0.2 : 0;
+          const targetScale = isInGrid
+            ? (isSelected ? 0.78 : isHovered ? 0.72 : 0.64)
+            : visual.baseScale * (isOpen ? 1.12 : isHovered || isSelected ? 1.07 : 1.0);
 
           visual.currentTilt = THREE.MathUtils.damp(visual.currentTilt, targetTilt, 8.5, dt);
           visual.currentFrontZ = THREE.MathUtils.damp(visual.currentFrontZ, targetFrontZ, 7.5, dt);
@@ -1609,23 +1779,22 @@ export const JinkySecondBrainView: React.FC<JinkySecondBrainViewProps> = ({
             const restY = -0.18 + i * 0.035;
             const restZ = FOLDER_BACK_Z + 0.12 + frac * 0.22;
 
-            // Fan cards smoothly upward and outward like an accordion drawer in local 3D space
-            const openX = spread * 0.92;
-            const openY = 0.22 + frac * 0.88;
-            const openZ = FOLDER_BACK_Z + 0.26 + frac * 0.62;
-            const openRotX = -0.06 + frac * 0.26;
-            const openRotZ = -spread * 0.14;
-
+            // Keep decorative tabs softly peeking inside the open pocket instead of stacking over titles
+            const openX = spread * 0.32;
+            const openY = -0.05 + frac * 0.16;
+            const openZ = FOLDER_BACK_Z + 0.18 + frac * 0.26;
             inner.group.position.set(
               restX + (openX - restX) * fan,
               restY + (openY - restY) * fan,
               restZ + (openZ - restZ) * fan,
             );
-            inner.group.rotation.x = openRotX * fan;
-            inner.group.rotation.z = openRotZ * fan;
+            inner.group.rotation.x = 0.08 * fan;
+            inner.group.rotation.z = -spread * 0.06 * fan;
           }
         } else {
-          const targetScale = visual.baseScale * (isSelected ? 1.24 : isHovered ? 1.15 : 1.0);
+          const targetScale = isInGrid
+            ? (isSelected ? 1.28 : isHovered ? 1.18 : 1.08)
+            : visual.baseScale * (isSelected ? 1.24 : isHovered ? 1.15 : 1.0);
           visual.currentScale = THREE.MathUtils.damp(visual.currentScale, targetScale, 8.5, dt);
           visual.group.scale.setScalar(visual.currentScale);
         }
@@ -2272,17 +2441,21 @@ export const JinkySecondBrainView: React.FC<JinkySecondBrainViewProps> = ({
                         <button
                           type="button"
                           onClick={() => {
-                            setOpenFolderIds((prev) => {
-                              const next = new Set(prev);
-                              if (next.has(selectedNode.id)) next.delete(selectedNode.id);
-                              else next.add(selectedNode.id);
-                              return next;
-                            });
+                            const isOpen = openFolderIds.has(selectedNode.id);
+                            if (isOpen) {
+                              setOpenFolderIds(new Set());
+                            } else {
+                              setOpenFolderIds(new Set([selectedNode.id]));
+                              setDrawerPage(0);
+                              setDrawerFilter('');
+                              const cnt = graph?.nodes.filter((n) => n.parentId === selectedNode.id && !hiddenTypes.has(n.type)).length ?? 0;
+                              sceneApiRef.current?.focusNode(selectedNode.id, Math.min(cnt, DRAWER_PAGE_SIZE));
+                            }
                           }}
                           className="rounded border px-1.5 py-0.5 text-[9px] font-medium text-slate-100 hover:bg-slate-800"
                           style={{ borderColor: `${themeConfig.folderNeonEdge}99` }}
                         >
-                          {openFolderIds.has(selectedNode.id) ? 'Close drawer' : 'Open drawer'}
+                          {openFolderIds.has(selectedNode.id) ? 'Close grid' : 'Pop open grid'}
                         </button>
                         {selectedNode.depth > 0 && (
                           <button
@@ -2302,6 +2475,40 @@ export const JinkySecondBrainView: React.FC<JinkySecondBrainViewProps> = ({
                             <MessageSquare className="h-2.5 w-2.5" /> Ask Jinky
                           </button>
                         )}
+                      </div>
+                    )}
+                    {!selectedNode.isFile && openFolderIds.has(selectedNode.id) && activeDrawerChildren.length > 0 && (
+                      <div className="mt-2 space-y-1 rounded border border-slate-800 bg-[#070c16] p-1.5">
+                        <div className="flex items-center justify-between text-[9px] text-slate-400">
+                          <span>Items in folder ({activeDrawerChildren.length})</span>
+                          {drawerTotalPages > 1 && (
+                            <span className="font-mono text-cyan-300">
+                              p.{clampedDrawerPage + 1}/{drawerTotalPages}
+                            </span>
+                          )}
+                        </div>
+                        <input
+                          type="text"
+                          value={drawerFilter}
+                          onChange={(event) => setDrawerFilter(event.target.value)}
+                          placeholder="Filter files in folder…"
+                          className="w-full rounded border border-slate-700 bg-[#04070d] px-1.5 py-0.5 text-[9.5px] text-slate-200 placeholder:text-slate-500 focus:border-cyan-500 focus:outline-none"
+                        />
+                        <div className="max-h-28 space-y-0.5 overflow-y-auto">
+                          {filteredFolderInspectorItems.map((item) => (
+                            <button
+                              key={item.id}
+                              type="button"
+                              onClick={() => handleSelectNode(item.id, false)}
+                              className="flex w-full items-center justify-between gap-1 rounded px-1 py-0.5 text-left text-[9px] text-slate-200 hover:bg-slate-800"
+                            >
+                              <span className="truncate">{item.name}</span>
+                              <span className="shrink-0 font-mono text-[8px] text-slate-500">
+                                {item.isFile ? formatBytes(item.sizeBytes) : 'dir'}
+                              </span>
+                            </button>
+                          ))}
+                        </div>
                       </div>
                     )}
                   </div>
@@ -2797,9 +3004,56 @@ export const JinkySecondBrainView: React.FC<JinkySecondBrainViewProps> = ({
         )}
       </div>
 
+      {/* Floating pop-up folder grid pagination & close bar */}
+      {activeDrawerFolderNode && activeDrawerChildren.length > 0 && (
+        <div className="pointer-events-auto absolute bottom-11 left-1/2 z-20 flex -translate-x-1/2 items-center gap-2 rounded-full border border-slate-700/90 bg-[#080d16]/94 px-3 py-1 text-[10px] text-slate-200 shadow-2xl">
+          <span className="max-w-[160px] truncate font-semibold text-white">
+            {activeDrawerFolderNode.name}
+          </span>
+          <span className="text-slate-500">
+            {activeDrawerChildren.length} items
+          </span>
+          {drawerTotalPages > 1 && (
+            <>
+              <div className="h-3.5 w-px bg-slate-700" />
+              <button
+                type="button"
+                disabled={clampedDrawerPage === 0}
+                onClick={() => setDrawerPage((p) => Math.max(0, p - 1))}
+                className="inline-flex items-center gap-0.5 rounded-full border border-slate-700 px-2 py-0.5 hover:bg-slate-800 disabled:opacity-35"
+                title="Previous page of files"
+              >
+                <ChevronLeft className="h-3 w-3" /> Prev
+              </button>
+              <span className="font-mono text-[10px] text-cyan-200">
+                {clampedDrawerPage + 1} / {drawerTotalPages}
+              </span>
+              <button
+                type="button"
+                disabled={clampedDrawerPage >= drawerTotalPages - 1}
+                onClick={() => setDrawerPage((p) => Math.min(drawerTotalPages - 1, p + 1))}
+                className="inline-flex items-center gap-0.5 rounded-full border border-slate-700 px-2 py-0.5 hover:bg-slate-800 disabled:opacity-35"
+                title="Next page of files"
+              >
+                Next <ChevronRight className="h-3 w-3" />
+              </button>
+            </>
+          )}
+          <div className="h-3.5 w-px bg-slate-700" />
+          <button
+            type="button"
+            onClick={() => setOpenFolderIds(new Set())}
+            className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-slate-300 hover:bg-red-500/20 hover:text-red-200"
+            title="Close popped-up folder grid"
+          >
+            <X className="h-3 w-3" /> Close grid
+          </button>
+        </div>
+      )}
+
       {/* Bottom control hint */}
       <div className="pointer-events-none absolute bottom-3 left-1/2 z-10 -translate-x-1/2 rounded-full border border-slate-800/80 bg-[#080d16]/85 px-3 py-1 text-[10px] text-slate-400">
-        drag = orbit · scroll = zoom · hover = peek folder · click = open drawer · shift+click = trace path · esc = close
+        drag = orbit · scroll = zoom · hover = peek folder · click folder = pop up grid · shift+click = trace path · esc = close
       </div>
 
       {/* Inline PC drive & folder browser */}

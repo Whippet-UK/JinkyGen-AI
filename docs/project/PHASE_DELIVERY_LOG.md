@@ -1,3 +1,10 @@
+## v1.6.593 — Second Brain 3D pop-up grid drawer, round particles & bloom tuning (2026-12-31)
+
+- Popped open folders' actual child nodes into a camera-facing paginated rows × columns 3D grid (24 items/page) with auto-framing, floating Prev/Next/Close bar, and searchable Inspector `Items in folder` list; hid colliding duplicate labels and crossing `'contains'` lasers.
+- Replaced un-textured square `THREE.Points` with soft radial glow sprites (`glowTexture`) and tuned `UnrealBloomPass` (`threshold: 0.78`, `radius: 0.26`, `strength: min(0.42, 0.26 * glow)`) so labels stay sharp.
+- **Affected files (local pending batch):** `src/components/jinky/JinkySecondBrainView.tsx`, `docs/WORK_SESSION_HANDOVER.md`, `docs/project/PROJECT_CHANGELOG.md`, `docs/project/PHASE_DELIVERY_LOG.md`, `docs/history/INDEX.md`.
+- **Validation:** `tests/jinky-second-brain.test.ts` (1/1 passed), `compile_applet` (passed), `lint_applet` (`tsc --noEmit`, passed). No dependencies changed.
+
 ## v1.6.592 — Second Brain full upgrade, resume-safety rules & root doc tidy (2026-12-31)
 
 - Implemented all 6 Second Brain improvements: clickable mini-labeled inner accordion cards, persistent prefs & 12 bookmarks, hardware-GPU `UnrealBloomPass` + Force/Tree shelves + recursive Disk Size mode, breadcrumbs / Dive in / Isolate branch / edge-kind filters, safe Markdown + media previews + Copy path + Ask Jinky folder summary + full-text Content search + Python/C++ imports (`MAX_PARSED_FILES = 450`), and recent/changed activity detection.

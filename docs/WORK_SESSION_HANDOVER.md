@@ -1,3 +1,24 @@
+## 253. Second Brain 3D Pop-Up Grid Drawer, Particle Squares & Bloom Fix (v1.6.593, 2026-12-31)
+
+- **Status:** `COMPLETED & VERIFIED (Linux runtime / TypeScript / Vite / node:test)` — user browser visual confirmation pending.
+- **User issue from screenshot (`public/assets/aistudio/image_c67a674e.png`):**
+  1. Selecting a large folder like `tests` (122 files) stacked overlapping inner cards right inside the folder behind the giant `"tests"` white label, making files cramped and hard to click.
+  2. `THREE.Points` without circular textures rendered as solid bright red square blocks (`flowPoints`) and white square dots (`starPoints`).
+  3. `UnrealBloomPass` threshold (`0.42`) blew out the white `"tests"` hub label and overlapping cards into a blurry glare.
+- **Changes implemented (`src/components/jinky/JinkySecondBrainView.tsx`):**
+  1. **Floating rows × columns 3D grid drawer:** Opening a folder smoothly pops its actual child file/folder nodes above the folder into a camera-facing rows × columns grid (up to 6 columns wide, `DRAWER_PAGE_SIZE = 24`, `DRAWER_COL_STEP = 2.65`, `DRAWER_ROW_STEP = 1.95`) with a floating `◀ Prev  X / Y  Next ▶` & `Close grid` pagination bar and camera auto-framing (`focusNode(nodeId, count)`). Suppresses duplicate white hub/card labels and crossing `'contains'` lasers for the open folder, dims off-page children (`0.14`), tucks decorative inner pocket tabs down, and routes clicks directly to the real child cards.
+  2. **Searchable Inspector folder list:** Added a **Pop open grid / Close grid** toggle and a searchable **`Items in folder`** scrollable list (`drawerFilter`) inside the Inspector when a folder is open.
+  3. **Round soft particles:** Reused `hologramAssets.glowTexture` (radial gradient fading to transparent edge) on both `starPoints` (`size: 2.1`) and `flowPoints` (`size: 1.45`) with `alphaTest: 0.01` and `THREE.AdditiveBlending`, eliminating square blocks.
+  4. **Balanced bloom glare:** Tuned `UnrealBloomPass` to `threshold: 0.78`, `radius: 0.26`, and `strength: Math.min(0.42, 0.26 * glow)` (at init and in `updateVisualStyles()`).
+- **In progress:** None.
+- **Not changed / deferred:** No dependencies added or removed. Prior verified `v1.6.592` modules untouched.
+- **Validation evidence:**
+  - `npx tsx --test tests/jinky-second-brain.test.ts` → **PASS (1/1)**
+  - `compile_applet` (Vite production build) → **PASS**
+  - `lint_applet` (`tsc --noEmit`) → **PASS**
+  - Visual browser check after refresh: pending user confirmation.
+- **Exact next step:** Refresh the applet, click the `tests` folder to inspect the popped-up rows × columns 3D grid, Prev/Next pagination, searchable Inspector list, round glowing particles, and sharper labels; report any remaining visual tweaks.
+
 ## 252. Second Brain Full Upgrade, Resume-Safety Rules & Docs Tidy (v1.6.592, 2026-12-31)
 
 - **Status:** `COMPLETED & VERIFIED (Linux runtime / TypeScript / Vite / node:test)` — live hardware GPU bloom & Windows browser visual check pending user confirmation.
