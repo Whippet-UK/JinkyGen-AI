@@ -14,14 +14,14 @@ Tailored for your PC setup:
 1. Install Python dependencies (zero PyTorch CUDA / VRAM bloat):
      pip install faster-whisper kokoro-onnx sounddevice numpy
 
-2. Download the local Kokoro ONNX v1.0 voice files into C:\\JinkyGen AI\\tools\\
+2. Download the local Kokoro ONNX v1.0 voice files into C:\\JinkyGen-AI\\tools\\
    (or your current working directory):
    - Model (~310 MB, or kokoro-v1.0.int8.onnx ~88 MB for lighter RAM/disk):
      https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/kokoro-v1.0.onnx
    - Voice embeddings pack (~28 MB):
      https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/voices-v1.0.bin
 
-   Windows PowerShell / CMD download commands (run inside C:\\JinkyGen AI\\tools):
+   Windows PowerShell / CMD download commands (run inside C:\\JinkyGen-AI\\tools):
      curl.exe -L -o kokoro-v1.0.onnx https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/kokoro-v1.0.onnx
      curl.exe -L -o voices-v1.0.bin https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/voices-v1.0.bin
 

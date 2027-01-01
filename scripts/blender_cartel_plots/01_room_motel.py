@@ -2,7 +2,7 @@
 import os
 import bpy
 
-OUT_DIR = os.environ.get("CL_MODELS_OUT_DIR") or r"C:\JinkyGen AI\storage\jinky-projects\cartellife3d\Content\Models"
+OUT_DIR = os.environ.get("CL_MODELS_OUT_DIR") or r"C:\JinkyGen-AI\storage\jinky-projects\cartellife3d\Content\Models"
 try:
     os.makedirs(OUT_DIR, exist_ok=True)
 except Exception:

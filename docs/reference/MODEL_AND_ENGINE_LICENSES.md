@@ -104,9 +104,9 @@ Following explicit user approval on 2026-12-19, PanelForge now includes a local-
 
 ## Windows Host Reconciliation — Pass 3 (`v1.6.343`, 2026-12-20)
 
-Reconciled against the user's real Windows outputs from `C:\JinkyGen AI`:
+Reconciled against the user's real Windows outputs from `C:\JinkyGen-AI`:
 - `public/assets/aistudio/license-audit-windows_aa719d2e.txt` (`25` direct deps, `317` total packages; `@img/sharp-win32-x64@0.35.6` `Apache-2.0 AND LGPL-3.0-or-later`, `lightningcss`/`lightningcss-win32-x64-msvc` `MPL-2.0`).
-- `public/assets/aistudio/model-audit-windows_0cafcf6e.txt` (`7` files, `7485.04 MiB` across `C:\JinkyGen AI\models`, `C:\JinkyGen AI\tools`, `C:\JinkyGen AI\forge-webui\models`).
+- `public/assets/aistudio/model-audit-windows_0cafcf6e.txt` (`7` files, `7485.04 MiB` across `C:\JinkyGen-AI\models`, `C:\JinkyGen-AI\tools`, `C:\JinkyGen-AI\forge-webui\models`).
 - `public/assets/aistudio/forge-pip-freeze_abfa4b60.txt` (`194` packages in `forge-webui\venv`).
 
 | Local file / component | Size | Recorded SHA-256 | Reconciled status | Licence & source |

@@ -2197,7 +2197,7 @@ export const JinkyGenRenderStudio: React.FC<JinkyGenRenderStudioProps> = ({
 
           <div className="p-3 rounded-lg bg-[#0A0C10] border border-slate-800 text-[11px] text-slate-400 leading-relaxed">
             Run <strong className="text-slate-200">Install-JinkyGen-AI.bat</strong> in{' '}
-            <code className="text-slate-300">C:\JinkyGen AI</code> to install SD WebUI Forge +{' '}
+            <code className="text-slate-300">C:\JinkyGen-AI</code> to install SD WebUI Forge +{' '}
             <strong className="text-slate-200">RealVisXL V4.0 Lightning</strong> (~6.5 GB) tuned for your RTX 3070 Ti 8 GB + Ryzen 5600X.
           </div>
         </div>

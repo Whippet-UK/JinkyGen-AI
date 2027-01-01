@@ -6,7 +6,7 @@ ambientCG's no-login public API into <project>/Content/CartelLife/Textures/.
 Gracefully skips any material if offline or unreachable so builds never fail.
 
 Usage:
-    python fetch_pbr_textures.py --project-dir "C:\\JinkyGen AI\\storage\\jinky-projects\\CartelLife3D"
+    python fetch_pbr_textures.py --project-dir "C:\\JinkyGen-AI\\storage\\jinky-projects\\CartelLife3D"
 """
 
 from __future__ import annotations

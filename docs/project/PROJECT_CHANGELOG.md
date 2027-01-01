@@ -1,3 +1,21 @@
+## v1.6.604 — 2027-01-01 — Update root folder path references to `C:\JinkyGen-AI`
+
+- **Goal:** Match the user's chosen hyphenated Windows root folder (`C:\JinkyGen-AI`, no space) across the entire project and migration script.
+- **Changes:**
+  - Updated 243 occurrences of `C:\JinkyGen AI` (including escaped forms) → `C:\JinkyGen-AI` across 127 active files (source, server, tests, docs, `tools/`, `scripts/`, `Migrate-GinaAI-To-JinkyGenAI.bat`, and all Blender asset packs).
+  - Updated `g_env` warning text in `scripts/Migrate-GinaAI-To-JinkyGenAI.bat` to remove the obsolete space-in-path wording while retaining the accurate venv `Scripts\*.exe` stub warning.
+  - Kept all `C:\Gina_AI` references and historical entries intact.
+- **Dependencies:** No dependencies added, removed, or upgraded.
+- **Validation:** Zero remaining active `C:\JinkyGen AI` paths, 21/21 targeted tests PASS, 49/49 `.py` + 53/53 Blender `.json` PASS, `compile_applet` PASS, `lint_applet` PASS.
+
+## v1.6.603 — 2027-01-01 — Single-file Gina_AI → JinkyGen AI migration launcher (`scripts/Migrate-GinaAI-To-JinkyGenAI.bat`)
+
+- **Goal:** Provide a single safe `.bat` tool to copy or move shared models/tools/ComfyUI/ACE-Step from `C:\Gina_AI` into `C:\JinkyGen AI` and rewrite `.env` and hardcoded `C:\Gina_AI` paths cleanly.
+- **Added:** `scripts/Migrate-GinaAI-To-JinkyGenAI.bat` with embedded PowerShell payload supporting `[D]` Dry Run, `[C]` Copy + backup (recommended), and `[M]` verified Move, plus special `[K]` Keep / `[C]` Copy handling for Python `g_env` (warns that moving venvs into paths with spaces breaks `Scripts\*.exe` stubs), running-process checks, disk space verification, timestamped backups, and full `logs\` output.
+- **Affected files:** `scripts/Migrate-GinaAI-To-JinkyGenAI.bat` (new), `docs/project/CROSS_PROJECT_TRANSFER_LEDGER.md`, `docs/WORK_SESSION_HANDOVER.md`, `docs/project/PROJECT_CHANGELOG.md`, `docs/project/PHASE_DELIVERY_LOG.md`, `docs/history/INDEX.md`.
+- **Dependencies:** No dependencies added, removed, or upgraded.
+- **Validation:** Static review of PowerShell/batch syntax (fixed `Test-Path -or` grouping and `robocopy` space-safe logging). Windows execution NOT yet performed (`pwsh` unavailable in Linux container).
+
 ## v1.6.602 — 2027-01-01 — Complete rebrand of launchers, workflow, Render Studio & component filenames
 
 - **Goal:** Finish renaming every user-facing and file-level brand name to **JinkyGen AI** / **JinkyGen Render Studio** per explicit user approval.

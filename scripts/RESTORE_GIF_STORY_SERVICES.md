@@ -9,10 +9,10 @@
 3. Windows-safe Python spawn (`python` instead of `python3`)
 4. `gif-story-maker/.env` pointing at Gina ComfyUI
 
-## Quick restore on your PC (`C:\\JinkyGen AI`)
+## Quick restore on your PC (`C:\\JinkyGen-AI`)
 
 ```bat
-cd /d "C:\JinkyGen AI"
+cd /d "C:\JinkyGen-AI"
 
 REM 1) Restore last known-good server.ts body
 curl -L -o server.ts https://raw.githubusercontent.com/Whippet-UK/JinkyGen-AI/4574114f707d2e0a0c048f69f5f572b0ae987f13/server.ts

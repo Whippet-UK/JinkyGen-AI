@@ -79,7 +79,7 @@ Distribution reported by `node scripts/audit-licenses.mjs`:
 
 ## Windows host npm audit (`2026-12-21T03:55:17.457Z` — `317` installed packages)
 
-Captured directly on `C:\JinkyGen AI` via `node scripts\audit-licenses.mjs` (`public/assets/aistudio/license-audit-windows_aa719d2e.txt`, `25` direct dependencies, `317` total installed packages).
+Captured directly on `C:\JinkyGen-AI` via `node scripts\audit-licenses.mjs` (`public/assets/aistudio/license-audit-windows_aa719d2e.txt`, `25` direct dependencies, `317` total installed packages).
 
 - Distribution: `MIT: 256`, `Apache-2.0: 21`, `BSD-3-Clause: 15`, `ISC: 13`, `BSD-2-Clause: 2`, `BlueOak-1.0.0: 2`, `MPL-2.0: 2`, `0BSD: 2`, `Apache-2.0 AND LGPL-3.0-or-later: 1`, `CC-BY-4.0: 1`, `UNDECLARED: 1`, `(MIT AND Zlib): 1`.
 - Flagged on Windows (`5`):

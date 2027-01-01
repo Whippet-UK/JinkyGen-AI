@@ -1,3 +1,14 @@
+## v1.6.604 — Update Root Folder Path to `C:\JinkyGen-AI` (2027-01-01)
+
+- Updated 243 `C:\JinkyGen AI` paths across 127 active files (including `Migrate-GinaAI-To-JinkyGenAI.bat`, Blender packs, tests, and docs) to **`C:\JinkyGen-AI`**; removed obsolete space-in-path wording from the `g_env` venv warning.
+- **Validation:** Zero remaining active `C:\JinkyGen AI` paths, 21/21 tests PASS, 49/49 `.py` + 53/53 Blender `.json` PASS, `compile_applet` PASS, `lint_applet` PASS. No dependencies changed.
+
+## v1.6.603 — Single-File Gina_AI → JinkyGen AI Migration Launcher (2027-01-01)
+
+- Added `scripts/Migrate-GinaAI-To-JinkyGenAI.bat` (single self-contained `.bat` with embedded PowerShell) to dry-run/copy/move shared assets from `C:\Gina_AI` to `C:\JinkyGen AI`, handle `g_env` safely, back up edited files, and update `.env` + hardcoded runtime paths. Logged in `CROSS_PROJECT_TRANSFER_LEDGER.md`.
+- **Affected files (local pending batch):** `scripts/Migrate-GinaAI-To-JinkyGenAI.bat`, `docs/project/CROSS_PROJECT_TRANSFER_LEDGER.md`, `docs/WORK_SESSION_HANDOVER.md`, `docs/project/PROJECT_CHANGELOG.md`, `docs/project/PHASE_DELIVERY_LOG.md`, `docs/history/INDEX.md`.
+- **Validation:** Static review only (Windows PowerShell runtime test pending user execution). No dependencies changed.
+
 ## v1.6.602 — Rename Launchers, CI Workflow, Render Studio & Filenames (2027-01-01)
 
 - Renamed `Install-JinkyGen-AI.bat`, `Start-JinkyGen-AI.bat`, `scripts/fix-jinkygen-ai.bat`, `.github/workflows/jinkygen-ai-validation.yml`, and `src/components/vector/JinkyGenRenderStudio.tsx` in place; updated all active references across 42 files (`Jinkymark Render Studio` → `JinkyGen Render Studio` incl. `AGENTS.md`) plus `JinkyGen_ImageStudio` in `image-studio-services.ts`.

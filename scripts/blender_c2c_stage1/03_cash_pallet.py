@@ -5,7 +5,7 @@ Maps to UE 5.9 slot: `slot_cash_pallet`.
 import os
 import bpy
 
-OUT_DIR = r"C:\JinkyGen AI\storage\jinky-projects\couch-to-cartel-ue59\Content\Models"
+OUT_DIR = r"C:\JinkyGen-AI\storage\jinky-projects\couch-to-cartel-ue59\Content\Models"
 try:
     os.makedirs(OUT_DIR, exist_ok=True)
 except Exception:

@@ -26,4 +26,4 @@
 blender --background --python scripts/blender_c2c_tier4_warehouse/build_all_tier4_warehouse.py
 ```
 
-Exports separate `.glb` files to `C:\JinkyGen AI\storage\jinky-projects\couch-to-cartel-ue59\Content\Models\` (with Desktop fallback). Every script removes and recreates its own named collection so re-running never duplicates geometry.
+Exports separate `.glb` files to `C:\JinkyGen-AI\storage\jinky-projects\couch-to-cartel-ue59\Content\Models\` (with Desktop fallback). Every script removes and recreates its own named collection so re-running never duplicates geometry.

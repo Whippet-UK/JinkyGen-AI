@@ -997,7 +997,7 @@ export async function installC2cCppModule(
       async () => {
         const st = await statIfExists(templateDir);
         if (!st.isDir) {
-          throw new Error(`Template folder missing at ${templateDir}. Sync scripts/c2c_ue59_cpp/template/ into C:\\JinkyGen AI.`);
+          throw new Error(`Template folder missing at ${templateDir}. Sync scripts/c2c_ue59_cpp/template/ into C:\\JinkyGen-AI.`);
         }
         return templateDir;
       },
@@ -1890,7 +1890,7 @@ export async function installCartelLifeModule(
       async () => {
         const st = await statIfExists(templateDir);
         if (!st.isDir) {
-          throw new Error(`Template folder missing at ${templateDir}. Sync scripts/cartel_life_3d/template/ into C:\\JinkyGen AI.`);
+          throw new Error(`Template folder missing at ${templateDir}. Sync scripts/cartel_life_3d/template/ into C:\\JinkyGen-AI.`);
         }
         return templateDir;
       },

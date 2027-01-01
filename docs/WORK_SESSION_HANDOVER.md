@@ -1,3 +1,28 @@
+## 264. Update Root Folder Path to `C:\JinkyGen-AI` (v1.6.604, 2027-01-01)
+
+- **Status:** `COMPLETED & VERIFIED (Linux runtime / TypeScript / Vite / node:test / Python py_compile)`
+- **User update:** User renamed their local Windows root folder to **`C:\JinkyGen-AI`** (hyphenated, no space — matching `https://github.com/Whippet-UK/JinkyGen-AI`).
+- **Changes implemented:**
+  - Updated **243 occurrences** of `C:\JinkyGen AI` (including escaped `\\` variants) → **`C:\JinkyGen-AI`** across **127 active files** (source, server, tests, docs, `tools/`, `scripts/`, `Migrate-GinaAI-To-JinkyGenAI.bat`, and all Blender 1-shot asset packs `.py` / `.json` / `manifest.json` / `README.md`).
+  - Updated the `g_env` warning inside `scripts/Migrate-GinaAI-To-JinkyGenAI.bat` to drop the obsolete space-in-path wording (while accurately retaining the warning that moving a Python venv breaks `Scripts\*.exe` stubs that embed `C:\Gina_AI`).
+  - Preserved `C:\Gina_AI` references, historical changelog/issue/archive entries, and audit snapshots untouched.
+- **Validation evidence:**
+  - Zero remaining active occurrences of `C:\JinkyGen AI`.
+  - `npx tsx --test tests/jinky-game-projects.test.ts tests/jinky-music-studio-inventory-adapter.test.ts tests/tool-armory.test.ts` → **PASS (21/21)**.
+  - Python validation: **49/49 `.py` files** compiled cleanly and **53/53 Blender pack `.json` files** parsed & compiled cleanly (`__pycache__` cleaned).
+  - `compile_applet` (Vite production build) → **PASS**; `lint_applet` (`tsc --noEmit`) → **PASS**.
+  - No dependencies added, removed, or upgraded.
+- **Next step:** User runs `C:\JinkyGen-AI\scripts\Migrate-GinaAI-To-JinkyGenAI.bat` (Dry Run **`D`** first, then **`C`** Copy + **`K`** Keep `g_env` recommended) and launches `C:\JinkyGen-AI\Start-JinkyGen-AI.bat`.
+
+## 263. Single-File Gina_AI → JinkyGen AI Migration Script (v1.6.603, 2027-01-01)
+
+- **Status:** `PREPARED (script created, Windows execution pending)` — PowerShell is not installed in this Linux container so Windows runtime testing has NOT been performed yet.
+- **Created:** `scripts/Migrate-GinaAI-To-JinkyGenAI.bat` (single self-contained `.bat` embedding a PowerShell payload extracted to `%TEMP%` and deleted on exit).
+- **What it covers:** All shared items inspected across `server.ts`, `server/services/*`, `src/utils/videoStudioPresets.ts`, `tools/jinky_voice_chat.py`, and `scripts/Start_ComfyUI_Wan_Reference.bat`: `models\llm`, `models\audio`, `tools\llama.cpp`, `ComfyUI_windows_portable` / `ComfyUI`, `third_party\ACE-Step-1.5`, `Start_ComfyUI.bat`, `scripts\Start_ACEStep_Singing_API.bat`, plus explicit handling for `g_env` (defaults to **Keep** `[K]` at `C:\Gina_AI\g_env` because Python venv `.exe` shims break when moved to a path with spaces).
+- **Safety features:** Interactive `[D]` Dry Run (default), `[C]` Copy + update addresses (recommended), `[M]` Move (requires typing `MOVE`, deletes only after `robocopy` exit `< 8`), running-process lock warning (`llama-server`/`python`/`node`), disk free-space check, `Add-Content` logging (avoids `/LOG+:` quoting issues on spaces), backups of every edited file under `logs\gina-migration-backup-<timestamp>\`, and updates `.env` plus hardcoded `C:\Gina_AI` references in explicit runtime text files only (never binaries).
+- **Validation:** Static inspection of all `Test-Path`, `robocopy`, and batch-marker lines (fixed two PowerShell `-or` parenthesization bugs and switched `robocopy /LOG+:` to `Add-Content`). No app code changed; no dependencies added.
+- **Next step:** User runs `C:\JinkyGen AI\scripts\Migrate-GinaAI-To-JinkyGenAI.bat` choosing **`D`** (Dry Run) first, then **`C`** (Copy) with **`K`** (Keep `g_env`) recommended.
+
 ## 262. Complete Remaining Rebrand: Launchers, CI Workflow, Render Studio & Filenames (v1.6.602, 2027-01-01)
 
 - **Status:** `COMPLETED & VERIFIED (Linux runtime / TypeScript / Vite / node:test)` — live Windows double-click check pending user restart.

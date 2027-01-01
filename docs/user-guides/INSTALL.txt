@@ -1,7 +1,7 @@
 Cumulative update (animation + stop services + live activity).
 
 1. Close JinkyGen AI and stop ComfyUI (close its terminal window, or end its python.exe in Task Manager).
-2. Copy everything in this folder over "C:\JinkyGen AI" (same paths, overwrite).
+2. Copy everything in this folder over "C:\JinkyGen-AI" (same paths, overwrite).
 3. Start-JinkyGen-AI.bat  (server.ts re-patches itself on first start; this needs internet once)
 4. GIF Story -> Start GIF Story Services. Use the "Live" button for preview / steps / logs.
 

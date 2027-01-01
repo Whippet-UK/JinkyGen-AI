@@ -687,7 +687,7 @@ Complete offline reference of every workspace, widget, bezel/frame element, hard
 
 | File | Purpose | Notes |
 | --- | --- | --- |
-| **`Install-JinkyGen-AI.bat`** | First-time Windows installer (`C:\JinkyGen AI`) | Installs/verifies Node, Git, Python, `npm install`, SD WebUI Forge + pinned venv constraints (`numpy==1.26.4`, `protobuf==4.25.3`, `scikit-image==0.22.0`), and `RealVisXL_V4.0_Lightning.safetensors` |
+| **`Install-JinkyGen-AI.bat`** | First-time Windows installer (`C:\JinkyGen-AI`) | Installs/verifies Node, Git, Python, `npm install`, SD WebUI Forge + pinned venv constraints (`numpy==1.26.4`, `protobuf==4.25.3`, `scikit-image==0.22.0`), and `RealVisXL_V4.0_Lightning.safetensors` |
 | **`Start-JinkyGen-AI.bat`** | Daily Windows launcher | Verifies all `package.json` dependencies in `node_modules`, optionally starts SD WebUI Forge (`--api --medvram-sdxl --xformers`), launches JinkyGen AI (`tsx server.ts`), and opens `http://127.0.0.1:3000` once HTTP 200 responds |
 | **`tools/jinky_voice_chat.py`** | Optional offline CPU voice interface for Jinky | Connects `faster-whisper` (CPU `int8`) + `kokoro-onnx` (CPU) to Jinky's `llama-server.exe` with `USE_MIC` text/voice toggle so 100% of RTX 3070 Ti VRAM remains dedicated to the GGUF |
 | **`tools/PresentMon/PresentMon-2.6.1-x64.exe`** | Portable ETW FPS fallback | Used only when `PresentMon (ETW)` is selected in PC Bridge |

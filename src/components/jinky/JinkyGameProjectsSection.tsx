@@ -386,7 +386,7 @@ export const JinkyGameProjectsSection: React.FC<{
       );
       if (!res.data) {
         const hint = res.status === 404
-          ? 'Route not found on local server — close and re-run C:\\JinkyGen AI\\Start-JinkyGen-AI.bat after syncing.'
+          ? 'Route not found on local server — close and re-run C:\\JinkyGen-AI\\Start-JinkyGen-AI.bat after syncing.'
           : 'Server returned non-JSON response.';
         pushLog({
           label: `Package failed: ${proj.name} (HTTP ${res.status})`,
@@ -497,7 +497,7 @@ export const JinkyGameProjectsSection: React.FC<{
 
       if (!res.data) {
         const hint = res.status === 404 || res.rawText.trim().startsWith('<!')
-          ? 'Backend route missing or returning HTML — sync v1.6.423+ and restart C:\\JinkyGen AI\\Start-JinkyGen-AI.bat.'
+          ? 'Backend route missing or returning HTML — sync v1.6.423+ and restart C:\\JinkyGen-AI\\Start-JinkyGen-AI.bat.'
           : 'Server returned an unreadable response.';
         pushLog({
           label: `Install C++ failed: ${proj.name} (HTTP ${res.status})`,
@@ -594,7 +594,7 @@ export const JinkyGameProjectsSection: React.FC<{
 
       if (!res.data) {
         const hint = res.status === 404 || res.rawText.trim().startsWith('<!')
-          ? 'Backend route missing or returning HTML — sync v1.6.429+ and restart C:\\JinkyGen AI\\Start-JinkyGen-AI.bat.'
+          ? 'Backend route missing or returning HTML — sync v1.6.429+ and restart C:\\JinkyGen-AI\\Start-JinkyGen-AI.bat.'
           : 'Server returned an unreadable response.';
         pushLog({
           label: `Install CartelLife3D failed: ${proj.name} (HTTP ${res.status})`,

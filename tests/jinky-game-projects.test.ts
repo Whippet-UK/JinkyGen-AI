@@ -46,8 +46,8 @@ test('resolveRunUatPath derives Windows RunUAT.bat from install dir or UnrealEdi
 
 test('buildPackageExeArgs skips -build for Blueprint-only projects and adds -build for C++ projects', () => {
   const bpArgs = buildPackageExeArgs({
-    uprojectPath: 'C:\\JinkyGen AI\\storage\\jinky-projects\\Demo\\Demo.uproject',
-    archiveDir: 'C:\\JinkyGen AI\\storage\\jinky-projects\\Demo\\Build\\Win64',
+    uprojectPath: 'C:\\JinkyGen-AI\\storage\\jinky-projects\\Demo\\Demo.uproject',
+    archiveDir: 'C:\\JinkyGen-AI\\storage\\jinky-projects\\Demo\\Build\\Win64',
     hasSource: false,
     clientConfig: 'Development',
   });
@@ -56,8 +56,8 @@ test('buildPackageExeArgs skips -build for Blueprint-only projects and adds -bui
   assert.ok(!bpArgs.includes('-build'));
 
   const cppArgs = buildPackageExeArgs({
-    uprojectPath: 'C:\\JinkyGen AI\\storage\\jinky-projects\\Demo\\Demo.uproject',
-    archiveDir: 'C:\\JinkyGen AI\\storage\\jinky-projects\\Demo\\Build\\Win64',
+    uprojectPath: 'C:\\JinkyGen-AI\\storage\\jinky-projects\\Demo\\Demo.uproject',
+    archiveDir: 'C:\\JinkyGen-AI\\storage\\jinky-projects\\Demo\\Build\\Win64',
     hasSource: true,
     clientConfig: 'Shipping',
   });
@@ -69,7 +69,7 @@ test('buildRunUatSpawnSpec wraps Windows .bat via cmd.exe /d /s /c and rejects u
   const winBat = 'D:\\Epic Games\\UE_5.9\\Engine\\Build\\BatchFiles\\RunUAT.bat';
   const args = [
     'BuildCookRun',
-    '-project=C:\\JinkyGen AI\\storage\\jinky-projects\\CouchToCartel59\\CouchToCartel59.uproject',
+    '-project=C:\\JinkyGen-AI\\storage\\jinky-projects\\CouchToCartel59\\CouchToCartel59.uproject',
     '-platform=Win64',
     '-noP4',
   ];
@@ -78,7 +78,7 @@ test('buildRunUatSpawnSpec wraps Windows .bat via cmd.exe /d /s /c and rejects u
   assert.equal(winSpec.windowsVerbatimArguments, true);
   assert.deepEqual(winSpec.args.slice(0, 3), ['/d', '/s', '/c']);
   assert.ok(winSpec.args[3].startsWith('""D:\\Epic Games\\UE_5.9\\Engine\\Build\\BatchFiles\\RunUAT.bat" BuildCookRun'));
-  assert.ok(winSpec.args[3].includes('"-project=C:\\JinkyGen AI\\storage\\jinky-projects\\CouchToCartel59\\CouchToCartel59.uproject"'));
+  assert.ok(winSpec.args[3].includes('"-project=C:\\JinkyGen-AI\\storage\\jinky-projects\\CouchToCartel59\\CouchToCartel59.uproject"'));
   assert.ok(winSpec.args[3].includes('-noP4'));
   assert.ok(winSpec.args[3].endsWith('"'));
 

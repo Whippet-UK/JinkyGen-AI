@@ -629,7 +629,7 @@ When a later change adds, removes, upgrades, or downloads a dependency, append a
 ## Phase 2 dependency download (2026-12-13 02:55 Europe/London)
 
 - **PresentMon Console 2.6.1 x64** — official release asset: https://github.com/GameTechDev/PresentMon/releases/download/v2.6.1/PresentMon-2.6.1-x64.exe. Purpose: capture real per-process Windows frame presentation events for FPS and frame time.
-- Destination: `C:\JinkyGen AI\tools\PresentMon\PresentMon-2.6.1-x64.exe`; downloaded 2026-12-13 02:48 Europe/London; size 980,320 bytes.
+- Destination: `C:\JinkyGen-AI\tools\PresentMon\PresentMon-2.6.1-x64.exe`; downloaded 2026-12-13 02:48 Europe/London; size 980,320 bytes.
 - SHA-256: `809C339627136CB618B1C702A330045614D90BED42A9A4C74F0D817D8142845A`. Windows Authenticode signature status: Valid (verified locally).
 - Integration: portable executable launched by the PanelForge local server; CSV is streamed over stdout (do not combine `--output_stdout` with `--no_csv`, which PresentMon rejects); no MSI/service install, npm, pip, or model dependency.
 - State: downloaded and signature verified. CLI help confirmed. Runtime capture reaches PresentMon but Windows ETW returned access denied in the current session; account must be Administrator or a member of Performance Log Users. No actual FPS/frame-time reading has yet been verified.
@@ -671,7 +671,7 @@ When a later change adds, removes, upgrades, or downloads a dependency, append a
   - Reason: Power the standalone `tools/jinky_voice_chat.py` script using CPU `int8` Whisper STT and CPU Kokoro ONNX TTS without touching the 8 GB GPU VRAM budget reserved for `C:\Gina_AI\tools\llama.cpp\llama-server.exe` (`http://127.0.0.1:8080`).
   - State: **Declared in setup instructions only — not installed into PanelForge (`package.json` and `forge-webui\venv` were not modified).**
 - **Kokoro ONNX v1.0 voice weights & embeddings (`kokoro-v1.0.onnx`, `voices-v1.0.bin`):** Source: `https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/kokoro-v1.0.onnx` and `https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/voices-v1.0.bin`
-  - Destination when downloaded by user: `C:\JinkyGen AI\tools\kokoro-v1.0.onnx` and `C:\JinkyGen AI\tools\voices-v1.0.bin` (or current working directory).
+  - Destination when downloaded by user: `C:\JinkyGen-AI\tools\kokoro-v1.0.onnx` and `C:\JinkyGen-AI\tools\voices-v1.0.bin` (or current working directory).
   - State: **Declared only — not downloaded by PanelForge.**
 - **Local LLM & optional Whisper `base` CPU cache:** `tools/jinky_voice_chat.py` reuses the user's existing `llama-server.exe` (`C:\Gina_AI\tools\llama.cpp\llama-server.exe`) and already-present local GGUFs (`Huihui-Qwen3-8B-abliterated-v2.i1-Q4_K_M.gguf`, `Gemma-4-E4B-Uncensored-HauhauCS-Aggressive-Q4_K_M.gguf`, `qwen2.5-coder-7b-instruct-q5_k_m.gguf`); no new LLM download is added, and Whisper `base` CPU caching is user-triggered only if `USE_MIC = True`.
 
@@ -697,7 +697,7 @@ When a later change adds, removes, upgrades, or downloads a dependency, append a
   - Reason: Run Kokoro ONNX (`bf_emma`, `en-gb`, speed `1.05`) TTS and future-proof `faster-whisper` (`base`, `int8`) STT inside `tools/jinky_voice_sidecar.py` pinned strictly to CPU (`ONNXRUNTIME_EXECUTION_PROVIDERS=CPUExecutionProvider`, `ORT_DISABLE_ALL_GPU=1`, `CUDA_VISIBLE_DEVICES=""`) so 0 GB of the RTX 3070 Ti 8 GB VRAM budget is used.
   - State: **Declared in `Install-JinkyGen-AI.bat` only — NOT installed in the Linux preview container** (`python3` in container has stdlib only; Windows pip installation and live audio synthesis/recognition remain pending host runtime verification).
 - **Pre-downloaded Kokoro ONNX v1.0 voice weights & embeddings (`models/voice/kokoro-v1.0.onnx`, `models/voice/voices-v1.0.bin`):**
-  - Destination: `C:\JinkyGen AI\models\voice\kokoro-v1.0.onnx` and `C:\JinkyGen AI\models\voice\voices-v1.0.bin` (configurable via `KOKORO_MODEL_PATH` and `KOKORO_VOICES_PATH` in `.env` / `.env.example`; `models/` added to `.gitignore`).
+  - Destination: `C:\JinkyGen-AI\models\voice\kokoro-v1.0.onnx` and `C:\JinkyGen-AI\models\voice\voices-v1.0.bin` (configurable via `KOKORO_MODEL_PATH` and `KOKORO_VOICES_PATH` in `.env` / `.env.example`; `models/` added to `.gitignore`).
   - Reason: Point `tools/jinky_voice_sidecar.py` directly at user-provided local voice assets without adding any auto-download script.
   - State: **Pre-downloaded by user on Windows host; absent inside this Linux preview container.**
 - **No npm dependency changed:** `package.json` and `node_modules` are unchanged.

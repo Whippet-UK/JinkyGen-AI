@@ -26,7 +26,7 @@ test('Music Studio engines adapter strips localPath, checkpointPath, workerPath 
         { id: 'facebook/musicgen-medium', localPath: '', available: false },
       ],
       demucs: { checkpointPresent: true, checkpointPath: 'C:\\cache\\demucs.th' },
-      workerPath: 'C:\\JinkyGen AI\\server\\services\\music-studio-engine.py',
+      workerPath: 'C:\\JinkyGen-AI\\server\\services\\music-studio-engine.py',
       activeJobId: 'secret-job-uuid',
     }), { status: 200, headers: { 'Content-Type': 'application/json' } }),
   );

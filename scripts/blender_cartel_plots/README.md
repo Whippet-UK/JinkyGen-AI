@@ -1,7 +1,7 @@
 # CartelLife3D v2 — Plot Buildings & Furnished Interiors Blender Pack (1-Shot)
 
 Exports 10 standalone, idempotent, non-overlapping plot buildings with furnished interiors to:
-`C:\JinkyGen AI\storage\jinky-projects\cartellife3d\Content\Models\` (with Desktop fallback).
+`C:\JinkyGen-AI\storage\jinky-projects\cartellife3d\Content\Models\` (with Desktop fallback).
 
 ## Included Plots
 1. `01_room_motel` → `SM_CL_RoomMotel.glb` (Home T1)

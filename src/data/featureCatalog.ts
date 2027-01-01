@@ -284,7 +284,7 @@ export const FEATURE_CATALOG_ENTRIES: FeatureCatalogEntry[] = [
     whatItIs: 'Windows setup and startup launchers for JinkyGen AI + SD WebUI Forge.',
     whatItDoes: 'Verifies Node/Git/Python, installs npm dependencies (checking every package.json entry), repairs Forge Python venv constraints (numpy==1.26.4, protobuf==4.25.3, scikit-image==0.22.0), launches Forge + JinkyGen AI, and opens the browser once HTTP 200 is ready.',
     howToUseIt: 'Run Install-JinkyGen-AI.bat once on a new PC, then double-click Start-JinkyGen-AI.bat for daily launches.',
-    example: 'Double-click C:\\JinkyGen AI\\Start-JinkyGen-AI.bat.',
+    example: 'Double-click C:\\JinkyGen-AI\\Start-JinkyGen-AI.bat.',
   },
   {
     id: 'sc-voice',

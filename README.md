@@ -1,6 +1,6 @@
 # JinkyGen AI
 
-> **Root folder:** `C:\JinkyGen AI` · **GitHub:** `https://github.com/Whippet-UK/JinkyGen-AI`
+> **Root folder:** `C:\JinkyGen-AI` · **GitHub:** `https://github.com/Whippet-UK/JinkyGen-AI`
 
 **AI agents:** start with [AI_START_HERE.md](AI_START_HERE.md), then follow [AGENTS.md](AGENTS.md) before reading code or making changes.
 

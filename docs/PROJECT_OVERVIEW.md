@@ -2,7 +2,7 @@
 
 # JinkyGen AI — Telemetry, Jinky AI & GIF Story
 
-A full-featured PC hardware telemetry monitor, Sensor Panel template designer, 100-state gauge studio, parametric vector bezel customiser, local SDXL render studio (**JinkyGen Render Studio**), **Jinky** local LLM workbench, and **GIF Story Maker** (`C:\JinkyGen AI`).
+A full-featured PC hardware telemetry monitor, Sensor Panel template designer, 100-state gauge studio, parametric vector bezel customiser, local SDXL render studio (**JinkyGen Render Studio**), **Jinky** local LLM workbench, and **GIF Story Maker** (`C:\JinkyGen-AI`).
 
 ---
 
@@ -69,11 +69,11 @@ A full-featured PC hardware telemetry monitor, Sensor Panel template designer, 1
 
 ---
 
-## Windows Setup & Installation (`C:\JinkyGen AI`)
+## Windows Setup & Installation (`C:\JinkyGen-AI`)
 
 Recommended for **RTX 3070 Ti (8 GB GDDR6X) + Ryzen 5 5600X**:
 
-1. Place this project in `C:\JinkyGen AI`.
+1. Place this project in `C:\JinkyGen-AI`.
 2. Double-click **`Install-JinkyGen-AI.bat`**. It displays each source URL, download destination, and progress step while installing:
    - System runtime checks (`Node.js LTS`, `Git`, `Python 3.10`)
    - JinkyGen AI npm dependencies (`node_modules`)
