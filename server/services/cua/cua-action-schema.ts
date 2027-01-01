@@ -2,6 +2,7 @@ export const CUA_ACTION_TYPES = [
   'click',
   'double_click',
   'right_click',
+  'drag',
   'type',
   'press_key',
   'scroll',
@@ -19,6 +20,7 @@ export interface CuaNormalizedPoint {
 
 export type CuaValidatedAction =
   | { type: 'click' | 'double_click' | 'right_click'; point: CuaNormalizedPoint; monitorId: string; rationale: string }
+  | { type: 'drag'; point: CuaNormalizedPoint; toPoint: CuaNormalizedPoint; monitorId: string; rationale: string }
   | { type: 'type'; text: string; rationale: string }
   | { type: 'press_key'; keys: string[]; rationale: string }
   | { type: 'scroll'; point: CuaNormalizedPoint; monitorId: string; deltaX: number; deltaY: number; rationale: string }
@@ -38,6 +40,7 @@ const ALLOWED_KEYS_BY_TYPE: Record<CuaActionType, Set<string>> = {
   click: new Set(['type', 'x', 'y', 'monitorId', 'rationale']),
   double_click: new Set(['type', 'x', 'y', 'monitorId', 'rationale']),
   right_click: new Set(['type', 'x', 'y', 'monitorId', 'rationale']),
+  drag: new Set(['type', 'x', 'y', 'toX', 'toY', 'monitorId', 'rationale']),
   type: new Set(['type', 'text', 'rationale']),
   press_key: new Set(['type', 'keys', 'rationale']),
   scroll: new Set(['type', 'x', 'y', 'monitorId', 'deltaX', 'deltaY', 'rationale']),
@@ -106,6 +109,17 @@ export function validateCuaAction(value: unknown): CuaValidatedAction {
       const { point, monitorId } = validatePoint(value);
       return { type: typed, point, monitorId, rationale };
     }
+    case 'drag': {
+      const { point, monitorId } = validatePoint(value);
+      const { toX, toY } = value;
+      if (typeof toX !== 'number' || !Number.isFinite(toX) || toX < 0 || toX > 1) {
+        throw new Error('CUA coordinate toX must be a finite normalized value between 0 and 1.');
+      }
+      if (typeof toY !== 'number' || !Number.isFinite(toY) || toY < 0 || toY > 1) {
+        throw new Error('CUA coordinate toY must be a finite normalized value between 0 and 1.');
+      }
+      return { type: 'drag', point, toPoint: { x: toX, y: toY }, monitorId, rationale };
+    }
     case 'type': {
       if (typeof value.text !== 'string' || value.text.length < 1 || value.text.length > MAX_TYPE_CHARS) {
         throw new Error(`CUA type action text must contain 1–${MAX_TYPE_CHARS} characters.`);
@@ -163,6 +177,8 @@ export function describeCuaActionSignature(action: CuaValidatedAction): string {
     case 'double_click':
     case 'right_click':
       return `${action.type}:${action.monitorId}:${action.point.x.toFixed(3)},${action.point.y.toFixed(3)}`;
+    case 'drag':
+      return `drag:${action.monitorId}:${action.point.x.toFixed(3)},${action.point.y.toFixed(3)}->${action.toPoint.x.toFixed(3)},${action.toPoint.y.toFixed(3)}`;
     case 'scroll':
       return `scroll:${action.monitorId}:${action.point.x.toFixed(3)},${action.point.y.toFixed(3)}:${action.deltaX},${action.deltaY}`;
     case 'type':

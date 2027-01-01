@@ -215,7 +215,7 @@ export function createNativeInputExecutor(probe: CuaNativeEnvironmentProbe): Cua
     dryRun: false,
     providerName: ready ? '@nut-tree-fork/nut-js' : 'unavailable',
     unavailableReason: reason,
-    async execute(action: CuaValidatedAction, resolvedPoint: CuaResolvedPoint | null) {
+    async execute(action: CuaValidatedAction, resolvedPoint: CuaResolvedPoint | null, _signal?: AbortSignal, resolvedToPoint?: CuaResolvedPoint | null) {
       if (!ready) throw new Error(reason || 'OS input executor unavailable.');
       const nut = await import('@nut-tree-fork/nut-js');
       const { mouse, keyboard, Button, Key, Point } = nut;
@@ -255,6 +255,16 @@ export function createNativeInputExecutor(probe: CuaNativeEnvironmentProbe): Cua
           await moveIfPoint();
           await mouse.click(Button.RIGHT);
           return { executed: true, dryRun: false, detail: `Right-clicked at (${resolvedPoint!.logicalX}, ${resolvedPoint!.logicalY}).` };
+        case 'drag':
+          if (!resolvedPoint || !resolvedToPoint) throw new Error('Drag requires both start and destination points.');
+          await mouse.setPosition(new Point(resolvedPoint.logicalX, resolvedPoint.logicalY));
+          await mouse.pressButton(Button.LEFT);
+          try {
+            await mouse.setPosition(new Point(resolvedToPoint.logicalX, resolvedToPoint.logicalY));
+          } finally {
+            await mouse.releaseButton(Button.LEFT);
+          }
+          return { executed: true, dryRun: false, detail: `Dragged from (${resolvedPoint.logicalX}, ${resolvedPoint.logicalY}) to (${resolvedToPoint.logicalX}, ${resolvedToPoint.logicalY}).` };
         case 'type':
           await keyboard.type(action.text);
           return { executed: true, dryRun: false, detail: `Typed ${action.text.length} character(s).` };

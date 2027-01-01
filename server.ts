@@ -17,6 +17,7 @@ import { findMatchingMmprojForModel } from './server/services/jinky-mmproj-match
 import { registerMusicStudioServices } from './server/services/music-studio-services.ts';
 import { getJinkyProjectRecord, getJinkyProjectWorkspaceRoot, registerJinkyProjectServices } from './server/services/jinky-project-services.ts';
 import { registerJinkyProjectArchiveServices } from './server/services/jinky-project-archive-services.ts';
+import { registerJinkySecondBrainServices } from './server/services/jinky-second-brain-services.ts';
 import { registerJinkyProjectToolServices } from './server/services/jinky-project-tool-services.ts';
 import { executeExternalToolCommand, matchExternalToolCommand } from './server/services/jinky-external-tools.ts';
 import { registerJinkyGitRepositoryServices } from './server/services/jinky-git-repository-services.ts';
@@ -5664,6 +5665,7 @@ Write-Output $changed
   registerJinkyC2cPipelineServices(app, { isLocalRequest });
   registerJinkyRepairLoopServices(app, { isLocalRequest });
   registerJinkyProjectArchiveServices(app, { isLocalRequest });
+  registerJinkySecondBrainServices(app, { isLocalRequest });
 
   app.post('/api/jinky/rag/embeddings', async (req, res) => {
     if (!isLocalRequest(req)) return res.status(403).json({ error: 'Local access only.' });

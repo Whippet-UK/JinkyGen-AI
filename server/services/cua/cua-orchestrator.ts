@@ -54,7 +54,7 @@ import {
 } from './cua-vision-provider.ts';
 
 export const CUA_DEFAULT_MAX_STEPS = 12;
-export const CUA_MAX_STEPS = 25;
+export const CUA_MAX_STEPS = 50;
 
 export interface CuaSessionConfig {
   goal: string;
@@ -155,6 +155,8 @@ function summarizeActionForConfirmation(action: CuaValidatedAction): string {
     case 'double_click':
     case 'right_click':
       return `${action.type} at (${action.point.x.toFixed(2)}, ${action.point.y.toFixed(2)}) on ${action.monitorId}`;
+    case 'drag':
+      return `drag from (${action.point.x.toFixed(2)}, ${action.point.y.toFixed(2)}) to (${action.toPoint.x.toFixed(2)}, ${action.toPoint.y.toFixed(2)}) on ${action.monitorId}`;
     case 'scroll':
       return `scroll (${action.deltaX}, ${action.deltaY}) at (${action.point.x.toFixed(2)}, ${action.point.y.toFixed(2)}) on ${action.monitorId}`;
     case 'type':
@@ -602,9 +604,14 @@ export async function runCuaSession(config: CuaSessionConfig): Promise<CuaSessio
     }
 
     let resolvedPoint: CuaResolvedPoint | null = null;
+    let resolvedToPoint: CuaResolvedPoint | null = null;
     if ('point' in action) {
       resolvedPoint = denormalizeCuaPoint(action.point, monitors, action.monitorId);
       expectedPointer = { logicalX: resolvedPoint.logicalX, logicalY: resolvedPoint.logicalY };
+    }
+    if (action.type === 'drag') {
+      resolvedToPoint = denormalizeCuaPoint(action.toPoint, monitors, action.monitorId);
+      expectedPointer = { logicalX: resolvedToPoint.logicalX, logicalY: resolvedToPoint.logicalY };
     }
 
     if (action.type === 'wait') {
@@ -627,8 +634,8 @@ export async function runCuaSession(config: CuaSessionConfig): Promise<CuaSessio
       continue;
     }
 
-    const execution = await input.execute(action, resolvedPoint, internalAbort.signal);
-    sessionSnapshot.lastAction = `${action.type}${resolvedPoint ? ` (${resolvedPoint.logicalX}, ${resolvedPoint.logicalY})` : ''}`;
+    const execution = await input.execute(action, resolvedPoint, internalAbort.signal, resolvedToPoint);
+    sessionSnapshot.lastAction = `${action.type}${resolvedPoint ? ` (${resolvedPoint.logicalX}, ${resolvedPoint.logicalY})` : ''}${resolvedToPoint ? ` -> (${resolvedToPoint.logicalX}, ${resolvedToPoint.logicalY})` : ''}`;
     stepsExecuted += 1;
     sessionAudit.push(recordCuaAuditEntry({
       sessionId,

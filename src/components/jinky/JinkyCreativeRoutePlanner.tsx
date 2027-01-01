@@ -1722,9 +1722,9 @@ export const JinkyCreativeRoutePlanner: React.FC<{ initialBrief: string; project
                   <input
                     type="number"
                     min={1}
-                    max={25}
+                    max={50}
                     value={cuaLiveMaxSteps}
-                    onChange={e => setCuaLiveMaxSteps(Math.max(1, Math.min(25, Number(e.target.value) || 1)))}
+                    onChange={e => setCuaLiveMaxSteps(Math.max(1, Math.min(50, Number(e.target.value) || 1)))}
                     className="w-12 rounded border border-slate-700 bg-[#0D121A] px-1.5 py-0.5 text-[10px] text-slate-100"
                   />
                 </label>

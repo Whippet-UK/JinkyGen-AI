@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Activity, AppWindow, Bot, Calendar, Camera, Check, ChevronDown, Monitor, ChevronRight, CircleStop, Clock, Copy, Cpu, ExternalLink, Eye, Globe, HelpCircle, ImagePlus, Mic, MicOff, Play, Radio, RefreshCw, Send, Square, Trash2, Volume2, VolumeX, X } from 'lucide-react';
+import { Activity, AppWindow, Bot, Brain, Calendar, Camera, Check, ChevronDown, Monitor, ChevronRight, CircleStop, Clock, Copy, Cpu, ExternalLink, Eye, Globe, HelpCircle, ImagePlus, Mic, MicOff, Play, Radio, RefreshCw, Send, Square, Trash2, Volume2, VolumeX, X } from 'lucide-react';
 import { JinkyCodePreviewPanel, extractPreviewArtifact } from './JinkyCodePreviewPanel';
 import { JinkyCreativeRoutePlanner } from './JinkyCreativeRoutePlanner';
 import { JinkyPhotoEditCard } from './JinkyPhotoEditCard';
@@ -23,6 +23,7 @@ import { JinkyGoogleCalendarPanel } from './JinkyGoogleCalendarPanel';
 import { JinkyGameBuilderPanel } from './JinkyGameBuilderPanel';
 import { JinkyRepairLoopPanel } from './JinkyRepairLoopPanel';
 import { JinkyCuaPanel } from './JinkyCuaPanel';
+import { JinkySecondBrainView } from './JinkySecondBrainView';
 import { expandProfileShortcodes, loadProfileShortcodes, saveProfileShortcodes, type ProfileShortcode } from '../../utils/jinkyProfileShortcodes';
 import {
   DEFAULT_RAG_CHAR_BUDGET,
@@ -55,7 +56,15 @@ import {
 } from '../../utils/jinkyVoice';
 import { ModelLicenseNotice } from '../common/ModelLicenseNotice';
 import { WireframeVoiceAvatar } from '../WireframeVoiceAvatar';
-import { resolveJinkyAutonomousRoute, type JinkyAutonomousRoute, type JinkyDirectCreativeJob } from '../../utils/jinky-direct-job-routing';
+import {
+  promptRequestsPuzzleSolve,
+  promptRequestsSecondBrain,
+  resolveDirectPuzzleOpenRequest,
+  resolveJinkyAutonomousRoute,
+  type JinkyAutonomousRoute,
+  type JinkyDirectCreativeJob,
+  type JinkyDirectPuzzleOpenRequest,
+} from '../../utils/jinky-direct-job-routing';
 import { createTokenSpeedWatchdog, JINKY_SLOW_TOKEN_SPEED_THRESHOLD, type TokenSpeedState } from '../../utils/jinkyTokenSpeedWatchdog';
 import { JinkyTaskHistoryPanel } from './JinkyTaskHistoryPanel';
 import { JinkyTaskPlannerPanel } from './JinkyTaskPlannerPanel';
@@ -282,6 +291,8 @@ interface ChatMessage {
   autoPrepareCua?: boolean;
   attachedPhotos?: JinkyPhotoSummary[];
   photoEdit?: { photos: JinkyPhotoSummary[]; prompt: string; strength: number };
+  puzzlePreview?: JinkyDirectPuzzleOpenRequest;
+  cuaGoalOverride?: string;
 }
 
 interface ActivityGroupItem {
@@ -709,6 +720,22 @@ export const JinkyServiceWorkspace: React.FC = () => {
     openingMode?: 'play' | 'godot' | 'vscode' | null;
   }>>({});
   const [previewMessageId, setPreviewMessageId] = useState<string | null>(null);
+  const [cachedPuzzleHtml, setCachedPuzzleHtml] = useState<string | null>(null);
+  const cachedPuzzleHtmlRef = useRef<string | null>(null);
+  const loadPuzzleHtmlTemplate = useCallback(async (): Promise<string | null> => {
+    if (cachedPuzzleHtmlRef.current) return cachedPuzzleHtmlRef.current;
+    try {
+      const response = await fetch('/puzzle.html', { cache: 'no-store' });
+      if (!response.ok) return null;
+      const html = await response.text();
+      if (!html.includes('<!doctype html') && !html.includes('<html')) return null;
+      cachedPuzzleHtmlRef.current = html;
+      setCachedPuzzleHtml(html);
+      return html;
+    } catch {
+      return null;
+    }
+  }, []);
   useEffect(() => {
     if (cameraVideoRef.current && cameraStream) cameraVideoRef.current.srcObject = cameraStream;
     if (cameraVideoRef.current && !cameraStream) cameraVideoRef.current.srcObject = null;
@@ -736,6 +763,7 @@ export const JinkyServiceWorkspace: React.FC = () => {
   }, [profileShortcodes]);
   const [showRagPanel, setShowRagPanel] = useState(false);
   const [showCalendarPanel, setShowCalendarPanel] = useState(false);
+  const [showSecondBrain, setShowSecondBrain] = useState(false);
   const [showMcpPanel, setShowMcpPanel] = useState(false);
   const [mcpRefreshTick, setMcpRefreshTick] = useState(0);
   const [showRepairPanel, setShowRepairPanel] = useState(false);
@@ -2583,13 +2611,16 @@ export const JinkyServiceWorkspace: React.FC = () => {
       let latestArtifactMessage: ChatMessage | null = null;
       for (let i = messages.length - 1; i >= 0; i -= 1) {
         const msg = messages[i];
-        if (msg.role === 'assistant' && msg.state !== 'streaming' && extractPreviewArtifact(msg.content)) {
+        if (msg.role === 'assistant' && msg.state !== 'streaming' && (msg.puzzlePreview || extractPreviewArtifact(msg.content))) {
           latestArtifactMessage = msg;
           break;
         }
       }
       if (latestArtifactMessage) {
         cancelVoiceOutput();
+        if (latestArtifactMessage.puzzlePreview && !cachedPuzzleHtmlRef.current) {
+          void loadPuzzleHtmlTemplate();
+        }
         setPreviewMessageId(latestArtifactMessage.id);
         const userMessage: ChatMessage = { id: makeMessageId(), role: 'user', content: rawPromptText };
         const assistantMessage: ChatMessage = {
@@ -2612,6 +2643,123 @@ export const JinkyServiceWorkspace: React.FC = () => {
         }
         return;
       }
+    }
+    const directPuzzleRequest = !options.patchRequestedOverride && !options.continueMessageId
+      ? resolveDirectPuzzleOpenRequest(rawPromptText)
+      : null;
+    if (directPuzzleRequest && !generating && !pendingPatch) {
+      cancelVoiceOutput();
+      const loadedHtml = await loadPuzzleHtmlTemplate();
+      const replyText = `Opened the ${directPuzzleRequest.pieceCount}-piece jigsaw puzzle for you. Let me know if you want me to solve it.`;
+      const userMessage: ChatMessage = { id: makeMessageId(), role: 'user', content: rawPromptText };
+      const assistantMessage: ChatMessage = {
+        id: makeMessageId(),
+        role: 'assistant',
+        content: replyText,
+        puzzlePreview: directPuzzleRequest,
+      };
+      lastAssistantTurnIdRef.current = assistantMessage.id;
+      setMessages((current) => [
+        ...current.map((message) => !options.patchRequestedOverride && message.buildPlan ? { ...message, buildPlan: false } : message),
+        userMessage,
+        assistantMessage,
+      ].slice(-MAX_SAVED_MESSAGES));
+      if (loadedHtml) {
+        setPreviewMessageId(assistantMessage.id);
+      }
+      if (options.clearInput) {
+        setPrompt('');
+        setPromptHistory((current) => [rawPromptText, ...current.filter((item) => item !== rawPromptText)].slice(0, 20));
+      }
+      setAutocompleteDismissed(false); setShowCommandsCard(false); setPatchRequestArmed(false);
+      setPendingPatch(null); setMetrics(null); setError(null);
+      setNotice(loadedHtml ? `Opened ${directPuzzleRequest.url} in Live App Preview.` : `Puzzle link ready: ${directPuzzleRequest.url}`);
+      recordActivity('Jigsaw puzzle opened', `${directPuzzleRequest.pieceCount} pieces (${directPuzzleRequest.url})`, loadedHtml ? 'success' : 'normal');
+      if (voiceModeRef.current && speechQueueRef.current) {
+        speechQueueRef.current.enqueue(replyText, getActiveVoiceOverrides());
+      }
+      if (loadedHtml && previewLayout.dockMode === 'bottom') {
+        window.requestAnimationFrame(() => previewWrapperRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }));
+      }
+      if (activeProject && activeProjectSessionId) {
+        try {
+          await persistProjectEvent('user.prompt', { prompt: rawPromptText, jobMode, routedKind: 'puzzle-preview' });
+          await persistProjectEvent('assistant.response', { content: replyText, routedKind: 'puzzle-preview', puzzleUrl: directPuzzleRequest.url });
+          await persistProjectEvent('turn.completed', { jobMode, routedKind: 'puzzle-preview', executionStarted: false });
+        } catch (historyError) {
+          recordActivity('Project puzzle history save failed', historyError instanceof Error ? historyError.message : 'History save failed.', 'error');
+        }
+      }
+      return;
+    }
+    const recentPuzzleMessage = !options.patchRequestedOverride && !options.continueMessageId && promptRequestsPuzzleSolve(rawPromptText)
+      ? [...messages].reverse().slice(0, 6).find((msg) => msg.role === 'assistant' && msg.puzzlePreview) ?? null
+      : null;
+    if (recentPuzzleMessage?.puzzlePreview && !generating && !pendingPatch) {
+      cancelVoiceOutput();
+      const { pieceCount, url } = recentPuzzleMessage.puzzlePreview;
+      const fullUrl = `${window.location.origin}${url}`;
+      const solveGoal = `Solve the open ${pieceCount}-piece jigsaw puzzle at ${fullUrl} by dragging each piece from the right tray onto its matching slot on the left board until complete.`;
+      const replyText = `Ready to solve the ${pieceCount}-piece puzzle using Computer Use. Click "Open in browser tab" if it is not visible on your desktop, review the goal below, then consent to start. (Or click Solve inside the puzzle toolbar to finish it instantly.)`;
+      const solveRoute: JinkyAutonomousRoute = {
+        kind: 'computer-use',
+        jobMode,
+        directJob: null,
+        capabilityId: 'computer-use',
+        operation: 'live-session',
+        requiresApproval: true,
+        readOnly: false,
+        reason: 'Puzzle solve request routed to the consent-gated Computer-Use Agent.',
+      };
+      const userMessage: ChatMessage = { id: makeMessageId(), role: 'user', content: rawPromptText };
+      const assistantMessage: ChatMessage = {
+        id: makeMessageId(),
+        role: 'assistant',
+        content: replyText,
+        autonomousRoute: solveRoute,
+        autoPrepareCua: true,
+        puzzlePreview: recentPuzzleMessage.puzzlePreview,
+        cuaGoalOverride: solveGoal,
+      };
+      lastAssistantTurnIdRef.current = assistantMessage.id;
+      setMessages((current) => [
+        ...current.map((message) => !options.patchRequestedOverride && message.buildPlan ? { ...message, buildPlan: false } : message),
+        userMessage,
+        assistantMessage,
+      ].slice(-MAX_SAVED_MESSAGES));
+      if (options.clearInput) {
+        setPrompt('');
+        setPromptHistory((current) => [rawPromptText, ...current.filter((item) => item !== rawPromptText)].slice(0, 20));
+      }
+      setAutocompleteDismissed(false); setShowCommandsCard(false); setPatchRequestArmed(false);
+      setPendingPatch(null); setMetrics(null); setError(null);
+      setNotice('Computer Use is ready to solve the puzzle. No desktop action starts until you grant live-session consent.');
+      recordActivity('Puzzle solve routed to Computer Use', `${pieceCount} pieces (${url})`, 'success');
+      if (voiceModeRef.current && speechQueueRef.current) {
+        speechQueueRef.current.enqueue(`Ready to solve the ${pieceCount}-piece puzzle. Open it in a browser tab, then consent below to let me take over.`, getActiveVoiceOverrides());
+      }
+      return;
+    }
+    if (!options.patchRequestedOverride && !options.continueMessageId && promptRequestsSecondBrain(rawPromptText) && !generating && !pendingPatch) {
+      cancelVoiceOutput();
+      setShowSecondBrain(true);
+      const replyText = 'Opening your 3D Second Brain. Pick any PC folder on the left to map it, click any node to read its file, or shift-click two nodes to trace their path.';
+      const userMessage: ChatMessage = { id: makeMessageId(), role: 'user', content: rawPromptText };
+      const assistantMessage: ChatMessage = { id: makeMessageId(), role: 'assistant', content: replyText };
+      lastAssistantTurnIdRef.current = assistantMessage.id;
+      setMessages((current) => [...current, userMessage, assistantMessage].slice(-MAX_SAVED_MESSAGES));
+      if (options.clearInput) {
+        setPrompt('');
+        setPromptHistory((current) => [rawPromptText, ...current.filter((item) => item !== rawPromptText)].slice(0, 20));
+      }
+      setAutocompleteDismissed(false); setShowCommandsCard(false); setPatchRequestArmed(false);
+      setPendingPatch(null); setMetrics(null); setError(null);
+      setNotice('Opened 3D Second Brain.');
+      recordActivity('3D Second Brain opened', 'Ready to inspect local folders and files.', 'success');
+      if (voiceModeRef.current && speechQueueRef.current) {
+        speechQueueRef.current.enqueue('Opening your 3D Second Brain.', getActiveVoiceOverrides());
+      }
+      return;
     }
     const autonomousRoute = !options.patchRequestedOverride && !options.continueMessageId ? resolveJinkyAutonomousRoute(jobMode, rawPromptText) : null;
     const directCreativeJob = autonomousRoute?.directJob ?? null;
@@ -3587,12 +3735,24 @@ export const JinkyServiceWorkspace: React.FC = () => {
     const map = new Map<string, ReturnType<typeof extractPreviewArtifact>>();
     for (const message of messages) {
       if (message.role === 'assistant' && message.state !== 'streaming') {
+        if (message.puzzlePreview && cachedPuzzleHtml) {
+          const injectedHtml = cachedPuzzleHtml.replace(
+            /<\/head>/i,
+            `<script>window.__INITIAL_PUZZLE_COUNT__=${message.puzzlePreview.pieceCount};</script></head>`,
+          );
+          map.set(message.id, {
+            html: injectedHtml,
+            kindLabel: `Jigsaw (${message.puzzlePreview.pieceCount} pieces)`,
+            characterCount: injectedHtml.length,
+          });
+          continue;
+        }
         const artifact = extractPreviewArtifact(message.content);
         if (artifact) map.set(message.id, artifact);
       }
     }
     return map;
-  }, [messages]);
+  }, [messages, cachedPuzzleHtml]);
 
   const latestPreviewableMessageId = useMemo(() => {
     for (let i = messages.length - 1; i >= 0; i -= 1) {
@@ -4299,6 +4459,17 @@ export const JinkyServiceWorkspace: React.FC = () => {
                         <span className={'text-[10px] font-semibold uppercase tracking-wide ' + (message.role === 'user' ? 'text-slate-400' : 'text-red-300')}>{message.role === 'user' ? 'You' : 'Jinky'}</span>
                         <div className="flex items-center gap-2.5">
                           {message.state && <span className="text-[10px] text-amber-300">{message.state === 'streaming' ? 'Streaming…' : message.state === 'stopped' ? 'Stopped' : message.state === 'failed' ? 'Failed' : 'Interrupted'}</span>}
+                          {message.puzzlePreview && (
+                            <a
+                              href={message.puzzlePreview.url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 text-[10px] text-sky-300 hover:text-sky-200"
+                              title="Open the jigsaw puzzle in a full browser tab for Computer Use"
+                            >
+                              <ExternalLink className="h-3 w-3" /> Open in browser tab
+                            </a>
+                          )}
                           {previewArtifactsById.has(message.id) && (
                             <button
                               type="button"
@@ -4685,7 +4856,7 @@ export const JinkyServiceWorkspace: React.FC = () => {
                         </div>
                       )}
                       {showCreativePlanner && <JinkyCreativeRoutePlanner
-                        initialBrief={creativeBrief}
+                        initialBrief={message.cuaGoalOverride ?? creativeBrief}
                         knowledgeContext={plannerKnowledgeContextRef.current.get(message.id) ?? ''}
                         projectId={activeProject?.id}
                         autoPrepareTask={message.creativeTask ?? null}
@@ -5332,6 +5503,16 @@ export const JinkyServiceWorkspace: React.FC = () => {
                   >
                     <Calendar className="h-3 w-3" />
                     <span>Calendar</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowSecondBrain(true)}
+                    aria-expanded={showSecondBrain}
+                    className={'inline-flex items-center gap-1 rounded border px-2 py-0.5 text-[10px] whitespace-nowrap shrink-0 transition-colors ' + (showSecondBrain ? 'border-cyan-500/60 bg-cyan-500/15 text-cyan-200' : 'border-slate-700 text-slate-300 hover:bg-slate-800')}
+                    title="Explore your PC folders and files as an interactive 3D Second Brain galaxy"
+                  >
+                    <Brain className="h-3 w-3 text-cyan-300" />
+                    <span>3D Brain</span>
                   </button>
                   <button
                     type="button"
@@ -6125,6 +6306,17 @@ export const JinkyServiceWorkspace: React.FC = () => {
         />
       </div>
       {confirmDialog}
+      {showSecondBrain && (
+        <JinkySecondBrainView
+          onClose={() => setShowSecondBrain(false)}
+          onActivity={recordActivity}
+          onAskJinkyAboutNode={(question) => {
+            setShowSecondBrain(false);
+            setPrompt(question);
+            setNotice('Inserted file question from Second Brain. Review and click Send.');
+          }}
+        />
+      )}
     </main>
   );
 };

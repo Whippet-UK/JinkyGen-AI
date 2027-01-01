@@ -1,0 +1,620 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import type { Express, Request } from 'express';
+import type {
+  SecondBrainEdge,
+  SecondBrainFileContent,
+  SecondBrainGraph,
+  SecondBrainNode,
+  SecondBrainNodeType,
+  SecondBrainRootPreset,
+} from '../../src/types/secondBrain';
+
+const SKIP_DIRS = new Set([
+  'node_modules',
+  '.git',
+  '.hg',
+  '.svn',
+  '.venv',
+  'venv',
+  'env',
+  '__pycache__',
+  '.mypy_cache',
+  '.pytest_cache',
+  'dist',
+  'build',
+  'out',
+  '.next',
+  '.nuxt',
+  '.cache',
+  '.parcel-cache',
+  'coverage',
+  'appdata',
+  'application data',
+  '$recycle.bin',
+  'system volume information',
+  '.ssh',
+  '.gnupg',
+  '.aws',
+  '.azure',
+  '.kube',
+  'library',
+]);
+
+const SENSITIVE_BASENAME_PATTERNS = [
+  /^\.env(?!\.example$)/i,
+  /^id_rsa/i,
+  /^id_ed25519/i,
+  /^id_ecdsa/i,
+  /^authorized_keys$/i,
+  /^known_hosts$/i,
+  /^credentials(?:\.|$)/i,
+  /^secrets?(?:\.|$)/i,
+  /firebase-adminsdk/i,
+  /^service[-_]?account/i,
+];
+
+const SENSITIVE_EXTENSIONS = new Set([
+  '.pem',
+  '.key',
+  '.pfx',
+  '.p12',
+  '.kdbx',
+  '.jks',
+  '.keystore',
+  '.ppk',
+  '.der',
+  '.crt',
+]);
+
+const NOTE_EXTENSIONS = new Set(['.md', '.mdx', '.txt', '.rst', '.org', '.rtf', '.pdf', '.doc', '.docx']);
+const CODE_EXTENSIONS = new Set([
+  '.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs', '.py', '.gd', '.cs', '.cpp', '.cc', '.c', '.h',
+  '.hpp', '.rs', '.go', '.java', '.kt', '.swift', '.rb', '.php', '.lua', '.sh', '.ps1', '.bat',
+  '.sql', '.html', '.htm', '.css', '.scss', '.sass', '.vue', '.svelte', '.glsl', '.hlsl', '.wgsl',
+]);
+const CONFIG_EXTENSIONS = new Set(['.json', '.yaml', '.yml', '.toml', '.ini', '.cfg', '.conf', '.xml', '.editorconfig', '.gitignore', '.example']);
+const DATA_EXTENSIONS = new Set(['.csv', '.tsv', '.ndjson', '.jsonl', '.parquet', '.sqlite', '.db', '.ics']);
+const MEDIA_EXTENSIONS = new Set([
+  '.png', '.jpg', '.jpeg', '.webp', '.gif', '.bmp', '.svg', '.ico', '.tif', '.tiff',
+  '.mp4', '.mov', '.webm', '.mkv', '.avi', '.mp3', '.wav', '.ogg', '.flac', '.m4a',
+  '.glb', '.gltf', '.fbx', '.obj', '.blend', '.uasset', '.umap', '.ttf', '.otf', '.woff', '.woff2',
+]);
+
+const TEXT_READ_EXTENSIONS = new Set([
+  '.md', '.mdx', '.txt', '.rst', '.org', '.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs',
+  '.py', '.gd', '.cs', '.cpp', '.c', '.h', '.rs', '.go', '.java', '.kt', '.swift',
+  '.rb', '.php', '.lua', '.sh', '.ps1', '.bat', '.sql', '.html', '.htm', '.css', '.scss',
+  '.vue', '.svelte', '.json', '.yaml', '.yml', '.toml', '.ini', '.cfg', '.conf', '.xml',
+  '.csv', '.tsv', '.ndjson', '.jsonl', '.svg', '.ics', '.glsl', '.hlsl', '.wgsl',
+]);
+
+const MAX_READ_BYTES = 64 * 1024;
+const MAX_PARSE_BYTES = 48 * 1024;
+const MAX_PARSED_FILES = 220;
+const MAX_ALLOWED_ROOTS = 16;
+
+function classifyFile(fileName: string, extension: string): SecondBrainNodeType {
+  if (NOTE_EXTENSIONS.has(extension)) return 'note';
+  if (CODE_EXTENSIONS.has(extension)) return 'code';
+  if (CONFIG_EXTENSIONS.has(extension) || fileName.startsWith('.')) return 'config';
+  if (DATA_EXTENSIONS.has(extension)) return 'data';
+  if (MEDIA_EXTENSIONS.has(extension)) return 'media';
+  return 'other';
+}
+
+function isSensitiveFile(fileName: string, extension: string): boolean {
+  if (SENSITIVE_EXTENSIONS.has(extension)) return true;
+  return SENSITIVE_BASENAME_PATTERNS.some((re) => re.test(fileName));
+}
+
+function isBlockedSystemRoot(realDir: string): boolean {
+  const normalized = path.resolve(realDir);
+  if (normalized === path.parse(normalized).root) return true;
+  const lower = normalized.toLowerCase().replace(/\\/g, '/');
+  if (/^(\/proc|\/sys|\/dev|\/etc|\/boot|\/root|\/sbin|\/bin|\/usr\/bin|\/usr\/sbin)(\/|$)/.test(lower)) return true;
+  if (/^[a-z]:\/(windows|program files|program files \(x86\)|programdata|recovery|system volume information|\$recycle\.bin)(\/|$)/.test(lower)) {
+    return true;
+  }
+  return false;
+}
+
+function isInsideRoot(candidateReal: string, rootReal: string): boolean {
+  if (candidateReal === rootReal) return true;
+  const sep = rootReal.endsWith(path.sep) ? '' : path.sep;
+  return candidateReal.startsWith(rootReal + sep);
+}
+
+function safeRealPath(target: string): string | null {
+  try {
+    return fs.realpathSync(target);
+  } catch {
+    return null;
+  }
+}
+
+function safeExcerpt(text: string): string {
+  const compact = text.replace(/\r/g, '').replace(/\s+/g, ' ').trim();
+  return compact.slice(0, 220);
+}
+
+function extractTagsAndLinks(content: string): {
+  wikilinks: string[];
+  relImports: string[];
+  tags: string[];
+} {
+  const wikilinks: string[] = [];
+  const wikiRe = /\[\[([^\]|#]+)(?:[|#][^\]]*)?\]\]/g;
+  let match: RegExpExecArray | null;
+  while ((match = wikiRe.exec(content)) !== null && wikilinks.length < 20) {
+    const target = match[1].trim().toLowerCase();
+    if (target) wikilinks.push(target);
+  }
+
+  const relImports: string[] = [];
+  const importRe = /(?:from|import|require\()\s*['"](\.{1,2}\/[^'"]+)['"]/g;
+  while ((match = importRe.exec(content)) !== null && relImports.length < 20) {
+    relImports.push(match[1].trim());
+  }
+
+  const mdLinkRe = /\]\((\.{0,2}\/[^)#\s]+\.(?:md|mdx|txt|ts|tsx|js|jsx|json|py))\)/gi;
+  while ((match = mdLinkRe.exec(content)) !== null && relImports.length < 30) {
+    relImports.push(match[1].trim());
+  }
+
+  const tagSet = new Set<string>();
+  const frontmatter = content.match(/^---\r?\n([\s\S]{0,1200}?)\r?\n---/);
+  if (frontmatter) {
+    const tagsLine = frontmatter[1].match(/^tags:\s*\[([^\]]+)\]/im);
+    if (tagsLine) {
+      for (const raw of tagsLine[1].split(',')) {
+        const cleaned = raw.trim().replace(/^['"]|['"]$/g, '').toLowerCase();
+        if (cleaned.length >= 2 && cleaned.length <= 28) tagSet.add(cleaned);
+      }
+    }
+  }
+  const hashTagRe = /(?:^|\s)#([a-z][a-z0-9_-]{2,24})\b/gi;
+  while ((match = hashTagRe.exec(content)) !== null && tagSet.size < 8) {
+    const tag = match[1].toLowerCase();
+    if (tag !== 'include' && tag !== 'define' && tag !== 'region' && tag !== 'pragma') {
+      tagSet.add(tag);
+    }
+  }
+
+  return { wikilinks, relImports, tags: [...tagSet] };
+}
+
+function buildRootPresets(): SecondBrainRootPreset[] {
+  const workspace = process.cwd();
+  const home = os.homedir();
+  const candidates: Array<{ id: string; label: string; target: string }> = [
+    { id: 'workspace', label: 'PanelForge Workspace', target: workspace },
+    { id: 'desktop', label: 'Desktop', target: path.join(home, 'Desktop') },
+    { id: 'documents', label: 'Documents', target: path.join(home, 'Documents') },
+    { id: 'downloads', label: 'Downloads', target: path.join(home, 'Downloads') },
+    { id: 'projects', label: 'Projects', target: path.join(home, 'Projects') },
+  ];
+
+  const presets: SecondBrainRootPreset[] = [];
+  const seen = new Set<string>();
+  for (const item of candidates) {
+    const real = safeRealPath(item.target);
+    let available = false;
+    if (real && !isBlockedSystemRoot(real)) {
+      try {
+        available = fs.statSync(real).isDirectory();
+      } catch {
+        available = false;
+      }
+    }
+    const key = (real ?? item.target).toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    presets.push({
+      id: item.id,
+      label: item.label,
+      path: real ?? item.target,
+      available,
+    });
+  }
+  return presets;
+}
+
+function scanDirectoryToGraph(rootReal: string, maxNodes: number, maxDepth: number): SecondBrainGraph {
+  const nodes: SecondBrainNode[] = [];
+  const edges: SecondBrainEdge[] = [];
+  const edgeKeys = new Set<string>();
+  const pathToId = new Map<string, string>();
+  const stemToIds = new Map<string, string[]>();
+  const parsedContents: Array<{ node: SecondBrainNode; wikilinks: string[]; relImports: string[]; tags: string[] }> = [];
+  const tagToNodeIds = new Map<string, string[]>();
+
+  let truncated = false;
+  let totalFilesSeen = 0;
+
+  const addEdge = (source: string, target: string, kind: SecondBrainEdge['kind']) => {
+    if (source === target) return;
+    const a = source < target ? source : target;
+    const b = source < target ? target : source;
+    const key = `${a}|${b}|${kind}`;
+    if (edgeKeys.has(key)) return;
+    edgeKeys.add(key);
+    edges.push({ source, target, kind });
+  };
+
+  const rootStat = fs.statSync(rootReal);
+  const rootLabel = path.basename(rootReal) || rootReal;
+  const rootId = 'n0';
+  const rootNode: SecondBrainNode = {
+    id: rootId,
+    name: rootLabel,
+    path: rootReal,
+    relativePath: '.',
+    type: 'hub',
+    sizeBytes: rootStat.size,
+    modifiedAt: rootStat.mtime.toISOString(),
+    depth: 0,
+    parentId: null,
+    degree: 0,
+    isFile: false,
+    extension: '',
+  };
+  nodes.push(rootNode);
+  pathToId.set(rootReal.toLowerCase(), rootId);
+
+  const queue: Array<{ dirPath: string; parentId: string; depth: number }> = [
+    { dirPath: rootReal, parentId: rootId, depth: 0 },
+  ];
+
+  while (queue.length > 0 && nodes.length < maxNodes) {
+    const current = queue.shift()!;
+    if (current.depth >= maxDepth) continue;
+
+    let entries: fs.Dirent[];
+    try {
+      entries = fs.readdirSync(current.dirPath, { withFileTypes: true });
+    } catch {
+      continue;
+    }
+
+    // Prioritize folders and notes/code before media so hubs appear clearly.
+    entries.sort((a, b) => {
+      if (a.isDirectory() !== b.isDirectory()) return a.isDirectory() ? -1 : 1;
+      return a.name.localeCompare(b.name);
+    });
+
+    for (const entry of entries) {
+      if (nodes.length >= maxNodes) {
+        truncated = true;
+        break;
+      }
+      if (entry.isSymbolicLink()) continue;
+
+      const entryName = entry.name;
+      const lowerName = entryName.toLowerCase();
+      if (entry.isDirectory()) {
+        if (SKIP_DIRS.has(lowerName) || (lowerName.startsWith('.') && lowerName !== '.github')) continue;
+        const fullPath = path.join(current.dirPath, entryName);
+        const real = safeRealPath(fullPath);
+        if (!real || !isInsideRoot(real, rootReal)) continue;
+
+        let stat: fs.Stats;
+        try {
+          stat = fs.statSync(real);
+        } catch {
+          continue;
+        }
+        const id = `n${nodes.length}`;
+        const rel = path.relative(rootReal, real).replace(/\\/g, '/');
+        const folderNode: SecondBrainNode = {
+          id,
+          name: entryName,
+          path: real,
+          relativePath: rel,
+          type: current.depth === 0 ? 'hub' : 'folder',
+          sizeBytes: stat.size,
+          modifiedAt: stat.mtime.toISOString(),
+          depth: current.depth + 1,
+          parentId: current.parentId,
+          degree: 0,
+          isFile: false,
+          extension: '',
+        };
+        nodes.push(folderNode);
+        pathToId.set(real.toLowerCase(), id);
+        addEdge(current.parentId, id, 'contains');
+        queue.push({ dirPath: real, parentId: id, depth: current.depth + 1 });
+      } else if (entry.isFile()) {
+        totalFilesSeen += 1;
+        const ext = path.extname(entryName).toLowerCase();
+        if (isSensitiveFile(entryName, ext)) continue;
+
+        const fullPath = path.join(current.dirPath, entryName);
+        const real = safeRealPath(fullPath);
+        if (!real || !isInsideRoot(real, rootReal)) continue;
+
+        let stat: fs.Stats;
+        try {
+          stat = fs.statSync(real);
+        } catch {
+          continue;
+        }
+        const id = `n${nodes.length}`;
+        const rel = path.relative(rootReal, real).replace(/\\/g, '/');
+        const nodeType = classifyFile(entryName, ext);
+        const fileNode: SecondBrainNode = {
+          id,
+          name: entryName,
+          path: real,
+          relativePath: rel,
+          type: nodeType,
+          sizeBytes: stat.size,
+          modifiedAt: stat.mtime.toISOString(),
+          depth: current.depth + 1,
+          parentId: current.parentId,
+          degree: 0,
+          isFile: true,
+          extension: ext,
+        };
+        nodes.push(fileNode);
+        pathToId.set(real.toLowerCase(), id);
+        const stem = path.basename(entryName, ext).toLowerCase();
+        if (stem.length >= 2) {
+          const list = stemToIds.get(stem) ?? [];
+          list.push(id);
+          stemToIds.set(stem, list);
+        }
+        addEdge(current.parentId, id, 'contains');
+
+        if (
+          parsedContents.length < MAX_PARSED_FILES &&
+          stat.size > 0 &&
+          stat.size <= 512 * 1024 &&
+          (nodeType === 'note' || nodeType === 'code') &&
+          TEXT_READ_EXTENSIONS.has(ext)
+        ) {
+          try {
+            const fd = fs.openSync(real, 'r');
+            const buf = Buffer.alloc(Math.min(stat.size, MAX_PARSE_BYTES));
+            const bytesRead = fs.readSync(fd, buf, 0, buf.length, 0);
+            fs.closeSync(fd);
+            const text = buf.subarray(0, bytesRead).toString('utf8');
+            if (!text.includes('\0')) {
+              const extracted = extractTagsAndLinks(text);
+              fileNode.excerpt = safeExcerpt(text);
+              if (extracted.tags.length > 0) {
+                fileNode.tags = extracted.tags;
+                for (const tag of extracted.tags) {
+                  const list = tagToNodeIds.get(tag) ?? [];
+                  list.push(id);
+                  tagToNodeIds.set(tag, list);
+                }
+              }
+              parsedContents.push({ node: fileNode, ...extracted });
+            }
+          } catch {
+            // Skip unreadable file cleanly.
+          }
+        }
+      }
+    }
+  }
+
+  // Add cross-links for wikilinks and relative imports.
+  const tryExts = ['', '.ts', '.tsx', '.js', '.jsx', '.mjs', '.md', '.txt', '.py', '/index.ts', '/index.tsx', '/index.js'];
+  for (const item of parsedContents) {
+    const dir = path.dirname(item.node.path);
+    for (const relRef of item.relImports) {
+      const cleaned = relRef.replace(/\.(js|jsx)$/i, '');
+      for (const candidate of [relRef, cleaned]) {
+        let linked = false;
+        for (const ext of tryExts) {
+          const resolved = path.resolve(dir, candidate + ext).toLowerCase();
+          const targetId = pathToId.get(resolved);
+          if (targetId && targetId !== item.node.id) {
+            addEdge(item.node.id, targetId, 'import');
+            linked = true;
+            break;
+          }
+        }
+        if (linked) break;
+      }
+    }
+
+    for (const wiki of item.wikilinks) {
+      const matches = stemToIds.get(wiki);
+      if (matches && matches.length > 0) {
+        addEdge(item.node.id, matches[0], 'wikilink');
+      }
+    }
+  }
+
+  // Connect small shared tag clusters (skip ubiquitous tags).
+  for (const [, ids] of tagToNodeIds) {
+    if (ids.length < 2 || ids.length > 10) continue;
+    const anchor = ids[0];
+    for (let i = 1; i < ids.length; i += 1) {
+      addEdge(anchor, ids[i], 'tag');
+    }
+  }
+
+  // Compute node degrees and type counts.
+  const nodeMap = new Map(nodes.map((node) => [node.id, node]));
+  for (const edge of edges) {
+    const src = nodeMap.get(edge.source);
+    const dst = nodeMap.get(edge.target);
+    if (src) src.degree += 1;
+    if (dst) dst.degree += 1;
+  }
+
+  const typeCounts: Record<SecondBrainNodeType, number> = {
+    hub: 0,
+    folder: 0,
+    note: 0,
+    code: 0,
+    config: 0,
+    data: 0,
+    media: 0,
+    other: 0,
+  };
+  for (const node of nodes) {
+    typeCounts[node.type] += 1;
+  }
+
+  const hubs = [...nodes]
+    .sort((a, b) => b.degree - a.degree || a.depth - b.depth)
+    .slice(0, 10)
+    .map((node) => ({
+      id: node.id,
+      name: node.name,
+      relativePath: node.relativePath,
+      degree: node.degree,
+      type: node.type,
+    }));
+
+  return {
+    rootPath: rootReal,
+    rootLabel,
+    scannedAt: new Date().toISOString(),
+    truncated,
+    totalFilesSeen,
+    nodes,
+    edges,
+    typeCounts,
+    hubs,
+  };
+}
+
+export function registerJinkySecondBrainServices(
+  app: Express,
+  options: { isLocalRequest: (req: Request) => boolean },
+): void {
+  const { isLocalRequest } = options;
+  const approvedRoots = new Set<string>();
+
+  const rememberRoot = (realPath: string) => {
+    approvedRoots.delete(realPath);
+    approvedRoots.add(realPath);
+    while (approvedRoots.size > MAX_ALLOWED_ROOTS) {
+      const oldest = approvedRoots.values().next().value;
+      if (oldest) approvedRoots.delete(oldest);
+      else break;
+    }
+  };
+
+  app.get('/api/jinky/second-brain/roots', (req, res) => {
+    if (!isLocalRequest(req)) return res.status(403).json({ error: 'Local access only.' });
+    return res.json({
+      roots: buildRootPresets(),
+      homeDir: os.homedir(),
+      platform: process.platform,
+    });
+  });
+
+  app.post('/api/jinky/second-brain/scan', (req, res) => {
+    if (!isLocalRequest(req)) return res.status(403).json({ error: 'Local access only.' });
+    const rawRoot = typeof req.body?.rootPath === 'string' && req.body.rootPath.trim()
+      ? req.body.rootPath.trim()
+      : process.cwd();
+    const requestedMaxNodes = Number(req.body?.maxNodes);
+    const requestedMaxDepth = Number(req.body?.maxDepth);
+    const maxNodes = Number.isFinite(requestedMaxNodes)
+      ? Math.max(50, Math.min(900, Math.round(requestedMaxNodes)))
+      : 420;
+    const maxDepth = Number.isFinite(requestedMaxDepth)
+      ? Math.max(1, Math.min(8, Math.round(requestedMaxDepth)))
+      : 5;
+
+    const realRoot = safeRealPath(path.resolve(rawRoot));
+    if (!realRoot) {
+      return res.status(400).json({ error: `Folder not found: ${rawRoot}` });
+    }
+    if (isBlockedSystemRoot(realRoot)) {
+      return res.status(403).json({ error: 'System root folders cannot be scanned. Choose a project or personal folder instead.' });
+    }
+    try {
+      const stat = fs.statSync(realRoot);
+      if (!stat.isDirectory()) {
+        return res.status(400).json({ error: 'The selected path is not a folder.' });
+      }
+      const graph = scanDirectoryToGraph(realRoot, maxNodes, maxDepth);
+      rememberRoot(realRoot);
+      return res.json(graph);
+    } catch (error) {
+      return res.status(500).json({
+        error: error instanceof Error ? error.message : 'Failed to scan the selected folder.',
+      });
+    }
+  });
+
+  app.post('/api/jinky/second-brain/read', (req, res) => {
+    if (!isLocalRequest(req)) return res.status(403).json({ error: 'Local access only.' });
+    const rawRoot = typeof req.body?.rootPath === 'string' ? req.body.rootPath.trim() : '';
+    const rawFile = typeof req.body?.filePath === 'string' ? req.body.filePath.trim() : '';
+    if (!rawRoot || !rawFile) {
+      return res.status(400).json({ error: 'Both rootPath and filePath are required.' });
+    }
+
+    const rootReal = safeRealPath(path.resolve(rawRoot));
+    if (!rootReal || !approvedRoots.has(rootReal)) {
+      return res.status(403).json({ error: 'Scan this folder first before reading files from it.' });
+    }
+    const targetReal = safeRealPath(path.resolve(rawFile));
+    if (!targetReal || !isInsideRoot(targetReal, rootReal) || targetReal === rootReal) {
+      return res.status(403).json({ error: 'Requested file is outside the scanned folder.' });
+    }
+
+    const fileName = path.basename(targetReal);
+    const ext = path.extname(fileName).toLowerCase();
+    if (isSensitiveFile(fileName, ext)) {
+      return res.status(403).json({ error: 'Sensitive credential or key files are hidden for safety.' });
+    }
+
+    try {
+      const stat = fs.statSync(targetReal);
+      if (!stat.isFile()) {
+        return res.status(400).json({ error: 'Selected item is not a file.' });
+      }
+      const relativePath = path.relative(rootReal, targetReal).replace(/\\/g, '/');
+      if (!TEXT_READ_EXTENSIONS.has(ext) && stat.size > 0) {
+        const result: SecondBrainFileContent = {
+          path: targetReal,
+          relativePath,
+          name: fileName,
+          sizeBytes: stat.size,
+          modifiedAt: stat.mtime.toISOString(),
+          extension: ext,
+          isText: false,
+          truncated: false,
+          content: '',
+        };
+        return res.json(result);
+      }
+
+      const fd = fs.openSync(targetReal, 'r');
+      const toRead = Math.min(stat.size, MAX_READ_BYTES);
+      const buf = Buffer.alloc(toRead);
+      const bytesRead = toRead > 0 ? fs.readSync(fd, buf, 0, toRead, 0) : 0;
+      fs.closeSync(fd);
+      const text = buf.subarray(0, bytesRead).toString('utf8');
+      const isBinary = text.includes('\0');
+      const result: SecondBrainFileContent = {
+        path: targetReal,
+        relativePath,
+        name: fileName,
+        sizeBytes: stat.size,
+        modifiedAt: stat.mtime.toISOString(),
+        extension: ext,
+        isText: !isBinary,
+        truncated: !isBinary && stat.size > MAX_READ_BYTES,
+        content: isBinary ? '' : text,
+      };
+      return res.json(result);
+    } catch (error) {
+      return res.status(500).json({
+        error: error instanceof Error ? error.message : 'Unable to read this file.',
+      });
+    }
+  });
+}

@@ -260,3 +260,47 @@ test('Complaints, meta approval remarks, Continue prompts, and puzzle+image prom
     'image-generation',
   );
 });
+
+test('Direct puzzle.html open requests and follow-up solve prompts match cleanly without hijacking unrelated requests', async () => {
+  const { resolveDirectPuzzleOpenRequest, promptRequestsPuzzleSolve, resolveJinkyAutonomousRoute } = await import('../src/utils/jinky-direct-job-routing.ts');
+
+  assert.deepEqual(resolveDirectPuzzleOpenRequest('give me a 12 piece puzzle'), { pieceCount: 12, url: '/puzzle.html?n=12' });
+  assert.deepEqual(resolveDirectPuzzleOpenRequest('Genki, give me a 24-piece puzzle'), { pieceCount: 24, url: '/puzzle.html?n=24' });
+  assert.deepEqual(resolveDirectPuzzleOpenRequest('open a 12-24 puzzle'), { pieceCount: 12, url: '/puzzle.html?n=12' });
+  assert.deepEqual(resolveDirectPuzzleOpenRequest('open puzzle.html?n=48'), { pieceCount: 48, url: '/puzzle.html?n=48' });
+  assert.deepEqual(resolveDirectPuzzleOpenRequest('pull up a jigsaw puzzle'), { pieceCount: 24, url: '/puzzle.html?n=24' });
+  assert.deepEqual(resolveDirectPuzzleOpenRequest('open the puzzle'), { pieceCount: 24, url: '/puzzle.html?n=24' });
+
+  // Custom coding, media, questions, negations, explicit browser opens, and pure solve prompts must NOT match open.
+  assert.equal(resolveDirectPuzzleOpenRequest('I want you to create a 12-piece HTML CSS JavaScript puzzle with a Vista background.'), null);
+  assert.equal(resolveDirectPuzzleOpenRequest('Create an image of a 24 piece puzzle.'), null);
+  assert.equal(resolveDirectPuzzleOpenRequest('How do I solve a 24 piece puzzle?'), null);
+  assert.equal(resolveDirectPuzzleOpenRequest("Don't open the puzzle."), null);
+  assert.equal(resolveDirectPuzzleOpenRequest('Open puzzle.html in Chrome'), null);
+  assert.equal(resolveDirectPuzzleOpenRequest('Solve the puzzle'), null);
+
+  assert.equal(resolveJinkyAutonomousRoute('auto-orchestrate', 'open a 24 piece puzzle').kind, 'chat');
+  assert.equal(resolveJinkyAutonomousRoute('auto-orchestrate', 'open puzzle.html?n=24').kind, 'chat');
+  assert.equal(resolveJinkyAutonomousRoute('auto-orchestrate', 'open puzzle.html in Chrome').kind, 'computer-use');
+
+  assert.equal(promptRequestsPuzzleSolve('solve it'), true);
+  assert.equal(promptRequestsPuzzleSolve('Yes, please solve it.'), true);
+  assert.equal(promptRequestsPuzzleSolve('Go ahead and solve the puzzle'), true);
+  assert.equal(promptRequestsPuzzleSolve('Can you solve this puzzle?'), true);
+  assert.equal(promptRequestsPuzzleSolve("Don't solve it"), false);
+  assert.equal(promptRequestsPuzzleSolve('How do I solve it?'), false);
+});
+
+test('promptRequestsSecondBrain matches direct 3D Second Brain open requests and ignores negations/questions', async () => {
+  const { promptRequestsSecondBrain, resolveJinkyAutonomousRoute } = await import('../src/utils/jinky-direct-job-routing.ts');
+
+  assert.equal(promptRequestsSecondBrain('open my second brain'), true);
+  assert.equal(promptRequestsSecondBrain('show me the 3D brain'), true);
+  assert.equal(promptRequestsSecondBrain('pull up my brain graph'), true);
+  assert.equal(promptRequestsSecondBrain('show my files in 3D'), true);
+  assert.equal(promptRequestsSecondBrain("don't open the second brain"), false);
+  assert.equal(promptRequestsSecondBrain('how does the second brain work?'), false);
+  assert.equal(resolveJinkyAutonomousRoute('auto-orchestrate', 'open my second brain').kind, 'chat');
+});
+
+

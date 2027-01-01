@@ -70,12 +70,16 @@ function makeFrame(bytes: Buffer, activeWindowTitle: string | null = 'PanelForge
   };
 }
 
-test('CUA action schema allows exact 9 types and rejects unsafe fields/values', () => {
+test('CUA action schema allows exact 10 types (including drag) and rejects unsafe fields/values', () => {
   assert.deepEqual(CUA_ACTION_TYPES, [
-    'click', 'double_click', 'right_click', 'type', 'press_key', 'scroll', 'wait', 'done', 'fail',
+    'click', 'double_click', 'right_click', 'drag', 'type', 'press_key', 'scroll', 'wait', 'done', 'fail',
   ]);
   const click = validateCuaAction({ type: 'click', x: 0.5, y: 0.25, monitorId: 'primary', rationale: 'Open menu' });
   assert.equal(click.type, 'click');
+  const drag = validateCuaAction({ type: 'drag', x: 0.7, y: 0.3, toX: 0.2, toY: 0.4, monitorId: 'primary', rationale: 'Place puzzle piece' });
+  assert.equal(drag.type, 'drag');
+  assert.throws(() => validateCuaAction({ type: 'drag', x: 0.2, y: 0.2, toX: 1.4, toY: 0.5, rationale: 'out of bounds drag' }));
+  assert.throws(() => validateCuaAction({ type: 'drag', x: 0.2, y: 0.2, rationale: 'missing destination' }));
   assert.throws(() => validateCuaAction({ type: 'shell', command: 'rm -rf', rationale: 'bad' }));
   assert.throws(() => validateCuaAction({ type: 'click', x: 1.5, y: 0.2, rationale: 'out of bounds' }));
   assert.throws(() => validateCuaAction({ type: 'click', x: 0.2, y: 0.2, extra: true, rationale: 'extra field' }));

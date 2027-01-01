@@ -16,6 +16,7 @@ export interface CuaInputExecutor {
     action: CuaValidatedAction,
     resolvedPoint: CuaResolvedPoint | null,
     signal?: AbortSignal,
+    resolvedToPoint?: CuaResolvedPoint | null,
   ): Promise<CuaExecutionResult>;
 }
 
@@ -46,12 +47,13 @@ export function createDryRunInputExecutor(): CuaInputExecutor {
     dryRun: true,
     providerName: 'dry-run',
     unavailableReason: null,
-    async execute(action, resolvedPoint) {
+    async execute(action, resolvedPoint, _signal, resolvedToPoint) {
       const target = resolvedPoint ? ` @ (${resolvedPoint.logicalX}, ${resolvedPoint.logicalY}) [${resolvedPoint.monitorId}]` : '';
+      const dest = resolvedToPoint ? ` -> (${resolvedToPoint.logicalX}, ${resolvedToPoint.logicalY})` : '';
       return {
         executed: false,
         dryRun: true,
-        detail: `Dry-run validated "${action.type}"${target}. No OS input was sent.`,
+        detail: `Dry-run validated "${action.type}"${target}${dest}. No OS input was sent.`,
       };
     },
   };

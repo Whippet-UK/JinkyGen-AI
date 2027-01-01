@@ -20,6 +20,66 @@ export function promptLooksLikeVibeCodeBuild(promptText: string): boolean {
   return /\b(build|create|make|write|generate|code|develop|prototype|scaffold|design)\b[\s\S]{0,80}\b(app|application|web\s*app|website|webpage|site|landing\s*page|portfolio|dashboard|game|arcade|platformer|snake|tetris|pong|flappy|breakout|shooter|puzzle|jigsaw|crossword|sudoku|word\s*search|memory\s*(?:game|match)|matching\s*game|board\s*game|card\s*game|chess|checkers|minesweeper|2048|tic[- ]?tac[- ]?toe|maze|solitaire|hangman|wordle|quiz|trivia|flashcards?|simulation|visuali[sz]er|calculator|timer|pomodoro|clock|stopwatch|converter|todo|to-do|notes?|tracker|editor|tool|widget|form|navbar|modal|chart|component|page|clone|script|program|code|html|css|javascript|js|typescript|ts|react|python|flask|node|express|api|server|cli|canvas|svg|shader)\b/i.test(clean);
 }
 
+export interface JinkyDirectPuzzleOpenRequest {
+  pieceCount: 12 | 24 | 48;
+  url: string;
+}
+
+/**
+ * Match natural commands like "give me a 24 piece puzzle", "open a 12-24 puzzle",
+ * or "open puzzle.html" so Jinky opens the built-in offline jigsaw page immediately
+ * without asking clarifying questions or calling the local LLM.
+ */
+export function resolveDirectPuzzleOpenRequest(promptText: string): JinkyDirectPuzzleOpenRequest | null {
+  const clean = typeof promptText === 'string' ? promptText.trim() : '';
+  if (!clean || clean.length > 200) return null;
+
+  const isNegated = /\b(?:don'?t|do not|never|stop|close|hide|not)\b[\s\S]{0,20}\b(?:open|show|give|load|pull\s*up|launch|puzzle)\b/i.test(clean);
+  const isQuestion = /^(?:how|what|why|when|where|did you|have you|is there|are there)\b/i.test(clean)
+    || /\b(?:how do i|how to|can you explain|could you explain)\b/i.test(clean);
+  const asksForMediaOr3d = /\b(?:image|illustration|picture|artwork|photo|portrait|drawing|3d\s+model|glb|blender|unreal|comfyui|forge)\b/i.test(clean);
+  const asksToCustomCode = /\b(?:html\s*[/,&]?\s*css|javascript|typescript|react|python|from\s+scratch|write\s+(?:the\s+)?code|custom\s+(?:\w+\s+)?puzzle)\b/i.test(clean);
+  const namesExplicitBrowser = /\b(?:chrome|edge|firefox|browser)\b/i.test(clean);
+  if (isNegated || isQuestion || asksForMediaOr3d || asksToCustomCode || namesExplicitBrowser) return null;
+
+  // Reject pure solve requests (handled separately by promptRequestsPuzzleSolve).
+  if (/^(?:(?:yes|yeah|yep|ok|okay|sure|please|go ahead)[,\s]+)*(?:can you |could you )?(?:solve|complete|finish)\b/i.test(clean)) return null;
+
+  const directFileMatch = /\bpuzzle\.html(?:\?n=(\d{1,2}))?\b/i.test(clean)
+    && /\b(?:open|show|load|launch|pull\s*up|bring\s*up|give|display|go\s+to|play)\b/i.test(clean);
+  const naturalMatch = /\b(?:give\s+me|open|show(?:\s+me)?|load|pull\s*up|bring\s*up|launch|display|play|start)\b[\s\S]{0,36}\b(?:jigsaw(?:\s+puzzle)?|puzzle)\b/i.test(clean);
+  if (!directFileMatch && !naturalMatch) return null;
+
+  const countMatch = clean.match(/\b(12|24|48)(?:\s*(?:-\s*(?:12|24|48)|\/\s*(?:12|24|48)|[-\s]*pieces?|[-\s]*piece))?\b/i);
+  const parsedCount = countMatch ? Number(countMatch[1]) : 24;
+  const pieceCount: 12 | 24 | 48 = parsedCount === 12 || parsedCount === 24 || parsedCount === 48 ? parsedCount : 24;
+  return { pieceCount, url: `/puzzle.html?n=${pieceCount}` };
+}
+
+/**
+ * Match a follow-up request asking Jinky to solve the puzzle she just opened.
+ */
+export function promptRequestsPuzzleSolve(promptText: string): boolean {
+  const clean = typeof promptText === 'string' ? promptText.trim() : '';
+  if (!clean || clean.length > 160) return false;
+  if (/\b(?:don'?t|do not|never|not|stop)\b/i.test(clean)) return false;
+  if (/^(?:how|what|why|when|where)\b/i.test(clean)) return false;
+  return /\b(?:solve|complete|finish|put\s+together|assemble)\s+(?:it|this|that|(?:the\s+)?(?:jigsaw\s+)?puzzle)\b/i.test(clean)
+    || /^(?:(?:yes|yeah|yep|ok|okay|sure|please|go ahead|now)[,\s]+)+(?:can you |could you )?(?:take\s+over\s+and\s+)?solve\b/i.test(clean);
+}
+
+/**
+ * Match natural commands like "open my second brain", "show the 3D brain",
+ * or "show my files in 3D" so Jinky opens the interactive 3D Second Brain viewer immediately.
+ */
+export function promptRequestsSecondBrain(promptText: string): boolean {
+  const clean = typeof promptText === 'string' ? promptText.trim() : '';
+  if (!clean || clean.length > 160) return false;
+  if (/\b(?:don'?t|do not|never|close|hide|not)\b/i.test(clean)) return false;
+  if (/^(?:how|what|why|when|where)\b/i.test(clean)) return false;
+  return /\b(?:open|show(?:\s+me)?|launch|pull\s*up|bring\s*up|view|display)\b[\s\S]{0,36}\b(?:3d\s+)?(?:second\s+brain|brain\s+graph|knowledge\s+galaxy|brain|files?\s+in\s+3d)\b/i.test(clean);
+}
+
 /**
  * Resolve only narrow, unambiguous single-step generation requests whose operations have
  * registered executors, strict input validation, and one-use approval tickets.
@@ -154,6 +214,10 @@ export function resolveJinkyAutonomousRoute(jobMode: JinkyDirectJobMode, prompt:
 
   const refersToInternalPreviewWindow = /\b(?:live\s+(?:app\s+)?)?preview(?:\s+(?:window|panel|pane|tab|frame))?\b/i.test(clean)
     && !/\b(chrome|edge|firefox|browser|desktop|file explorer|taskbar|notepad|photoshop|blender|unreal|unity|vscode|vs code|terminal|powershell|cmd)\b/i.test(clean);
+
+  if (jobMode === 'auto-orchestrate' && (resolveDirectPuzzleOpenRequest(clean) || promptRequestsSecondBrain(clean))) {
+    return chat('Direct built-in view open request handled locally.');
+  }
 
   // Route explicit OS/browser manipulation to the existing consent-gated CUA
   // runtime before creative DAG classification. No desktop action is started

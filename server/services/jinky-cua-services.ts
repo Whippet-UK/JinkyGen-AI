@@ -140,7 +140,7 @@ export function registerJinkyCuaServices(app: Express, deps: JinkyCuaServiceDeps
       lastSessionFinishedAt = null;
       lastSessionJobId = null;
       const maxSteps = Number.isFinite(Number(req.body?.maxSteps))
-        ? Math.max(1, Math.min(25, Math.floor(Number(req.body.maxSteps))))
+        ? Math.max(1, Math.min(50, Math.floor(Number(req.body.maxSteps))))
         : 12;
       const monitorId = typeof req.body?.monitorId === 'string' ? req.body.monitorId.slice(0, 120) : 'primary';
       const taskJob = await createJinkyTaskJob({

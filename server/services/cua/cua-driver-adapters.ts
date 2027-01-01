@@ -257,7 +257,7 @@ export function createCuaDriverAdapters(executable: string): CuaDriverAdapters {
     dryRun: false,
     providerName: 'Cua Driver MCP action bridge',
     unavailableReason: null,
-    async execute(action: CuaValidatedAction, point: CuaResolvedPoint | null, signal?: AbortSignal) {
+    async execute(action: CuaValidatedAction, point: CuaResolvedPoint | null, signal?: AbortSignal, toPoint?: CuaResolvedPoint | null) {
       if (signal?.aborted) throw new Error('Cua Driver action cancelled.');
       let tool = '';
       let args: Record<string, unknown> = {};
@@ -275,6 +275,20 @@ export function createCuaDriverAdapters(executable: string): CuaDriverAdapters {
             scope: 'desktop',
             button: action.type === 'right_click' ? 'right' : 'left',
             ...(action.type === 'double_click' ? { count: 2 } : {}),
+            ...captureBinding,
+          };
+          latestCaptureId = null;
+          break;
+        }
+        case 'drag': {
+          if (!point || !toPoint || !latestCaptureId) throw new Error('A fresh Cua Driver screenshot is required before dragging.');
+          tool = 'drag';
+          args = {
+            from_x: Math.max(0, Math.min(latestCaptureSize.width - 1, point.logicalX)),
+            from_y: Math.max(0, Math.min(latestCaptureSize.height - 1, point.logicalY)),
+            to_x: Math.max(0, Math.min(latestCaptureSize.width - 1, toPoint.logicalX)),
+            to_y: Math.max(0, Math.min(latestCaptureSize.height - 1, toPoint.logicalY)),
+            scope: 'desktop',
             ...captureBinding,
           };
           latestCaptureId = null;

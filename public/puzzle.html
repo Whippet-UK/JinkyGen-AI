@@ -1,0 +1,592 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Jigsaw</title>
+  <style>
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: #06090e;
+      color: #e6edf3;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      display: flex;
+      flex-direction: column;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 16px 24px;
+      border-bottom: 1px solid #161d29;
+    }
+    .title-group {
+      display: flex;
+      align-items: baseline;
+      gap: 14px;
+    }
+    h1 { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: 0.02em; }
+    #progress { color: #38bdf8; font-size: 14px; }
+    #timer { color: #94a3b8; font-size: 14px; }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .segmented {
+      display: inline-flex;
+      border: 1px solid #283244;
+      border-radius: 6px;
+      overflow: hidden;
+    }
+    button {
+      background: #0d131d;
+      color: #dbe4f0;
+      border: 1px solid #283244;
+      border-radius: 6px;
+      padding: 7px 12px;
+      font: inherit;
+      font-size: 12px;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    button:hover { background: #172233; border-color: #475569; }
+    .segmented button { border: none; border-radius: 0; border-right: 1px solid #283244; }
+    .segmented button:last-child { border-right: none; }
+    .segmented button.active { background: #f8fafc; color: #06090e; font-weight: 700; }
+    main {
+      flex: 1;
+      display: grid;
+      grid-template-columns: minmax(320px, 520px) 1fr;
+      gap: 28px;
+      padding: 28px 24px;
+      align-items: center;
+    }
+    @media (max-width: 960px) {
+      main { grid-template-columns: 1fr; }
+    }
+    #board-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      align-items: center;
+    }
+    #board {
+      position: relative;
+      width: 480px;
+      height: 360px;
+      max-width: 100%;
+      background: #030508;
+      border: 2px solid #2b3545;
+      border-radius: 10px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+    }
+    .slot {
+      position: absolute;
+      border: 1px dashed rgba(148, 163, 184, 0.16);
+      cursor: pointer;
+      transition: background 0.12s, border-color 0.12s;
+    }
+    .slot:hover, .slot.highlight {
+      border-color: rgba(56, 189, 248, 0.7);
+      background: rgba(56, 189, 248, 0.08);
+    }
+    #hint {
+      font-size: 12px;
+      color: #64748b;
+      text-align: center;
+    }
+    #tray {
+      display: flex;
+      flex-wrap: wrap;
+      align-content: flex-start;
+      justify-content: center;
+      gap: 8px;
+      min-height: 360px;
+      padding: 10px;
+    }
+    canvas.piece {
+      touch-action: none;
+      cursor: grab;
+      transition: transform 0.12s ease, filter 0.12s ease;
+    }
+    canvas.piece:hover { filter: drop-shadow(0 0 8px rgba(56, 189, 248, 0.65)); }
+    canvas.piece.selected {
+      filter: drop-shadow(0 0 12px rgba(56, 189, 248, 0.95));
+      transform: scale(1.06);
+      z-index: 40;
+    }
+    canvas.piece.dragging {
+      position: fixed !important;
+      z-index: 1000;
+      cursor: grabbing;
+      pointer-events: none;
+      filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.75));
+      transform: scale(1.04);
+    }
+    canvas.piece.locked {
+      position: absolute;
+      cursor: default;
+      pointer-events: none;
+      filter: none;
+    }
+    #complete-banner {
+      display: none;
+      margin-top: 6px;
+      padding: 8px 14px;
+      border-radius: 6px;
+      border: 1px solid #059669;
+      background: rgba(6, 78, 59, 0.35);
+      color: #6ee7b7;
+      font-size: 13px;
+    }
+    #complete-banner.visible { display: inline-block; }
+    #file-input { display: none; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="title-group">
+      <h1>Jigsaw</h1>
+      <span id="progress">0 / 12 placed</span>
+      <span id="timer">00:00</span>
+    </div>
+    <div class="controls">
+      <div class="segmented" role="group" aria-label="Piece count">
+        <button type="button" data-count="12">12 pieces</button>
+        <button type="button" data-count="24">24 pieces</button>
+        <button type="button" data-count="48">48 pieces</button>
+      </div>
+      <button type="button" id="use-pic-btn">Use my picture</button>
+      <button type="button" id="shuffle-btn">Shuffle</button>
+      <button type="button" id="solve-btn">Solve</button>
+      <input type="file" id="file-input" accept="image/*" />
+    </div>
+  </header>
+
+  <main>
+    <section id="board-wrap">
+      <div id="board" aria-label="Puzzle board"></div>
+      <div id="hint">Drag any piece onto its matching slot — or click a piece, then click its slot.</div>
+      <div id="complete-banner" role="status">Puzzle complete!</div>
+    </section>
+    <section id="tray" aria-label="Unplaced puzzle pieces"></section>
+  </main>
+
+  <script>
+    (function () {
+      const BOARD_W = 480;
+      const BOARD_H = 360;
+      const LAYOUTS = {
+        12: { cols: 4, rows: 3 },
+        24: { cols: 6, rows: 4 },
+        48: { cols: 8, rows: 6 },
+      };
+
+      const boardEl = document.getElementById('board');
+      const trayEl = document.getElementById('tray');
+      const progressEl = document.getElementById('progress');
+      const timerEl = document.getElementById('timer');
+      const bannerEl = document.getElementById('complete-banner');
+      const fileInput = document.getElementById('file-input');
+
+      const params = new URLSearchParams(window.location.search);
+      const initialN = Number(params.get('n') || window.__INITIAL_PUZZLE_COUNT__);
+      let count = LAYOUTS[initialN] ? initialN : 12;
+      let sourceCanvas = buildVistaArtwork(BOARD_W, BOARD_H);
+      let pieces = [];
+      let selectedPiece = null;
+      let dragState = null;
+      let placedCount = 0;
+      let startedAt = Date.now();
+      let timerHandle = null;
+
+      function buildVistaArtwork(w, h) {
+        const c = document.createElement('canvas');
+        c.width = w;
+        c.height = h;
+        const ctx = c.getContext('2d');
+
+        // Night-to-sunset gradient sky
+        const sky = ctx.createLinearGradient(0, 0, 0, h * 0.72);
+        sky.addColorStop(0, '#0f1640');
+        sky.addColorStop(0.32, '#3b2070');
+        sky.addColorStop(0.62, '#c83e8b');
+        sky.addColorStop(0.86, '#ff7e5f');
+        sky.addColorStop(1, '#ffd470');
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, w, h);
+
+        // Stars
+        for (let i = 0; i < 65; i++) {
+          const sx = (Math.sin(i * 12.9898) * 43758.5453) % 1;
+          const sy = (Math.sin(i * 78.233) * 43758.5453) % 1;
+          const x = Math.abs(sx) * w;
+          const y = Math.abs(sy) * h * 0.42;
+          const r = (i % 5 === 0) ? 1.8 : 1.0;
+          ctx.fillStyle = `rgba(255,255,255,${0.45 + (i % 4) * 0.14})`;
+          ctx.beginPath();
+          ctx.arc(x, y, r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Crescent moon + shooting star
+        ctx.save();
+        ctx.fillStyle = '#fff6d6';
+        ctx.beginPath();
+        ctx.arc(w * 0.2, h * 0.22, 22, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#201850';
+        ctx.beginPath();
+        ctx.arc(w * 0.22, h * 0.20, 20, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(w * 0.62, h * 0.14);
+        ctx.lineTo(w * 0.72, h * 0.2);
+        ctx.stroke();
+
+        // Sun glow
+        const sun = ctx.createRadialGradient(w * 0.5, h * 0.58, 8, w * 0.5, h * 0.58, 95);
+        sun.addColorStop(0, '#fff7cc');
+        sun.addColorStop(0.35, 'rgba(255, 210, 100, 0.7)');
+        sun.addColorStop(1, 'rgba(255, 120, 80, 0)');
+        ctx.fillStyle = sun;
+        ctx.beginPath();
+        ctx.arc(w * 0.5, h * 0.58, 95, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Distant mountains
+        const drawMountain = (pts, fill) => {
+          ctx.fillStyle = fill;
+          ctx.beginPath();
+          ctx.moveTo(0, h);
+          for (const [px, py] of pts) ctx.lineTo(px * w, py * h);
+          ctx.lineTo(w, h);
+          ctx.closePath();
+          ctx.fill();
+        };
+        drawMountain([[0, 0.62], [0.18, 0.45], [0.36, 0.58], [0.56, 0.42], [0.76, 0.55], [0.9, 0.44], [1, 0.56]], '#4c2670');
+        drawMountain([[0, 0.7], [0.14, 0.55], [0.28, 0.66], [0.46, 0.5], [0.64, 0.64], [0.84, 0.52], [1, 0.66]], '#26174a');
+
+        // Water reflection
+        const lake = ctx.createLinearGradient(0, h * 0.68, 0, h);
+        lake.addColorStop(0, '#ff8d63');
+        lake.addColorStop(0.35, '#8c3479');
+        lake.addColorStop(1, '#18133a');
+        ctx.fillStyle = lake;
+        ctx.fillRect(0, h * 0.68, w, h * 0.32);
+
+        for (let i = 0; i < 16; i++) {
+          const y = h * 0.7 + i * 6.5;
+          const rw = (120 - i * 5) * (0.6 + (i % 3) * 0.25);
+          ctx.fillStyle = 'rgba(255, 224, 140, 0.28)';
+          ctx.fillRect(w * 0.5 - rw / 2, y, rw, 2.2);
+        }
+
+        // Foreground pines
+        const drawTree = (tx, ty, scale) => {
+          ctx.fillStyle = '#0c0b1e';
+          ctx.beginPath();
+          ctx.moveTo(tx, ty - 54 * scale);
+          ctx.lineTo(tx - 16 * scale, ty);
+          ctx.lineTo(tx + 16 * scale, ty);
+          ctx.closePath();
+          ctx.fill();
+          ctx.beginPath();
+          ctx.moveTo(tx, ty - 38 * scale);
+          ctx.lineTo(tx - 20 * scale, ty + 18 * scale);
+          ctx.lineTo(tx + 20 * scale, ty + 18 * scale);
+          ctx.closePath();
+          ctx.fill();
+        };
+        drawTree(w * 0.08, h * 0.84, 1.35);
+        drawTree(w * 0.14, h * 0.88, 1.0);
+        drawTree(w * 0.88, h * 0.85, 1.2);
+        drawTree(w * 0.94, h * 0.82, 1.4);
+
+        return c;
+      }
+
+      function reportState(status) {
+        try {
+          if (window.PanelForgeJinky && typeof window.PanelForgeJinky.reportState === 'function') {
+            window.PanelForgeJinky.reportState({
+              title: 'Jigsaw',
+              status: status || (placedCount === count ? 'COMPLETE' : 'ASSEMBLING'),
+              time: timerEl.textContent,
+              metrics: { placed: placedCount, total: count },
+              events: { lastAction: status || 'update' },
+            });
+          }
+        } catch { /* bridge optional */ }
+      }
+
+      function drawPiecePath(ctx, ox, oy, pw, ph, top, right, bottom, left) {
+        const tab = Math.min(pw, ph) * 0.22;
+        ctx.beginPath();
+        ctx.moveTo(ox, oy);
+        if (top === 0) {
+          ctx.lineTo(ox + pw, oy);
+        } else {
+          ctx.lineTo(ox + pw * 0.35, oy);
+          ctx.bezierCurveTo(ox + pw * 0.35, oy - top * tab, ox + pw * 0.65, oy - top * tab, ox + pw * 0.65, oy);
+          ctx.lineTo(ox + pw, oy);
+        }
+        if (right === 0) {
+          ctx.lineTo(ox + pw, oy + ph);
+        } else {
+          ctx.lineTo(ox + pw, oy + ph * 0.35);
+          ctx.bezierCurveTo(ox + pw + right * tab, oy + ph * 0.35, ox + pw + right * tab, oy + ph * 0.65, ox + pw, oy + ph * 0.65);
+          ctx.lineTo(ox + pw, oy + ph);
+        }
+        if (bottom === 0) {
+          ctx.lineTo(ox, oy + ph);
+        } else {
+          ctx.lineTo(ox + pw * 0.65, oy + ph);
+          ctx.bezierCurveTo(ox + pw * 0.65, oy + ph + bottom * tab, ox + pw * 0.35, oy + ph + bottom * tab, ox + pw * 0.35, oy + ph);
+          ctx.lineTo(ox, oy + ph);
+        }
+        if (left === 0) {
+          ctx.lineTo(ox, oy);
+        } else {
+          ctx.lineTo(ox, oy + ph * 0.65);
+          ctx.bezierCurveTo(ox - left * tab, oy + ph * 0.65, ox - left * tab, oy + ph * 0.35, ox, oy + ph * 0.35);
+          ctx.lineTo(ox, oy);
+        }
+        ctx.closePath();
+      }
+
+      function updateProgress() {
+        progressEl.textContent = `${placedCount} / ${count} placed`;
+        bannerEl.classList.toggle('visible', placedCount === count);
+        if (placedCount === count && timerHandle) {
+          clearInterval(timerHandle);
+          timerHandle = null;
+        }
+        reportState(placedCount === count ? 'COMPLETE' : 'ASSEMBLING');
+      }
+
+      function startTimer() {
+        if (timerHandle) clearInterval(timerHandle);
+        startedAt = Date.now();
+        timerEl.textContent = '00:00';
+        timerHandle = setInterval(() => {
+          const secs = Math.floor((Date.now() - startedAt) / 1000);
+          const m = String(Math.floor(secs / 60)).padStart(2, '0');
+          const s = String(secs % 60).padStart(2, '0');
+          timerEl.textContent = `${m}:${s}`;
+        }, 1000);
+      }
+
+      function placePieceInSlot(piece) {
+        if (!piece || piece.locked) return;
+        piece.locked = true;
+        piece.canvas.classList.remove('selected', 'dragging');
+        piece.canvas.classList.add('locked');
+        piece.canvas.style.left = `${piece.col * piece.pw - piece.pad}px`;
+        piece.canvas.style.top = `${piece.row * piece.ph - piece.pad}px`;
+        boardEl.appendChild(piece.canvas);
+        if (selectedPiece === piece) selectedPiece = null;
+        placedCount += 1;
+        updateProgress();
+      }
+
+      function buildPuzzle(newCount) {
+        count = LAYOUTS[newCount] ? newCount : 12;
+        const { cols, rows } = LAYOUTS[count];
+        const pw = BOARD_W / cols;
+        const ph = BOARD_H / rows;
+        const pad = Math.round(Math.min(pw, ph) * 0.28);
+
+        document.querySelectorAll('.segmented button').forEach((btn) => {
+          btn.classList.toggle('active', Number(btn.dataset.count) === count);
+        });
+
+        const url = new URL(window.location.href);
+        url.searchParams.set('n', String(count));
+        window.history.replaceState({}, '', url);
+
+        boardEl.innerHTML = '';
+        trayEl.innerHTML = '';
+        pieces = [];
+        selectedPiece = null;
+        placedCount = 0;
+
+        // Build target slots on board
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            const slot = document.createElement('div');
+            slot.className = 'slot';
+            slot.dataset.row = String(r);
+            slot.dataset.col = String(c);
+            slot.style.left = `${c * pw}px`;
+            slot.style.top = `${r * ph}px`;
+            slot.style.width = `${pw}px`;
+            slot.style.height = `${ph}px`;
+            slot.addEventListener('click', () => {
+              if (selectedPiece && selectedPiece.row === r && selectedPiece.col === c) {
+                placePieceInSlot(selectedPiece);
+              } else if (selectedPiece) {
+                slot.classList.add('highlight');
+                setTimeout(() => slot.classList.remove('highlight'), 240);
+              }
+            });
+            boardEl.appendChild(slot);
+          }
+        }
+
+        // Generate interlocking tabs matrix
+        const hTabs = Array.from({ length: rows }, () => Array(cols - 1).fill(0));
+        const vTabs = Array.from({ length: rows - 1 }, () => Array(cols).fill(0));
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols - 1; c++) hTabs[r][c] = Math.random() > 0.5 ? 1 : -1;
+        }
+        for (let r = 0; r < rows - 1; r++) {
+          for (let c = 0; c < cols; c++) vTabs[r][c] = Math.random() > 0.5 ? 1 : -1;
+        }
+
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            const top = r === 0 ? 0 : -vTabs[r - 1][c];
+            const bottom = r === rows - 1 ? 0 : vTabs[r][c];
+            const left = c === 0 ? 0 : -hTabs[r][c - 1];
+            const right = c === cols - 1 ? 0 : hTabs[r][c];
+
+            const canvas = document.createElement('canvas');
+            canvas.className = 'piece';
+            canvas.width = Math.ceil(pw + pad * 2);
+            canvas.height = Math.ceil(ph + pad * 2);
+            const ctx = canvas.getContext('2d');
+
+            ctx.save();
+            drawPiecePath(ctx, pad, pad, pw, ph, top, right, bottom, left);
+            ctx.clip();
+            ctx.drawImage(sourceCanvas, pad - c * pw, pad - r * ph, BOARD_W, BOARD_H);
+            ctx.restore();
+
+            ctx.save();
+            drawPiecePath(ctx, pad, pad, pw, ph, top, right, bottom, left);
+            ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+            ctx.lineWidth = 1.4;
+            ctx.stroke();
+            ctx.restore();
+
+            const piece = { row: r, col: c, pw, ph, pad, canvas, locked: false };
+            pieces.push(piece);
+
+            canvas.addEventListener('pointerdown', (e) => {
+              if (piece.locked) return;
+              const rect = canvas.getBoundingClientRect();
+              dragState = {
+                piece,
+                startX: e.clientX,
+                startY: e.clientY,
+                offsetX: e.clientX - rect.left,
+                offsetY: e.clientY - rect.top,
+                moved: false,
+              };
+              canvas.setPointerCapture(e.pointerId);
+            });
+
+            canvas.addEventListener('pointermove', (e) => {
+              if (!dragState || dragState.piece !== piece) return;
+              const dist = Math.hypot(e.clientX - dragState.startX, e.clientY - dragState.startY);
+              if (dist > 6 && !dragState.moved) {
+                dragState.moved = true;
+                canvas.classList.add('dragging');
+              }
+              if (dragState.moved) {
+                canvas.style.left = `${e.clientX - dragState.offsetX}px`;
+                canvas.style.top = `${e.clientY - dragState.offsetY}px`;
+              }
+            });
+
+            canvas.addEventListener('pointerup', (e) => {
+              if (!dragState || dragState.piece !== piece) return;
+              const wasDrag = dragState.moved;
+              canvas.classList.remove('dragging');
+              canvas.style.left = '';
+              canvas.style.top = '';
+              dragState = null;
+
+              if (!wasDrag) {
+                // Click-to-select toggle for CUA/accessibility
+                if (selectedPiece === piece) {
+                  canvas.classList.remove('selected');
+                  selectedPiece = null;
+                } else {
+                  if (selectedPiece) selectedPiece.canvas.classList.remove('selected');
+                  selectedPiece = piece;
+                  canvas.classList.add('selected');
+                }
+                return;
+              }
+
+              const bRect = boardEl.getBoundingClientRect();
+              const targetX = bRect.left + piece.col * piece.pw + piece.pw / 2;
+              const targetY = bRect.top + piece.row * piece.ph + piece.ph / 2;
+              const tolerance = Math.max(piece.pw, piece.ph) * 0.6;
+              if (Math.hypot(e.clientX - targetX, e.clientY - targetY) <= tolerance) {
+                placePieceInSlot(piece);
+              }
+            });
+          }
+        }
+
+        // Shuffle pieces into the tray
+        const shuffled = [...pieces];
+        for (let i = shuffled.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+        }
+        shuffled.forEach((p) => trayEl.appendChild(p.canvas));
+
+        startTimer();
+        updateProgress();
+      }
+
+      document.querySelectorAll('.segmented button').forEach((btn) => {
+        btn.addEventListener('click', () => buildPuzzle(Number(btn.dataset.count)));
+      });
+      document.getElementById('shuffle-btn').addEventListener('click', () => buildPuzzle(count));
+      document.getElementById('solve-btn').addEventListener('click', () => {
+        pieces.forEach((p) => placePieceInSlot(p));
+      });
+      document.getElementById('use-pic-btn').addEventListener('click', () => fileInput.click());
+      fileInput.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            const c = document.createElement('canvas');
+            c.width = BOARD_W;
+            c.height = BOARD_H;
+            const ctx = c.getContext('2d');
+            const scale = Math.max(BOARD_W / img.width, BOARD_H / img.height);
+            const dw = img.width * scale;
+            const dh = img.height * scale;
+            ctx.drawImage(img, (BOARD_W - dw) / 2, (BOARD_H - dh) / 2, dw, dh);
+            sourceCanvas = c;
+            buildPuzzle(count);
+          };
+          img.src = String(reader.result);
+        };
+        reader.readAsDataURL(file);
+      });
+
+      buildPuzzle(count);
+    })();
+  </script>
+</body>
+</html>
