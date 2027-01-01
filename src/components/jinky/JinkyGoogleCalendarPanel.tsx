@@ -141,17 +141,43 @@ export const JinkyGoogleCalendarPanel: React.FC<JinkyGoogleCalendarPanelProps> =
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [needsAuth, accessToken, daysAhead]);
 
+  const handleReapprovePermissions = useCallback(async () => {
+    setIsSigningIn(true);
+    setAuthNotice(null);
+    setError(null);
+    try {
+      const result = await signInForGoogleCalendar({ forceConsent: true });
+      setUser(result.user);
+      setAccessToken(result.accessToken);
+      setNeedsAuth(false);
+      onActivity?.(
+        'Google Workspace permissions refreshed',
+        result.user.email || result.user.displayName || 'Account refreshed',
+        'success'
+      );
+    } catch (err) {
+      const message =
+        err instanceof Error && /popup-closed|cancelled/i.test(err.message)
+          ? 'Permission update was cancelled.'
+          : 'Unable to reopen Google consent. Please allow pop-ups and try again.';
+      setError(message);
+      onActivity?.('Google Workspace re-approval failed', message, 'error');
+    } finally {
+      setIsSigningIn(false);
+    }
+  }, [onActivity]);
+
   const handleSignIn = async () => {
     setIsSigningIn(true);
     setAuthNotice(null);
     setError(null);
     try {
-      const result = await signInForGoogleCalendar();
+      const result = await signInForGoogleCalendar({ forceConsent: false });
       setUser(result.user);
       setAccessToken(result.accessToken);
       setNeedsAuth(false);
       onActivity?.(
-        'Google Calendar connected',
+        'Google Workspace connected',
         result.user.email || result.user.displayName || 'Account connected',
         'success'
       );
@@ -161,7 +187,7 @@ export const JinkyGoogleCalendarPanel: React.FC<JinkyGoogleCalendarPanelProps> =
           ? 'Sign-in was cancelled. Click "Sign in with Google" to try again.'
           : 'Sign-in could not be completed. Please allow pop-ups and try again.';
       setAuthNotice(message);
-      onActivity?.('Google Calendar sign-in cancelled', message, 'error');
+      onActivity?.('Google Workspace sign-in cancelled', message, 'error');
     } finally {
       setIsSigningIn(false);
     }
@@ -462,6 +488,8 @@ export const JinkyGoogleCalendarPanel: React.FC<JinkyGoogleCalendarPanelProps> =
             <JinkyGmailTab
               accessToken={accessToken}
               onSessionExpired={handleSessionExpired}
+              onReapprove={handleReapprovePermissions}
+              isReapproving={isSigningIn}
               requestConfirm={requestConfirm}
               onActivity={onActivity}
             />
@@ -469,6 +497,8 @@ export const JinkyGoogleCalendarPanel: React.FC<JinkyGoogleCalendarPanelProps> =
             <JinkyDriveTab
               accessToken={accessToken}
               onSessionExpired={handleSessionExpired}
+              onReapprove={handleReapprovePermissions}
+              isReapproving={isSigningIn}
               onActivity={onActivity}
             />
           ) : (

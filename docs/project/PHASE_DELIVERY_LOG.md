@@ -1,3 +1,9 @@
+## v1.6.598 — Google Workspace Gmail & Drive 403 Fix / Diagnostics (2027-01-01)
+
+- Forced Google consent (`prompt: 'consent'`, `include_granted_scopes: 'true'`), added one-click **Re-approve permissions** button (`forceConsent: true`), auto-reloaded Gmail/Drive tabs on token refresh, and surfaced Google's actual HTTP `403` reason/message (`accessNotConfigured` vs missing scopes).
+- **Affected files (local pending batch):** `src/utils/googleCalendarAuth.ts`, `src/utils/googleWorkspaceApi.ts`, `src/components/jinky/JinkyWorkspaceTabs.tsx`, `src/components/jinky/JinkyGoogleCalendarPanel.tsx`, `tests/google-workspace-api.test.ts`, `docs/WORK_SESSION_HANDOVER.md`, `docs/project/PROJECT_CHANGELOG.md`, `docs/project/PHASE_DELIVERY_LOG.md`, `docs/project/PROJECT_ISSUES_AND_FIXES.md`, `docs/history/INDEX.md`.
+- **Validation:** `tests/google-workspace-api.test.ts` PASS (3/3), `compile_applet` PASS, `lint_applet` PASS. No dependencies changed.
+
 ## v1.6.597 — Tool Armory Database, Help Sync & Clean Document Map (2026-12-31)
 
 - Built the searchable 51-tool **Tool Armory** database & modal (`src/data/toolArmoryCatalog.ts`, `src/components/jinky/JinkyToolArmoryModal.tsx`) with honest live/built-in/paused/saved/setup badges, step-by-step setup guides, direct built-in launchers, and `localStorage` custom MCP URL bookmarks; wired **Tools** button and renamed `Calendar` → **Workspace** in `JinkyServiceWorkspace.tsx`.

@@ -1,3 +1,12 @@
+## Gmail & Google Drive returned HTTP 403 access denied — v1.6.598 (2027-01-01)
+
+- **Symptom:** User saw `"Gmail access was denied. Disconnect and sign in again to approve Gmail access."` and `"Google Drive access was denied. Disconnect and sign in again to approve Drive access."` in **Jinky → Workspace**.
+- **Causes (evidence from source review; live 403 payload pending user re-check):**
+  1. `src/utils/googleCalendarAuth.ts` did not set `prompt: 'consent'` or `include_granted_scopes: 'true'`, so re-signing in after Gmail/Drive permissions were added could silently reuse a prior Calendar-only grant or leave checkboxes unshown.
+  2. `src/components/jinky/JinkyWorkspaceTabs.tsx` discarded Google's actual HTTP `403` error reason/message, hiding whether the issue was missing scope consent (`insufficientPermissions` / `ACCESS_TOKEN_SCOPE_INSUFFICIENT`) or a disabled API in Google Cloud project `gen-lang-client-0953933539` (`accessNotConfigured`).
+- **Attempted fix (`v1.6.598`):** Added `createGoogleWorkspaceProvider(forceConsent)` (`prompt: 'consent'`, `include_granted_scopes: 'true'`), structured `reason` extraction + `formatWorkspaceErrorInfo()` in `src/utils/googleWorkspaceApi.ts`, displayed Google's real returned error detail in `JinkyWorkspaceTabs.tsx`, wired a one-click **Re-approve permissions** button in `JinkyGoogleCalendarPanel.tsx`, and auto-reloaded Gmail/Drive tabs on token refresh.
+- **Status:** Attempted fix verified by automated tests (`tests/google-workspace-api.test.ts` 3/3), `compile_applet`, and `lint_applet`; awaiting live user confirmation after re-approval.
+
 ## Routing blocked calendar/meeting lookups & misclassified set-reminder writes — v1.6.594 (2026-12-31)
 
 - **Symptom:** Running the full 790-test Node/TS suite failed `tests/jinky-direct-job-routing.test.ts` (`"What's on my calendar tomorrow?"` returned `'chat'` instead of `'task-plan'`, and `"Set a reminder to review the release notes tomorrow."` returned `requiresApproval: false`).

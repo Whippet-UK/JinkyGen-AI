@@ -1,13 +1,76 @@
 export class GoogleWorkspaceApiError extends Error {
   status: number;
   service: 'gmail' | 'drive';
+  reason?: string;
 
-  constructor(service: 'gmail' | 'drive', status: number, message: string) {
+  constructor(service: 'gmail' | 'drive', status: number, message: string, reason?: string) {
     super(message);
     this.name = 'GoogleWorkspaceApiError';
     this.status = status;
     this.service = service;
+    this.reason = reason;
   }
+}
+
+export interface WorkspaceErrorInfo {
+  message: string;
+  detail?: string;
+  canReapprove: boolean;
+}
+
+export function formatWorkspaceErrorInfo(
+  service: 'gmail' | 'drive',
+  err: unknown,
+  fallback: string,
+): WorkspaceErrorInfo {
+  const label = service === 'gmail' ? 'Gmail' : 'Google Drive';
+  if (!(err instanceof GoogleWorkspaceApiError)) {
+    return {
+      message: err instanceof Error ? err.message : fallback,
+      canReapprove: false,
+    };
+  }
+  if (err.status !== 403) {
+    return {
+      message: err.message || fallback,
+      canReapprove: false,
+    };
+  }
+
+  const combined = `${err.reason ?? ''} ${err.message ?? ''}`.toLowerCase();
+  const isApiDisabled =
+    combined.includes('accessnotconfigured') ||
+    combined.includes('service_disabled') ||
+    combined.includes('has not been used in project') ||
+    combined.includes('is disabled');
+  if (isApiDisabled) {
+    const apiName = service === 'gmail' ? 'Gmail API' : 'Google Drive API';
+    return {
+      message: `${apiName} is disabled in your Google Cloud project. Enable ${apiName} in Google Cloud Console for project gen-lang-client-0953933539, wait a minute, and try again.`,
+      detail: err.message,
+      canReapprove: false,
+    };
+  }
+
+  const isInsufficientScope =
+    combined.includes('insufficientpermissions') ||
+    combined.includes('insufficient_scope') ||
+    combined.includes('access_token_scope_insufficient') ||
+    combined.includes('insufficient authentication scopes') ||
+    combined.includes('missing required authentication');
+  if (isInsufficientScope) {
+    return {
+      message: `${label} permission wasn't granted on your current sign-in. Click "Re-approve permissions" below and check the box for ${label} on Google's permission screen.`,
+      detail: err.message,
+      canReapprove: true,
+    };
+  }
+
+  return {
+    message: `${label} access was denied by Google (HTTP 403).`,
+    detail: err.reason ? `${err.reason}: ${err.message}` : err.message,
+    canReapprove: true,
+  };
 }
 
 export interface GmailMessageSummary {
@@ -104,14 +167,29 @@ export function describeDriveMimeType(mimeType: string): string {
   }
 }
 
-async function parseErrorMessage(response: Response, fallback: string): Promise<string> {
+async function parseErrorPayload(
+  response: Response,
+  fallback: string,
+): Promise<{ message: string; reason?: string }> {
   try {
-    const data = (await response.json()) as { error?: { message?: string } };
-    if (data?.error?.message) return data.error.message;
+    const data = (await response.json()) as {
+      error?: {
+        message?: string;
+        status?: string;
+        errors?: Array<{ reason?: string; message?: string }>;
+        details?: Array<{ reason?: string }>;
+      };
+    };
+    const reason =
+      data?.error?.errors?.[0]?.reason ||
+      data?.error?.details?.[0]?.reason ||
+      data?.error?.status;
+    const message = data?.error?.message || data?.error?.errors?.[0]?.message || fallback;
+    return { message, reason };
   } catch {
     // Fall back to default message.
   }
-  return fallback;
+  return { message: fallback };
 }
 
 export async function listGmailMessages(
@@ -127,11 +205,8 @@ export async function listGmailMessages(
     { headers: { Authorization: `Bearer ${accessToken}` } },
   );
   if (!listRes.ok) {
-    throw new GoogleWorkspaceApiError(
-      'gmail',
-      listRes.status,
-      await parseErrorMessage(listRes, `Unable to load Gmail messages (HTTP ${listRes.status}).`),
-    );
+    const parsed = await parseErrorPayload(listRes, `Unable to load Gmail messages (HTTP ${listRes.status}).`);
+    throw new GoogleWorkspaceApiError('gmail', listRes.status, parsed.message, parsed.reason);
   }
   const listData = (await listRes.json()) as { messages?: Array<{ id: string; threadId?: string }> };
   const refs = listData.messages ?? [];
@@ -183,11 +258,8 @@ export async function createGmailDraft(
     body: JSON.stringify({ message: { raw } }),
   });
   if (!res.ok) {
-    throw new GoogleWorkspaceApiError(
-      'gmail',
-      res.status,
-      await parseErrorMessage(res, `Unable to create Gmail draft (HTTP ${res.status}).`),
-    );
+    const parsed = await parseErrorPayload(res, `Unable to create Gmail draft (HTTP ${res.status}).`);
+    throw new GoogleWorkspaceApiError('gmail', res.status, parsed.message, parsed.reason);
   }
   const data = (await res.json()) as { id?: string };
   return { id: data.id ?? '' };
@@ -208,11 +280,8 @@ export async function listDriveFiles(
     headers: { Authorization: `Bearer ${accessToken}` },
   });
   if (!res.ok) {
-    throw new GoogleWorkspaceApiError(
-      'drive',
-      res.status,
-      await parseErrorMessage(res, `Unable to load Google Drive files (HTTP ${res.status}).`),
-    );
+    const parsed = await parseErrorPayload(res, `Unable to load Google Drive files (HTTP ${res.status}).`);
+    throw new GoogleWorkspaceApiError('drive', res.status, parsed.message, parsed.reason);
   }
   const data = (await res.json()) as { files?: GoogleDriveFileItem[] };
   return Array.isArray(data.files) ? data.files : [];

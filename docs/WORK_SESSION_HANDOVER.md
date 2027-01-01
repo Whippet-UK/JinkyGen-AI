@@ -1,3 +1,18 @@
+## 258. Google Workspace Gmail & Drive 403 Fix / Diagnostics (v1.6.598, 2027-01-01)
+
+- **Status:** `ATTEMPTED FIX — VERIFIED (Linux runtime / TypeScript / Vite / node:test)` — live user re-consent check pending.
+- **Symptom reported:** User received `"Gmail access was denied. Disconnect and sign in again to approve Gmail access."` and `"Google Drive access was denied. Disconnect and sign in again to approve Drive access."`
+- **Root causes found:**
+  1. `src/utils/googleCalendarAuth.ts` reused a static `GoogleAuthProvider` without `prompt: 'consent'` or `include_granted_scopes: 'true'`, so re-signing in after adding Gmail/Drive scopes could skip the permission checkboxes or reuse an older Calendar-only grant.
+  2. `src/components/jinky/JinkyWorkspaceTabs.tsx` swallowed Google's actual HTTP `403` error reason/message behind a generic denied message, hiding whether the failure was `insufficientPermissions` (missing checkbox/consent) vs `accessNotConfigured` (API disabled in Cloud project `gen-lang-client-0953933539`).
+- **Changes implemented:**
+  - `src/utils/googleCalendarAuth.ts`: Added `createGoogleWorkspaceProvider(forceConsent)` setting `include_granted_scopes: 'true'` and `prompt: forceConsent ? 'select_account consent' : 'consent'`.
+  - `src/utils/googleWorkspaceApi.ts`: Parsed Google's structured error `reason` (`errors[0].reason` / `details[0].reason` / `status`) onto `GoogleWorkspaceApiError` and added `formatWorkspaceErrorInfo` (distinguishing disabled API vs missing scope vs other 403s).
+  - `src/components/jinky/JinkyWorkspaceTabs.tsx` & `src/components/jinky/JinkyGoogleCalendarPanel.tsx`: Displayed the exact Google error detail, added a one-click **Re-approve permissions** button (`forceConsent: true`), handled `403` on Gmail draft saves, and auto-reloaded Gmail/Drive tabs whenever `accessToken` refreshes.
+  - `tests/google-workspace-api.test.ts`: Added assertions for `accessNotConfigured` and `ACCESS_TOKEN_SCOPE_INSUFFICIENT` parsing/formatting.
+- **Validation evidence:** `npx tsx --test tests/google-workspace-api.test.ts` PASS (3/3), `compile_applet` PASS, `lint_applet` (`tsc --noEmit`) PASS.
+- **Next step:** User clicks **Re-approve permissions** (or **Disconnect** → **Sign in with Google**) in **Jinky → Workspace**, checks Gmail & Drive boxes on Google's screen, and reports if any `Google returned:` line appears (e.g., disabled API in Google Cloud Console).
+
 ## 257. Tool Armory Database, Help Sync & Clean Document Map (v1.6.597, 2026-12-31)
 
 - **Status:** `COMPLETED & VERIFIED (Linux runtime / TypeScript / Vite / node:test)` — live browser visual check pending user restart.

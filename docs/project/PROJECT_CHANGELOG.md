@@ -1,3 +1,14 @@
+## v1.6.598 — 2027-01-01 — Google Workspace Gmail & Drive 403 consent refresh & error diagnostics
+
+- **Cause:** `googleCalendarAuth.ts` did not force `prompt: 'consent'` / `include_granted_scopes: 'true'` when signing in after Gmail/Drive scopes were added, and `JinkyWorkspaceTabs.tsx` hid Google's actual HTTP `403` error reason behind a generic message.
+- **Fix (attempted; live user re-test pending):**
+  - `src/utils/googleCalendarAuth.ts`: Added `createGoogleWorkspaceProvider(forceConsent)` with `include_granted_scopes: 'true'` and `prompt: 'consent'` (or `'select_account consent'`).
+  - `src/utils/googleWorkspaceApi.ts`: Added `reason` extraction onto `GoogleWorkspaceApiError` and `formatWorkspaceErrorInfo()` distinguishing disabled Google Cloud APIs (`accessNotConfigured`) from missing consent scopes (`ACCESS_TOKEN_SCOPE_INSUFFICIENT` / `insufficientPermissions`).
+  - `src/components/jinky/JinkyWorkspaceTabs.tsx` & `src/components/jinky/JinkyGoogleCalendarPanel.tsx`: Displayed Google's real returned error detail, wired a one-click **Re-approve permissions** button (`forceConsent: true`), handled `403` on draft creation, and auto-reloaded tabs when `accessToken` refreshes.
+  - `tests/google-workspace-api.test.ts`: Added tests for `403` disabled API and missing scope classification.
+- **Dependencies:** No dependencies added, removed, or upgraded.
+- **Validation:** `tests/google-workspace-api.test.ts` PASS (3/3), `compile_applet` PASS, `lint_applet` (`tsc --noEmit`) PASS.
+
 ## v1.6.597 — 2026-12-31 — Tool Armory database, Help sync & clean Build/Product Document Map
 
 - **Tool Armory catalog & modal (`src/data/toolArmoryCatalog.ts`, `src/components/jinky/JinkyToolArmoryModal.tsx`, `src/components/jinky/JinkyServiceWorkspace.tsx`):** Added a 51-tool searchable database modeled on the attached Tool Armory reference (`public/assets/aistudio/image_c6633bad.png`), covering all 25 screenshot connectors, 15 built-in/local PanelForge tools, and 11 recommended external/creator tools. Every tool displays honest status badges (`connected` strictly when the live Google Workspace OAuth token is active in memory, `built-in`, `paused`, `saved`, or `setup`), step-by-step setup instructions, env var names, security notes, official docs links, and direct launchers for built-in panels. Added **`+ Add your own tool` (any MCP URL)** persisted in `localStorage` with loopback-only MCP notice, wired a **Tools** toolbar button in Jinky, and renamed the `Calendar` button/tooltip to **Workspace**.

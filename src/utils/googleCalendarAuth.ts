@@ -39,9 +39,16 @@ const firebaseConfig = hasEnvFirebaseConfig ? envFirebaseConfig : defaultFirebas
 const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
 const auth = getAuth(app);
 
-const provider = new GoogleAuthProvider();
-for (const scope of GOOGLE_WORKSPACE_SCOPES) {
-  provider.addScope(scope);
+function createGoogleWorkspaceProvider(forceConsent: boolean): GoogleAuthProvider {
+  const workspaceProvider = new GoogleAuthProvider();
+  for (const scope of GOOGLE_WORKSPACE_SCOPES) {
+    workspaceProvider.addScope(scope);
+  }
+  workspaceProvider.setCustomParameters({
+    include_granted_scopes: 'true',
+    prompt: forceConsent ? 'select_account consent' : 'consent',
+  });
+  return workspaceProvider;
 }
 
 // Keep the access token strictly in memory (never in localStorage or sessionStorage).
@@ -67,13 +74,16 @@ export function initGoogleCalendarAuth(
   });
 }
 
-export async function signInForGoogleCalendar(): Promise<{ user: User; accessToken: string }> {
+export async function signInForGoogleCalendar(
+  options?: { forceConsent?: boolean },
+): Promise<{ user: User; accessToken: string }> {
   isSigningIn = true;
   try {
-    const result = await signInWithPopup(auth, provider);
+    const workspaceProvider = createGoogleWorkspaceProvider(Boolean(options?.forceConsent));
+    const result = await signInWithPopup(auth, workspaceProvider);
     const credential = GoogleAuthProvider.credentialFromResult(result);
     if (!credential?.accessToken) {
-      throw new Error('Google sign-in completed, but no Google Calendar access token was returned.');
+      throw new Error('Google sign-in completed, but no Google Workspace access token was returned.');
     }
     cachedAccessToken = credential.accessToken;
     return { user: result.user, accessToken: cachedAccessToken };

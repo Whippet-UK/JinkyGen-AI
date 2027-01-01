@@ -5,16 +5,20 @@ import {
   createGmailDraft,
   describeDriveMimeType,
   formatDriveFileSize,
+  formatWorkspaceErrorInfo,
   listDriveFiles,
   listGmailMessages,
   type GmailMessageSummary,
   type GoogleDriveFileItem,
+  type WorkspaceErrorInfo,
 } from '../../utils/googleWorkspaceApi';
 import type { InlineConfirmOptions } from '../common/InlineConfirmDialog';
 
 interface GmailTabProps {
   accessToken: string;
   onSessionExpired: (message: string) => void;
+  onReapprove?: () => Promise<void>;
+  isReapproving?: boolean;
   requestConfirm: (options: InlineConfirmOptions) => Promise<boolean>;
   onActivity?: (message: string, detail?: string, tone?: 'normal' | 'success' | 'error') => void;
 }
@@ -22,14 +26,15 @@ interface GmailTabProps {
 export const JinkyGmailTab: React.FC<GmailTabProps> = ({
   accessToken,
   onSessionExpired,
+  onReapprove,
+  isReapproving = false,
   requestConfirm,
   onActivity,
 }) => {
   const [query, setQuery] = useState('');
   const [messages, setMessages] = useState<GmailMessageSummary[]>([]);
-  const [loaded, setLoaded] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [errorInfo, setErrorInfo] = useState<WorkspaceErrorInfo | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
 
   const [draftOpen, setDraftOpen] = useState(false);
@@ -40,40 +45,35 @@ export const JinkyGmailTab: React.FC<GmailTabProps> = ({
 
   const loadMessages = useCallback(async (searchText: string) => {
     setLoading(true);
-    setError(null);
+    setErrorInfo(null);
     try {
       const items = await listGmailMessages(accessToken, { query: searchText, maxResults: 12 });
       setMessages(items);
-      setLoaded(true);
       onActivity?.('Gmail loaded', `${items.length} message(s)`, 'normal');
     } catch (err) {
       if (err instanceof GoogleWorkspaceApiError && err.status === 401) {
         onSessionExpired('Your Google session expired. Please sign in again.');
         return;
       }
-      const message = err instanceof GoogleWorkspaceApiError && err.status === 403
-        ? 'Gmail access was denied. Disconnect and sign in again to approve Gmail access.'
-        : err instanceof Error ? err.message : 'Unable to load Gmail messages.';
-      setError(message);
-      onActivity?.('Gmail load failed', message, 'error');
+      const info = formatWorkspaceErrorInfo('gmail', err, 'Unable to load Gmail messages.');
+      setErrorInfo(info);
+      onActivity?.('Gmail load failed', info.detail ? `${info.message} (${info.detail})` : info.message, 'error');
     } finally {
       setLoading(false);
     }
   }, [accessToken, onActivity, onSessionExpired]);
 
   React.useEffect(() => {
-    if (!loaded && !loading) {
-      void loadMessages('');
-    }
+    void loadMessages('');
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [accessToken]);
 
   const handleCreateDraft = async (event: React.FormEvent) => {
     event.preventDefault();
     const subject = draftSubject.trim();
     const to = draftTo.trim();
     if (!subject && !draftBody.trim()) {
-      setError('Enter a subject or message body for the draft.');
+      setErrorInfo({ message: 'Enter a subject or message body for the draft.', canReapprove: false });
       return;
     }
     const confirmed = await requestConfirm({
@@ -90,7 +90,7 @@ export const JinkyGmailTab: React.FC<GmailTabProps> = ({
     if (!confirmed) return;
 
     setSavingDraft(true);
-    setError(null);
+    setErrorInfo(null);
     setFeedback(null);
     try {
       await createGmailDraft(accessToken, { to, subject, body: draftBody });
@@ -105,9 +105,9 @@ export const JinkyGmailTab: React.FC<GmailTabProps> = ({
         onSessionExpired('Your Google session expired. Please sign in again.');
         return;
       }
-      const message = err instanceof Error ? err.message : 'Unable to save Gmail draft.';
-      setError(message);
-      onActivity?.('Gmail draft failed', message, 'error');
+      const info = formatWorkspaceErrorInfo('gmail', err, 'Unable to save Gmail draft.');
+      setErrorInfo(info);
+      onActivity?.('Gmail draft failed', info.detail ? `${info.message} (${info.detail})` : info.message, 'error');
     } finally {
       setSavingDraft(false);
     }
@@ -153,7 +153,7 @@ export const JinkyGmailTab: React.FC<GmailTabProps> = ({
           type="button"
           onClick={() => {
             setDraftOpen((prev) => !prev);
-            setError(null);
+            setErrorInfo(null);
             setFeedback(null);
           }}
           className="inline-flex items-center gap-1 rounded border border-sky-500/60 bg-sky-500/15 px-2.5 py-1 text-[11px] font-medium text-sky-200 hover:bg-sky-500/25 cursor-pointer"
@@ -162,8 +162,25 @@ export const JinkyGmailTab: React.FC<GmailTabProps> = ({
         </button>
       </div>
 
-      {error && (
-        <div className="rounded border border-red-500/40 bg-red-500/10 px-3 py-2 text-xs text-red-200">{error}</div>
+      {errorInfo && (
+        <div className="space-y-2 rounded border border-red-500/40 bg-red-500/10 px-3 py-2 text-xs text-red-200">
+          <div>{errorInfo.message}</div>
+          {errorInfo.detail && (
+            <div className="rounded bg-black/30 px-2 py-1 font-mono text-[10px] text-red-100/90 break-words">
+              Google returned: {errorInfo.detail}
+            </div>
+          )}
+          {errorInfo.canReapprove && onReapprove && (
+            <button
+              type="button"
+              onClick={() => void onReapprove()}
+              disabled={isReapproving}
+              className="rounded border border-amber-400/60 bg-amber-500/15 px-2.5 py-1 text-[11px] font-medium text-amber-100 hover:bg-amber-500/25 disabled:opacity-50 cursor-pointer"
+            >
+              {isReapproving ? 'Opening Google consent…' : 'Re-approve permissions'}
+            </button>
+          )}
+        </div>
       )}
       {feedback && (
         <div className="rounded border border-emerald-500/40 bg-emerald-500/10 px-3 py-1.5 text-xs text-emerald-200">{feedback}</div>
@@ -272,49 +289,47 @@ export const JinkyGmailTab: React.FC<GmailTabProps> = ({
 interface DriveTabProps {
   accessToken: string;
   onSessionExpired: (message: string) => void;
+  onReapprove?: () => Promise<void>;
+  isReapproving?: boolean;
   onActivity?: (message: string, detail?: string, tone?: 'normal' | 'success' | 'error') => void;
 }
 
 export const JinkyDriveTab: React.FC<DriveTabProps> = ({
   accessToken,
   onSessionExpired,
+  onReapprove,
+  isReapproving = false,
   onActivity,
 }) => {
   const [query, setQuery] = useState('');
   const [files, setFiles] = useState<GoogleDriveFileItem[]>([]);
-  const [loaded, setLoaded] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [errorInfo, setErrorInfo] = useState<WorkspaceErrorInfo | null>(null);
 
   const loadFiles = useCallback(async (searchText: string) => {
     setLoading(true);
-    setError(null);
+    setErrorInfo(null);
     try {
       const items = await listDriveFiles(accessToken, { query: searchText, pageSize: 15 });
       setFiles(items);
-      setLoaded(true);
       onActivity?.('Google Drive loaded', `${items.length} file(s)`, 'normal');
     } catch (err) {
       if (err instanceof GoogleWorkspaceApiError && err.status === 401) {
         onSessionExpired('Your Google session expired. Please sign in again.');
         return;
       }
-      const message = err instanceof GoogleWorkspaceApiError && err.status === 403
-        ? 'Google Drive access was denied. Disconnect and sign in again to approve Drive access.'
-        : err instanceof Error ? err.message : 'Unable to load Google Drive files.';
-      setError(message);
-      onActivity?.('Google Drive load failed', message, 'error');
+      const info = formatWorkspaceErrorInfo('drive', err, 'Unable to load Google Drive files.');
+      setErrorInfo(info);
+      onActivity?.('Google Drive load failed', info.detail ? `${info.message} (${info.detail})` : info.message, 'error');
     } finally {
       setLoading(false);
     }
   }, [accessToken, onActivity, onSessionExpired]);
 
   React.useEffect(() => {
-    if (!loaded && !loading) {
-      void loadFiles('');
-    }
+    void loadFiles('');
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [accessToken]);
 
   return (
     <div className="space-y-3">
@@ -354,8 +369,25 @@ export const JinkyDriveTab: React.FC<DriveTabProps> = ({
         </button>
       </div>
 
-      {error && (
-        <div className="rounded border border-red-500/40 bg-red-500/10 px-3 py-2 text-xs text-red-200">{error}</div>
+      {errorInfo && (
+        <div className="space-y-2 rounded border border-red-500/40 bg-red-500/10 px-3 py-2 text-xs text-red-200">
+          <div>{errorInfo.message}</div>
+          {errorInfo.detail && (
+            <div className="rounded bg-black/30 px-2 py-1 font-mono text-[10px] text-red-100/90 break-words">
+              Google returned: {errorInfo.detail}
+            </div>
+          )}
+          {errorInfo.canReapprove && onReapprove && (
+            <button
+              type="button"
+              onClick={() => void onReapprove()}
+              disabled={isReapproving}
+              className="rounded border border-amber-400/60 bg-amber-500/15 px-2.5 py-1 text-[11px] font-medium text-amber-100 hover:bg-amber-500/25 disabled:opacity-50 cursor-pointer"
+            >
+              {isReapproving ? 'Opening Google consent…' : 'Re-approve permissions'}
+            </button>
+          )}
+        </div>
       )}
 
       {loading ? (

@@ -7,6 +7,7 @@ import {
   describeDriveMimeType,
   encodeGmailRawMessage,
   formatDriveFileSize,
+  formatWorkspaceErrorInfo,
   listDriveFiles,
   listGmailMessages,
 } from '../src/utils/googleWorkspaceApi.ts';
@@ -93,6 +94,38 @@ test('Gmail and Drive API helpers send Bearer auth headers and throw typed 401 e
     await assert.rejects(
       () => listDriveFiles('expired'),
       (err: unknown) => err instanceof GoogleWorkspaceApiError && err.status === 401 && err.service === 'drive',
+    );
+
+    // Verify 403 reason extraction for disabled API vs missing scope.
+    globalThis.fetch = (async () => new Response(JSON.stringify({
+      error: {
+        message: 'Gmail API has not been used in project 176654445906 before or it is disabled.',
+        errors: [{ reason: 'accessNotConfigured' }],
+      },
+    }), { status: 403 })) as typeof fetch;
+    await assert.rejects(
+      () => listGmailMessages('tok_123'),
+      (err: unknown) => {
+        if (!(err instanceof GoogleWorkspaceApiError)) return false;
+        const info = formatWorkspaceErrorInfo('gmail', err, 'fallback');
+        return err.status === 403 && err.reason === 'accessNotConfigured' && !info.canReapprove && info.message.includes('Gmail API is disabled');
+      },
+    );
+
+    globalThis.fetch = (async () => new Response(JSON.stringify({
+      error: {
+        message: 'Request had insufficient authentication scopes.',
+        status: 'PERMISSION_DENIED',
+        details: [{ reason: 'ACCESS_TOKEN_SCOPE_INSUFFICIENT' }],
+      },
+    }), { status: 403 })) as typeof fetch;
+    await assert.rejects(
+      () => listDriveFiles('tok_123'),
+      (err: unknown) => {
+        if (!(err instanceof GoogleWorkspaceApiError)) return false;
+        const info = formatWorkspaceErrorInfo('drive', err, 'fallback');
+        return err.status === 403 && info.canReapprove && info.message.includes('Re-approve permissions');
+      },
     );
   } finally {
     globalThis.fetch = originalFetch;
