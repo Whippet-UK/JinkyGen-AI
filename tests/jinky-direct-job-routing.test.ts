@@ -303,4 +303,14 @@ test('promptRequestsSecondBrain matches direct 3D Second Brain open requests and
   assert.equal(resolveJinkyAutonomousRoute('auto-orchestrate', 'open my second brain').kind, 'chat');
 });
 
+test('promptRequestsCloseSecondBrain matches hands-free close phrases', async () => {
+  const { promptRequestsCloseSecondBrain } = await import('../src/utils/jinky-direct-job-routing.ts');
+
+  assert.equal(promptRequestsCloseSecondBrain('close second brain'), true);
+  assert.equal(promptRequestsCloseSecondBrain('exit the 3D brain'), true);
+  assert.equal(promptRequestsCloseSecondBrain('back to chat'), true);
+  assert.equal(promptRequestsCloseSecondBrain("don't close second brain"), false);
+});
+
+
 

@@ -28,6 +28,20 @@ test('Second Brain API scans a folder, builds links, enforces path containment, 
   const baseUrl = `http://127.0.0.1:${addr.port}`;
 
   try {
+    const drivesRes = await fetch(`${baseUrl}/api/jinky/second-brain/drives`);
+    assert.equal(drivesRes.status, 200);
+    const drivesData = await drivesRes.json() as { drives: Array<{ label: string; path: string }> };
+    assert.ok(Array.isArray(drivesData.drives) && drivesData.drives.length > 0);
+
+    const browseRes = await fetch(`${baseUrl}/api/jinky/second-brain/browse`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ dirPath: tmpDir }),
+    });
+    assert.equal(browseRes.status, 200);
+    const browseData = await browseRes.json() as { folders: Array<{ name: string; path: string }> };
+    assert.deepEqual(browseData.folders.map((folder) => folder.name), ['notes', 'src']);
+
     const scanRes = await fetch(`${baseUrl}/api/jinky/second-brain/scan`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },

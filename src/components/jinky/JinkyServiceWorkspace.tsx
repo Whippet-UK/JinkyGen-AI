@@ -57,6 +57,7 @@ import {
 import { ModelLicenseNotice } from '../common/ModelLicenseNotice';
 import { WireframeVoiceAvatar } from '../WireframeVoiceAvatar';
 import {
+  promptRequestsCloseSecondBrain,
   promptRequestsPuzzleSolve,
   promptRequestsSecondBrain,
   resolveDirectPuzzleOpenRequest,
@@ -2737,6 +2738,22 @@ export const JinkyServiceWorkspace: React.FC = () => {
       recordActivity('Puzzle solve routed to Computer Use', `${pieceCount} pieces (${url})`, 'success');
       if (voiceModeRef.current && speechQueueRef.current) {
         speechQueueRef.current.enqueue(`Ready to solve the ${pieceCount}-piece puzzle. Open it in a browser tab, then consent below to let me take over.`, getActiveVoiceOverrides());
+      }
+      return;
+    }
+    if (showSecondBrain && !options.patchRequestedOverride && !options.continueMessageId && promptRequestsCloseSecondBrain(rawPromptText) && !generating && !pendingPatch) {
+      cancelVoiceOutput();
+      setShowSecondBrain(false);
+      const replyText = 'Closed your 3D Second Brain.';
+      const userMessage: ChatMessage = { id: makeMessageId(), role: 'user', content: rawPromptText };
+      const assistantMessage: ChatMessage = { id: makeMessageId(), role: 'assistant', content: replyText };
+      lastAssistantTurnIdRef.current = assistantMessage.id;
+      setMessages((current) => [...current, userMessage, assistantMessage].slice(-MAX_SAVED_MESSAGES));
+      if (options.clearInput) setPrompt('');
+      setNotice('Closed 3D Second Brain.');
+      recordActivity('3D Second Brain closed', 'Returned to Jinky chat.', 'normal');
+      if (voiceModeRef.current && speechQueueRef.current) {
+        speechQueueRef.current.enqueue(replyText, getActiveVoiceOverrides());
       }
       return;
     }
@@ -6310,6 +6327,9 @@ export const JinkyServiceWorkspace: React.FC = () => {
         <JinkySecondBrainView
           onClose={() => setShowSecondBrain(false)}
           onActivity={recordActivity}
+          useMic={useMic}
+          voiceSpeaking={voiceSpeaking}
+          onToggleMic={() => setUseMic((current) => !current)}
           onAskJinkyAboutNode={(question) => {
             setShowSecondBrain(false);
             setPrompt(question);

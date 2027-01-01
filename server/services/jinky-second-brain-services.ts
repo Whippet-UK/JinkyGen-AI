@@ -3,6 +3,9 @@ import os from 'node:os';
 import path from 'node:path';
 import type { Express, Request } from 'express';
 import type {
+  SecondBrainBrowseEntry,
+  SecondBrainBrowseResult,
+  SecondBrainDrive,
   SecondBrainEdge,
   SecondBrainFileContent,
   SecondBrainGraph,
@@ -34,12 +37,32 @@ const SKIP_DIRS = new Set([
   'application data',
   '$recycle.bin',
   'system volume information',
+  'windows',
+  'program files',
+  'program files (x86)',
+  'programdata',
+  'recovery',
+  'msocache',
+  'perflogs',
+  'proc',
+  'sys',
+  'dev',
   '.ssh',
   '.gnupg',
   '.aws',
   '.azure',
   '.kube',
   'library',
+]);
+
+const BROWSE_HIDDEN_DIRS = new Set([
+  '$recycle.bin',
+  'system volume information',
+  '.ssh',
+  '.gnupg',
+  '.aws',
+  '.azure',
+  '.kube',
 ]);
 
 const SENSITIVE_BASENAME_PATTERNS = [
@@ -93,7 +116,7 @@ const TEXT_READ_EXTENSIONS = new Set([
 const MAX_READ_BYTES = 64 * 1024;
 const MAX_PARSE_BYTES = 48 * 1024;
 const MAX_PARSED_FILES = 220;
-const MAX_ALLOWED_ROOTS = 16;
+const MAX_ALLOWED_ROOTS = 24;
 
 function classifyFile(fileName: string, extension: string): SecondBrainNodeType {
   if (NOTE_EXTENSIONS.has(extension)) return 'note';
@@ -109,17 +132,6 @@ function isSensitiveFile(fileName: string, extension: string): boolean {
   return SENSITIVE_BASENAME_PATTERNS.some((re) => re.test(fileName));
 }
 
-function isBlockedSystemRoot(realDir: string): boolean {
-  const normalized = path.resolve(realDir);
-  if (normalized === path.parse(normalized).root) return true;
-  const lower = normalized.toLowerCase().replace(/\\/g, '/');
-  if (/^(\/proc|\/sys|\/dev|\/etc|\/boot|\/root|\/sbin|\/bin|\/usr\/bin|\/usr\/sbin)(\/|$)/.test(lower)) return true;
-  if (/^[a-z]:\/(windows|program files|program files \(x86\)|programdata|recovery|system volume information|\$recycle\.bin)(\/|$)/.test(lower)) {
-    return true;
-  }
-  return false;
-}
-
 function isInsideRoot(candidateReal: string, rootReal: string): boolean {
   if (candidateReal === rootReal) return true;
   const sep = rootReal.endsWith(path.sep) ? '' : path.sep;
@@ -132,6 +144,30 @@ function safeRealPath(target: string): string | null {
   } catch {
     return null;
   }
+}
+
+function listAvailableDrives(): SecondBrainDrive[] {
+  if (process.platform === 'win32') {
+    const drives: SecondBrainDrive[] = [];
+    for (let code = 65; code <= 90; code += 1) {
+      const letter = String.fromCharCode(code);
+      const drivePath = `${letter}:\\`;
+      try {
+        if (fs.existsSync(drivePath) && fs.statSync(drivePath).isDirectory()) {
+          drives.push({ label: `${letter}:`, path: drivePath });
+        }
+      } catch {
+        // Ignore unready optical/network drives.
+      }
+    }
+    return drives;
+  }
+  const drives: SecondBrainDrive[] = [{ label: '/', path: '/' }];
+  const home = safeRealPath(os.homedir());
+  if (home && home !== '/') {
+    drives.push({ label: 'Home', path: home });
+  }
+  return drives;
 }
 
 function safeExcerpt(text: string): string {
@@ -190,18 +226,29 @@ function buildRootPresets(): SecondBrainRootPreset[] {
   const home = os.homedir();
   const candidates: Array<{ id: string; label: string; target: string }> = [
     { id: 'workspace', label: 'PanelForge Workspace', target: workspace },
+    { id: 'home', label: 'Home Folder', target: home },
     { id: 'desktop', label: 'Desktop', target: path.join(home, 'Desktop') },
     { id: 'documents', label: 'Documents', target: path.join(home, 'Documents') },
     { id: 'downloads', label: 'Downloads', target: path.join(home, 'Downloads') },
+    { id: 'pictures', label: 'Pictures', target: path.join(home, 'Pictures') },
+    { id: 'videos', label: 'Videos', target: path.join(home, 'Videos') },
+    { id: 'music', label: 'Music', target: path.join(home, 'Music') },
     { id: 'projects', label: 'Projects', target: path.join(home, 'Projects') },
   ];
+
+  // Add every mounted drive on Windows (C:\, D:\, E:\, ...).
+  if (process.platform === 'win32') {
+    for (const drive of listAvailableDrives()) {
+      candidates.push({ id: `drive-${drive.label[0].toLowerCase()}`, label: `${drive.label}\\ Drive`, target: drive.path });
+    }
+  }
 
   const presets: SecondBrainRootPreset[] = [];
   const seen = new Set<string>();
   for (const item of candidates) {
     const real = safeRealPath(item.target);
     let available = false;
-    if (real && !isBlockedSystemRoot(real)) {
+    if (real) {
       try {
         available = fs.statSync(real).isDirectory();
       } catch {
@@ -278,7 +325,6 @@ function scanDirectoryToGraph(rootReal: string, maxNodes: number, maxDepth: numb
       continue;
     }
 
-    // Prioritize folders and notes/code before media so hubs appear clearly.
     entries.sort((a, b) => {
       if (a.isDirectory() !== b.isDirectory()) return a.isDirectory() ? -1 : 1;
       return a.name.localeCompare(b.name);
@@ -401,7 +447,6 @@ function scanDirectoryToGraph(rootReal: string, maxNodes: number, maxDepth: numb
     }
   }
 
-  // Add cross-links for wikilinks and relative imports.
   const tryExts = ['', '.ts', '.tsx', '.js', '.jsx', '.mjs', '.md', '.txt', '.py', '/index.ts', '/index.tsx', '/index.js'];
   for (const item of parsedContents) {
     const dir = path.dirname(item.node.path);
@@ -430,7 +475,6 @@ function scanDirectoryToGraph(rootReal: string, maxNodes: number, maxDepth: numb
     }
   }
 
-  // Connect small shared tag clusters (skip ubiquitous tags).
   for (const [, ids] of tagToNodeIds) {
     if (ids.length < 2 || ids.length > 10) continue;
     const anchor = ids[0];
@@ -439,7 +483,6 @@ function scanDirectoryToGraph(rootReal: string, maxNodes: number, maxDepth: numb
     }
   }
 
-  // Compute node degrees and type counts.
   const nodeMap = new Map(nodes.map((node) => [node.id, node]));
   for (const edge of edges) {
     const src = nodeMap.get(edge.source);
@@ -507,9 +550,58 @@ export function registerJinkySecondBrainServices(
     if (!isLocalRequest(req)) return res.status(403).json({ error: 'Local access only.' });
     return res.json({
       roots: buildRootPresets(),
+      drives: listAvailableDrives(),
       homeDir: os.homedir(),
       platform: process.platform,
     });
+  });
+
+  app.get('/api/jinky/second-brain/drives', (req, res) => {
+    if (!isLocalRequest(req)) return res.status(403).json({ error: 'Local access only.' });
+    return res.json({ drives: listAvailableDrives(), platform: process.platform });
+  });
+
+  app.post('/api/jinky/second-brain/browse', (req, res) => {
+    if (!isLocalRequest(req)) return res.status(403).json({ error: 'Local access only.' });
+    const rawDir = typeof req.body?.dirPath === 'string' && req.body.dirPath.trim()
+      ? req.body.dirPath.trim()
+      : os.homedir();
+
+    const realDir = safeRealPath(path.resolve(rawDir));
+    if (!realDir) {
+      return res.status(400).json({ error: `Folder not found: ${rawDir}` });
+    }
+    try {
+      const stat = fs.statSync(realDir);
+      if (!stat.isDirectory()) {
+        return res.status(400).json({ error: 'Selected path is not a folder.' });
+      }
+      const entries = fs.readdirSync(realDir, { withFileTypes: true });
+      const folders: SecondBrainBrowseEntry[] = [];
+      for (const entry of entries) {
+        if (entry.isSymbolicLink() || !entry.isDirectory()) continue;
+        const lower = entry.name.toLowerCase();
+        if (BROWSE_HIDDEN_DIRS.has(lower)) continue;
+        const childPath = path.join(realDir, entry.name);
+        folders.push({ name: entry.name, path: childPath });
+      }
+      folders.sort((a, b) => a.name.localeCompare(b.name));
+
+      const parsed = path.parse(realDir);
+      const isRoot = realDir === parsed.root;
+      const parentPath = isRoot ? null : path.dirname(realDir);
+      const result: SecondBrainBrowseResult = {
+        currentPath: realDir,
+        parentPath,
+        drives: listAvailableDrives(),
+        folders: folders.slice(0, 300),
+      };
+      return res.json(result);
+    } catch (error) {
+      return res.status(500).json({
+        error: error instanceof Error ? error.message : 'Unable to browse this folder.',
+      });
+    }
   });
 
   app.post('/api/jinky/second-brain/scan', (req, res) => {
@@ -520,7 +612,7 @@ export function registerJinkySecondBrainServices(
     const requestedMaxNodes = Number(req.body?.maxNodes);
     const requestedMaxDepth = Number(req.body?.maxDepth);
     const maxNodes = Number.isFinite(requestedMaxNodes)
-      ? Math.max(50, Math.min(900, Math.round(requestedMaxNodes)))
+      ? Math.max(50, Math.min(1000, Math.round(requestedMaxNodes)))
       : 420;
     const maxDepth = Number.isFinite(requestedMaxDepth)
       ? Math.max(1, Math.min(8, Math.round(requestedMaxDepth)))
@@ -529,9 +621,6 @@ export function registerJinkySecondBrainServices(
     const realRoot = safeRealPath(path.resolve(rawRoot));
     if (!realRoot) {
       return res.status(400).json({ error: `Folder not found: ${rawRoot}` });
-    }
-    if (isBlockedSystemRoot(realRoot)) {
-      return res.status(403).json({ error: 'System root folders cannot be scanned. Choose a project or personal folder instead.' });
     }
     try {
       const stat = fs.statSync(realRoot);

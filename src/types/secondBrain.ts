@@ -71,3 +71,21 @@ export interface SecondBrainFileContent {
   truncated: boolean;
   content: string;
 }
+
+export interface SecondBrainDrive {
+  label: string;
+  path: string;
+}
+
+export interface SecondBrainBrowseEntry {
+  name: string;
+  path: string;
+}
+
+export interface SecondBrainBrowseResult {
+  currentPath: string;
+  parentPath: string | null;
+  drives: SecondBrainDrive[];
+  folders: SecondBrainBrowseEntry[];
+}
+

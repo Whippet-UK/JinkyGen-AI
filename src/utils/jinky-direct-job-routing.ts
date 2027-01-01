@@ -75,9 +75,20 @@ export function promptRequestsPuzzleSolve(promptText: string): boolean {
 export function promptRequestsSecondBrain(promptText: string): boolean {
   const clean = typeof promptText === 'string' ? promptText.trim() : '';
   if (!clean || clean.length > 160) return false;
-  if (/\b(?:don'?t|do not|never|close|hide|not)\b/i.test(clean)) return false;
+  if (/\b(?:don'?t|do not|never|close|hide|exit|leave|not)\b/i.test(clean)) return false;
   if (/^(?:how|what|why|when|where)\b/i.test(clean)) return false;
   return /\b(?:open|show(?:\s+me)?|launch|pull\s*up|bring\s*up|view|display)\b[\s\S]{0,36}\b(?:3d\s+)?(?:second\s+brain|brain\s+graph|knowledge\s+galaxy|brain|files?\s+in\s+3d)\b/i.test(clean);
+}
+
+/**
+ * Match voice or text commands to close the 3D Second Brain overlay hands-free.
+ */
+export function promptRequestsCloseSecondBrain(promptText: string): boolean {
+  const clean = typeof promptText === 'string' ? promptText.trim() : '';
+  if (!clean || clean.length > 120) return false;
+  if (/\b(?:don'?t|do not|never)\b/i.test(clean)) return false;
+  return /\b(?:close|exit|hide|leave|dismiss)\b[\s\S]{0,24}\b(?:3d\s+)?(?:second\s+brain|brain\s+graph|knowledge\s+galaxy|brain)\b/i.test(clean)
+    || /^(?:back\s+to\s+chat|close\s+it|exit\s+3d)[.?!]?$/i.test(clean);
 }
 
 /**
