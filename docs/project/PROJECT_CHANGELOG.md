@@ -1,3 +1,9 @@
+## v1.6.613 — 2027-01-01 — Guard AudioGen worker against incompatible `xformers` + `torch`
+
+- **Affected files:** `music-studio-engine.py`, `docs/WORK_SESSION_HANDOVER.md`, `docs/project/PROJECT_CHANGELOG.md`, `docs/project/PHASE_DELIVERY_LOG.md`, `docs/history/INDEX.md`.
+- **Fix:** Probed `xformers.ops` before `from audiocraft.models import AudioGen`; on failure (e.g., `xformers 0.0.36` + `torch 2.6.0` `GroupName` `ImportError`), injects an in-memory stub and forces `set_efficient_attention_backend("torch")` without modifying `g_env`.
+- **Dependencies:** No dependencies added, removed, or upgraded in this repository. (User installed `audiocraft==1.3.0`, `flashy==0.0.2`, `julius==0.2.8`, `dora-search==0.1.13`, `hydra-colorlog==1.2.0` via `--no-deps` into `C:\JinkyGen-AI\g_env` on Windows.)
+
 ## v1.6.612 — 2027-01-01 — Fix literal `\n` displayed in Music Studio lyrics placeholder
 
 - **Affected files:** `src/components/musicStudio/MusicStudioWorkspace.tsx`, `docs/WORK_SESSION_HANDOVER.md`, `docs/project/PROJECT_CHANGELOG.md`, `docs/project/PHASE_DELIVERY_LOG.md`, `docs/history/INDEX.md`.

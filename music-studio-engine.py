@@ -87,7 +87,28 @@ def generate(args) -> int:
     prompt = ", ".join(part for part in prompt_parts if part)
 
     if model_id == "facebook/audiogen-medium":
+        import types
+        try:
+            import xformers.ops  # noqa: F401
+        except Exception as xf_err:
+            if device == "cuda":
+                print(f"[Music Studio] xformers unavailable ({xf_err}); falling back to PyTorch attention.", flush=True)
+            else:
+                print(f"[Music Studio] Skipping incompatible xformers on CPU ({xf_err}); using PyTorch attention.", flush=True)
+            dummy_ops = types.ModuleType("xformers.ops")
+            dummy_ops.LowerTriangularMask = object
+            dummy_ops.unbind = lambda x, dim=0: torch.unbind(x, dim=dim)
+            dummy_ops.memory_efficient_attention = None
+            dummy_xf = types.ModuleType("xformers")
+            dummy_xf.ops = dummy_ops
+            sys.modules["xformers"] = dummy_xf
+            sys.modules["xformers.ops"] = dummy_ops
         from audiocraft.models import AudioGen
+        try:
+            from audiocraft.modules.transformer import set_efficient_attention_backend
+            set_efficient_attention_backend("torch")
+        except Exception:
+            pass
         model = AudioGen.get_pretrained(str(model_path), device=device)
         remaining = max(1.0, min(float(args.duration), 120.0))
         chunks = []

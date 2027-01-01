@@ -1,3 +1,7 @@
+## v1.6.613 — Guard AudioGen Against Incompatible `xformers` (2027-01-01)
+
+- Added an in-memory `xformers.ops` fallback stub and `set_efficient_attention_backend("torch")` guard in `music-studio-engine.py` before importing `audiocraft.models.AudioGen` so `g_env`'s `torch==2.6.0+cu124` stays untouched.
+
 ## v1.6.612 — Fix Literal `\n` in Music Studio Lyrics Placeholder (2027-01-01)
 
 - Fixed `src/components/musicStudio/MusicStudioWorkspace.tsx` lyrics textarea `placeholder` to render real line breaks instead of literal `\n`. No dependencies changed.

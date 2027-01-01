@@ -1,3 +1,10 @@
+## 273. Guard AudioGen Against Incompatible `xformers 0.0.36` + `torch 2.6.0` (v1.6.613, 2027-01-01)
+
+- **Status:** `COMPLETED & VERIFIED (Linux py_compile / TypeScript / Vite)` — Windows AudioGen smoke test pending user run.
+- **Confirmed on Windows:** User safely installed `audiocraft==1.3.0`, `flashy==0.0.2`, `julius==0.2.8`, `dora-search==0.1.13`, and `hydra-colorlog==1.2.0` with `--no-deps` into `C:\JinkyGen-AI\g_env` (leaving `torch==2.6.0+cu124` and `numpy==1.26.4` untouched). Import failed only because `xformers==0.0.36` raises `ImportError: cannot import name 'GroupName' from 'torch.distributed.distributed_c10d'`.
+- **Fix:** `music-studio-engine.py` now probes `xformers.ops` before importing `AudioGen`; if it fails, injects a minimal in-process `xformers.ops` stub and calls `set_efficient_attention_backend("torch")` so AudioGen uses native PyTorch attention without touching `g_env`.
+- **Next step:** Sync via **GitHub**, run the Sound Effects test in Music Studio (and if any other tiny `--no-deps` import pops up, install it without touching `torch`/`numpy`).
+
 ## 272. Fix Literal `\n` in Music Studio Lyrics Placeholder (v1.6.612, 2027-01-01)
 
 - **Status:** `COMPLETED & VERIFIED (TypeScript / Vite)`
