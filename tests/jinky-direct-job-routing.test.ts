@@ -262,7 +262,7 @@ test('Complaints, meta approval remarks, Continue prompts, and puzzle+image prom
 });
 
 test('Direct puzzle.html open requests and follow-up solve prompts match cleanly without hijacking unrelated requests', async () => {
-  const { resolveDirectPuzzleOpenRequest, promptRequestsPuzzleSolve, resolveJinkyAutonomousRoute } = await import('../src/utils/jinky-direct-job-routing.ts');
+  const { resolveDirectPuzzleOpenRequest, promptRequestsPuzzleSolve, promptRequestsDesktopPuzzleSolve, resolveJinkyAutonomousRoute } = await import('../src/utils/jinky-direct-job-routing.ts');
 
   assert.deepEqual(resolveDirectPuzzleOpenRequest('give me a 12 piece puzzle'), { pieceCount: 12, url: '/puzzle.html?n=12' });
   assert.deepEqual(resolveDirectPuzzleOpenRequest('Genki, give me a 24-piece puzzle'), { pieceCount: 24, url: '/puzzle.html?n=24' });
@@ -287,8 +287,16 @@ test('Direct puzzle.html open requests and follow-up solve prompts match cleanly
   assert.equal(promptRequestsPuzzleSolve('Yes, please solve it.'), true);
   assert.equal(promptRequestsPuzzleSolve('Go ahead and solve the puzzle'), true);
   assert.equal(promptRequestsPuzzleSolve('Can you solve this puzzle?'), true);
+  assert.equal(promptRequestsPuzzleSolve('Jinky, Self the Puzzle.'), true);
+  assert.equal(promptRequestsPuzzleSolve('Stop asking questions and just solve the puzzle.'), true);
+  assert.equal(promptRequestsPuzzleSolve('Stop solving the puzzle'), false);
   assert.equal(promptRequestsPuzzleSolve("Don't solve it"), false);
   assert.equal(promptRequestsPuzzleSolve('How do I solve it?'), false);
+  assert.equal(promptRequestsPuzzleSolve('Express yourself on the puzzle'), false);
+
+  assert.equal(promptRequestsDesktopPuzzleSolve('solve it with computer use'), true);
+  assert.equal(promptRequestsDesktopPuzzleSolve('solve the puzzle in Chrome'), true);
+  assert.equal(promptRequestsDesktopPuzzleSolve('solve the puzzle'), false);
 });
 
 test('promptRequestsSecondBrain matches direct 3D Second Brain open requests and ignores negations/questions', async () => {

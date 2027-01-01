@@ -23,6 +23,7 @@ export function promptLooksLikeVibeCodeBuild(promptText: string): boolean {
 export interface JinkyDirectPuzzleOpenRequest {
   pieceCount: 12 | 24 | 48;
   url: string;
+  autoSolve?: boolean;
 }
 
 /**
@@ -58,14 +59,32 @@ export function resolveDirectPuzzleOpenRequest(promptText: string): JinkyDirectP
 
 /**
  * Match a follow-up request asking Jinky to solve the puzzle she just opened.
+ * Allows phrases like "Stop asking questions and just solve the puzzle" and
+ * common voice STT mishearings like "Self the puzzle" while still rejecting
+ * direct negations like "don't solve it" or "stop solving it".
  */
 export function promptRequestsPuzzleSolve(promptText: string): boolean {
   const clean = typeof promptText === 'string' ? promptText.trim() : '';
-  if (!clean || clean.length > 160) return false;
-  if (/\b(?:don'?t|do not|never|not|stop)\b/i.test(clean)) return false;
+  if (!clean || clean.length > 180) return false;
+  const isNegated = /\b(?:don'?t|do not|never)\b[\s\S]{0,20}\b(?:solve|self|solv|salve|sove|complete|finish|put\s+together|assemble|do|touch)\b/i.test(clean)
+    || /\bstop\s+(?:solving|completing|finishing|assembling|putting\s+together)\b/i.test(clean)
+    || /\bnot\s+(?:now|yet|the\s+puzzle)\b/i.test(clean);
+  if (isNegated) return false;
   if (/^(?:how|what|why|when|where)\b/i.test(clean)) return false;
-  return /\b(?:solve|complete|finish|put\s+together|assemble)\s+(?:it|this|that|(?:the\s+)?(?:jigsaw\s+)?puzzle)\b/i.test(clean)
+  const explicitSolve = /\b(?:solve|complete|finish|put\s+together|assemble)\s+(?:it|this|that|(?:the\s+)?(?:jigsaw\s+)?puzzle)\b/i.test(clean)
+    || /\b(?:self|solv|salve|sove)\s+(?:the|this|that)\s+(?:jigsaw\s+)?puzzle\b/i.test(clean)
     || /^(?:(?:yes|yeah|yep|ok|okay|sure|please|go ahead|now)[,\s]+)+(?:can you |could you )?(?:take\s+over\s+and\s+)?solve\b/i.test(clean);
+  return explicitSolve;
+}
+
+/**
+ * Return true when a puzzle solve request explicitly asks for desktop mouse/CUA control
+ * instead of solving inside Live App Preview.
+ */
+export function promptRequestsDesktopPuzzleSolve(promptText: string): boolean {
+  const clean = typeof promptText === 'string' ? promptText.trim() : '';
+  if (!clean) return false;
+  return /\b(?:computer\s+use|cua|mouse|cursor|desktop|browser\s+tab|chrome|edge|firefox|take\s+over)\b/i.test(clean);
 }
 
 /**

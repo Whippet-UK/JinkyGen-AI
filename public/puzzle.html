@@ -205,6 +205,7 @@
       let placedCount = 0;
       let startedAt = Date.now();
       let timerHandle = null;
+      let autoSolveTimer = null;
 
       function buildVistaArtwork(w, h) {
         const c = document.createElement('canvas');
@@ -415,6 +416,10 @@
         url.searchParams.set('n', String(count));
         window.history.replaceState({}, '', url);
 
+        if (autoSolveTimer) {
+          clearTimeout(autoSolveTimer);
+          autoSolveTimer = null;
+        }
         boardEl.innerHTML = '';
         trayEl.innerHTML = '';
         pieces = [];
@@ -585,7 +590,35 @@
         reader.readAsDataURL(file);
       });
 
+      function solveAnimated() {
+        if (autoSolveTimer) {
+          clearTimeout(autoSolveTimer);
+          autoSolveTimer = null;
+        }
+        const remaining = pieces.filter((p) => !p.locked);
+        // Shuffle placement order slightly for natural visual progress.
+        for (let i = remaining.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [remaining[i], remaining[j]] = [remaining[j], remaining[i]];
+        }
+        const stepMs = count >= 48 ? 75 : count >= 24 ? 135 : 210;
+        let idx = 0;
+        const step = () => {
+          if (idx >= remaining.length) {
+            autoSolveTimer = null;
+            return;
+          }
+          placePieceInSlot(remaining[idx]);
+          idx += 1;
+          autoSolveTimer = setTimeout(step, stepMs);
+        };
+        autoSolveTimer = setTimeout(step, 320);
+      }
+
       buildPuzzle(count);
+      if (window.__AUTO_SOLVE_PUZZLE__ === true) {
+        solveAnimated();
+      }
     })();
   </script>
 </body>

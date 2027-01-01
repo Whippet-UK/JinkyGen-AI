@@ -58,6 +58,7 @@ import { ModelLicenseNotice } from '../common/ModelLicenseNotice';
 import { WireframeVoiceAvatar } from '../WireframeVoiceAvatar';
 import {
   promptRequestsCloseSecondBrain,
+  promptRequestsDesktopPuzzleSolve,
   promptRequestsPuzzleSolve,
   promptRequestsSecondBrain,
   resolveDirectPuzzleOpenRequest,
@@ -2693,34 +2694,73 @@ export const JinkyServiceWorkspace: React.FC = () => {
       }
       return;
     }
-    const recentPuzzleMessage = !options.patchRequestedOverride && !options.continueMessageId && promptRequestsPuzzleSolve(rawPromptText)
-      ? [...messages].reverse().slice(0, 6).find((msg) => msg.role === 'assistant' && msg.puzzlePreview) ?? null
+    const wantsPuzzleSolve = !options.patchRequestedOverride && !options.continueMessageId && promptRequestsPuzzleSolve(rawPromptText);
+    const recentPuzzleMessage = wantsPuzzleSolve
+      ? [...messages].reverse().slice(0, 10).find((msg) => msg.role === 'assistant' && msg.puzzlePreview) ?? null
       : null;
-    if (recentPuzzleMessage?.puzzlePreview && !generating && !pendingPatch) {
+    const explicitPuzzleFallback = wantsPuzzleSolve && !recentPuzzleMessage && /\b(?:puzzle|jigsaw)\b/i.test(rawPromptText)
+      ? { pieceCount: 24 as const, url: '/puzzle.html?n=24' }
+      : null;
+    const targetPuzzle = recentPuzzleMessage?.puzzlePreview ?? explicitPuzzleFallback;
+    if (targetPuzzle && !generating && !pendingPatch) {
       cancelVoiceOutput();
-      const { pieceCount, url } = recentPuzzleMessage.puzzlePreview;
-      const fullUrl = `${window.location.origin}${url}`;
-      const solveGoal = `Solve the open ${pieceCount}-piece jigsaw puzzle at ${fullUrl} by dragging each piece from the right tray onto its matching slot on the left board until complete.`;
-      const replyText = `Ready to solve the ${pieceCount}-piece puzzle using Computer Use. Click "Open in browser tab" if it is not visible on your desktop, review the goal below, then consent to start. (Or click Solve inside the puzzle toolbar to finish it instantly.)`;
-      const solveRoute: JinkyAutonomousRoute = {
-        kind: 'computer-use',
-        jobMode,
-        directJob: null,
-        capabilityId: 'computer-use',
-        operation: 'live-session',
-        requiresApproval: true,
-        readOnly: false,
-        reason: 'Puzzle solve request routed to the consent-gated Computer-Use Agent.',
-      };
+      const { pieceCount, url } = targetPuzzle;
+      const wantsDesktopCua = promptRequestsDesktopPuzzleSolve(rawPromptText);
       const userMessage: ChatMessage = { id: makeMessageId(), role: 'user', content: rawPromptText };
+
+      if (wantsDesktopCua) {
+        const fullUrl = `${window.location.origin}${url}`;
+        const solveGoal = `Solve the open ${pieceCount}-piece jigsaw puzzle at ${fullUrl} by dragging each piece from the right tray onto its matching slot on the left board until complete.`;
+        const replyText = `Ready to solve the ${pieceCount}-piece puzzle using Computer Use. Click "Open in browser tab" if it is not visible on your desktop, review the goal below, then consent to start.`;
+        const solveRoute: JinkyAutonomousRoute = {
+          kind: 'computer-use',
+          jobMode,
+          directJob: null,
+          capabilityId: 'computer-use',
+          operation: 'live-session',
+          requiresApproval: true,
+          readOnly: false,
+          reason: 'Puzzle solve request routed to the consent-gated Computer-Use Agent.',
+        };
+        const assistantMessage: ChatMessage = {
+          id: makeMessageId(),
+          role: 'assistant',
+          content: replyText,
+          autonomousRoute: solveRoute,
+          autoPrepareCua: true,
+          puzzlePreview: { pieceCount, url },
+          cuaGoalOverride: solveGoal,
+        };
+        lastAssistantTurnIdRef.current = assistantMessage.id;
+        setMessages((current) => [
+          ...current.map((message) => !options.patchRequestedOverride && message.buildPlan ? { ...message, buildPlan: false } : message),
+          userMessage,
+          assistantMessage,
+        ].slice(-MAX_SAVED_MESSAGES));
+        if (options.clearInput) {
+          setPrompt('');
+          setPromptHistory((current) => [rawPromptText, ...current.filter((item) => item !== rawPromptText)].slice(0, 20));
+        }
+        setAutocompleteDismissed(false); setShowCommandsCard(false); setPatchRequestArmed(false);
+        setPendingPatch(null); setMetrics(null); setError(null);
+        setNotice('Computer Use is ready to solve the puzzle. No desktop action starts until you grant live-session consent.');
+        recordActivity('Puzzle solve routed to Computer Use', `${pieceCount} pieces (${url})`, 'success');
+        if (voiceModeRef.current && speechQueueRef.current) {
+          speechQueueRef.current.enqueue(`Ready to solve the ${pieceCount}-piece puzzle on your desktop. Open it in a browser tab, then consent below to let me take over.`, getActiveVoiceOverrides());
+        }
+        return;
+      }
+
+      const loadedHtml = await loadPuzzleHtmlTemplate();
+      const solvePreviewRequest: JinkyDirectPuzzleOpenRequest = { pieceCount, url, autoSolve: true };
+      const replyText = loadedHtml
+        ? `Solving the ${pieceCount}-piece jigsaw puzzle in the preview now. (Want me to drag pieces on your desktop instead? Click "Open in browser tab" and say "solve it with computer use".)`
+        : `Ready to solve the ${pieceCount}-piece puzzle at ${url}, but the preview template could not be loaded.`;
       const assistantMessage: ChatMessage = {
         id: makeMessageId(),
         role: 'assistant',
         content: replyText,
-        autonomousRoute: solveRoute,
-        autoPrepareCua: true,
-        puzzlePreview: recentPuzzleMessage.puzzlePreview,
-        cuaGoalOverride: solveGoal,
+        puzzlePreview: solvePreviewRequest,
       };
       lastAssistantTurnIdRef.current = assistantMessage.id;
       setMessages((current) => [
@@ -2728,16 +2768,31 @@ export const JinkyServiceWorkspace: React.FC = () => {
         userMessage,
         assistantMessage,
       ].slice(-MAX_SAVED_MESSAGES));
+      if (loadedHtml) {
+        setPreviewMessageId(assistantMessage.id);
+      }
       if (options.clearInput) {
         setPrompt('');
         setPromptHistory((current) => [rawPromptText, ...current.filter((item) => item !== rawPromptText)].slice(0, 20));
       }
       setAutocompleteDismissed(false); setShowCommandsCard(false); setPatchRequestArmed(false);
       setPendingPatch(null); setMetrics(null); setError(null);
-      setNotice('Computer Use is ready to solve the puzzle. No desktop action starts until you grant live-session consent.');
-      recordActivity('Puzzle solve routed to Computer Use', `${pieceCount} pieces (${url})`, 'success');
+      setNotice(loadedHtml ? `Solving ${pieceCount}-piece jigsaw puzzle in Live App Preview.` : `Could not load ${url} preview.`);
+      recordActivity('Jigsaw puzzle auto-solve started', `${pieceCount} pieces (${url})`, loadedHtml ? 'success' : 'error');
       if (voiceModeRef.current && speechQueueRef.current) {
-        speechQueueRef.current.enqueue(`Ready to solve the ${pieceCount}-piece puzzle. Open it in a browser tab, then consent below to let me take over.`, getActiveVoiceOverrides());
+        speechQueueRef.current.enqueue(`Solving the ${pieceCount}-piece jigsaw puzzle now.`, getActiveVoiceOverrides());
+      }
+      if (loadedHtml && previewLayout.dockMode === 'bottom') {
+        window.requestAnimationFrame(() => previewWrapperRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }));
+      }
+      if (activeProject && activeProjectSessionId) {
+        try {
+          await persistProjectEvent('user.prompt', { prompt: rawPromptText, jobMode, routedKind: 'puzzle-auto-solve' });
+          await persistProjectEvent('assistant.response', { content: replyText, routedKind: 'puzzle-auto-solve', puzzleUrl: url });
+          await persistProjectEvent('turn.completed', { jobMode, routedKind: 'puzzle-auto-solve', executionStarted: true });
+        } catch (historyError) {
+          recordActivity('Project puzzle history save failed', historyError instanceof Error ? historyError.message : 'History save failed.', 'error');
+        }
       }
       return;
     }
@@ -3753,9 +3808,10 @@ export const JinkyServiceWorkspace: React.FC = () => {
     for (const message of messages) {
       if (message.role === 'assistant' && message.state !== 'streaming') {
         if (message.puzzlePreview && cachedPuzzleHtml) {
+          const autoSolveFlag = message.puzzlePreview.autoSolve ? 'window.__AUTO_SOLVE_PUZZLE__=true;' : '';
           const injectedHtml = cachedPuzzleHtml.replace(
             /<\/head>/i,
-            `<script>window.__INITIAL_PUZZLE_COUNT__=${message.puzzlePreview.pieceCount};</script></head>`,
+            `<script>window.__INITIAL_PUZZLE_COUNT__=${message.puzzlePreview.pieceCount};${autoSolveFlag}</script></head>`,
           );
           map.set(message.id, {
             html: injectedHtml,
