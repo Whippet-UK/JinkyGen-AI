@@ -1,4 +1,6 @@
-> AI agents: begin at [AI_START_HERE.md](../AI_START_HERE.md) and follow [AGENTS.md](../AGENTS.md) before any repository work.\n\n# Jinkymark Studio — Telemetry, Jinky AI & GIF Story
+> AI agents: begin at [AI_START_HERE.md](../AI_START_HERE.md) and follow [AGENTS.md](../AGENTS.md) before any repository work.
+
+# Jinkymark Studio — Telemetry, Jinky AI & GIF Story
 
 A full-featured PC hardware telemetry monitor, Sensor Panel template designer, 100-state gauge studio, parametric vector bezel customiser, local SDXL render studio (**Jinkymark Render Studio**), **Jinky** local LLM workbench, and **GIF Story Maker** (`C:\PanelForge`).
 
@@ -59,6 +61,11 @@ A full-featured PC hardware telemetry monitor, Sensor Panel template designer, 1
 - Deleting a history session removes only that session's records, never project files or assets. The UI warns when the selected session is the source session for the latest checkpoint; the checkpoint summary remains, but deleting that session removes its exact original prompts and decisions.
 - **Export Backup / Restore Backup:** export the active project as a portable PanelForge ZIP containing its workspace, assets, history sessions and checkpoints. Restore creates a separate new project, remaps exact asset references, and never overwrites the original. Archives are limited to 500 MB of uncompressed file data and 5,000 entries; common secrets (`.env`, credential/key files), symlinks, `node_modules` and build/cache directories are excluded. ZIP entries and SHA-256 file hashes are verified on restore. Only PanelForge project archives are accepted; this is not a general-purpose ZIP extractor.
 - **Current Phase 23 boundary:** project management, history/checkpoints, local asset import/shared-asset references, portable project backup/restore, website design inspection/drafting/export, repository research foundations and explicitly selected folder import are implemented. The project tool allowlist now supports bounded workspace listing/reading and create-only text files through a registered local API. Model-driven tool selection/orchestration, cancellation and live job progress, Blender operation plans, Agent Flow, dedicated Image/Mask Studio, complete Live Preview/3D inspection and automated asset routing from every studio remain outstanding. No shell or arbitrary code execution is exposed.
+- **Tool Armory (`v1.6.597`):** Jinky toolbar **Tools** button opens a searchable database of 51 built-in local tools, live Google Workspace tools, recommended external integrations, and custom MCP URL bookmarks (`localStorage`), with honest connection statuses and explicit step-by-step setup guides.
+- **Google Workspace (`v1.6.596`):** Jinky toolbar **Workspace** button opens live confirmation-gated **Calendar**, **Gmail** (search + draft creation, never auto-sends), and **Drive** (read-only search) tabs using in-memory OAuth session tokens.
+- **3D Second Brain (`v1.6.592`–`v1.6.596`):** Interactive Three.js folder/file galaxy with Force/Tree/Size Heatmap layouts, paginated pop-up 3D rows × columns grid (sort by Name/Size/Recent + inline filter), symlink-safe **Live watch**, collapsible **Storage & Duplicates** audit, local-only **Reveal** in Explorer, studio hand-off hints, and **Ask Jinky** for files or folders.
+- **Hardware-aware Local Model Fit (`v1.6.595`–`v1.6.596`):** Real-time VRAM/RAM fit badges on Local GGUF models with a one-click **Use best fit** button when Jinky is stopped.
+- **Offline productivity & safety (`v1.6.575`–`v1.6.594`):** Local editable `.docx` multi-line invoices with live totals, `.ics` calendar snapshot import in Knowledge (RAG), persisted Humour style preference, simulation shelf/state adapters with schema-validated actions, 60s STT timeout + 6s Unicode TTS echo grace window, and camera/screen cancel guards.
 
 ---
 

@@ -12,6 +12,11 @@ import {
   findShortestBrainPath,
   runBrainForceIterations,
 } from '../src/components/jinky/secondBrainForceLayout.ts';
+import {
+  findDuplicateAndLargeFiles,
+  getStudioHandoffForFile,
+  sortAndFilterDrawerItems,
+} from '../src/components/jinky/secondBrainUiHelpers.tsx';
 
 test('Second Brain API scans a folder, builds links, enforces path containment, and hides sensitive files', async () => {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pf-brain-test-'));
@@ -188,8 +193,67 @@ test('Second Brain API scans a folder, builds links, enforces path containment, 
     const betaNode = byName.get('beta.md')!;
     const shortest = findShortestBrainPath(graph.edges as never, alphaNode.id, betaNode.id);
     assert.deepEqual(shortest, [alphaNode.id, betaNode.id]);
+
+    // Recent-changes endpoint initializes snapshot then reports a newly modified file.
+    const watchInit = await fetch(`${baseUrl}/api/jinky/second-brain/recent-changes?rootPath=${encodeURIComponent(graph.rootPath)}`);
+    assert.equal(watchInit.status, 200);
+    const watchInitData = await watchInit.json() as { initialized: boolean; changedPaths: string[] };
+    assert.equal(watchInitData.initialized, false);
+    assert.deepEqual(watchInitData.changedPaths, []);
+
+    const bumped = new Date(Date.now() + 5000);
+    fs.utimesSync(alphaNode.path, bumped, bumped);
+    const watchNext = await fetch(`${baseUrl}/api/jinky/second-brain/recent-changes?rootPath=${encodeURIComponent(graph.rootPath)}`);
+    assert.equal(watchNext.status, 200);
+    const watchNextData = await watchNext.json() as { initialized: boolean; changedPaths: string[] };
+    assert.equal(watchNextData.initialized, true);
+    assert.ok(watchNextData.changedPaths.includes(alphaNode.path));
+
+    const watchUnscanned = await fetch(`${baseUrl}/api/jinky/second-brain/recent-changes?rootPath=${encodeURIComponent(path.dirname(tmpDir))}`);
+    assert.equal(watchUnscanned.status, 403);
+
+    // Reveal endpoint blocks outside-root and sensitive files.
+    const revealOutside = await fetch(`${baseUrl}/api/jinky/second-brain/reveal`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ rootPath: graph.rootPath, filePath: path.join(tmpDir, '..', 'outside.txt') }),
+    });
+    assert.equal(revealOutside.status, 403);
+
+    const revealSecret = await fetch(`${baseUrl}/api/jinky/second-brain/reveal`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ rootPath: graph.rootPath, filePath: path.join(tmpDir, '.env') }),
+    });
+    assert.equal(revealSecret.status, 403);
   } finally {
     server.close();
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
+});
+
+test('Second Brain UI helpers sort/filter pop-up grid, audit duplicates, and map studio hand-offs', () => {
+  const sample = [
+    { id: 'd1', name: 'z_folder', isFile: false, sizeBytes: 0, modifiedAt: '2026-01-01T00:00:00Z' },
+    { id: 'f1', name: 'small.txt', isFile: true, sizeBytes: 100, modifiedAt: '2026-02-01T00:00:00Z' },
+    { id: 'f2', name: 'model.gguf', isFile: true, sizeBytes: 5_000_000, modifiedAt: '2026-03-01T00:00:00Z' },
+    { id: 'f3', name: 'MODEL.gguf', isFile: true, sizeBytes: 5_000_000, modifiedAt: '2026-04-01T00:00:00Z' },
+  ] as never[];
+
+  assert.equal(sortAndFilterDrawerItems(sample, 'name')[0].id, 'd1');
+  assert.equal(sortAndFilterDrawerItems(sample, 'size')[0].id, 'f2');
+  assert.equal(sortAndFilterDrawerItems(sample, 'recent')[0].id, 'f3');
+  assert.equal(sortAndFilterDrawerItems(sample, 'name', 'small').length, 1);
+
+  const audit = findDuplicateAndLargeFiles(sample);
+  assert.equal(audit.duplicates.length, 1);
+  assert.equal(audit.totalDuplicateWasteBytes, 5_000_000);
+  assert.equal(audit.largestFiles[0].sizeBytes, 5_000_000);
+
+  assert.equal(getStudioHandoffForFile('qwen.gguf')?.studioLabel, 'Local Models');
+  assert.equal(getStudioHandoffForFile('prop.glb')?.studioLabel, 'Blender / C2C');
+  assert.equal(getStudioHandoffForFile('clip.wav')?.studioLabel, 'AudioDeck');
+  assert.equal(getStudioHandoffForFile('shot.png')?.studioLabel, 'Image Studio');
+  assert.equal(getStudioHandoffForFile('notes.ics')?.studioLabel, 'Local Knowledge');
+  assert.equal(getStudioHandoffForFile('readme.txt'), null);
 });

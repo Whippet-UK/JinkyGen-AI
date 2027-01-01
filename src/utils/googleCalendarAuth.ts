@@ -10,7 +10,12 @@ import defaultFirebaseConfig from '../../firebase-applet-config.json';
 
 export const GOOGLE_CALENDAR_SCOPES = [
   'https://www.googleapis.com/auth/calendar.events',
+  'https://www.googleapis.com/auth/gmail.readonly',
+  'https://www.googleapis.com/auth/gmail.compose',
+  'https://www.googleapis.com/auth/drive.readonly',
 ] as const;
+
+export const GOOGLE_WORKSPACE_SCOPES = GOOGLE_CALENDAR_SCOPES;
 
 const envFirebaseConfig = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
@@ -35,7 +40,7 @@ const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
 const auth = getAuth(app);
 
 const provider = new GoogleAuthProvider();
-for (const scope of GOOGLE_CALENDAR_SCOPES) {
+for (const scope of GOOGLE_WORKSPACE_SCOPES) {
   provider.addScope(scope);
 }
 

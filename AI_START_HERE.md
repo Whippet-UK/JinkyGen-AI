@@ -35,9 +35,10 @@
 
 ## Document map
 
+- [Full Build & Product Document Map](docs/README.md) — single clean index of all product, build-tracking, active spec, reference, and history docs.
 - [Project overview](docs/PROJECT_OVERVIEW.md) — product purpose, current user-facing capabilities and licence pointers.
 - [Current project records](docs/project/README.md) · [Reference documents](docs/reference/README.md) · [Project history](docs/history/README.md)
-- [History index and pruned archive inventory](docs/history/INDEX.md)
+- [History index](docs/history/INDEX.md) — one-line version log (obsolete raw build-request transcripts removed in `v1.6.597`).
 - [Installation guide](docs/user-guides/INSTALL.txt)
 
 Historical entries are audit evidence, not current instructions. Consult Git history or `docs/history/INDEX.md` only after checking current source and changelog.

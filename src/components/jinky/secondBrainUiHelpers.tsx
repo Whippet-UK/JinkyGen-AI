@@ -1,9 +1,117 @@
 import React from 'react';
-import type { SecondBrainEdgeKind } from '../../types/secondBrain';
+import type { SecondBrainEdgeKind, SecondBrainNode } from '../../types/secondBrain';
 import { DEFAULT_THEME_CONFIG, type BrainThemeConfig, type NeonThemePreset } from './secondBrainHologram';
 
 export type BrainColorMode = 'type' | 'heatmap' | 'size';
 export type BrainLayoutMode = 'force' | 'tree';
+export type DrawerSortMode = 'name' | 'size' | 'recent';
+
+export interface SecondBrainDuplicateGroup {
+  key: string;
+  name: string;
+  sizeBytes: number;
+  nodes: SecondBrainNode[];
+}
+
+export interface SecondBrainStorageAudit {
+  duplicates: SecondBrainDuplicateGroup[];
+  largestFiles: SecondBrainNode[];
+  totalDuplicateWasteBytes: number;
+}
+
+export interface SecondBrainStudioHandoff {
+  studioLabel: string;
+  hint: string;
+}
+
+export function sortAndFilterDrawerItems(
+  items: SecondBrainNode[],
+  sortMode: DrawerSortMode,
+  filterText = '',
+): SecondBrainNode[] {
+  const q = filterText.trim().toLowerCase();
+  const filtered = q ? items.filter((item) => item.name.toLowerCase().includes(q)) : items;
+  return [...filtered].sort((a, b) => {
+    // Keep subfolders grouped ahead of files when sorting alphabetically.
+    if (sortMode === 'name') {
+      if (a.isFile !== b.isFile) return a.isFile ? 1 : -1;
+      return a.name.localeCompare(b.name);
+    }
+    if (sortMode === 'size') {
+      const diff = (b.sizeBytes ?? 0) - (a.sizeBytes ?? 0);
+      if (diff !== 0) return diff;
+      return a.name.localeCompare(b.name);
+    }
+    const ta = Date.parse(a.modifiedAt || '') || 0;
+    const tb = Date.parse(b.modifiedAt || '') || 0;
+    if (tb !== ta) return tb - ta;
+    return a.name.localeCompare(b.name);
+  });
+}
+
+export function findDuplicateAndLargeFiles(
+  nodes: SecondBrainNode[],
+  options?: { maxLarge?: number; maxDuplicates?: number },
+): SecondBrainStorageAudit {
+  const maxLarge = options?.maxLarge ?? 8;
+  const maxDuplicates = options?.maxDuplicates ?? 8;
+  const files = nodes.filter((node) => node.isFile && node.sizeBytes > 0);
+  const largestFiles = [...files]
+    .sort((a, b) => b.sizeBytes - a.sizeBytes)
+    .slice(0, maxLarge);
+
+  const byKey = new Map<string, SecondBrainNode[]>();
+  for (const file of files) {
+    const key = `${file.name.toLowerCase()}::${file.sizeBytes}`;
+    const list = byKey.get(key);
+    if (list) list.push(file);
+    else byKey.set(key, [file]);
+  }
+  const duplicateGroups: SecondBrainDuplicateGroup[] = [];
+  let totalDuplicateWasteBytes = 0;
+  for (const [key, list] of byKey.entries()) {
+    if (list.length < 2) continue;
+    const waste = list[0].sizeBytes * (list.length - 1);
+    totalDuplicateWasteBytes += waste;
+    duplicateGroups.push({
+      key,
+      name: list[0].name,
+      sizeBytes: list[0].sizeBytes,
+      nodes: list,
+    });
+  }
+  duplicateGroups.sort((a, b) => b.sizeBytes * (b.nodes.length - 1) - a.sizeBytes * (a.nodes.length - 1));
+  return {
+    duplicates: duplicateGroups.slice(0, maxDuplicates),
+    largestFiles,
+    totalDuplicateWasteBytes,
+  };
+}
+
+export function getStudioHandoffForFile(fileName: string): SecondBrainStudioHandoff | null {
+  const dot = fileName.lastIndexOf('.');
+  if (dot < 0) return null;
+  const ext = fileName.slice(dot).toLowerCase();
+  if (['.gguf', '.safetensors', '.ckpt'].includes(ext)) {
+    return { studioLabel: 'Local Models', hint: 'Model weight file — check Hardware fit in Jinky or Render Studio.' };
+  }
+  if (['.png', '.jpg', '.jpeg', '.webp', '.bmp'].includes(ext)) {
+    return { studioLabel: 'Image Studio', hint: 'Raster image — open or reference inside Image Studio / Asset Library.' };
+  }
+  if (['.wav', '.mp3', '.flac', '.ogg', '.m4a'].includes(ext)) {
+    return { studioLabel: 'AudioDeck', hint: 'Audio file — use in Unified AudioDeck, Voice Generator, or Music Studio.' };
+  }
+  if (['.gif', '.mp4', '.webm', '.mov', '.apng'].includes(ext)) {
+    return { studioLabel: 'GIF / Video Studio', hint: 'Motion clip — open in GIF Maker, Video Studio, or StreamInject.' };
+  }
+  if (['.glb', '.gltf', '.fbx', '.obj', '.blend'].includes(ext)) {
+    return { studioLabel: 'Blender / C2C', hint: '3D asset — inspect in Blender or Couch to Cartel UE 5.9 pipeline.' };
+  }
+  if (ext === '.ics') {
+    return { studioLabel: 'Local Knowledge', hint: 'Calendar snapshot — import in Jinky Local Knowledge.' };
+  }
+  return null;
+}
 
 export interface SecondBrainPrefs {
   themeConfig: BrainThemeConfig;

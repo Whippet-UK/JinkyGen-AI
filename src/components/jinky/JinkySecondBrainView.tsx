@@ -15,6 +15,7 @@ import {
   ChevronRight,
   Code,
   Copy,
+  ExternalLink,
   Eye,
   FileText,
   Folder,
@@ -22,10 +23,12 @@ import {
   FolderOpen,
   HardDrive,
   History,
+  Layers,
   LocateFixed,
   MessageSquare,
   Mic,
   MicOff,
+  Radio,
   RefreshCw,
   Search,
   Sparkles,
@@ -69,12 +72,16 @@ import {
 } from './secondBrainHologram';
 import {
   SafeMarkdownPreview,
+  findDuplicateAndLargeFiles,
+  getStudioHandoffForFile,
   loadSecondBrainBookmarks,
   loadSecondBrainPrefs,
   saveSecondBrainBookmarks,
   saveSecondBrainPrefs,
+  sortAndFilterDrawerItems,
   type BrainColorMode,
   type BrainLayoutMode,
+  type DrawerSortMode,
   type SecondBrainBookmark,
 } from './secondBrainUiHelpers';
 
@@ -265,6 +272,7 @@ export const JinkySecondBrainView: React.FC<JinkySecondBrainViewProps> = ({
   const [openFolderIds, setOpenFolderIds] = useState<Set<string>>(() => new Set());
   const [drawerPage, setDrawerPage] = useState(0);
   const [drawerFilter, setDrawerFilter] = useState('');
+  const [drawerSort, setDrawerSort] = useState<DrawerSortMode>('name');
   const [colorMode, setColorMode] = useState<BrainColorMode>(initialPrefs.colorMode ?? 'type');
   const [layoutMode, setLayoutMode] = useState<BrainLayoutMode>(initialPrefs.layoutMode ?? 'force');
   const [hiddenTypes, setHiddenTypes] = useState<Set<SecondBrainNodeType>>(() => new Set());
@@ -274,6 +282,9 @@ export const JinkySecondBrainView: React.FC<JinkySecondBrainViewProps> = ({
   const [bookmarks, setBookmarks] = useState<SecondBrainBookmark[]>(() => loadSecondBrainBookmarks());
   const [bookmarkLabel, setBookmarkLabel] = useState('');
   const [changedPaths, setChangedPaths] = useState<Set<string>>(() => new Set());
+  const [liveWatch, setLiveWatch] = useState(true);
+  const [storageAuditOpen, setStorageAuditOpen] = useState(false);
+  const [revealNotice, setRevealNotice] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null);
   const [leftCollapsed, setLeftCollapsed] = useState(false);
   const [rightCollapsed, setRightCollapsed] = useState(false);
 
@@ -283,6 +294,8 @@ export const JinkySecondBrainView: React.FC<JinkySecondBrainViewProps> = ({
   const hoveredIdRef = useRef<string | null>(null);
   const openFolderIdsRef = useRef<Set<string>>(openFolderIds);
   const drawerPageRef = useRef(drawerPage);
+  const drawerSortRef = useRef<DrawerSortMode>(drawerSort);
+  const drawerFilterRef = useRef(drawerFilter);
   const pathIdsRef = useRef<string[]>([]);
   const showHubLabelsRef = useRef(showHubLabels);
   const showParticleFlowRef = useRef(showParticleFlow);
@@ -297,6 +310,7 @@ export const JinkySecondBrainView: React.FC<JinkySecondBrainViewProps> = ({
   const hiddenEdgeKindsRef = useRef<Set<SecondBrainEdgeKind>>(hiddenEdgeKinds);
   const recursiveSizesRef = useRef<Map<string, number>>(new Map());
   const changedPathsRef = useRef<Set<string>>(changedPaths);
+  const pulseUntilByPathRef = useRef<Map<string, number>>(new Map());
   const prevModifiedMapRef = useRef<Map<string, string>>(new Map());
   const lastScannedRootRef = useRef<string>('');
   const hasAttemptedInitialFallbackRef = useRef(false);
@@ -416,8 +430,14 @@ export const JinkySecondBrainView: React.FC<JinkySecondBrainViewProps> = ({
       .slice(0, 10);
   }, [changedPaths, graph]);
 
+  const storageAudit = useMemo(
+    () => findDuplicateAndLargeFiles(graph?.nodes ?? []),
+    [graph],
+  );
+
   const selectedMediaKind = selectedNode?.isFile ? getMediaKind(selectedNode.extension) : null;
   const selectedIsMarkdown = selectedNode?.isFile ? isMarkdownExt(selectedNode.extension) : false;
+  const selectedStudioHandoff = selectedNode?.isFile ? getStudioHandoffForFile(selectedNode.name) : null;
 
   const selectedConnections = useMemo(() => {
     if (!graph || !selectedId) return [];
@@ -492,24 +512,20 @@ export const JinkySecondBrainView: React.FC<JinkySecondBrainViewProps> = ({
 
   const activeDrawerFolderNode = activeDrawerFolderId ? nodeMap.get(activeDrawerFolderId) ?? null : null;
 
-  const activeDrawerChildren = useMemo(() => {
+  const activeDrawerAllChildren = useMemo(() => {
     if (!graph || !activeDrawerFolderId) return [];
-    return graph.nodes
-      .filter((node) => node.parentId === activeDrawerFolderId && !hiddenTypes.has(node.type))
-      .sort((a, b) => {
-        if (a.isFile !== b.isFile) return a.isFile ? 1 : -1;
-        return a.name.localeCompare(b.name);
-      });
+    return graph.nodes.filter((node) => node.parentId === activeDrawerFolderId && !hiddenTypes.has(node.type));
   }, [activeDrawerFolderId, graph, hiddenTypes]);
+
+  const activeDrawerChildren = useMemo(
+    () => sortAndFilterDrawerItems(activeDrawerAllChildren, drawerSort, drawerFilter),
+    [activeDrawerAllChildren, drawerFilter, drawerSort],
+  );
 
   const drawerTotalPages = Math.max(1, Math.ceil(activeDrawerChildren.length / DRAWER_PAGE_SIZE));
   const clampedDrawerPage = Math.min(drawerPage, drawerTotalPages - 1);
 
-  const filteredFolderInspectorItems = useMemo(() => {
-    const q = drawerFilter.trim().toLowerCase();
-    if (!q) return activeDrawerChildren;
-    return activeDrawerChildren.filter((item) => item.name.toLowerCase().includes(q));
-  }, [activeDrawerChildren, drawerFilter]);
+  const filteredFolderInspectorItems = activeDrawerChildren;
 
   useEffect(() => {
     if (drawerPage !== clampedDrawerPage) setDrawerPage(clampedDrawerPage);
@@ -519,10 +535,12 @@ export const JinkySecondBrainView: React.FC<JinkySecondBrainViewProps> = ({
   useEffect(() => { graphRef.current = graph; }, [graph]);
   useEffect(() => { recursiveSizesRef.current = recursiveSizes; sceneApiRef.current?.updateVisualStyles(); }, [recursiveSizes]);
   useEffect(() => { changedPathsRef.current = changedPaths; sceneApiRef.current?.updateVisualStyles(); }, [changedPaths]);
-  useEffect(() => { selectedIdRef.current = selectedId; sceneApiRef.current?.updateVisualStyles(); }, [selectedId]);
+  useEffect(() => { selectedIdRef.current = selectedId; setRevealNotice(null); sceneApiRef.current?.updateVisualStyles(); }, [selectedId]);
   useEffect(() => { hoveredIdRef.current = hoveredId; sceneApiRef.current?.updateVisualStyles(); }, [hoveredId]);
   useEffect(() => { openFolderIdsRef.current = openFolderIds; sceneApiRef.current?.updateVisualStyles(); }, [openFolderIds]);
   useEffect(() => { drawerPageRef.current = clampedDrawerPage; sceneApiRef.current?.updateVisualStyles(); }, [clampedDrawerPage]);
+  useEffect(() => { drawerSortRef.current = drawerSort; sceneApiRef.current?.updateVisualStyles(); }, [drawerSort]);
+  useEffect(() => { drawerFilterRef.current = drawerFilter; sceneApiRef.current?.updateVisualStyles(); }, [drawerFilter]);
   useEffect(() => { pathIdsRef.current = pathIds; sceneApiRef.current?.updateVisualStyles(); }, [pathIds]);
   useEffect(() => { showHubLabelsRef.current = showHubLabels; sceneApiRef.current?.updateVisualStyles(); }, [showHubLabels]);
   useEffect(() => { showParticleFlowRef.current = showParticleFlow; sceneApiRef.current?.updateVisualStyles(); }, [showParticleFlow]);
@@ -733,6 +751,39 @@ export const JinkySecondBrainView: React.FC<JinkySecondBrainViewProps> = ({
     })();
     return () => { cancelled = true; };
   }, [graph, onActivity, selectedNode]);
+
+  // Lightweight live mtime watcher so newly edited files pulse briefly in 3D without manual Rescan.
+  useEffect(() => {
+    const rootPath = graph?.rootPath;
+    if (!liveWatch || !rootPath) return;
+    let cancelled = false;
+    const poll = async () => {
+      if (cancelled || document.hidden) return;
+      try {
+        const res = await fetch(`/api/jinky/second-brain/recent-changes?rootPath=${encodeURIComponent(rootPath)}`);
+        if (!res.ok || cancelled) return;
+        const data = (await res.json()) as { initialized?: boolean; changedPaths?: string[] };
+        if (!data.initialized || !Array.isArray(data.changedPaths) || data.changedPaths.length === 0) return;
+        const expiresAt = Date.now() + 4500;
+        for (const p of data.changedPaths) {
+          pulseUntilByPathRef.current.set(p, expiresAt);
+        }
+        setChangedPaths((prev) => {
+          const next = new Set(prev);
+          for (const p of data.changedPaths!) next.add(p);
+          return next;
+        });
+      } catch {
+        // Ignore transient watch polling errors.
+      }
+    };
+    void poll();
+    const timer = window.setInterval(() => void poll(), 6000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, [graph?.rootPath, liveWatch]);
 
   // Escape key closes the 3D view.
   useEffect(() => {
@@ -1215,11 +1266,11 @@ export const JinkySecondBrainView: React.FC<JinkySecondBrainViewProps> = ({
       const drawerPageIds = new Set<string>();
       const drawerAllChildIds = new Set<string>();
       if (activeOpenFolder) {
-        const kids = (childrenByParent.get(activeOpenFolder) ?? [])
+        const rawKids = (childrenByParent.get(activeOpenFolder) ?? [])
           .map((id) => nodeById.get(id))
-          .filter((n): n is SecondBrainNode => Boolean(n && !hidden.has(n.type)))
-          .sort((a, b) => (a.isFile !== b.isFile ? (a.isFile ? 1 : -1) : a.name.localeCompare(b.name)));
-        for (const kid of kids) drawerAllChildIds.add(kid.id);
+          .filter((n): n is SecondBrainNode => Boolean(n && !hidden.has(n.type)));
+        for (const kid of rawKids) drawerAllChildIds.add(kid.id);
+        const kids = sortAndFilterDrawerItems(rawKids, drawerSortRef.current, drawerFilterRef.current);
         const totalPages = Math.max(1, Math.ceil(kids.length / DRAWER_PAGE_SIZE));
         const page = Math.min(drawerPageRef.current, totalPages - 1);
         for (const kid of kids.slice(page * DRAWER_PAGE_SIZE, (page + 1) * DRAWER_PAGE_SIZE)) {
@@ -1673,10 +1724,10 @@ export const JinkySecondBrainView: React.FC<JinkySecondBrainViewProps> = ({
         const folderPos = layoutRef.current.get(activeOpenFolderId);
         const folderVis = nodeVisuals.get(activeOpenFolderId);
         if (folderPos && folderVis?.group.visible) {
-          const kids = (childrenByParent.get(activeOpenFolderId) ?? [])
+          const rawKids = (childrenByParent.get(activeOpenFolderId) ?? [])
             .map((id) => nodeById.get(id))
-            .filter((n): n is SecondBrainNode => Boolean(n && !hiddenNow.has(n.type)))
-            .sort((a, b) => (a.isFile !== b.isFile ? (a.isFile ? 1 : -1) : a.name.localeCompare(b.name)));
+            .filter((n): n is SecondBrainNode => Boolean(n && !hiddenNow.has(n.type)));
+          const kids = sortAndFilterDrawerItems(rawKids, drawerSortRef.current, drawerFilterRef.current);
           const totalPages = Math.max(1, Math.ceil(kids.length / DRAWER_PAGE_SIZE));
           const page = Math.min(drawerPageRef.current, totalPages - 1);
           const pageItems = kids.slice(page * DRAWER_PAGE_SIZE, (page + 1) * DRAWER_PAGE_SIZE);
@@ -1705,6 +1756,8 @@ export const JinkySecondBrainView: React.FC<JinkySecondBrainViewProps> = ({
         }
       }
 
+      const wallNow = Date.now();
+      const pulseMap = pulseUntilByPathRef.current;
       for (const visual of nodeVisuals.values()) {
         if (!visual.group.visible) continue;
         const basePos = layoutRef.current.get(visual.nodeId);
@@ -1727,6 +1780,18 @@ export const JinkySecondBrainView: React.FC<JinkySecondBrainViewProps> = ({
         const isHovered = visual.nodeId === hovered;
         const isSelected = visual.nodeId === selected;
         const isInGrid = Boolean(gridTarget);
+        const nodeObj = nodeById.get(visual.nodeId);
+        let pulseBoost = 0;
+        if (nodeObj?.isFile) {
+          const expiresAt = pulseMap.get(nodeObj.path);
+          if (expiresAt !== undefined) {
+            if (expiresAt > wallNow) {
+              pulseBoost = 0.5 + 0.5 * Math.sin(now * 0.014);
+            } else {
+              pulseMap.delete(nodeObj.path);
+            }
+          }
+        }
 
         if (visual.kind === 'folder') {
           const isOpen = openIds.has(visual.nodeId);
@@ -1769,11 +1834,15 @@ export const JinkySecondBrainView: React.FC<JinkySecondBrainViewProps> = ({
             inner.group.rotation.z = -spread * 0.06 * fan;
           }
         } else {
-          const targetScale = isInGrid
+          const targetScale = (isInGrid
             ? (isSelected ? 1.28 : isHovered ? 1.18 : 1.08)
-            : visual.baseScale * (isSelected ? 1.24 : isHovered ? 1.15 : 1.0);
+            : visual.baseScale * (isSelected ? 1.24 : isHovered ? 1.15 : 1.0)) * (1 + pulseBoost * 0.16);
           visual.currentScale = THREE.MathUtils.damp(visual.currentScale, targetScale, 8.5, dt);
           visual.group.scale.setScalar(visual.currentScale);
+          if (pulseBoost > 0) {
+            visual.haloMat.color.set(RECENT_ACTIVITY_COLOR);
+            visual.haloMat.opacity = Math.min(0.9, 0.35 + pulseBoost * 0.5);
+          }
         }
       }
 
@@ -1940,6 +2009,27 @@ export const JinkySecondBrainView: React.FC<JinkySecondBrainViewProps> = ({
       window.setTimeout(() => setCopiedPath(false), 1800);
     } catch {
       // Clipboard API may be unavailable in restricted contexts.
+    }
+  };
+
+  const handleRevealPath = async (targetPath: string) => {
+    if (!graph?.rootPath) return;
+    setRevealNotice(null);
+    try {
+      const response = await fetch('/api/jinky/second-brain/reveal', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ rootPath: graph.rootPath, filePath: targetPath }),
+      });
+      const data = (await response.json()) as { ok?: boolean; error?: string };
+      if (!response.ok || !data.ok) {
+        setRevealNotice({ tone: 'error', text: data.error || `Reveal failed (HTTP ${response.status}).` });
+        return;
+      }
+      setRevealNotice({ tone: 'ok', text: 'Opened in file explorer.' });
+      window.setTimeout(() => setRevealNotice(null), 2400);
+    } catch (error) {
+      setRevealNotice({ tone: 'error', text: error instanceof Error ? error.message : 'Unable to reveal this item.' });
     }
   };
 
@@ -2370,17 +2460,32 @@ export const JinkySecondBrainView: React.FC<JinkySecondBrainViewProps> = ({
                   Inspector
                 </span>
                 {selectedNode && (
-                  <button
-                    type="button"
-                    onClick={() => void handleCopyPath(selectedNode.path)}
-                    className="inline-flex items-center gap-1 rounded border border-slate-700 bg-[#080d16] px-1.5 py-0.5 text-[9px] text-slate-300 hover:bg-slate-800"
-                    title="Copy full path to clipboard"
-                  >
-                    {copiedPath ? <Check className="h-2.5 w-2.5 text-emerald-400" /> : <Copy className="h-2.5 w-2.5" />}
-                    {copiedPath ? 'Copied' : 'Copy path'}
-                  </button>
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => void handleRevealPath(selectedNode.path)}
+                      className="inline-flex items-center gap-1 rounded border border-slate-700 bg-[#080d16] px-1.5 py-0.5 text-[9px] text-slate-300 hover:bg-slate-800"
+                      title="Open this item in your PC file explorer"
+                    >
+                      <ExternalLink className="h-2.5 w-2.5" /> Reveal
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void handleCopyPath(selectedNode.path)}
+                      className="inline-flex items-center gap-1 rounded border border-slate-700 bg-[#080d16] px-1.5 py-0.5 text-[9px] text-slate-300 hover:bg-slate-800"
+                      title="Copy full path to clipboard"
+                    >
+                      {copiedPath ? <Check className="h-2.5 w-2.5 text-emerald-400" /> : <Copy className="h-2.5 w-2.5" />}
+                      {copiedPath ? 'Copied' : 'Copy'}
+                    </button>
+                  </div>
                 )}
               </div>
+              {revealNotice && (
+                <p className={'mb-1.5 text-[9px] ' + (revealNotice.tone === 'error' ? 'text-red-300' : 'text-emerald-300')}>
+                  {revealNotice.text}
+                </p>
+              )}
               {!selectedNode ? (
                 <p className="text-[10px] leading-relaxed text-slate-400">
                   Click a folder to open its accordion drawer — click any fanned inner card to inspect that file directly. Shift-click a second node to trace the shortest path.
@@ -2413,6 +2518,12 @@ export const JinkySecondBrainView: React.FC<JinkySecondBrainViewProps> = ({
                       </span>
                       <span>{selectedNode.degree} links</span>
                     </div>
+                    {selectedStudioHandoff && (
+                      <div className="mt-1.5 rounded border border-amber-500/35 bg-amber-950/20 px-1.5 py-1 text-[9px] text-amber-200">
+                        <span className="font-semibold">Use in {selectedStudioHandoff.studioLabel}:</span>{' '}
+                        <span className="opacity-85">{selectedStudioHandoff.hint}</span>
+                      </div>
+                    )}
                     {!selectedNode.isFile && (
                       <div className="mt-1.5 flex flex-wrap gap-1">
                         <button
@@ -2600,31 +2711,108 @@ export const JinkySecondBrainView: React.FC<JinkySecondBrainViewProps> = ({
               )}
             </div>
 
-            {/* Recent / Changed Activity */}
-            {recentNodes.length > 0 && (
+            {/* Recent / Changed Activity + Live Watch toggle */}
+            {graph && (
               <div className="rounded-md border border-slate-800 bg-[#0b1220] p-2">
-                <div className="mb-1 flex items-center justify-between">
+                <div className="mb-1 flex items-center justify-between gap-1">
                   <span className="flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wide text-slate-400">
                     <History className="h-3 w-3 text-sky-400" /> Recent / Changed
                   </span>
-                  <span className="font-mono text-[9px] text-sky-300">{recentNodes.length}</span>
+                  <button
+                    type="button"
+                    onClick={() => setLiveWatch((prev) => !prev)}
+                    className={'inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[8.5px] font-medium ' + (liveWatch ? 'border-sky-500/60 bg-sky-500/15 text-sky-200' : 'border-slate-700 bg-[#080d16] text-slate-400')}
+                    title="Poll this folder every 6 seconds and pulse newly edited files in 3D"
+                  >
+                    <Radio className="h-2.5 w-2.5" /> {liveWatch ? 'Live watch' : 'Paused'}
+                  </button>
                 </div>
-                <div className="max-h-24 space-y-0.5 overflow-y-auto">
-                  {recentNodes.map((node) => {
-                    const isChanged = changedPaths.has(node.path);
-                    return (
-                      <button
-                        key={node.id}
-                        type="button"
-                        onClick={() => handleSelectNode(node.id, false)}
-                        className="flex w-full items-center justify-between gap-2 rounded px-1.5 py-0.5 text-left text-[10px] text-slate-300 hover:bg-slate-800"
-                      >
-                        <span className="truncate">{node.name}</span>
-                        <span className="shrink-0 text-[8.5px] text-sky-300">{isChanged ? 'new' : '24h'}</span>
-                      </button>
-                    );
-                  })}
-                </div>
+                {recentNodes.length === 0 ? (
+                  <p className="text-[9px] text-slate-500">No files modified in the last 24h yet.</p>
+                ) : (
+                  <div className="max-h-24 space-y-0.5 overflow-y-auto">
+                    {recentNodes.map((node) => {
+                      const isChanged = changedPaths.has(node.path);
+                      return (
+                        <button
+                          key={node.id}
+                          type="button"
+                          onClick={() => handleSelectNode(node.id, false)}
+                          className="flex w-full items-center justify-between gap-2 rounded px-1.5 py-0.5 text-left text-[10px] text-slate-300 hover:bg-slate-800"
+                        >
+                          <span className="truncate">{node.name}</span>
+                          <span className="shrink-0 text-[8.5px] text-sky-300">{isChanged ? 'new' : '24h'}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Collapsible Storage & Duplicates Audit */}
+            {graph && (storageAudit.largestFiles.length > 0 || storageAudit.duplicates.length > 0) && (
+              <div className="rounded-md border border-slate-800 bg-[#0b1220] p-2">
+                <button
+                  type="button"
+                  onClick={() => setStorageAuditOpen((prev) => !prev)}
+                  className="flex w-full items-center justify-between gap-1 text-left"
+                >
+                  <span className="flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wide text-slate-400">
+                    <Layers className="h-3 w-3 text-amber-400" /> Storage &amp; Duplicates
+                  </span>
+                  <span className="flex items-center gap-1 font-mono text-[8.5px] text-amber-300">
+                    {storageAudit.duplicates.length > 0
+                      ? `${storageAudit.duplicates.length} dup`
+                      : `${storageAudit.largestFiles.length} big`}
+                    <ChevronRight className={'h-3 w-3 transition-transform ' + (storageAuditOpen ? 'rotate-90' : '')} />
+                  </span>
+                </button>
+                {storageAuditOpen && (
+                  <div className="mt-2 space-y-2 text-[9px]">
+                    {storageAudit.duplicates.length > 0 && (
+                      <div>
+                        <div className="mb-1 flex items-center justify-between text-amber-200">
+                          <span className="font-semibold">Possible duplicates</span>
+                          <span className="font-mono">{formatBytes(storageAudit.totalDuplicateWasteBytes)} extra</span>
+                        </div>
+                        <div className="max-h-24 space-y-0.5 overflow-y-auto">
+                          {storageAudit.duplicates.map((group) => (
+                            <button
+                              key={group.key}
+                              type="button"
+                              onClick={() => handleSelectNode(group.nodes[0].id, false)}
+                              className="flex w-full items-center justify-between gap-1 rounded px-1 py-0.5 text-left text-slate-300 hover:bg-slate-800"
+                              title={group.nodes.map((n) => n.relativePath).join('\n')}
+                            >
+                              <span className="truncate">{group.name} (×{group.nodes.length})</span>
+                              <span className="shrink-0 font-mono text-[8.5px] text-amber-300">{formatBytes(group.sizeBytes)}</span>
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                    {storageAudit.largestFiles.length > 0 && (
+                      <div>
+                        <div className="mb-1 font-semibold text-slate-300">Largest files</div>
+                        <div className="max-h-28 space-y-0.5 overflow-y-auto">
+                          {storageAudit.largestFiles.map((file) => (
+                            <button
+                              key={file.id}
+                              type="button"
+                              onClick={() => handleSelectNode(file.id, false)}
+                              className="flex w-full items-center justify-between gap-1 rounded px-1 py-0.5 text-left text-slate-300 hover:bg-slate-800"
+                              title={file.relativePath}
+                            >
+                              <span className="truncate">{file.name}</span>
+                              <span className="shrink-0 font-mono text-[8.5px] text-slate-400">{formatBytes(file.sizeBytes)}</span>
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
             )}
 
@@ -2981,15 +3169,42 @@ export const JinkySecondBrainView: React.FC<JinkySecondBrainViewProps> = ({
         )}
       </div>
 
-      {/* Floating pop-up folder grid pagination & close bar */}
-      {activeDrawerFolderNode && activeDrawerChildren.length > 0 && (
-        <div className="pointer-events-auto absolute bottom-11 left-1/2 z-20 flex -translate-x-1/2 items-center gap-2 rounded-full border border-slate-700/90 bg-[#080d16]/94 px-3 py-1 text-[10px] text-slate-200 shadow-2xl">
-          <span className="max-w-[160px] truncate font-semibold text-white">
+      {/* Floating pop-up folder grid sort, filter, pagination & close bar */}
+      {activeDrawerFolderNode && (activeDrawerAllChildren.length > 0 || drawerFilter.trim().length > 0) && (
+        <div className="pointer-events-auto absolute bottom-11 left-1/2 z-20 flex max-w-[94vw] -translate-x-1/2 flex-wrap items-center justify-center gap-1.5 rounded-full border border-slate-700/90 bg-[#080d16]/94 px-3 py-1 text-[10px] text-slate-200 shadow-2xl">
+          <span className="max-w-[140px] truncate font-semibold text-white">
             {activeDrawerFolderNode.name}
           </span>
           <span className="text-slate-500">
-            {activeDrawerChildren.length} items
+            {activeDrawerChildren.length}/{activeDrawerAllChildren.length}
           </span>
+          <div className="h-3.5 w-px bg-slate-700" />
+          <div className="flex items-center gap-0.5" role="group" aria-label="Sort pop-up grid">
+            {(['name', 'size', 'recent'] as DrawerSortMode[]).map((mode) => (
+              <button
+                key={mode}
+                type="button"
+                onClick={() => {
+                  setDrawerSort(mode);
+                  setDrawerPage(0);
+                }}
+                className={'rounded-full px-1.5 py-0.5 text-[9px] capitalize transition-colors ' + (drawerSort === mode ? 'bg-cyan-500/25 font-semibold text-cyan-100' : 'text-slate-400 hover:bg-slate-800 hover:text-slate-200')}
+              >
+                {mode}
+              </button>
+            ))}
+          </div>
+          <input
+            type="text"
+            value={drawerFilter}
+            onChange={(event) => {
+              setDrawerFilter(event.target.value);
+              setDrawerPage(0);
+            }}
+            placeholder="Filter…"
+            aria-label="Filter files in pop-up grid"
+            className="w-24 rounded-full border border-slate-700 bg-[#050911] px-2 py-0.5 text-[9.5px] text-slate-200 placeholder:text-slate-500 focus:border-cyan-500 focus:outline-none"
+          />
           {drawerTotalPages > 1 && (
             <>
               <div className="h-3.5 w-px bg-slate-700" />

@@ -141,3 +141,66 @@ export function assessLocalModelFit(
     fitsFreeVramNow: hasVram ? false : null,
   };
 }
+
+export interface LocalModelCandidate {
+  path: string;
+  fileName: string;
+  sizeBytes: number;
+}
+
+export interface BestFitModelPick<T extends LocalModelCandidate = LocalModelCandidate> {
+  model: T;
+  assessment: JinkyModelFitAssessment;
+  reason: string;
+}
+
+function quantPreferenceBonus(quantTag: string | null): number {
+  if (!quantTag) return 0;
+  if (quantTag.startsWith('Q4_K_M') || quantTag === 'IQ4_XS' || quantTag.startsWith('Q4_')) return 4;
+  if (quantTag.startsWith('Q5_')) return 3;
+  if (quantTag.startsWith('Q6_')) return 2;
+  if (quantTag.startsWith('Q3_') || quantTag.startsWith('IQ3')) return 1;
+  return 0;
+}
+
+/**
+ * Picks the strongest already-installed local GGUF model that best fits the current
+ * measured VRAM/RAM. Returns null if hardware readings or valid model sizes are absent.
+ */
+export function pickBestFitLocalModel<T extends LocalModelCandidate>(
+  models: ReadonlyArray<T> | null | undefined,
+  hardware: JinkyHardwareFitSnapshot | null | undefined,
+): BestFitModelPick<T> | null {
+  if (!models?.length || !hardware || !Number.isFinite(hardware.ramTotalBytes) || hardware.ramTotalBytes <= 0) {
+    return null;
+  }
+  const scored: Array<{ model: T; assessment: JinkyModelFitAssessment; score: number }> = [];
+  for (const model of models) {
+    if (!model || !model.path || !Number.isFinite(model.sizeBytes) || model.sizeBytes <= 0) continue;
+    const assessment = assessLocalModelFit(model.fileName, model.sizeBytes, hardware);
+    if (assessment.tier === 'unavailable' || assessment.tier === 'exceeds-ram') continue;
+    const qBonus = quantPreferenceBonus(assessment.quantTag);
+    const sizeGb = model.sizeBytes / (1024 * 1024 * 1024);
+    let score = 0;
+    if (assessment.tier === 'fits-vram' && assessment.fitsFreeVramNow !== false) {
+      score = 1000 + qBonus * 10 + Math.min(sizeGb, 30);
+    } else if (assessment.tier === 'fits-vram') {
+      score = 600 + qBonus * 10 + Math.min(sizeGb, 30);
+    } else {
+      // Partial offload or RAM-only: prefer smaller footprint so it stays responsive.
+      score = 200 + qBonus * 5 - Math.min(sizeGb, 50);
+    }
+    scored.push({ model, assessment, score });
+  }
+  if (!scored.length) return null;
+  scored.sort((a, b) => b.score - a.score);
+  const best = scored[0];
+  const reason = best.assessment.tier === 'fits-vram'
+    ? (best.assessment.fitsFreeVramNow === false
+      ? 'Fits total VRAM (free memory is busy right now).'
+      : 'Best balance of quality and free VRAM right now.')
+    : (hardware.vramTotalMb
+      ? 'Smallest fitting model for partial GPU/RAM offload.'
+      : 'Smallest fitting model within measured system RAM.');
+  return { model: best.model, assessment: best.assessment, reason };
+}

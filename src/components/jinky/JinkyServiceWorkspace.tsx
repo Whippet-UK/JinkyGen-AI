@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Activity, AppWindow, Bot, Brain, Calendar, Camera, Check, ChevronDown, Monitor, ChevronRight, CircleStop, Clock, Copy, Cpu, ExternalLink, Eye, Globe, HelpCircle, ImagePlus, Mic, MicOff, Play, Radio, RefreshCw, Send, Square, Trash2, Volume2, VolumeX, X } from 'lucide-react';
+import { Activity, AppWindow, Bot, Brain, Calendar, Camera, Check, ChevronDown, Monitor, ChevronRight, CircleStop, Clock, Copy, Cpu, ExternalLink, Eye, Globe, HelpCircle, ImagePlus, Mic, MicOff, Play, Radio, RefreshCw, Send, Square, Trash2, Volume2, VolumeX, Wrench, X } from 'lucide-react';
 import { JinkyCodePreviewPanel, extractPreviewArtifact, type PreviewCommand } from './JinkyCodePreviewPanel';
 import { JinkyCreativeRoutePlanner } from './JinkyCreativeRoutePlanner';
 import { JinkyPhotoEditCard } from './JinkyPhotoEditCard';
@@ -24,6 +24,8 @@ import { JinkyGameBuilderPanel } from './JinkyGameBuilderPanel';
 import { JinkyRepairLoopPanel } from './JinkyRepairLoopPanel';
 import { JinkyCuaPanel } from './JinkyCuaPanel';
 import { JinkySecondBrainView } from './JinkySecondBrainView';
+import { JinkyToolArmoryModal } from './JinkyToolArmoryModal';
+import { getGoogleCalendarAccessToken } from '../../utils/googleCalendarAuth';
 import { expandProfileShortcodes, loadProfileShortcodes, saveProfileShortcodes, type ProfileShortcode } from '../../utils/jinkyProfileShortcodes';
 import {
   DEFAULT_RAG_CHAR_BUDGET,
@@ -88,7 +90,7 @@ import {
   type JinkyResponseStyle,
   type JinkyHumourLevel,
 } from '../../utils/jinkyResponseStyle';
-import { assessLocalModelFit, type JinkyHardwareFitSnapshot } from '../../utils/jinkyModelFit';
+import { assessLocalModelFit, pickBestFitLocalModel, type JinkyHardwareFitSnapshot } from '../../utils/jinkyModelFit';
 
 interface JinkyModelOption {
   path: string;
@@ -779,6 +781,7 @@ export const JinkyServiceWorkspace: React.FC = () => {
   const [showRagPanel, setShowRagPanel] = useState(false);
   const [showCalendarPanel, setShowCalendarPanel] = useState(false);
   const [showSecondBrain, setShowSecondBrain] = useState(false);
+  const [showToolArmory, setShowToolArmory] = useState(false);
   const [showMcpPanel, setShowMcpPanel] = useState(false);
   const [mcpRefreshTick, setMcpRefreshTick] = useState(0);
   const [showRepairPanel, setShowRepairPanel] = useState(false);
@@ -4155,6 +4158,14 @@ export const JinkyServiceWorkspace: React.FC = () => {
                 const activeSizeBytes = selectedModelOption?.sizeBytes ?? status?.modelSizeBytes;
                 if (!status?.modelExists && !selectedModelOption) return null;
                 const fit = assessLocalModelFit(activeFileName, activeSizeBytes, status?.hardwareFit);
+                const bestFit = pickBestFitLocalModel(status?.availableModels, status?.hardwareFit);
+                const canApplyBestFit = Boolean(
+                  bestFit
+                  && bestFit.model.path !== status?.modelPath
+                  && !status?.processRunning
+                  && !status?.ready
+                  && busyAction === null,
+                );
                 const toneClass = fit.tier === 'fits-vram'
                   ? (fit.fitsFreeVramNow === false
                     ? 'border-amber-700/50 bg-amber-950/20 text-amber-200'
@@ -4166,8 +4177,20 @@ export const JinkyServiceWorkspace: React.FC = () => {
                       : 'border-slate-700/60 bg-slate-900/40 text-slate-300';
                 return (
                   <div className={`mt-1.5 rounded border p-2 text-[10px] leading-relaxed ${toneClass}`}>
-                    <div className="font-medium">
-                      Hardware fit: {fit.shortLabel}{fit.quantTag ? ` · ${fit.quantTag}` : ''}
+                    <div className="flex flex-wrap items-center justify-between gap-1.5">
+                      <span className="font-medium">
+                        Hardware fit: {fit.shortLabel}{fit.quantTag ? ` · ${fit.quantTag}` : ''}
+                      </span>
+                      {canApplyBestFit && bestFit && (
+                        <button
+                          type="button"
+                          onClick={() => void selectModel(bestFit.model.path)}
+                          title={bestFit.reason}
+                          className="rounded border border-emerald-500/60 bg-emerald-500/15 px-1.5 py-0.5 text-[9.5px] font-medium text-emerald-100 hover:bg-emerald-500/25"
+                        >
+                          Use best fit: {bestFit.model.fileName}
+                        </button>
+                      )}
                     </div>
                     <div className="mt-0.5">{fit.detail}</div>
                     <div className="mt-0.5 opacity-85">{fit.quantSummary} Context size and any vision projector add extra VRAM.</div>
@@ -5682,10 +5705,20 @@ export const JinkyServiceWorkspace: React.FC = () => {
                     onClick={() => setShowCalendarPanel((current) => !current)}
                     aria-expanded={showCalendarPanel}
                     className={'inline-flex items-center gap-1 rounded border px-2 py-0.5 text-[10px] whitespace-nowrap shrink-0 transition-colors ' + (showCalendarPanel ? 'border-sky-500/50 bg-sky-500/10 text-sky-200' : 'border-slate-700 text-slate-300 hover:bg-slate-800')}
-                    title="Connect Google Calendar to view, create, update, and remove events with confirmation"
+                    title="Open Google Workspace (Calendar, Gmail, Drive) with confirmation-gated actions"
                   >
                     <Calendar className="h-3 w-3" />
-                    <span>Calendar</span>
+                    <span>Workspace</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowToolArmory(true)}
+                    aria-expanded={showToolArmory}
+                    className={'inline-flex items-center gap-1 rounded border px-2 py-0.5 text-[10px] whitespace-nowrap shrink-0 transition-colors ' + (showToolArmory ? 'border-amber-500/60 bg-amber-500/15 text-amber-200' : 'border-slate-700 text-slate-300 hover:bg-slate-800')}
+                    title="Open Tool Armory database: view live/local tools, step-by-step setup guides, and save custom MCP URLs"
+                  >
+                    <Wrench className="h-3 w-3 text-amber-300" />
+                    <span>Tools</span>
                   </button>
                   <button
                     type="button"
@@ -6534,6 +6567,19 @@ export const JinkyServiceWorkspace: React.FC = () => {
           }}
         />
       )}
+      <JinkyToolArmoryModal
+        open={showToolArmory}
+        onClose={() => setShowToolArmory(false)}
+        workspaceConnected={Boolean(getGoogleCalendarAccessToken())}
+        onOpenBuiltIn={(target) => {
+          if (target === 'workspace') setShowCalendarPanel(true);
+          else if (target === 'second-brain') setShowSecondBrain(true);
+          else if (target === 'mcp') setShowMcpPanel(true);
+          else if (target === 'knowledge') setShowRagPanel(true);
+          else if (target === 'repair') setShowRepairPanel(true);
+        }}
+        onActivity={recordActivity}
+      />
     </main>
   );
 };

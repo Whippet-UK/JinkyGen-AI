@@ -5,6 +5,7 @@ import {
   assessLocalModelFit,
   describeGgufQuantTradeoff,
   parseGgufQuantTag,
+  pickBestFitLocalModel,
   type JinkyHardwareFitSnapshot,
 } from '../src/utils/jinkyModelFit.ts';
 
@@ -73,4 +74,46 @@ test('assessLocalModelFit classifies VRAM fit, busy VRAM, partial offload, excee
 
   const edgeExceeds = assessLocalModelFit('Exact-Boundary-Q4_K_M.gguf', 8 * GIB - JINKY_MODEL_RUNTIME_HEADROOM_BYTES + 1024, rtx3070Ti);
   assert.equal(edgeExceeds.tier, 'partial-offload');
+});
+
+test('pickBestFitLocalModel selects strongest fitting VRAM model and handles fallback safely', () => {
+  const gpu8: JinkyHardwareFitSnapshot = {
+    ramTotalBytes: 32 * GIB,
+    ramFreeBytes: 24 * GIB,
+    gpuName: 'NVIDIA GeForce RTX 3070 Ti',
+    vramTotalMb: 8192,
+    vramFreeMb: 7400,
+    gpuSource: 'nvidia-smi',
+  };
+
+  const models = [
+    { path: 'C:/models/tiny-q2.gguf', fileName: 'Tiny-3B-Q2_K.gguf', sizeBytes: 1.5 * GIB },
+    { path: 'C:/models/qwen-q4km.gguf', fileName: 'Qwen3.5-8B-Q4_K_M.gguf', sizeBytes: 4.9 * GIB },
+    { path: 'C:/models/gemma-q6k.gguf', fileName: 'Gemma-4-12B-Q6_K.gguf', sizeBytes: 9.5 * GIB },
+    { path: 'C:/models/huge-70b.gguf', fileName: 'Llama-70B-Q4_K_M.gguf', sizeBytes: 38 * GIB },
+  ];
+
+  const best = pickBestFitLocalModel(models, gpu8);
+  assert.ok(best);
+  assert.equal(best.model.fileName, 'Qwen3.5-8B-Q4_K_M.gguf');
+  assert.equal(best.assessment.tier, 'fits-vram');
+
+  // When free VRAM drops low, prefer the model that still fits free VRAM right now.
+  const tightFree = pickBestFitLocalModel(models, { ...gpu8, vramFreeMb: 3800 });
+  assert.ok(tightFree);
+  assert.equal(tightFree.model.fileName, 'Tiny-3B-Q2_K.gguf');
+
+  // When no model fits VRAM, fall back to the smallest fitting partial-offload model.
+  const partialOnly = pickBestFitLocalModel(
+    [
+      { path: 'C:/models/mid.gguf', fileName: 'Mid-12B-Q4_K_M.gguf', sizeBytes: 8.5 * GIB },
+      { path: 'C:/models/big.gguf', fileName: 'Big-24B-Q4_K_M.gguf', sizeBytes: 16 * GIB },
+    ],
+    gpu8,
+  );
+  assert.ok(partialOnly);
+  assert.equal(partialOnly.model.fileName, 'Mid-12B-Q4_K_M.gguf');
+
+  assert.equal(pickBestFitLocalModel([], gpu8), null);
+  assert.equal(pickBestFitLocalModel(models, null), null);
 });

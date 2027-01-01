@@ -3,7 +3,9 @@ import type { User } from 'firebase/auth';
 import {
   Calendar,
   ExternalLink,
+  HardDrive,
   LogOut,
+  Mail,
   MapPin,
   Pencil,
   Plus,
@@ -12,6 +14,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
+import { JinkyDriveTab, JinkyGmailTab } from './JinkyWorkspaceTabs';
 import {
   clearGoogleCalendarAccessToken,
   initGoogleCalendarAuth,
@@ -68,6 +71,15 @@ export const JinkyGoogleCalendarPanel: React.FC<JinkyGoogleCalendarPanelProps> =
   const [draft, setDraft] = useState<CalendarEventDraft>(() => createDefaultEventDraft());
   const [isSaving, setIsSaving] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState<'calendar' | 'gmail' | 'drive'>('calendar');
+
+  const handleSessionExpired = useCallback((message: string) => {
+    clearGoogleCalendarAccessToken();
+    setAccessToken(null);
+    setNeedsAuth(true);
+    setEvents([]);
+    setAuthNotice(message);
+  }, []);
 
   const loadEvents = useCallback(
     async (token: string, rangeDays: number, query: string) => {
@@ -336,10 +348,10 @@ export const JinkyGoogleCalendarPanel: React.FC<JinkyGoogleCalendarPanelProps> =
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-2">
         <div className="flex items-center gap-2">
           <Calendar className="h-3.5 w-3.5 text-sky-400" />
-          <h3 className="text-xs font-semibold text-slate-100">Google Calendar</h3>
+          <h3 className="text-xs font-semibold text-slate-100">Google Workspace</h3>
           <InfoTooltip
-            label="About Google Calendar"
-            description="Connect your primary Google Calendar with your permission to view upcoming events, create new ones, edit details, or remove events. Every create, update, and remove action asks for explicit confirmation first."
+            label="About Google Workspace"
+            description="Connect Google Calendar, Gmail, and Google Drive with your permission. View or edit calendar events, search emails and create drafts (never sent automatically), and browse Drive files. Every write action asks for confirmation first."
           />
         </div>
         {!needsAuth && user && (
@@ -360,16 +372,16 @@ export const JinkyGoogleCalendarPanel: React.FC<JinkyGoogleCalendarPanelProps> =
       </div>
 
       {isCheckingAuth ? (
-        <div className="py-6 text-center text-xs text-slate-400">Checking Google Calendar session…</div>
+        <div className="py-6 text-center text-xs text-slate-400">Checking Google session…</div>
       ) : needsAuth ? (
         <div className="flex flex-col items-center justify-center rounded-md border border-slate-800 bg-[#090C12] px-4 py-6 text-center space-y-3">
           <div className="flex h-10 w-10 items-center justify-center rounded-full border border-sky-500/30 bg-sky-500/10">
             <Calendar className="h-5 w-5 text-sky-300" />
           </div>
           <div className="space-y-1 max-w-md">
-            <h4 className="text-sm font-semibold text-slate-100">Connect your Google Calendar</h4>
+            <h4 className="text-sm font-semibold text-slate-100">Connect Google Calendar, Gmail &amp; Drive</h4>
             <p className="text-xs text-slate-400">
-              Sign in with Google to view upcoming events, create new entries, update schedules, and remove events with your permission. Every change requires confirmation first.
+              Sign in with Google to view and update calendar events, search emails and create drafts, and browse Drive files with your permission. Every change requires confirmation first.
             </p>
           </div>
           {authNotice && (
@@ -416,6 +428,51 @@ export const JinkyGoogleCalendarPanel: React.FC<JinkyGoogleCalendarPanelProps> =
         </div>
       ) : (
         <div className="space-y-3">
+          <div className="flex flex-wrap items-center gap-1 border-b border-slate-800 pb-2" role="tablist" aria-label="Google Workspace services">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'calendar'}
+              onClick={() => setActiveTab('calendar')}
+              className={`inline-flex items-center gap-1.5 rounded px-2.5 py-1 text-[11px] font-medium cursor-pointer ${activeTab === 'calendar' ? 'bg-sky-500/20 text-sky-100 border border-sky-500/50' : 'text-slate-400 border border-transparent hover:bg-slate-800 hover:text-slate-200'}`}
+            >
+              <Calendar className="h-3 w-3" /> Calendar
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'gmail'}
+              onClick={() => setActiveTab('gmail')}
+              className={`inline-flex items-center gap-1.5 rounded px-2.5 py-1 text-[11px] font-medium cursor-pointer ${activeTab === 'gmail' ? 'bg-sky-500/20 text-sky-100 border border-sky-500/50' : 'text-slate-400 border border-transparent hover:bg-slate-800 hover:text-slate-200'}`}
+            >
+              <Mail className="h-3 w-3" /> Gmail
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'drive'}
+              onClick={() => setActiveTab('drive')}
+              className={`inline-flex items-center gap-1.5 rounded px-2.5 py-1 text-[11px] font-medium cursor-pointer ${activeTab === 'drive' ? 'bg-sky-500/20 text-sky-100 border border-sky-500/50' : 'text-slate-400 border border-transparent hover:bg-slate-800 hover:text-slate-200'}`}
+            >
+              <HardDrive className="h-3 w-3" /> Drive
+            </button>
+          </div>
+
+          {activeTab === 'gmail' && accessToken ? (
+            <JinkyGmailTab
+              accessToken={accessToken}
+              onSessionExpired={handleSessionExpired}
+              requestConfirm={requestConfirm}
+              onActivity={onActivity}
+            />
+          ) : activeTab === 'drive' && accessToken ? (
+            <JinkyDriveTab
+              accessToken={accessToken}
+              onSessionExpired={handleSessionExpired}
+              onActivity={onActivity}
+            />
+          ) : (
+          <div className="space-y-3">
           <div className="flex flex-wrap items-center gap-2">
             <form onSubmit={handleSearchSubmit} className="flex flex-1 min-w-[200px] items-center gap-1.5">
               <div className="relative flex-1">
@@ -674,6 +731,8 @@ export const JinkyGoogleCalendarPanel: React.FC<JinkyGoogleCalendarPanelProps> =
                 </li>
               ))}
             </ul>
+          )}
+          </div>
           )}
         </div>
       )}

@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { execFile } from 'node:child_process';
 import type { Express, Request } from 'express';
 import type {
   SecondBrainBrowseEntry,
@@ -927,6 +928,116 @@ export function registerJinkySecondBrainServices(
     } catch (error) {
       return res.status(500).json({
         error: error instanceof Error ? error.message : 'Unable to preview media file.',
+      });
+    }
+  });
+
+  // Lightweight bounded mtime snapshot tracker per approved root for live 3D edit pulsing.
+  const rootMtimeSnapshots = new Map<string, Map<string, number>>();
+  const MAX_WATCH_FILES = 600;
+  const MAX_WATCH_DEPTH = 6;
+
+  app.get('/api/jinky/second-brain/recent-changes', (req, res) => {
+    if (!isLocalRequest(req)) return res.status(403).json({ error: 'Local access only.' });
+    const rawRoot = typeof req.query?.rootPath === 'string' ? req.query.rootPath.trim() : '';
+    if (!rawRoot) return res.status(400).json({ error: 'rootPath is required.' });
+    const rootReal = safeRealPath(path.resolve(rawRoot));
+    if (!rootReal || !approvedRoots.has(rootReal)) {
+      return res.status(403).json({ error: 'Scan this folder first before watching changes.' });
+    }
+    const previous = rootMtimeSnapshots.get(rootReal);
+    const next = new Map<string, number>();
+    const changedPaths: string[] = [];
+    const stack: Array<{ dir: string; depth: number }> = [{ dir: rootReal, depth: 0 }];
+    let scanned = 0;
+
+    while (stack.length > 0 && scanned < MAX_WATCH_FILES) {
+      const current = stack.pop()!;
+      let entries: fs.Dirent[];
+      try {
+        entries = fs.readdirSync(current.dir, { withFileTypes: true });
+      } catch {
+        continue;
+      }
+      for (const entry of entries) {
+        if (scanned >= MAX_WATCH_FILES) break;
+        if (entry.isSymbolicLink()) continue;
+        const lower = entry.name.toLowerCase();
+        if (entry.isDirectory()) {
+          if (current.depth < MAX_WATCH_DEPTH && !SKIP_DIRS.has(lower)) {
+            const dirReal = safeRealPath(path.join(current.dir, entry.name));
+            if (dirReal && isInsideRoot(dirReal, rootReal)) {
+              stack.push({ dir: dirReal, depth: current.depth + 1 });
+            }
+          }
+          continue;
+        }
+        if (!entry.isFile()) continue;
+        const ext = path.extname(entry.name).toLowerCase();
+        if (isSensitiveFile(entry.name, ext)) continue;
+        const fullPath = path.join(current.dir, entry.name);
+        try {
+          const mtimeMs = fs.statSync(fullPath).mtimeMs;
+          scanned += 1;
+          next.set(fullPath, mtimeMs);
+          if (previous) {
+            const prevTime = previous.get(fullPath);
+            if (prevTime === undefined || Math.abs(mtimeMs - prevTime) > 10) {
+              changedPaths.push(fullPath);
+            }
+          }
+        } catch {
+          // Ignore transient files deleted mid-scan.
+        }
+      }
+    }
+    rootMtimeSnapshots.set(rootReal, next);
+    return res.json({
+      rootPath: rootReal,
+      checkedAt: new Date().toISOString(),
+      initialized: Boolean(previous),
+      changedPaths,
+      scannedFiles: scanned,
+    });
+  });
+
+  app.post('/api/jinky/second-brain/reveal', (req, res) => {
+    if (!isLocalRequest(req)) return res.status(403).json({ error: 'Local access only.' });
+    const rawRoot = typeof req.body?.rootPath === 'string' ? req.body.rootPath.trim() : '';
+    const rawFile = typeof req.body?.filePath === 'string' ? req.body.filePath.trim() : '';
+    if (!rawRoot || !rawFile) {
+      return res.status(400).json({ error: 'Both rootPath and filePath are required.' });
+    }
+    const rootReal = safeRealPath(path.resolve(rawRoot));
+    if (!rootReal || !approvedRoots.has(rootReal)) {
+      return res.status(403).json({ error: 'Scan this folder first before revealing files.' });
+    }
+    const targetReal = safeRealPath(path.resolve(rawFile));
+    if (!targetReal || !isInsideRoot(targetReal, rootReal)) {
+      return res.status(403).json({ error: 'Target is outside the scanned folder.' });
+    }
+    const fileName = path.basename(targetReal);
+    const ext = path.extname(fileName).toLowerCase();
+    if (isSensitiveFile(fileName, ext)) {
+      return res.status(403).json({ error: 'Sensitive files are hidden for safety.' });
+    }
+    try {
+      const stat = fs.statSync(targetReal);
+      const isDir = stat.isDirectory();
+      if (process.platform === 'win32') {
+        const args = isDir ? [targetReal] : [`/select,${targetReal}`];
+        execFile('explorer.exe', args, { windowsHide: false }, () => undefined);
+      } else if (process.platform === 'darwin') {
+        const args = isDir ? [targetReal] : ['-R', targetReal];
+        execFile('open', args, () => undefined);
+      } else {
+        const openTarget = isDir ? targetReal : path.dirname(targetReal);
+        execFile('xdg-open', [openTarget], () => undefined);
+      }
+      return res.json({ ok: true, revealed: targetReal, platform: process.platform });
+    } catch (error) {
+      return res.status(500).json({
+        error: error instanceof Error ? error.message : 'Unable to reveal this item.',
       });
     }
   });
