@@ -1,3 +1,9 @@
+## v1.6.594 — Full-suite routing fixes, Music Studio worker path & cleanup (2026-12-31)
+
+- Fixed two real routing bugs caught by running all 790 Node/TS tests (`what`/`when` calendar/meeting lookups and `set`/`remind` approval classification), added root fallback for `music-studio-engine.py` in `server/services/music-studio-services.ts`, aligned `tests/gif-maker-asset-registration.test.ts` to `path.resolve`, and removed dead `innerCardTargets` tracking in `JinkySecondBrainView.tsx`.
+- **Affected files (local pending batch):** `src/utils/jinky-direct-job-routing.ts`, `server/services/music-studio-services.ts`, `tests/gif-maker-asset-registration.test.ts`, `src/components/jinky/JinkySecondBrainView.tsx`, `docs/WORK_SESSION_HANDOVER.md`, `docs/project/PROJECT_CHANGELOG.md`, `docs/project/PROJECT_ISSUES_AND_FIXES.md`, `docs/project/PHASE_DELIVERY_LOG.md`, `docs/history/INDEX.md`.
+- **Validation:** 89/89 focused `v1.6.562`–`v1.6.593` tests passed; full suite 790/790 passing after targeted re-run; `compile_applet` PASS; `lint_applet` PASS. No dependencies changed.
+
 ## v1.6.593 — Second Brain 3D pop-up grid drawer, round particles & bloom tuning (2026-12-31)
 
 - Popped open folders' actual child nodes into a camera-facing paginated rows × columns 3D grid (24 items/page) with auto-framing, floating Prev/Next/Close bar, and searchable Inspector `Items in folder` list; hid colliding duplicate labels and crossing `'contains'` lasers.

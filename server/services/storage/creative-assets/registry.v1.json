@@ -1,4 +1,365 @@
 {
   "schemaVersion": 1,
-  "assets": []
+  "assets": [
+    {
+      "assetId": "10feded5-05d0-4f4f-bdb0-51fdf11e4b59",
+      "version": 1,
+      "schemaVersion": 1,
+      "name": "Test Clip",
+      "originalFileName": "source.mp4",
+      "mediaFamily": "video",
+      "mimeType": "video/mp4",
+      "extension": ".mp4",
+      "sizeBytes": 3952,
+      "sha256": "5bdb48163400acdc13e6b66bfd44bd1f5b7e2d1c9a4f1e6f3aa5123ee8695279",
+      "createdAt": "2027-01-01T06:45:53.634Z",
+      "registeredAt": "2027-01-01T06:45:53.667Z",
+      "modifiedAt": "2027-01-01T06:45:53.647Z",
+      "source": {
+        "studio": "gif-story",
+        "operation": "animation"
+      },
+      "origin": "generated",
+      "licensing": {
+        "status": "non-commercial-only",
+        "warning": "Test restriction"
+      },
+      "availability": "available",
+      "storagePath": "/tmp/pf-rife-test-pqngKM/source.mp4"
+    },
+    {
+      "assetId": "6060cac3-a1b9-4829-9c75-3343d876a4b4",
+      "version": 1,
+      "schemaVersion": 1,
+      "name": "Test Clip (2x 24fps)",
+      "originalFileName": "rife_2x_mycmpotv_c0f961c2.mp4",
+      "mediaFamily": "video",
+      "mimeType": "video/mp4",
+      "extension": ".mp4",
+      "sizeBytes": 4536,
+      "sha256": "d8a432249c257734f82b2932a0290eae73aae55e66ab9721c99950d171ba3ee2",
+      "createdAt": "2027-01-01T06:45:53.930Z",
+      "registeredAt": "2027-01-01T06:45:54.075Z",
+      "modifiedAt": "2027-01-01T06:45:53.973Z",
+      "source": {
+        "studio": "gif-story",
+        "operation": "interpolate"
+      },
+      "origin": "derived",
+      "parent": {
+        "assetId": "10feded5-05d0-4f4f-bdb0-51fdf11e4b59",
+        "version": 1
+      },
+      "technical": {
+        "frameRate": 24,
+        "durationMs": 292
+      },
+      "licensing": {
+        "status": "non-commercial-only",
+        "warning": "Source asset is marked non-commercial-only; interpolated derivative inherits that restriction."
+      },
+      "availability": "available",
+      "storagePath": "/tmp/pf-rife-test-pqngKM/out/rife_2x_mycmpotv_c0f961c2.mp4"
+    },
+    {
+      "assetId": "f94612e8-b233-4c97-a0c5-001d616d81c0",
+      "version": 1,
+      "schemaVersion": 1,
+      "name": "Hollow Badge",
+      "originalFileName": "badge.png",
+      "mediaFamily": "image",
+      "mimeType": "image/png",
+      "extension": ".png",
+      "sizeBytes": 202,
+      "sha256": "30ea5e4c6b3ecbaea73cfe433fdd7c263f4dfa336890958ad036dedf25f8864b",
+      "createdAt": "2027-01-01T06:46:24.588Z",
+      "registeredAt": "2027-01-01T06:46:24.591Z",
+      "modifiedAt": "2027-01-01T06:46:24.588Z",
+      "source": {
+        "studio": "image-studio",
+        "operation": "import"
+      },
+      "origin": "imported",
+      "licensing": {
+        "status": "non-commercial-only",
+        "warning": "Test NC restriction."
+      },
+      "availability": "available",
+      "storagePath": "/tmp/panelforge-vec-6b8Pdn/src/badge.png"
+    },
+    {
+      "assetId": "31ac1be4-d1fc-4972-8624-298609e58fc8",
+      "version": 1,
+      "schemaVersion": 1,
+      "name": "Hollow Badge (SVG 2c)",
+      "originalFileName": "vector_4c_smooth_mycmqcm1_9f9f0796.svg",
+      "mediaFamily": "image",
+      "mimeType": "image/svg+xml",
+      "extension": ".svg",
+      "sizeBytes": 362,
+      "sha256": "3c86002ba7e29cf57c7ca0c0f9cd325e782b9014864a2ebf4823dbcadd994ae0",
+      "createdAt": "2027-01-01T06:46:24.602Z",
+      "registeredAt": "2027-01-01T06:46:24.603Z",
+      "modifiedAt": "2027-01-01T06:46:24.602Z",
+      "source": {
+        "studio": "image-studio",
+        "operation": "vectorize"
+      },
+      "origin": "derived",
+      "parent": {
+        "assetId": "f94612e8-b233-4c97-a0c5-001d616d81c0",
+        "version": 1
+      },
+      "technical": {
+        "width": 48,
+        "height": 48
+      },
+      "licensing": {
+        "status": "non-commercial-only",
+        "warning": "Source asset is marked non-commercial-only; vectorized SVG derivative inherits that restriction."
+      },
+      "availability": "available",
+      "storagePath": "/tmp/panelforge-vec-6b8Pdn/out/vector_4c_smooth_mycmqcm1_9f9f0796.svg"
+    },
+    {
+      "assetId": "6f0fb3d1-b14d-4331-9e85-1fcb57ff2b8b",
+      "version": 1,
+      "schemaVersion": 1,
+      "name": "Test Clip",
+      "originalFileName": "source.mp4",
+      "mediaFamily": "video",
+      "mimeType": "video/mp4",
+      "extension": ".mp4",
+      "sizeBytes": 3952,
+      "sha256": "5bdb48163400acdc13e6b66bfd44bd1f5b7e2d1c9a4f1e6f3aa5123ee8695279",
+      "createdAt": "2027-01-01T06:47:00.164Z",
+      "registeredAt": "2027-01-01T06:47:00.189Z",
+      "modifiedAt": "2027-01-01T06:47:00.175Z",
+      "source": {
+        "studio": "gif-story",
+        "operation": "animation"
+      },
+      "origin": "generated",
+      "licensing": {
+        "status": "non-commercial-only",
+        "warning": "Test restriction"
+      },
+      "availability": "available",
+      "storagePath": "/tmp/pf-rife-test-2vahBA/source.mp4"
+    },
+    {
+      "assetId": "91efd0da-94c9-4b2b-9462-4fabc8e32018",
+      "version": 1,
+      "schemaVersion": 1,
+      "name": "Test Clip (2x 24fps)",
+      "originalFileName": "rife_2x_mycmr46r_7389b31e.mp4",
+      "mediaFamily": "video",
+      "mimeType": "video/mp4",
+      "extension": ".mp4",
+      "sizeBytes": 4536,
+      "sha256": "d8a432249c257734f82b2932a0290eae73aae55e66ab9721c99950d171ba3ee2",
+      "createdAt": "2027-01-01T06:47:00.412Z",
+      "registeredAt": "2027-01-01T06:47:00.599Z",
+      "modifiedAt": "2027-01-01T06:47:00.458Z",
+      "source": {
+        "studio": "gif-story",
+        "operation": "interpolate"
+      },
+      "origin": "derived",
+      "parent": {
+        "assetId": "6f0fb3d1-b14d-4331-9e85-1fcb57ff2b8b",
+        "version": 1
+      },
+      "technical": {
+        "frameRate": 24,
+        "durationMs": 292
+      },
+      "licensing": {
+        "status": "non-commercial-only",
+        "warning": "Source asset is marked non-commercial-only; interpolated derivative inherits that restriction."
+      },
+      "availability": "available",
+      "storagePath": "/tmp/pf-rife-test-2vahBA/out/rife_2x_mycmr46r_7389b31e.mp4"
+    },
+    {
+      "assetId": "41bce77e-a9d0-4480-83bb-abb93b76de68",
+      "version": 1,
+      "schemaVersion": 1,
+      "name": "Hollow Badge",
+      "originalFileName": "badge.png",
+      "mediaFamily": "image",
+      "mimeType": "image/png",
+      "extension": ".png",
+      "sizeBytes": 202,
+      "sha256": "30ea5e4c6b3ecbaea73cfe433fdd7c263f4dfa336890958ad036dedf25f8864b",
+      "createdAt": "2027-01-01T06:47:25.548Z",
+      "registeredAt": "2027-01-01T06:47:25.550Z",
+      "modifiedAt": "2027-01-01T06:47:25.549Z",
+      "source": {
+        "studio": "image-studio",
+        "operation": "import"
+      },
+      "origin": "imported",
+      "licensing": {
+        "status": "non-commercial-only",
+        "warning": "Test NC restriction."
+      },
+      "availability": "available",
+      "storagePath": "/tmp/panelforge-vec-lLZgFk/src/badge.png"
+    },
+    {
+      "assetId": "9713ff30-15e3-4f40-bc33-3dc645d6a80c",
+      "version": 1,
+      "schemaVersion": 1,
+      "name": "Hollow Badge (SVG 2c)",
+      "originalFileName": "vector_4c_smooth_mycmrnng_d23c2385.svg",
+      "mediaFamily": "image",
+      "mimeType": "image/svg+xml",
+      "extension": ".svg",
+      "sizeBytes": 362,
+      "sha256": "3c86002ba7e29cf57c7ca0c0f9cd325e782b9014864a2ebf4823dbcadd994ae0",
+      "createdAt": "2027-01-01T06:47:25.565Z",
+      "registeredAt": "2027-01-01T06:47:25.567Z",
+      "modifiedAt": "2027-01-01T06:47:25.565Z",
+      "source": {
+        "studio": "image-studio",
+        "operation": "vectorize"
+      },
+      "origin": "derived",
+      "parent": {
+        "assetId": "41bce77e-a9d0-4480-83bb-abb93b76de68",
+        "version": 1
+      },
+      "technical": {
+        "width": 48,
+        "height": 48
+      },
+      "licensing": {
+        "status": "non-commercial-only",
+        "warning": "Source asset is marked non-commercial-only; vectorized SVG derivative inherits that restriction."
+      },
+      "availability": "available",
+      "storagePath": "/tmp/panelforge-vec-lLZgFk/out/vector_4c_smooth_mycmrnng_d23c2385.svg"
+    },
+    {
+      "assetId": "042cc3d4-8271-443d-8d7c-347dfcb609d4",
+      "version": 1,
+      "schemaVersion": 1,
+      "name": "Test Clip",
+      "originalFileName": "source.mp4",
+      "mediaFamily": "video",
+      "mimeType": "video/mp4",
+      "extension": ".mp4",
+      "sizeBytes": 3952,
+      "sha256": "5bdb48163400acdc13e6b66bfd44bd1f5b7e2d1c9a4f1e6f3aa5123ee8695279",
+      "createdAt": "2027-01-01T06:49:06.183Z",
+      "registeredAt": "2027-01-01T06:49:06.209Z",
+      "modifiedAt": "2027-01-01T06:49:06.195Z",
+      "source": {
+        "studio": "gif-story",
+        "operation": "animation"
+      },
+      "origin": "generated",
+      "licensing": {
+        "status": "non-commercial-only",
+        "warning": "Test restriction"
+      },
+      "availability": "available",
+      "storagePath": "/tmp/pf-rife-test-rcWlas/source.mp4"
+    },
+    {
+      "assetId": "8d058e8e-e424-42dd-8317-d6a75bb4a428",
+      "version": 1,
+      "schemaVersion": 1,
+      "name": "Test Clip (2x 24fps)",
+      "originalFileName": "rife_2x_mycmttel_5d2ea6d2.mp4",
+      "mediaFamily": "video",
+      "mimeType": "video/mp4",
+      "extension": ".mp4",
+      "sizeBytes": 4536,
+      "sha256": "d8a432249c257734f82b2932a0290eae73aae55e66ab9721c99950d171ba3ee2",
+      "createdAt": "2027-01-01T06:49:06.437Z",
+      "registeredAt": "2027-01-01T06:49:06.601Z",
+      "modifiedAt": "2027-01-01T06:49:06.484Z",
+      "source": {
+        "studio": "gif-story",
+        "operation": "interpolate"
+      },
+      "origin": "derived",
+      "parent": {
+        "assetId": "042cc3d4-8271-443d-8d7c-347dfcb609d4",
+        "version": 1
+      },
+      "technical": {
+        "frameRate": 24,
+        "durationMs": 292
+      },
+      "licensing": {
+        "status": "non-commercial-only",
+        "warning": "Source asset is marked non-commercial-only; interpolated derivative inherits that restriction."
+      },
+      "availability": "available",
+      "storagePath": "/tmp/pf-rife-test-rcWlas/out/rife_2x_mycmttel_5d2ea6d2.mp4"
+    },
+    {
+      "assetId": "e8ccada1-35f5-4eed-9744-da66e982fe81",
+      "version": 1,
+      "schemaVersion": 1,
+      "name": "Hollow Badge",
+      "originalFileName": "badge.png",
+      "mediaFamily": "image",
+      "mimeType": "image/png",
+      "extension": ".png",
+      "sizeBytes": 202,
+      "sha256": "30ea5e4c6b3ecbaea73cfe433fdd7c263f4dfa336890958ad036dedf25f8864b",
+      "createdAt": "2027-01-01T06:49:31.473Z",
+      "registeredAt": "2027-01-01T06:49:31.478Z",
+      "modifiedAt": "2027-01-01T06:49:31.474Z",
+      "source": {
+        "studio": "image-studio",
+        "operation": "import"
+      },
+      "origin": "imported",
+      "licensing": {
+        "status": "non-commercial-only",
+        "warning": "Test NC restriction."
+      },
+      "availability": "available",
+      "storagePath": "/tmp/panelforge-vec-0KyPu7/src/badge.png"
+    },
+    {
+      "assetId": "e7c94312-17ae-4527-94d4-a5349ec6727a",
+      "version": 1,
+      "schemaVersion": 1,
+      "name": "Hollow Badge (SVG 2c)",
+      "originalFileName": "vector_4c_smooth_mycmucte_bd1d47c6.svg",
+      "mediaFamily": "image",
+      "mimeType": "image/svg+xml",
+      "extension": ".svg",
+      "sizeBytes": 362,
+      "sha256": "3c86002ba7e29cf57c7ca0c0f9cd325e782b9014864a2ebf4823dbcadd994ae0",
+      "createdAt": "2027-01-01T06:49:31.490Z",
+      "registeredAt": "2027-01-01T06:49:31.491Z",
+      "modifiedAt": "2027-01-01T06:49:31.491Z",
+      "source": {
+        "studio": "image-studio",
+        "operation": "vectorize"
+      },
+      "origin": "derived",
+      "parent": {
+        "assetId": "e8ccada1-35f5-4eed-9744-da66e982fe81",
+        "version": 1
+      },
+      "technical": {
+        "width": 48,
+        "height": 48
+      },
+      "licensing": {
+        "status": "non-commercial-only",
+        "warning": "Source asset is marked non-commercial-only; vectorized SVG derivative inherits that restriction."
+      },
+      "availability": "available",
+      "storagePath": "/tmp/panelforge-vec-0KyPu7/out/vector_4c_smooth_mycmucte_bd1d47c6.svg"
+    }
+  ]
 }

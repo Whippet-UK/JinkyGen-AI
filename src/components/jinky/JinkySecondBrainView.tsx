@@ -915,7 +915,6 @@ export const JinkySecondBrainView: React.FC<JinkySecondBrainViewProps> = ({
     let flowSpeeds: Float32Array = new Float32Array(0);
     let flowEdges: Array<{ source: string; target: string }> = [];
     let raycastTargets: THREE.Object3D[] = [];
-    let innerCardTargets: THREE.Object3D[] = [];
     let maxDegree = 1;
     let lastTubeSignature = '';
 
@@ -965,7 +964,6 @@ export const JinkySecondBrainView: React.FC<JinkySecondBrainViewProps> = ({
       childrenByParent.clear();
       nodeById.clear();
       raycastTargets = [];
-      innerCardTargets = [];
       flowEdges = [];
     };
 
@@ -1481,9 +1479,6 @@ export const JinkySecondBrainView: React.FC<JinkySecondBrainViewProps> = ({
           );
           nodeVisuals.set(node.id, folderVisual);
           raycastTargets.push(folderVisual.hitbox);
-          for (const inner of folderVisual.innerCards) {
-            if (inner.hitbox) innerCardTargets.push(inner.hitbox);
-          }
           graphGroup.add(folderVisual.group);
         } else {
           const fileVisual = buildFileNodeVisual(node, hologramAssets, theme, maxAnisotropy);
@@ -1570,24 +1565,6 @@ export const JinkySecondBrainView: React.FC<JinkySecondBrainViewProps> = ({
       pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
       pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
       raycaster.setFromCamera(pointer, camera);
-
-      // Note: When a folder is open, its real child cards pop into a spacious floating 3D grid above it (in raycastTargets).
-      // Only fall back to miniature inner tabs when a folder drawer is open with zero direct node visuals (rare empty fallback).
-      const openIds = openFolderIdsRef.current;
-      if (openIds.size > 0 && innerCardTargets.length > 0) {
-        const activeInner = innerCardTargets.filter((obj) => {
-          const parentFolderId = obj.userData?.parentFolderId as string | undefined;
-          if (!parentFolderId || !openIds.has(parentFolderId)) return false;
-          return false;
-        });
-        if (activeInner.length > 0) {
-          const innerHits = raycaster.intersectObjects(activeInner, false);
-          if (innerHits.length > 0) {
-            const innerNodeId = innerHits[0].object.userData?.nodeId as string | undefined;
-            if (innerNodeId) return { nodeId: innerNodeId, isInnerCard: true };
-          }
-        }
-      }
 
       const hits = raycaster.intersectObjects(raycastTargets, false);
       const visibleHit = hits.find((hit) => hit.object.parent?.visible ?? hit.object.visible);

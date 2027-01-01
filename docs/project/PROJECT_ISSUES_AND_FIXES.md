@@ -1,3 +1,22 @@
+## Routing blocked calendar/meeting lookups & misclassified set-reminder writes — v1.6.594 (2026-12-31)
+
+- **Symptom:** Running the full 790-test Node/TS suite failed `tests/jinky-direct-job-routing.test.ts` (`"What's on my calendar tomorrow?"` returned `'chat'` instead of `'task-plan'`, and `"Set a reminder to review the release notes tomorrow."` returned `requiresApproval: false`).
+- **Root cause:** `isInstructionalQuestion` matched `/^what\b/` and `/^when\b/` unconditionally, blocking read-only personal-resource queries; and `readOnlyIntent`'s write-verb exclusion regex omitted `set|remind`, so `"review"` flipped `"Set a reminder to review..."` to read-only.
+- **Fix:** Allowed non-instructional `what`/`when` queries targeting calendar/event/meeting/appointment/reminder/todo/email resources through to `task-plan`, and added `set|remind` to the write-verb exclusion regex in `src/utils/jinky-direct-job-routing.ts`.
+- **Status:** Confirmed by automated tests (`18/18` passed in `tests/jinky-direct-job-routing.test.ts` and `tests/gif-maker-asset-registration.test.ts`).
+
+## Music Studio worker path missed root music-studio-engine.py — v1.6.594 (2026-12-31)
+
+- **Symptom:** `server/services/music-studio-services.ts` looked for `music-studio-engine.py` exclusively inside `server/services/` after the server service reorganization, while `music-studio-engine.py` remained at the repository root.
+- **Fix:** Added `resolveMusicWorkerPath()` checking `server/services/music-studio-engine.py` first and falling back to `../../music-studio-engine.py` (repo root), and set `cwd` to `path.dirname(worker)`.
+- **Status:** Verified via TypeScript/build; live Windows Music Studio worker execution pending user restart.
+
+## GIF Maker asset registration test used path.join instead of path.resolve — v1.6.594 (2026-12-31)
+
+- **Symptom:** `tests/gif-maker-asset-registration.test.ts:18` failed on Linux (`'/app/applet/C:/...'` vs `'C:/...'`) because it asserted with `path.join` while `server/services/gif-maker-asset-registration.ts` calls `path.resolve`.
+- **Fix:** Switched the test assertion to `path.resolve(...)` so behavior matches identically on Windows and Linux.
+- **Status:** Confirmed (`2/2` passed).
+
 ## Invoice export allowed incomplete line rows — v1.6.591 (2026-12-31)
 
 - **Gap:** adding an invoice row could leave it blank or with invalid numeric values until the user clicked export; totals were not previewed in the form.

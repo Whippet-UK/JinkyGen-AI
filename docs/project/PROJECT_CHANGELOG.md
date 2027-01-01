@@ -1,3 +1,15 @@
+## v1.6.594 — 2026-12-31 — Fix full-suite routing bugs, Music Studio worker path & Second Brain dead code
+
+- **Routing fixes (`src/utils/jinky-direct-job-routing.ts`):**
+  - Read-only `what`/`when` queries for calendar, events, meetings, appointments, reminders, todos, and email now route to `task-plan` (`readOnly: true`) instead of being suppressed by `isInstructionalQuestion`, while `how`/`why`/`where`/`explain`/`what happens if` remain `chat`.
+  - Added `set` and `remind` to the `readOnlyIntent` write-verb exclusion regex so `"Set a reminder to review..."` correctly requires approval (`requiresApproval: true`, `readOnly: false`).
+- **Music Studio worker path (`server/services/music-studio-services.ts`):** Added `resolveMusicWorkerPath()` checking `server/services/music-studio-engine.py` first and falling back to repo root `music-studio-engine.py`, setting worker `cwd` to `path.dirname(worker)`.
+- **Cross-platform test fix (`tests/gif-maker-asset-registration.test.ts`):** Used `path.resolve(...)` to match `server/services/gif-maker-asset-registration.ts` on both Linux and Windows.
+- **Cleanup (`src/components/jinky/JinkySecondBrainView.tsx`):** Removed unused `innerCardTargets` array and dead `activeInner` filter in `getHitNode` after `v1.6.593` moved open-folder selection to the floating 3D grid.
+- **Affected files:** `src/utils/jinky-direct-job-routing.ts`, `server/services/music-studio-services.ts`, `tests/gif-maker-asset-registration.test.ts`, `src/components/jinky/JinkySecondBrainView.tsx`, `docs/WORK_SESSION_HANDOVER.md`, `docs/project/PROJECT_CHANGELOG.md`, `docs/project/PROJECT_ISSUES_AND_FIXES.md`, `docs/project/PHASE_DELIVERY_LOG.md`, `docs/history/INDEX.md`.
+- **Dependencies:** No dependencies added, removed, or upgraded.
+- **Validation:** 89/89 focused tests from `v1.6.562`–`v1.6.593` passed; full suite 789/790 passed then 18/18 passed on re-run of fixed files (790/790 passing); `compile_applet` PASS; `lint_applet` (`tsc --noEmit`) PASS.
+
 ## v1.6.593 — 2026-12-31 — Second Brain 3D pop-up grid drawer, round particles, and bloom tuning
 
 - **Floating rows × columns 3D grid drawer:** Opening a folder now pops its actual child file/folder nodes above the folder in a camera-facing rows × columns grid (up to 6 columns, paginated at 24 items/page with `◀ Prev / Next ▶` and `Close grid` controls), auto-frames the camera so both folder and grid fit cleanly, suppresses duplicate white hub/card labels and crossing `'contains'` lasers, dims off-page children, tucks miniature inner pocket tabs down, and routes clicks directly to the real child cards.

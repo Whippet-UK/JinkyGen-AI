@@ -1,6 +1,6 @@
 {
-  "id": "a68ff7ab-9baf-4c61-ad69-def7820589ea",
-  "processId": 1257,
+  "id": "4f393c07-9781-4ae4-95b5-0e57a934238c",
+  "processId": 10346,
   "summary": "Stream one approved test node.",
   "capabilityIds": [
     "stream-test"
@@ -9,9 +9,9 @@
     "stream-node"
   ],
   "status": "completed",
-  "createdAt": "2026-12-20T20:23:51.187Z",
-  "updatedAt": "2026-12-20T20:23:51.220Z",
-  "finishedAt": "2026-12-20T20:23:51.220Z",
+  "createdAt": "2027-01-01T06:46:15.476Z",
+  "updatedAt": "2027-01-01T06:46:15.532Z",
+  "finishedAt": "2027-01-01T06:46:15.532Z",
   "completedNodeIds": [
     "stream-node"
   ],
@@ -19,7 +19,7 @@
   "events": [
     {
       "sequence": 1,
-      "at": "2026-12-20T20:23:51.200Z",
+      "at": "2027-01-01T06:46:15.489Z",
       "stage": "preflight",
       "nodeId": null,
       "message": "Checking capability availability and live resource telemetry before dispatch.",
@@ -28,7 +28,7 @@
     },
     {
       "sequence": 2,
-      "at": "2026-12-20T20:23:51.205Z",
+      "at": "2027-01-01T06:46:15.493Z",
       "stage": "preflight",
       "nodeId": null,
       "message": "RAM demand is not declared; this task cannot be checked against a known estimate.",
@@ -37,7 +37,7 @@
     },
     {
       "sequence": 3,
-      "at": "2026-12-20T20:23:51.206Z",
+      "at": "2027-01-01T06:46:15.501Z",
       "stage": "running",
       "nodeId": "stream-node",
       "message": "Starting stream-test:run.",
@@ -46,7 +46,7 @@
     },
     {
       "sequence": 4,
-      "at": "2026-12-20T20:23:51.207Z",
+      "at": "2027-01-01T06:46:15.528Z",
       "stage": "running",
       "nodeId": "stream-node",
       "message": "Test executor reached its work stage.",
@@ -55,7 +55,7 @@
     },
     {
       "sequence": 5,
-      "at": "2026-12-20T20:23:51.217Z",
+      "at": "2027-01-01T06:46:15.531Z",
       "stage": "completed",
       "nodeId": "stream-node",
       "message": "Completed stream-test:run.",
@@ -66,10 +66,10 @@
     },
     {
       "sequence": 6,
-      "at": "2026-12-20T20:23:51.220Z",
+      "at": "2027-01-01T06:46:15.532Z",
       "stage": "completed",
       "nodeId": null,
-      "message": "Task execution completed.",
+      "message": "Task execution completed; local-model output review was unavailable. No local-model output review was available; inspect the retained task outputs.",
       "completedNodeIds": [
         "stream-node"
       ],
@@ -77,11 +77,29 @@
     }
   ],
   "errorCode": null,
+  "planSnapshot": {
+    "schemaVersion": 1,
+    "summary": "Stream one approved test node.",
+    "nodes": [
+      {
+        "id": "stream-node",
+        "capabilityId": "stream-test",
+        "operation": "run",
+        "purpose": "Emit test progress.",
+        "dependsOn": [],
+        "inputAssets": [],
+        "outputFormats": [
+          "result"
+        ],
+        "inputs": {}
+      }
+    ]
+  },
   "nodeOutputs": {
     "stream-node": {
       "capabilityId": "stream-test",
       "operation": "run",
-      "recordedAt": "2026-12-20T20:23:51.200Z",
+      "recordedAt": "2027-01-01T06:46:15.490Z",
       "message": "streamed-result",
       "assets": []
     }

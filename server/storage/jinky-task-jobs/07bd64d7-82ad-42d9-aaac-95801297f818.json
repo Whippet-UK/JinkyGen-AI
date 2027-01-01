@@ -1,0 +1,102 @@
+{
+  "id": "07bd64d7-82ad-42d9-aaac-95801297f818",
+  "processId": 10346,
+  "summary": "Continuation of f07cc197: Resume E2E pipeline",
+  "capabilityIds": [
+    "resume-e2e-test"
+  ],
+  "nodeIds": [
+    "second"
+  ],
+  "status": "completed",
+  "createdAt": "2027-01-01T06:46:15.736Z",
+  "updatedAt": "2027-01-01T06:46:15.764Z",
+  "finishedAt": "2027-01-01T06:46:15.764Z",
+  "completedNodeIds": [
+    "second"
+  ],
+  "totalNodes": 1,
+  "events": [
+    {
+      "sequence": 1,
+      "at": "2027-01-01T06:46:15.748Z",
+      "stage": "preflight",
+      "nodeId": null,
+      "message": "Checking capability availability and live resource telemetry before dispatch.",
+      "completedNodeIds": [],
+      "totalNodes": 1
+    },
+    {
+      "sequence": 2,
+      "at": "2027-01-01T06:46:15.749Z",
+      "stage": "preflight",
+      "nodeId": null,
+      "message": "RAM demand is not declared; this task cannot be checked against a known estimate.",
+      "completedNodeIds": [],
+      "totalNodes": 1
+    },
+    {
+      "sequence": 3,
+      "at": "2027-01-01T06:46:15.751Z",
+      "stage": "running",
+      "nodeId": "second",
+      "message": "Starting resume-e2e-test:step-two.",
+      "completedNodeIds": [],
+      "totalNodes": 1
+    },
+    {
+      "sequence": 4,
+      "at": "2027-01-01T06:46:15.753Z",
+      "stage": "completed",
+      "nodeId": "second",
+      "message": "Completed resume-e2e-test:step-two.",
+      "completedNodeIds": [
+        "second"
+      ],
+      "totalNodes": 1
+    },
+    {
+      "sequence": 5,
+      "at": "2027-01-01T06:46:15.764Z",
+      "stage": "completed",
+      "nodeId": null,
+      "message": "Task execution completed; local-model output review was unavailable. No local-model output review was available; inspect the retained task outputs.",
+      "completedNodeIds": [
+        "second"
+      ],
+      "totalNodes": 1
+    }
+  ],
+  "errorCode": null,
+  "parentJobId": "f07cc197-2b48-4a9a-9de3-4196973574b4",
+  "skippedNodeIds": [
+    "first"
+  ],
+  "planSnapshot": {
+    "schemaVersion": 1,
+    "summary": "Continuation of f07cc197: Resume E2E pipeline",
+    "nodes": [
+      {
+        "id": "second",
+        "capabilityId": "resume-e2e-test",
+        "operation": "step-two",
+        "purpose": "Second step.",
+        "dependsOn": [],
+        "inputAssets": [],
+        "outputFormats": [
+          "result"
+        ],
+        "inputs": {}
+      }
+    ]
+  },
+  "nodeOutputs": {
+    "second": {
+      "capabilityId": "resume-e2e-test",
+      "operation": "step-two",
+      "recordedAt": "2027-01-01T06:46:15.748Z",
+      "message": "two-done",
+      "assets": []
+    }
+  }
+}

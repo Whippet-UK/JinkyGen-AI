@@ -192,11 +192,18 @@ function existingAudioPath(value: unknown): string | null {
   } catch { return null; }
 }
 
+function resolveMusicWorkerPath(): string {
+  const localWorker = path.join(__dirname, 'music-studio-engine.py');
+  if (fs.existsSync(localWorker)) return localWorker;
+  const repoRootWorker = path.resolve(__dirname, '..', '..', 'music-studio-engine.py');
+  return fs.existsSync(repoRootWorker) ? repoRootWorker : localWorker;
+}
+
 function runWorker(job: MusicJob, args: string[]): void {
   const python = configuredPython();
-  const worker = path.join(__dirname, 'music-studio-engine.py');
+  const worker = resolveMusicWorkerPath();
   const child = spawn(python.command, [...python.prefix, worker, ...args], {
-    cwd: __dirname, windowsHide: true, env: {
+    cwd: path.dirname(worker), windowsHide: true, env: {
       ...process.env, HF_HUB_OFFLINE: '1', TRANSFORMERS_OFFLINE: '1',
       HF_HUB_DISABLE_TELEMETRY: '1', TOKENIZERS_PARALLELISM: 'false',
       PYTHONDONTWRITEBYTECODE: '1',
@@ -678,7 +685,7 @@ export function registerMusicStudioServices(app: Express, deps: MusicStudioServi
       void python;
     } catch { /* report unavailable */ }
     res.setHeader('Cache-Control', 'no-store');
-    res.json({ models, demucs: { checkpointPresent: Boolean(demucsCheckpoint), checkpointPath: demucsCheckpoint }, workerPath: path.join(__dirname, 'music-studio-engine.py'), activeJobId });
+    res.json({ models, demucs: { checkpointPresent: Boolean(demucsCheckpoint), checkpointPath: demucsCheckpoint }, workerPath: resolveMusicWorkerPath(), activeJobId });
   });
 
   app.get('/api/music-studio/tracks', (req, res) => {

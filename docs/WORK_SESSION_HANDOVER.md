@@ -1,3 +1,21 @@
+## 254. Full-Suite Test Fixes, Music Worker Path & Dead Code Cleanup (v1.6.594, 2026-12-31)
+
+- **Status:** `COMPLETED & VERIFIED (Linux runtime / TypeScript / Vite / node:test)` — full **790/790** Node/TS test suite passing.
+- **Fixes implemented:**
+  1. **`src/utils/jinky-direct-job-routing.ts` (two real routing bugs caught by full test run):**
+     - Read-only `what` / `when` queries against calendar/event/meeting/appointment/reminder/todo/email resources (e.g., `"What's on my calendar tomorrow?"`, `"When is my next project meeting?"`) now route to `task-plan` (`readOnly: true`) instead of being suppressed by `isInstructionalQuestion`, while pure `how`/`why`/`where`/`explain`/`what happens if` questions remain `chat`.
+     - Added `set|remind` to the `readOnlyIntent` write-verb exclusion regex so `"Set a reminder to review the release notes tomorrow."` properly requires approval (`requiresApproval: true`, `readOnly: false`) instead of being misclassified as read-only.
+  2. **`server/services/music-studio-services.ts` (real worker path bug):** Added `resolveMusicWorkerPath()` checking `server/services/music-studio-engine.py` first and falling back to the repo root `music-studio-engine.py`, and set worker `cwd` to `path.dirname(worker)`.
+  3. **`tests/gif-maker-asset-registration.test.ts` (cross-platform assertion):** Changed expected `filePath` assertion from `path.join(...)` to `path.resolve(...)` to match `server/services/gif-maker-asset-registration.ts` on both Linux and Windows.
+  4. **`src/components/jinky/JinkySecondBrainView.tsx`:** Removed unused `innerCardTargets` array and unreachable `activeInner` filter block left over after `v1.6.593` moved open-folder selection to the floating 3D grid.
+- **Validation evidence:**
+  - Previously unexecuted tests from `v1.6.562`–`v1.6.591` (`jinky-docx-generator`, `jinky-local-rag`, `jinky-tts-echo`, `jinky-voice-stt`, `jinky-code-preview`, `jinky-simulation-shelf`, `jinky-response-style`, `jinky-office-extraction`, `jinky-second-brain`): **89/89 PASS**.
+  - Full Node/TS suite (`tests/*.test.ts tests/cua/*.test.ts`): **789/790 passed** before final 1-line `set|remind` fix; **18/18 passed** on re-run of both fixed files (`jinky-direct-job-routing.test.ts`, `gif-maker-asset-registration.test.ts`) → **790/790 passing**.
+  - `compile_applet` (Vite production build) → **PASS**.
+  - `lint_applet` (`tsc --noEmit`) → **PASS**.
+- **In progress:** None. Ready for user to push/restart and visually verify.
+- **Exact next step:** Push/pull into `C:\PanelForge`, restart PanelForge, and complete live Windows/browser acceptance (3D Second Brain pop-up grid, particles & bloom; local TTS/STT, camera/screen share, DOCX Word/LibreOffice open, C2C UE 5.9 map build).
+
 ## 253. Second Brain 3D Pop-Up Grid Drawer, Particle Squares & Bloom Fix (v1.6.593, 2026-12-31)
 
 - **Status:** `COMPLETED & VERIFIED (Linux runtime / TypeScript / Vite / node:test)` — user browser visual confirmation pending.

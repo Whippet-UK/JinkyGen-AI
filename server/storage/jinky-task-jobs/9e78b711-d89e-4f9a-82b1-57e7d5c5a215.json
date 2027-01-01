@@ -1,0 +1,146 @@
+{
+  "id": "9e78b711-d89e-4f9a-82b1-57e7d5c5a215",
+  "processId": 17470,
+  "summary": "Resolve the document query, then search the local documentation.",
+  "capabilityIds": [
+    "mcp-tool-52716645e1d7924ce0f2",
+    "mcp-tool-611e993ef68619964a0c"
+  ],
+  "nodeIds": [
+    "resolve-term",
+    "search-onboarding"
+  ],
+  "status": "completed",
+  "createdAt": "2027-01-01T06:47:23.437Z",
+  "updatedAt": "2027-01-01T06:47:23.450Z",
+  "finishedAt": "2027-01-01T06:47:23.450Z",
+  "completedNodeIds": [
+    "resolve-term",
+    "search-onboarding"
+  ],
+  "totalNodes": 2,
+  "events": [
+    {
+      "sequence": 1,
+      "at": "2027-01-01T06:47:23.441Z",
+      "stage": "preflight",
+      "nodeId": null,
+      "message": "Checking capability availability and live resource telemetry before dispatch.",
+      "completedNodeIds": [],
+      "totalNodes": 2
+    },
+    {
+      "sequence": 2,
+      "at": "2027-01-01T06:47:23.445Z",
+      "stage": "running",
+      "nodeId": "resolve-term",
+      "message": "Starting mcp-tool-52716645e1d7924ce0f2:call.",
+      "completedNodeIds": [],
+      "totalNodes": 2
+    },
+    {
+      "sequence": 3,
+      "at": "2027-01-01T06:47:23.447Z",
+      "stage": "completed",
+      "nodeId": "resolve-term",
+      "message": "Completed mcp-tool-52716645e1d7924ce0f2:call.",
+      "completedNodeIds": [
+        "resolve-term"
+      ],
+      "totalNodes": 2
+    },
+    {
+      "sequence": 4,
+      "at": "2027-01-01T06:47:23.447Z",
+      "stage": "running",
+      "nodeId": "search-onboarding",
+      "message": "Starting mcp-tool-611e993ef68619964a0c:call.",
+      "completedNodeIds": [
+        "resolve-term"
+      ],
+      "totalNodes": 2
+    },
+    {
+      "sequence": 5,
+      "at": "2027-01-01T06:47:23.449Z",
+      "stage": "completed",
+      "nodeId": "search-onboarding",
+      "message": "Completed mcp-tool-611e993ef68619964a0c:call.",
+      "completedNodeIds": [
+        "resolve-term",
+        "search-onboarding"
+      ],
+      "totalNodes": 2
+    },
+    {
+      "sequence": 6,
+      "at": "2027-01-01T06:47:23.450Z",
+      "stage": "completed",
+      "nodeId": null,
+      "message": "Task execution completed and local-model output evidence was reviewed. The allowlisted document search returned a result.",
+      "completedNodeIds": [
+        "resolve-term",
+        "search-onboarding"
+      ],
+      "totalNodes": 2
+    }
+  ],
+  "errorCode": null,
+  "planSnapshot": {
+    "schemaVersion": 1,
+    "summary": "Resolve the document query, then search the local documentation.",
+    "nodes": [
+      {
+        "id": "resolve-term",
+        "capabilityId": "mcp-tool-52716645e1d7924ce0f2",
+        "operation": "call",
+        "purpose": "Call allowlisted MCP tool resolve_term on Local Docs. [MCP serverId=docs-server; endpoint=http://127.0.0.1:8787/mcp; exact toolName=resolve_term; input schema={term: string}; ] Resolve the user’s search phrase.",
+        "dependsOn": [],
+        "inputAssets": [],
+        "outputFormats": [
+          "mcp-result"
+        ],
+        "inputs": {
+          "term": "onboarding"
+        }
+      },
+      {
+        "id": "search-onboarding",
+        "capabilityId": "mcp-tool-611e993ef68619964a0c",
+        "operation": "call",
+        "purpose": "Call allowlisted MCP tool search_docs on Local Docs. [MCP serverId=docs-server; endpoint=http://127.0.0.1:8787/mcp; exact toolName=search_docs; input schema={query: string}; ] Search the local docs using the resolved query.",
+        "dependsOn": [
+          "resolve-term"
+        ],
+        "inputAssets": [],
+        "outputFormats": [
+          "mcp-result"
+        ],
+        "inputs": {
+          "query": {
+            "jinkyRef": {
+              "nodeId": "resolve-term",
+              "path": "result.query"
+            }
+          }
+        }
+      }
+    ]
+  },
+  "nodeOutputs": {
+    "resolve-term": {
+      "capabilityId": "mcp-tool-52716645e1d7924ce0f2",
+      "operation": "call",
+      "recordedAt": "2027-01-01T06:47:23.443Z",
+      "message": "Completed allowlisted MCP tool resolve_term on Local Docs.",
+      "assets": []
+    },
+    "search-onboarding": {
+      "capabilityId": "mcp-tool-611e993ef68619964a0c",
+      "operation": "call",
+      "recordedAt": "2027-01-01T06:47:23.443Z",
+      "message": "Completed allowlisted MCP tool search_docs on Local Docs.",
+      "assets": []
+    }
+  }
+}
