@@ -54,11 +54,14 @@ export function resolveDirectJinkyCreativeJob(jobMode: JinkyDirectJobMode, promp
   if (jobMode !== 'auto-orchestrate') return null;
 
   const asksToCreate = /\b(create|generate|draw|make|illustrate|render)\b/i.test(clean);
-  if (!asksToCreate || isStatusOrQuery || isEditOrAnalysis || isMultiStage) return null;
+  const isNegatedOrMetaCreate = /\b(?:don'?t|do not|didn'?t|did not|never|not|wasn'?t|weren'?t|haven'?t|hasn'?t|couldn'?t|cannot|can'?t|failed to|unable to|managed to|supposed to|forgot to|have to approve|need to approve|approve and run)\b[\s\S]{0,30}\b(?:create|generate|draw|make|illustrate|render|image\s+generation)\b/i.test(clean)
+    || /\b(?:actually,?\s*i\s+have\s+to|i\s+have\s+to\s+approve)\b/i.test(clean)
+    || /^(?:why|how|what|when|where|did you|have you|i don'?t think|i didn'?t|you didn'?t|it didn'?t)\b/i.test(clean);
+  if (!asksToCreate || isNegatedOrMetaCreate || isStatusOrQuery || isEditOrAnalysis || isMultiStage) return null;
 
   const namesRenderStudio = /\b(render studio|sd webui forge)\b|\b(?:with|using|in|via|through|on)\s+forge\b/i.test(clean);
   const namesGifStudio = /\b(gif maker|gif story|gif-story)\b/i.test(clean);
-  const namesOtherStudio = /\b(music studio|ace[- ]step|audio ?deck|stream ?inject|blender|video studio)\b/i.test(clean);
+  const namesOtherStudio = /\b(music studio|ace[- ]?step|audio ?deck|stream ?inject|blender|video studio)\b/i.test(clean);
 
   // Explicit single-image generation in Jinkymark Render Studio (SD WebUI Forge).
   if (namesRenderStudio && !namesGifStudio && !namesOtherStudio) {
@@ -72,6 +75,10 @@ export function resolveDirectJinkyCreativeJob(jobMode: JinkyDirectJobMode, promp
     const asksForStillPanel = /\b(panel|still|frame|image|illustration|picture|artwork)\b/i.test(clean);
     return asksForStillPanel && !asksForAnimation ? 'gif-story-panel' : null;
   }
+
+  // Keep standalone HTML/app/puzzle/game builds (e.g. "create a 12 piece puzzle with a vista image")
+  // out of the single-image fast path so Live App Preview builds the full app.
+  if (promptLooksLikeVibeCodeBuild(clean)) return null;
 
   // Plain single-image generation defaults to ComfyUI Image Studio when no other studio is named.
   const asksForImage = /\b(image|illustration|picture|artwork)\b/i.test(clean);
@@ -379,6 +386,13 @@ export function resolveJinkyAutonomousRoute(jobMode: JinkyDirectJobMode, prompt:
         ? 'Read-only managed project workspace operation.'
         : 'Managed project workspace changes require explicit one-use approval.',
     };
+  }
+
+  // Never hijack internal continuation prompts or meta remarks about approving/past turns into a DAG plan.
+  const isContinuationOrMetaRemark = /^continue exactly from where your previous response stopped\b/i.test(clean)
+    || /\b(?:have to approve|need to approve|approve and run|i don'?t think you|you didn'?t|it didn'?t)\b/i.test(clean);
+  if (jobMode === 'auto-orchestrate' && isContinuationOrMetaRemark) {
+    return chat('Conversational meta/continuation prompt kept in normal chat.');
   }
 
   // Standalone browser/HTML builds (such as "create a 12 piece puzzle", "build a snake game",

@@ -226,3 +226,37 @@ test('Standalone puzzle/game builds bypass DAG/CUA hijack and internal preview r
   assert.equal(resolveJinkyAutonomousRoute('auto-orchestrate', 'Now I just want you to open YouTube in Chrome.').kind, 'computer-use');
   assert.equal(resolveJinkyAutonomousRoute('auto-orchestrate', 'Open Chrome and show the preview window.').kind, 'computer-use');
 });
+
+test('Complaints, meta approval remarks, Continue prompts, and puzzle+image prompts never hijack to Image Studio or DAG planner', async () => {
+  const { resolveDirectJinkyCreativeJob, resolveJinkyAutonomousRoute } = await import('../src/utils/jinky-direct-job-routing.ts');
+
+  assert.equal(
+    resolveDirectJinkyCreativeJob('auto-orchestrate', "I don't think you actually managed to create the background image for it, Dinky."),
+    null,
+  );
+  assert.equal(
+    resolveJinkyAutonomousRoute('auto-orchestrate', "I don't think you actually managed to create the background image for it, Dinky.").kind,
+    'chat',
+  );
+  assert.equal(
+    resolveJinkyAutonomousRoute('auto-orchestrate', 'Actually, I have to approve and run for the image generation first.').kind,
+    'chat',
+  );
+  assert.equal(
+    resolveJinkyAutonomousRoute('auto-orchestrate', 'Continue exactly from where your previous response stopped. Do not repeat anything already written, and close any open code fences cleanly.').kind,
+    'chat',
+  );
+  assert.equal(
+    resolveDirectJinkyCreativeJob('auto-orchestrate', 'create a 12 piece puzzle with a vista image'),
+    null,
+  );
+  assert.equal(
+    resolveJinkyAutonomousRoute('auto-orchestrate', 'I want you to create a 12-piece HTML CSS JavaScript puzzle with a Vista background.').kind,
+    'chat',
+  );
+  // Genuine direct image requests still route straight to Image Studio.
+  assert.equal(
+    resolveDirectJinkyCreativeJob('auto-orchestrate', 'Create an image of a Vista mountain landscape.'),
+    'image-generation',
+  );
+});

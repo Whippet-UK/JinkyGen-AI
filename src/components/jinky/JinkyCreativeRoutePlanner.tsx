@@ -197,7 +197,7 @@ type CuaRuntimeStatus = {
   approvalNote: string;
 };
 
-export const JinkyCreativeRoutePlanner: React.FC<{ initialBrief: string; projectId?: string; knowledgeContext?: string; autoPrepareImage?: boolean; autoPrepareTask?: JinkyDirectCreativeJob | null; autoProposeDag?: boolean; autonomousRoute?: JinkyAutonomousRoute | null; showBriefControls?: boolean; autoPrepareCua?: boolean; onTaskStarted?: (jobId?: string) => void; onTaskComplete?: (summary: string, jobId?: string) => void; onTaskFailure?: (message: string) => void }> = ({ initialBrief, projectId, knowledgeContext = '', autoPrepareImage = false, autoPrepareTask = null, autoProposeDag = false, autonomousRoute = null, showBriefControls = false, autoPrepareCua = false, onTaskStarted, onTaskComplete, onTaskFailure }) => {
+export const JinkyCreativeRoutePlanner: React.FC<{ initialBrief: string; projectId?: string; knowledgeContext?: string; autoPrepareImage?: boolean; autoPrepareTask?: JinkyDirectCreativeJob | null; autoRunDirectImage?: boolean; autoProposeDag?: boolean; autonomousRoute?: JinkyAutonomousRoute | null; showBriefControls?: boolean; autoPrepareCua?: boolean; onTaskStarted?: (jobId?: string) => void; onTaskComplete?: (summary: string, jobId?: string) => void; onTaskFailure?: (message: string) => void }> = ({ initialBrief, projectId, knowledgeContext = '', autoPrepareImage = false, autoPrepareTask = null, autoRunDirectImage = false, autoProposeDag = false, autonomousRoute = null, showBriefControls = false, autoPrepareCua = false, onTaskStarted, onTaskComplete, onTaskFailure }) => {
   const [brief, setBrief] = useState(initialBrief);
   const [generationPrompts, setGenerationPrompts] = useState<string[]>([initialBrief]);
   const [routes, setRoutes] = useState<ReturnType<typeof planCreativeRequest> | null>(() => planCreativeRequest(initialBrief));
@@ -206,7 +206,20 @@ export const JinkyCreativeRoutePlanner: React.FC<{ initialBrief: string; project
   const [taskBusy, setTaskBusy] = useState(false);
   const [taskMessage, setTaskMessage] = useState('');
   const [taskError, setTaskError] = useState('');
-  const [allowLowResources, setAllowLowResources] = useState(false);
+  const [allowLowResources, setAllowLowResources] = useState<boolean>(() => {
+    try {
+      const saved = localStorage.getItem('panelforge.jinky.allow-low-resources.v1');
+      return saved === null ? true : saved === 'true';
+    } catch {
+      return true;
+    }
+  });
+  const autoRunTriggeredRef = useRef(false);
+  useEffect(() => {
+    try {
+      localStorage.setItem('panelforge.jinky.allow-low-resources.v1', String(allowLowResources));
+    } catch { /* ignore storage errors */ }
+  }, [allowLowResources]);
   const [lastBlockedPlan, setLastBlockedPlan] = useState<PreparedTask['preview']['plan'] | null>(null);
   const [images, setImages] = useState<GeneratedImage[]>([]);
   const [assets, setAssets] = useState<RegisteredAsset[]>([]);
@@ -784,7 +797,7 @@ export const JinkyCreativeRoutePlanner: React.FC<{ initialBrief: string; project
 
   useEffect(() => { void loadTaskHistory(); }, []);
 
-  const submitPreparedPlan = async (plan: unknown, reviewMessage: string, fallbackError: string) => {
+  const submitPreparedPlan = async (plan: unknown, reviewMessage: string, fallbackError: string, autoExecute = false) => {
     setTaskBusy(true);
     setTaskError('');
     setLastBlockedPlan(null);
@@ -806,6 +819,12 @@ export const JinkyCreativeRoutePlanner: React.FC<{ initialBrief: string; project
       if (!response.ok || !payload?.approvalId || !payload?.preview) {
         throw new Error(payload?.error || payload?.errors?.join(' ') || fallbackError);
       }
+      if (autoExecute) {
+        setPrepared(null);
+        setTaskMessage('Auto-running image generation…');
+        await executeApprovedTicket(payload.approvalId, payload.preview.plan, allowLowResources);
+        return;
+      }
       setPrepared(payload);
       setTaskMessage(reviewMessage);
     } catch (error) {
@@ -815,19 +834,19 @@ export const JinkyCreativeRoutePlanner: React.FC<{ initialBrief: string; project
     }
   };
 
-  const prepareImageTask = async () => {
+  const prepareImageTask = async (autoExecute = false) => {
     try {
       const plan = createJinkyImageStudioTaskPlan(generationPrompts);
-      await submitPreparedPlan(plan, 'Review the exact prompt and settings below. No image generation has started.', 'Unable to prepare the Image Studio task.');
+      await submitPreparedPlan(plan, 'Review the exact prompt and settings below. No image generation has started.', 'Unable to prepare the Image Studio task.', autoExecute);
     } catch (error) {
       setTaskError(error instanceof Error ? error.message : 'Unable to prepare the Image Studio task.');
     }
   };
 
-  const prepareRenderStudioTask = async () => {
+  const prepareRenderStudioTask = async (autoExecute = false) => {
     try {
       const plan = createJinkyRenderStudioTaskPlan({ prompt: initialBrief });
-      await submitPreparedPlan(plan, 'Review the Jinkymark Render Studio (SD WebUI Forge) prompt and settings below. No image generation has started.', 'Unable to prepare the Render Studio task.');
+      await submitPreparedPlan(plan, 'Review the Jinkymark Render Studio (SD WebUI Forge) prompt and settings below. No image generation has started.', 'Unable to prepare the Render Studio task.', autoExecute);
     } catch (error) {
       setTaskError(error instanceof Error ? error.message : 'Unable to prepare the Render Studio task.');
     }
@@ -851,10 +870,10 @@ export const JinkyCreativeRoutePlanner: React.FC<{ initialBrief: string; project
     }
   };
 
-  const prepareGifStoryPanelTask = async () => {
+  const prepareGifStoryPanelTask = async (autoExecute = false) => {
     try {
       const plan = createJinkyGifStoryPanelTaskPlan({ prompt: initialBrief });
-      await submitPreparedPlan(plan, 'Review the GIF Maker still-panel prompt and settings below. No generation has started; animation/export remain native GIF Maker workflows.', 'Unable to prepare the GIF Story still-panel task.');
+      await submitPreparedPlan(plan, 'Review the GIF Maker still-panel prompt and settings below. No generation has started; animation/export remain native GIF Maker workflows.', 'Unable to prepare the GIF Story still-panel task.', autoExecute);
     } catch (error) {
       setTaskError(error instanceof Error ? error.message : 'Unable to prepare the GIF Story still-panel task.');
     }
@@ -945,11 +964,15 @@ export const JinkyCreativeRoutePlanner: React.FC<{ initialBrief: string; project
   useEffect(() => {
     const task = autoPrepareTask ?? (autoPrepareImage ? 'image-generation' : null);
     if (!task || !initialBrief.trim()) return;
-    if (task === 'render-studio-image') void prepareRenderStudioTask();
-    else if (task === 'gif-story-panel') void prepareGifStoryPanelTask();
+    if (autoRunTriggeredRef.current) return;
+    autoRunTriggeredRef.current = true;
+    const isDirectImageTask = task === 'image-generation' || task === 'render-studio-image' || task === 'gif-story-panel';
+    const shouldAutoRun = autoRunDirectImage && isDirectImageTask;
+    if (task === 'render-studio-image') void prepareRenderStudioTask(shouldAutoRun);
+    else if (task === 'gif-story-panel') void prepareGifStoryPanelTask(shouldAutoRun);
     else if (task === 'music-generation') void prepareMusicGenTask();
-    else void prepareImageTask();
-  }, [autoPrepareImage, autoPrepareTask, initialBrief]);
+    else void prepareImageTask(shouldAutoRun);
+  }, [autoPrepareImage, autoPrepareTask, autoRunDirectImage, initialBrief]);
 
   const prepareInpaintTask = async () => {
     try {
@@ -1825,7 +1848,7 @@ export const JinkyCreativeRoutePlanner: React.FC<{ initialBrief: string; project
           <textarea id={`jinky-image-step-${index}`} value={prompt} maxLength={6000} disabled={taskBusy || Boolean(prepared)} onChange={event => setGenerationPrompts(current => current.map((value, itemIndex) => itemIndex === index ? event.target.value : value))} className="w-full rounded bg-[#0B0F15] p-2 text-[10px] text-slate-200 disabled:opacity-60" rows={2} />
         </div>)}
       </div>
-      {!prepared && <button type="button" disabled={taskBusy || !brief.trim() || generationPrompts.some(prompt => !prompt.trim())} onClick={prepareImageTask} className="rounded border border-sky-700 px-2 py-1 text-[10px] text-sky-100 disabled:opacity-40">{taskBusy ? 'Preparing…' : 'Prepare generation for approval'}</button>}
+      {!prepared && <button type="button" disabled={taskBusy || !brief.trim() || generationPrompts.some(prompt => !prompt.trim())} onClick={() => void prepareImageTask(false)} className="rounded border border-sky-700 px-2 py-1 text-[10px] text-sky-100 disabled:opacity-40">{taskBusy ? 'Preparing…' : 'Prepare generation for approval'}</button>}
       <details className="rounded border border-slate-700/80 bg-[#0B0F15]/60 p-2">
         <summary className="cursor-pointer text-[10px] font-semibold text-slate-200">Inpaint with two exact shared asset versions</summary>
         <p className="mt-1 text-[10px] text-slate-400">Pins one source image (PNG/JPEG/WebP) and one PNG mask asset from the Shared Creative Asset Registry. Rights remain Unverified until audited.</p>

@@ -182,6 +182,7 @@ interface JinkyUiPreferences {
   useWebSearch: boolean;
   enableThinking: boolean;
   autoPreview: boolean;
+  autoRunImages: boolean;
   autoRunGodot: boolean;
   launchCtxSize: 2048 | 4096 | 8192 | 16384;
   launchGpuLayers: number;
@@ -205,6 +206,7 @@ const DEFAULT_JINKY_UI_PREFERENCES: JinkyUiPreferences = {
   useWebSearch: false,
   enableThinking: false,
   autoPreview: true,
+  autoRunImages: true,
   autoRunGodot: true,
   launchCtxSize: 8192,
   launchGpuLayers: 28,
@@ -233,6 +235,7 @@ function readStoredJinkyUiPreferences(): { values: JinkyUiPreferences; persisted
       useWebSearch: typeof value.useWebSearch === 'boolean' ? value.useWebSearch : DEFAULT_JINKY_UI_PREFERENCES.useWebSearch,
       enableThinking: typeof value.enableThinking === 'boolean' ? value.enableThinking : DEFAULT_JINKY_UI_PREFERENCES.enableThinking,
       autoPreview: typeof value.autoPreview === 'boolean' ? value.autoPreview : DEFAULT_JINKY_UI_PREFERENCES.autoPreview,
+      autoRunImages: typeof value.autoRunImages === 'boolean' ? value.autoRunImages : DEFAULT_JINKY_UI_PREFERENCES.autoRunImages,
       autoRunGodot: typeof value.autoRunGodot === 'boolean' ? value.autoRunGodot : DEFAULT_JINKY_UI_PREFERENCES.autoRunGodot,
       launchCtxSize: value.launchCtxSize === 2048 || value.launchCtxSize === 4096 || value.launchCtxSize === 8192 || value.launchCtxSize === 16384 ? value.launchCtxSize : DEFAULT_JINKY_UI_PREFERENCES.launchCtxSize,
       launchGpuLayers: typeof value.launchGpuLayers === 'number' && Number.isInteger(value.launchGpuLayers) ? Math.max(0, Math.min(40, value.launchGpuLayers)) : DEFAULT_JINKY_UI_PREFERENCES.launchGpuLayers,
@@ -692,6 +695,7 @@ export const JinkyServiceWorkspace: React.FC = () => {
   const [showJumpToLatest, setShowJumpToLatest] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [autoPreview, setAutoPreview] = useState(storedPreferences.values.autoPreview);
+  const [autoRunImages, setAutoRunImages] = useState(storedPreferences.values.autoRunImages);
   const [autoRunGodot, setAutoRunGodot] = useState(storedPreferences.values.autoRunGodot);
   const [godotRunStates, setGodotRunStates] = useState<Record<string, {
     status: 'running' | 'ok' | 'error' | 'unavailable';
@@ -1525,6 +1529,7 @@ export const JinkyServiceWorkspace: React.FC = () => {
         useWebSearch,
         enableThinking,
         autoPreview,
+        autoRunImages,
         autoRunGodot,
         launchCtxSize,
         launchGpuLayers,
@@ -1538,7 +1543,7 @@ export const JinkyServiceWorkspace: React.FC = () => {
     }
   }, [
     jobMode, intentSetting, profileSetting, attachWorkspaceFiles, includeHistory, historyLimit,
-    responseLength, responseStyle, humourLevel, useWebSearch, enableThinking, autoPreview, autoRunGodot, launchCtxSize,
+    responseLength, responseStyle, humourLevel, useWebSearch, enableThinking, autoPreview, autoRunImages, autoRunGodot, launchCtxSize,
     launchGpuLayers, launchCpuThreads, launchFlashAttn, launchMmprojPath,
   ]);
 
@@ -2608,7 +2613,7 @@ export const JinkyServiceWorkspace: React.FC = () => {
         return;
       }
     }
-    const autonomousRoute = !options.patchRequestedOverride ? resolveJinkyAutonomousRoute(jobMode, rawPromptText) : null;
+    const autonomousRoute = !options.patchRequestedOverride && !options.continueMessageId ? resolveJinkyAutonomousRoute(jobMode, rawPromptText) : null;
     const directCreativeJob = autonomousRoute?.directJob ?? null;
     if (autonomousRoute?.kind === 'computer-use' && !generating && !pendingPatch) {
       cancelVoiceOutput();
@@ -2731,21 +2736,34 @@ export const JinkyServiceWorkspace: React.FC = () => {
     }
     if (directCreativeJob && !generating && !pendingPatch) {
       cancelVoiceOutput();
+      const isAutoImageJob = autoRunImages && (directCreativeJob === 'image-generation' || directCreativeJob === 'render-studio-image' || directCreativeJob === 'gif-story-panel');
       const routeMeta: Record<JinkyDirectCreativeJob, { studio: string; content: string; notice: string }> = {
         'image-generation': {
           studio: 'Image Studio',
-          content: 'Routed directly to Image Studio. Review the prepared image task below; generation will not start until you approve it.',
-          notice: 'Image Studio selected automatically. Review and approve the task before generation.',
+          content: isAutoImageJob
+            ? 'Routed directly to Image Studio. Starting image generation automatically (Auto-run images is enabled).'
+            : 'Routed directly to Image Studio. Review the prepared image task below; generation will not start until you approve it.',
+          notice: isAutoImageJob
+            ? 'Image Studio started automatically.'
+            : 'Image Studio selected automatically. Review and approve the task before generation.',
         },
         'render-studio-image': {
           studio: 'Jinkymark Render Studio (SD WebUI Forge)',
-          content: 'Routed directly to Jinkymark Render Studio (SD WebUI Forge). Review the prepared prompt-only txt2img task below; generation will not start until you approve it.',
-          notice: 'Jinkymark Render Studio selected automatically. Review and approve the task before generation.',
+          content: isAutoImageJob
+            ? 'Routed directly to Jinkymark Render Studio (SD WebUI Forge). Starting txt2img generation automatically (Auto-run images is enabled).'
+            : 'Routed directly to Jinkymark Render Studio (SD WebUI Forge). Review the prepared prompt-only txt2img task below; generation will not start until you approve it.',
+          notice: isAutoImageJob
+            ? 'Jinkymark Render Studio started automatically.'
+            : 'Jinkymark Render Studio selected automatically. Review and approve the task before generation.',
         },
         'gif-story-panel': {
           studio: 'GIF Maker / GIF Story (still panel)',
-          content: 'Routed directly to GIF Maker / GIF Story for a single still panel PNG. Review the prepared task below; generation will not start until you approve it. Animation and export remain native GIF Maker workflows.',
-          notice: 'GIF Story still-panel task prepared. Review and approve before generation.',
+          content: isAutoImageJob
+            ? 'Routed directly to GIF Maker / GIF Story. Starting still-panel generation automatically (Auto-run images is enabled).'
+            : 'Routed directly to GIF Maker / GIF Story for a single still panel PNG. Review the prepared task below; generation will not start until you approve it. Animation and export remain native GIF Maker workflows.',
+          notice: isAutoImageJob
+            ? 'GIF Story still-panel generation started automatically.'
+            : 'GIF Story still-panel task prepared. Review and approve before generation.',
         },
         'music-generation': {
           studio: 'Music Studio (cached MusicGen Small)',
@@ -4671,6 +4689,7 @@ export const JinkyServiceWorkspace: React.FC = () => {
                         knowledgeContext={plannerKnowledgeContextRef.current.get(message.id) ?? ''}
                         projectId={activeProject?.id}
                         autoPrepareTask={message.creativeTask ?? null}
+                        autoRunDirectImage={autoRunImages}
                         autoProposeDag={Boolean(message.autoProposeDag)}
                         autonomousRoute={message.autonomousRoute ?? null}
                         autoPrepareCua={Boolean(message.autoPrepareCua)}
@@ -4681,7 +4700,7 @@ export const JinkyServiceWorkspace: React.FC = () => {
                           const conversationSummary = jobId ? `${summary} Saved task record: ${jobId}.` : summary;
                            plannerKnowledgeContextRef.current.delete(message.id);
                           setMessages(current => current.map(item => item.id === message.id
-                            ? { ...item, content: conversationSummary, autoProposeDag: false, autoPrepareCua: false }
+                            ? { ...item, content: conversationSummary, creativeTask: undefined, autoProposeDag: false, autoPrepareCua: false }
                             : item));
                           recordActivity(routeKind === 'computer-use' ? 'Computer Use finished' : 'Autonomous task completed', jobId ? `Saved task record ${jobId}.` : summary, 'success');
                           if (activeProject && activeProjectSessionId) {
@@ -4704,7 +4723,7 @@ export const JinkyServiceWorkspace: React.FC = () => {
                             ? `Computer Use could not start or complete: ${failure}`
                             : `The approved task could not be completed: ${failure}`;
                           setMessages(current => current.map(item => item.id === message.id
-                            ? { ...item, content: conversationSummary, autoProposeDag: false, autoPrepareCua: false }
+                            ? { ...item, content: conversationSummary, creativeTask: undefined, autoProposeDag: false, autoPrepareCua: false }
                             : item));
                           recordActivity(routeKind === 'computer-use' ? 'Computer Use failed' : 'Autonomous task failed', failure, 'error');
                           if (activeProject && activeProjectSessionId) {
@@ -5389,6 +5408,18 @@ export const JinkyServiceWorkspace: React.FC = () => {
                     <InfoTooltip
                       label="Auto-open Live App Preview"
                       description="Automatically opens single-file HTML, HTML+CSS/JS, or SVG output in the sandboxed Live App Preview panel as soon as Jinky finishes responding."
+                    />
+                  </label>
+                  <label className="inline-flex items-center gap-1.5 text-[10px] text-slate-400">
+                    <input
+                      type="checkbox"
+                      checked={autoRunImages}
+                      onChange={(event) => setAutoRunImages(event.target.checked)}
+                    />
+                    <span>Auto-run images</span>
+                    <InfoTooltip
+                      label="Auto-run Direct Image Generation"
+                      description="Skips the manual Approve and run click for direct single-image generation (Image Studio, Render Studio, and GIF Story still panels) and uses your saved RAM/VRAM override setting. Never auto-runs Computer Use, file edits, or multi-step DAGs."
                     />
                   </label>
                   <label className="inline-flex items-center gap-1.5 text-[10px] text-slate-400">
