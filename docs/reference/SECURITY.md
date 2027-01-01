@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-Security reports should identify the affected PanelForge commit, release or file path. The project is actively developed; no formal long-term support schedule is currently promised.
+Security reports should identify the affected JinkyGen AI commit, release or file path. The project is actively developed; no formal long-term support schedule is currently promised.
 
 ## Reporting a vulnerability
 
