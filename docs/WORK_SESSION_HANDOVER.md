@@ -1,3 +1,25 @@
+## 255. VID-14 Hardware-Aware Local Model Fit & Crosswalk Sync (v1.6.595, 2026-12-31)
+
+- **Status:** `COMPLETED & VERIFIED (Linux runtime / TypeScript / Vite / node:test)` — Windows GPU visual check pending user restart.
+- **Changes implemented:**
+  1. **`src/utils/jinkyModelFit.ts` (new):** Pure helper extracting GGUF quantisation tags (`parseGgufQuantTag`, including full K-quant suffixes like `Q4_K_M`), explaining speed/memory vs quality trade-offs (`describeGgufQuantTradeoff`), and truthfully comparing measured `modelSizeBytes` + 1.5 GiB headroom against measured RAM and (when available) `nvidia-smi` VRAM (`assessLocalModelFit` → `Fits VRAM`, `Fits VRAM (busy)`, `Partial offload`, `Fits RAM (no GPU info)`, `Exceeds RAM`, or `Size unknown` / `Hardware unavailable`).
+  2. **`server.ts` (`/api/jinky/status`):** Added 10s-cached read-only `getJinkyHardwareFitSnapshot()` reusing `probeJinkyNvidiaGpu()` + `os.totalmem()/freemem()`, attached as `hardwareFit` on status responses.
+  3. **`src/components/jinky/JinkyServiceWorkspace.tsx`:** Appended fit badges to Local GGUF Model Selector `<option>` items and added a compact **Hardware fit** panel beneath the selected model showing measured fit, quant tag, headroom note, and context/vision projector disclaimer.
+  4. **`tests/jinky-model-fit.test.ts` (new):** Unit tests covering quant parsing, trade-off text, VRAM fit, busy VRAM, partial offload, exceeds RAM, no-GPU fallback, missing size, and exact boundary behavior.
+  5. **`docs/project/JINKY_JARVIS_VIDEO_FEATURE_CROSSWALK.md`:** Synced stale rows (`VID-02`, `VID-09`, `VID-11`, `VID-12`, `VID-14`) and `VID-13` routing status to match verified code and test evidence while keeping real Windows/device/OAuth acceptance clearly marked pending.
+- **Validation evidence:**
+  - `npx tsx --test tests/jinky-model-fit.test.ts tests/jinky-hardware-profile.test.ts` → **PASS (7/7)**
+  - `compile_applet` (Vite production build) → **PASS**
+  - `lint_applet` (`tsc --noEmit`) → **PASS**
+  - Python check run earlier in turn: `gif_ffmpeg_engine_test.py` passed (`9 ok, 1 Windows skip`); `voice_generator_backend_test.py` had 3 errors solely because `numpy` is not installed in the Linux container (`4 ok`).
+- **Remaining work (requires live Windows PC, real user accounts, or hardware — cannot be completed inside this Linux container):**
+  1. Push & restart PanelForge on Windows (`C:\PanelForge`).
+  2. Visual & live interaction checks: 3D Second Brain pop-up grid/particles/bloom, Hardware Fit badge on RTX 3070 Ti, local Faster-Whisper STT / Kokoro TTS / echo grace, camera & screen share, voice-directed GGUF switch, DOCX invoice opened in Word/LibreOffice, Music Studio worker launch.
+  3. External integrations (only if you want them connected): live Google Calendar / Gmail / Drive OAuth (not just `.ics` snapshots).
+  4. Studio/engine Windows acceptance: C2C UE 5.9 **Build PBR Map** / `.exe`, Video Studio ComfyUI/Wan renders, Voice Generator Bark/XTTS, Unified AudioDeck, StreamInject FFmpeg Fontconfig render, and real CUA desktop workflow.
+  5. Optional repo/licence audit pass (`scripts/audit-licenses.mjs` / `MODEL_AND_ENGINE_LICENSES.md`).
+- **In progress:** None. All code-side tasks in this session are complete and verified.
+
 ## 254. Full-Suite Test Fixes, Music Worker Path & Dead Code Cleanup (v1.6.594, 2026-12-31)
 
 - **Status:** `COMPLETED & VERIFIED (Linux runtime / TypeScript / Vite / node:test)` — full **790/790** Node/TS test suite passing.

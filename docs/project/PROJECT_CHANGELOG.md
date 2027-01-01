@@ -1,3 +1,12 @@
+## v1.6.595 — 2026-12-31 — VID-14 hardware-aware local model fit & crosswalk sync
+
+- **Truthful local model fit (`src/utils/jinkyModelFit.ts`, `server.ts`, `src/components/jinky/JinkyServiceWorkspace.tsx`):** Added `parseGgufQuantTag`, `describeGgufQuantTradeoff`, and `assessLocalModelFit`, wired a 10s-cached read-only `nvidia-smi` + `os.totalmem()/freemem()` `hardwareFit` snapshot into `/api/jinky/status`, and displayed measured fit badges (`Fits VRAM`, `Fits VRAM (busy)`, `Partial offload`, `Exceeds RAM`, or honest unavailable state) plus quantisation and context/vision overhead notes inside Jinky's Local GGUF Model Selector.
+- **Crosswalk sync (`docs/project/JINKY_JARVIS_VIDEO_FEATURE_CROSSWALK.md`):** Updated stale `VID-02`, `VID-09`, `VID-11`, `VID-12`, `VID-13`, and `VID-14` status rows to match verified code and test evidence while keeping live Windows/device/OAuth acceptance clearly marked pending.
+- **Tests (`tests/jinky-model-fit.test.ts`):** Added unit coverage for quant parsing (including `Q4_K_M`, `IQ4_XS`, `Q8_0`, `BF16`), trade-off explanations, and all fit tiers/boundaries.
+- **Affected files:** `src/utils/jinkyModelFit.ts` (new), `tests/jinky-model-fit.test.ts` (new), `server.ts`, `src/components/jinky/JinkyServiceWorkspace.tsx`, `docs/project/JINKY_JARVIS_VIDEO_FEATURE_CROSSWALK.md`, `docs/WORK_SESSION_HANDOVER.md`, `docs/project/PROJECT_CHANGELOG.md`, `docs/project/PHASE_DELIVERY_LOG.md`, `docs/history/INDEX.md`.
+- **Dependencies:** No dependencies added, removed, or upgraded.
+- **Validation:** `tests/jinky-model-fit.test.ts` + `tests/jinky-hardware-profile.test.ts` PASS (7/7), `compile_applet` PASS, `lint_applet` (`tsc --noEmit`) PASS.
+
 ## v1.6.594 — 2026-12-31 — Fix full-suite routing bugs, Music Studio worker path & Second Brain dead code
 
 - **Routing fixes (`src/utils/jinky-direct-job-routing.ts`):**

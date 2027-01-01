@@ -1,3 +1,9 @@
+## v1.6.595 — VID-14 hardware-aware local model fit & crosswalk sync (2026-12-31)
+
+- Wired a 10s-cached read-only `nvidia-smi` VRAM + system RAM snapshot into `/api/jinky/status` and surfaced honest fit badges and GGUF quantisation trade-off explanations in Jinky's Local GGUF Model Selector; synced stale `JINKY_JARVIS_VIDEO_FEATURE_CROSSWALK.md` status cells and added `tests/jinky-model-fit.test.ts`.
+- **Affected files (local pending batch):** `src/utils/jinkyModelFit.ts`, `tests/jinky-model-fit.test.ts`, `server.ts`, `src/components/jinky/JinkyServiceWorkspace.tsx`, `docs/project/JINKY_JARVIS_VIDEO_FEATURE_CROSSWALK.md`, `docs/WORK_SESSION_HANDOVER.md`, `docs/project/PROJECT_CHANGELOG.md`, `docs/project/PHASE_DELIVERY_LOG.md`, `docs/history/INDEX.md`.
+- **Validation:** `tests/jinky-model-fit.test.ts` + `tests/jinky-hardware-profile.test.ts` (7/7 passed), `compile_applet` (passed), `lint_applet` (passed). No dependencies changed.
+
 ## v1.6.594 — Full-suite routing fixes, Music Studio worker path & cleanup (2026-12-31)
 
 - Fixed two real routing bugs caught by running all 790 Node/TS tests (`what`/`when` calendar/meeting lookups and `set`/`remind` approval classification), added root fallback for `music-studio-engine.py` in `server/services/music-studio-services.ts`, aligned `tests/gif-maker-asset-registration.test.ts` to `path.resolve`, and removed dead `innerCardTargets` tracking in `JinkySecondBrainView.tsx`.

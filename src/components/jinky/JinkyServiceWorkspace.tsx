@@ -88,6 +88,7 @@ import {
   type JinkyResponseStyle,
   type JinkyHumourLevel,
 } from '../../utils/jinkyResponseStyle';
+import { assessLocalModelFit, type JinkyHardwareFitSnapshot } from '../../utils/jinkyModelFit';
 
 interface JinkyModelOption {
   path: string;
@@ -108,6 +109,7 @@ interface JinkyServiceStatus {
   modelSizeBytes?: number | null;
   modelsDir?: string;
   availableModels?: JinkyModelOption[];
+  hardwareFit?: JinkyHardwareFitSnapshot;
   selectedModelIsQwen3?: boolean;
   loadedModelName: string | null;
   apiUrl: string;
@@ -4137,15 +4139,41 @@ export const JinkyServiceWorkspace: React.FC = () => {
                 >
                   {status.availableModels.map((model) => {
                     const sizeText = formatGigabytes(model.sizeBytes);
+                    const fit = assessLocalModelFit(model.fileName, model.sizeBytes, status.hardwareFit);
+                    const fitText = fit.tier !== 'unavailable' ? ` · ${fit.shortLabel}` : '';
                     return (
                       <option key={model.path} value={model.path}>
-                        {model.fileName}{sizeText ? ` (${sizeText})` : ''}{model.hasMmprojMatch ? ' · vision projector' : ''}
+                        {model.fileName}{sizeText ? ` (${sizeText})` : ''}{fitText}{model.hasMmprojMatch ? ' · vision projector' : ''}
                       </option>
                     );
                   })}
                 </select>
               )}
               <div className="mt-1.5 break-all text-xs text-slate-200">{status?.modelPath ?? 'Checking…'}</div>
+              {(() => {
+                const activeFileName = selectedModelOption?.fileName ?? status?.modelName;
+                const activeSizeBytes = selectedModelOption?.sizeBytes ?? status?.modelSizeBytes;
+                if (!status?.modelExists && !selectedModelOption) return null;
+                const fit = assessLocalModelFit(activeFileName, activeSizeBytes, status?.hardwareFit);
+                const toneClass = fit.tier === 'fits-vram'
+                  ? (fit.fitsFreeVramNow === false
+                    ? 'border-amber-700/50 bg-amber-950/20 text-amber-200'
+                    : 'border-emerald-700/40 bg-emerald-950/20 text-emerald-200')
+                  : fit.tier === 'partial-offload'
+                    ? 'border-amber-700/40 bg-amber-950/15 text-amber-200'
+                    : fit.tier === 'exceeds-ram'
+                      ? 'border-red-700/50 bg-red-950/20 text-red-200'
+                      : 'border-slate-700/60 bg-slate-900/40 text-slate-300';
+                return (
+                  <div className={`mt-1.5 rounded border p-2 text-[10px] leading-relaxed ${toneClass}`}>
+                    <div className="font-medium">
+                      Hardware fit: {fit.shortLabel}{fit.quantTag ? ` · ${fit.quantTag}` : ''}
+                    </div>
+                    <div className="mt-0.5">{fit.detail}</div>
+                    <div className="mt-0.5 opacity-85">{fit.quantSummary} Context size and any vision projector add extra VRAM.</div>
+                  </div>
+                );
+              })()}
               {selectedModelSupportsVision && !selectedModelOption?.hasMmprojMatch && (
                 <div role="status" className="mt-1 rounded border border-amber-700/50 bg-amber-950/20 p-2 text-[10px] text-amber-200">
                   No compatible vision projector filename match was detected for this model. Projector discovery scans the models folder and up to three nested folder levels; you can also select a detected projector manually under Launch Profile &amp; Vision.

@@ -45,6 +45,8 @@ import { registerJinkyBlenderMcpServices } from './server/services/jinky-blender
 import { registerJinkyC2cPipelineServices } from './server/services/jinky-c2c-pipeline.ts';
 import { registerJinkyRepairLoopServices } from './server/services/jinky-repair-loop.ts';
 import { registerVideoStudioServices } from './server/services/video-studio-services.ts';
+import { probeJinkyNvidiaGpu, type JinkyGpuProbeResult } from './server/services/jinky-hardware-profile.ts';
+import type { JinkyHardwareFitSnapshot } from './src/utils/jinkyModelFit.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -1621,10 +1623,33 @@ async function probeJinkyContextTelemetry(host: string, port: number): Promise<J
   };
 }
 
+const JINKY_GPU_CACHE_TTL_MS = 10_000;
+let jinkyGpuProbeCache: { checkedAt: number; result: JinkyGpuProbeResult } | null = null;
+
+async function getJinkyHardwareFitSnapshot(): Promise<JinkyHardwareFitSnapshot> {
+  const now = Date.now();
+  if (!jinkyGpuProbeCache || now - jinkyGpuProbeCache.checkedAt >= JINKY_GPU_CACHE_TTL_MS) {
+    const result = await probeJinkyNvidiaGpu();
+    jinkyGpuProbeCache = { checkedAt: now, result };
+  }
+  const gpu = jinkyGpuProbeCache.result;
+  return {
+    ramTotalBytes: os.totalmem(),
+    ramFreeBytes: os.freemem(),
+    gpuName: gpu.available ? gpu.name : null,
+    vramTotalMb: gpu.available ? gpu.vramTotalMb : null,
+    vramFreeMb: gpu.available ? gpu.vramFreeMb : null,
+    gpuSource: gpu.source,
+  };
+}
+
 async function getJinkyStatus() {
   const config = getJinkyConfig();
   const processRunning = Boolean(jinkyProcessState && jinkyProcessState.exitCode === null);
-  const ready = await probeJinkyApi();
+  const [ready, hardwareFit] = await Promise.all([
+    probeJinkyApi(),
+    getJinkyHardwareFitSnapshot(),
+  ]);
   let loadedModelName: string | null = null;
   let contextTelemetry: JinkyContextTelemetry | null = null;
   if (ready) {
@@ -1660,6 +1685,7 @@ async function getJinkyStatus() {
       ...model,
       hasMmprojMatch: Boolean(findMatchingMmprojForModel(model.fileName, config.availableMmprojModels)),
     })),
+    hardwareFit,
     selectedModelIsQwen3: isQwen3ModelIdentifier(activeIdentifier),
     loadedModelName,
     apiUrl: `http://${config.host}:${config.port}`,
