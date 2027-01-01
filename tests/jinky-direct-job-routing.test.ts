@@ -320,5 +320,32 @@ test('promptRequestsCloseSecondBrain matches hands-free close phrases', async ()
   assert.equal(promptRequestsCloseSecondBrain("don't close second brain"), false);
 });
 
+test('hands-free puzzle helpers handle Chrome/browser open in-app, STT variants, stop commands, and safe URL validation', async () => {
+  const {
+    resolveInAppPuzzleOpenRequest,
+    promptRequestsPuzzleSolve,
+    promptRequestsStopAction,
+    validateSafePreviewUrl,
+  } = await import('../src/utils/jinky-direct-job-routing.ts');
 
+  assert.deepEqual(resolveInAppPuzzleOpenRequest('Open puzzle.html in Chrome'), { pieceCount: 24, url: '/puzzle.html?n=24' });
+  assert.deepEqual(resolveInAppPuzzleOpenRequest('open a 48 piece puzzle in my browser'), { pieceCount: 48, url: '/puzzle.html?n=48' });
+  assert.equal(resolveInAppPuzzleOpenRequest("don't open puzzle.html"), null);
 
+  assert.equal(promptRequestsPuzzleSolve('sold it'), true);
+  assert.equal(promptRequestsPuzzleSolve('auto solve'), true);
+  assert.equal(promptRequestsPuzzleSolve('solve'), true);
+  assert.equal(promptRequestsPuzzleSolve("don't sold it"), false);
+
+  assert.equal(promptRequestsStopAction('stop'), true);
+  assert.equal(promptRequestsStopAction('stop solving'), true);
+  assert.equal(promptRequestsStopAction('emergency stop'), true);
+  assert.equal(promptRequestsStopAction('abort'), true);
+  assert.equal(promptRequestsStopAction('stop by the shop later and tell me about it'), false);
+
+  assert.equal(validateSafePreviewUrl('/puzzle.html?n=24'), '/puzzle.html?n=24');
+  assert.equal(validateSafePreviewUrl('https://example.com/page'), 'https://example.com/page');
+  assert.equal(validateSafePreviewUrl('//evil.example/path'), null);
+  assert.equal(validateSafePreviewUrl('javascript:alert(1)'), null);
+  assert.equal(validateSafePreviewUrl('data:text/html,<script>alert(1)</script>'), null);
+});

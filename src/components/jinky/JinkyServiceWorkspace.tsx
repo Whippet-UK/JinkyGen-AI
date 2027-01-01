@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Activity, AppWindow, Bot, Brain, Calendar, Camera, Check, ChevronDown, Monitor, ChevronRight, CircleStop, Clock, Copy, Cpu, ExternalLink, Eye, Globe, HelpCircle, ImagePlus, Mic, MicOff, Play, Radio, RefreshCw, Send, Square, Trash2, Volume2, VolumeX, X } from 'lucide-react';
-import { JinkyCodePreviewPanel, extractPreviewArtifact } from './JinkyCodePreviewPanel';
+import { JinkyCodePreviewPanel, extractPreviewArtifact, type PreviewCommand } from './JinkyCodePreviewPanel';
 import { JinkyCreativeRoutePlanner } from './JinkyCreativeRoutePlanner';
 import { JinkyPhotoEditCard } from './JinkyPhotoEditCard';
 import {
@@ -61,7 +61,9 @@ import {
   promptRequestsDesktopPuzzleSolve,
   promptRequestsPuzzleSolve,
   promptRequestsSecondBrain,
+  promptRequestsStopAction,
   resolveDirectPuzzleOpenRequest,
+  resolveInAppPuzzleOpenRequest,
   resolveJinkyAutonomousRoute,
   type JinkyAutonomousRoute,
   type JinkyDirectCreativeJob,
@@ -195,6 +197,7 @@ interface JinkyUiPreferences {
   autoPreview: boolean;
   autoRunImages: boolean;
   autoRunGodot: boolean;
+  autoRunActions: boolean;
   launchCtxSize: 2048 | 4096 | 8192 | 16384;
   launchGpuLayers: number;
   launchCpuThreads: number;
@@ -219,6 +222,7 @@ const DEFAULT_JINKY_UI_PREFERENCES: JinkyUiPreferences = {
   autoPreview: true,
   autoRunImages: true,
   autoRunGodot: true,
+  autoRunActions: true,
   launchCtxSize: 8192,
   launchGpuLayers: 28,
   launchCpuThreads: 6,
@@ -248,6 +252,7 @@ function readStoredJinkyUiPreferences(): { values: JinkyUiPreferences; persisted
       autoPreview: typeof value.autoPreview === 'boolean' ? value.autoPreview : DEFAULT_JINKY_UI_PREFERENCES.autoPreview,
       autoRunImages: typeof value.autoRunImages === 'boolean' ? value.autoRunImages : DEFAULT_JINKY_UI_PREFERENCES.autoRunImages,
       autoRunGodot: typeof value.autoRunGodot === 'boolean' ? value.autoRunGodot : DEFAULT_JINKY_UI_PREFERENCES.autoRunGodot,
+      autoRunActions: typeof value.autoRunActions === 'boolean' ? value.autoRunActions : DEFAULT_JINKY_UI_PREFERENCES.autoRunActions,
       launchCtxSize: value.launchCtxSize === 2048 || value.launchCtxSize === 4096 || value.launchCtxSize === 8192 || value.launchCtxSize === 16384 ? value.launchCtxSize : DEFAULT_JINKY_UI_PREFERENCES.launchCtxSize,
       launchGpuLayers: typeof value.launchGpuLayers === 'number' && Number.isInteger(value.launchGpuLayers) ? Math.max(0, Math.min(40, value.launchGpuLayers)) : DEFAULT_JINKY_UI_PREFERENCES.launchGpuLayers,
       launchCpuThreads: typeof value.launchCpuThreads === 'number' && Number.isInteger(value.launchCpuThreads) ? Math.max(2, Math.min(12, value.launchCpuThreads)) : DEFAULT_JINKY_UI_PREFERENCES.launchCpuThreads,
@@ -710,6 +715,9 @@ export const JinkyServiceWorkspace: React.FC = () => {
   const [autoPreview, setAutoPreview] = useState(storedPreferences.values.autoPreview);
   const [autoRunImages, setAutoRunImages] = useState(storedPreferences.values.autoRunImages);
   const [autoRunGodot, setAutoRunGodot] = useState(storedPreferences.values.autoRunGodot);
+  const [autoRunActions, setAutoRunActions] = useState(storedPreferences.values.autoRunActions);
+  const [previewCommand, setPreviewCommand] = useState<PreviewCommand | null>(null);
+  const [isPuzzleSolving, setIsPuzzleSolving] = useState(false);
   const [godotRunStates, setGodotRunStates] = useState<Record<string, {
     status: 'running' | 'ok' | 'error' | 'unavailable';
     runId?: string;
@@ -749,7 +757,10 @@ export const JinkyServiceWorkspace: React.FC = () => {
     activeStream?.getTracks().forEach((track) => track.stop());
   }, []);
 
-  useEffect(() => { setLiveSimulationState(null); }, [previewMessageId]);
+  useEffect(() => {
+    setLiveSimulationState(null);
+    setIsPuzzleSolving(false);
+  }, [previewMessageId]);
   useEffect(() => {
     try { localStorage.setItem(JINKY_SIMULATION_SHELF_KEY, JSON.stringify(savedSimulations)); }
     catch { setNotice('The simulation shelf could not be saved in browser storage. Remove an older or larger simulation and try again.'); }
@@ -800,6 +811,15 @@ export const JinkyServiceWorkspace: React.FC = () => {
   });
   const [voiceSettings, setVoiceSettings] = useState<VoiceUiSettings>(readStoredVoiceSettings);
   const [useMic, setUseMic] = useState(false);
+  useEffect(() => {
+    const onVisibilityChange = () => {
+      if (document.hidden && useMic) {
+        recordActivity('Voice listening paused in background tab', 'Keep Jinky open and use the in-app preview so voice commands keep working.', 'normal');
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => document.removeEventListener('visibilitychange', onVisibilityChange);
+  }, [useMic]);
   const [voiceStatus, setVoiceStatus] = useState<JinkyVoiceStatus | null>(null);
   const [voiceSpeaking, setVoiceSpeaking] = useState(false);
   const [voiceQueueStatus, setVoiceQueueStatus] = useState({ pendingSentences: 0, pendingCharacters: 0, synthesizing: false, processing: false });
@@ -1561,6 +1581,7 @@ export const JinkyServiceWorkspace: React.FC = () => {
         autoPreview,
         autoRunImages,
         autoRunGodot,
+        autoRunActions,
         launchCtxSize,
         launchGpuLayers,
         launchCpuThreads,
@@ -1573,7 +1594,7 @@ export const JinkyServiceWorkspace: React.FC = () => {
     }
   }, [
     jobMode, intentSetting, profileSetting, attachWorkspaceFiles, includeHistory, historyLimit,
-    responseLength, responseStyle, humourLevel, useWebSearch, enableThinking, autoPreview, autoRunImages, autoRunGodot, launchCtxSize,
+    responseLength, responseStyle, humourLevel, useWebSearch, enableThinking, autoPreview, autoRunImages, autoRunGodot, autoRunActions, launchCtxSize,
     launchGpuLayers, launchCpuThreads, launchFlashAttn, launchMmprojPath,
   ]);
 
@@ -2524,6 +2545,20 @@ export const JinkyServiceWorkspace: React.FC = () => {
       recordActivity('Voice command: clear memory', rawPromptText);
       return;
     }
+    if (promptRequestsStopAction(rawPromptText)) {
+      cancelVoiceOutput();
+      abortRef.current?.abort();
+      setPreviewCommand({ id: makeMessageId(), type: 'stop-solve' });
+      setIsPuzzleSolving(false);
+      void fetch('/api/jinky/cua/stop', { method: 'POST', cache: 'no-store' }).catch(() => undefined);
+      if (options.clearInput) setPrompt('');
+      setNotice('Stopped active Jinky actions.');
+      recordActivity('Action stopped by user', rawPromptText, 'normal');
+      if (voiceModeRef.current && speechQueueRef.current) {
+        speechQueueRef.current.enqueue('Stopped.', getActiveVoiceOverrides());
+      }
+      return;
+    }
     // Apply the same local knowledge and reusable prompt context to typed, voice,
     // and interrupted turns. Internal repair/retry prompts opt out via excludeHistory.
     let promptText = rawPromptText;
@@ -2647,12 +2682,15 @@ export const JinkyServiceWorkspace: React.FC = () => {
       }
     }
     const directPuzzleRequest = !options.patchRequestedOverride && !options.continueMessageId
-      ? resolveDirectPuzzleOpenRequest(rawPromptText)
+      ? (autoRunActions ? resolveInAppPuzzleOpenRequest(rawPromptText) : resolveDirectPuzzleOpenRequest(rawPromptText))
       : null;
     if (directPuzzleRequest && !generating && !pendingPatch) {
       cancelVoiceOutput();
       const loadedHtml = await loadPuzzleHtmlTemplate();
-      const replyText = `Opened the ${directPuzzleRequest.pieceCount}-piece jigsaw puzzle for you. Let me know if you want me to solve it.`;
+      const mentionedExternalBrowser = /\b(?:chrome|edge|firefox|browser)\b/i.test(rawPromptText);
+      const replyText = mentionedExternalBrowser
+        ? `Opened the ${directPuzzleRequest.pieceCount}-piece jigsaw puzzle right here in the in-app preview so you don't have to switch tabs and I can keep hearing your commands. Say "solve it" anytime.`
+        : `Opened the ${directPuzzleRequest.pieceCount}-piece jigsaw puzzle for you. Say "solve it" anytime and I'll solve it right here.`;
       const userMessage: ChatMessage = { id: makeMessageId(), role: 'user', content: rawPromptText };
       const assistantMessage: ChatMessage = {
         id: makeMessageId(),
@@ -2675,10 +2713,15 @@ export const JinkyServiceWorkspace: React.FC = () => {
       }
       setAutocompleteDismissed(false); setShowCommandsCard(false); setPatchRequestArmed(false);
       setPendingPatch(null); setMetrics(null); setError(null);
-      setNotice(loadedHtml ? `Opened ${directPuzzleRequest.url} in Live App Preview.` : `Puzzle link ready: ${directPuzzleRequest.url}`);
+      setNotice(loadedHtml ? `Opened ${directPuzzleRequest.url} in the in-app preview.` : `Puzzle link ready: ${directPuzzleRequest.url}`);
       recordActivity('Jigsaw puzzle opened', `${directPuzzleRequest.pieceCount} pieces (${directPuzzleRequest.url})`, loadedHtml ? 'success' : 'normal');
       if (voiceModeRef.current && speechQueueRef.current) {
-        speechQueueRef.current.enqueue(replyText, getActiveVoiceOverrides());
+        speechQueueRef.current.enqueue(
+          mentionedExternalBrowser
+            ? `Opened the ${directPuzzleRequest.pieceCount}-piece puzzle right here so I can keep hearing your commands.`
+            : `Opened the ${directPuzzleRequest.pieceCount}-piece jigsaw puzzle.`,
+          getActiveVoiceOverrides(),
+        );
       }
       if (loadedHtml && previewLayout.dockMode === 'bottom') {
         window.requestAnimationFrame(() => previewWrapperRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }));
@@ -2695,17 +2738,20 @@ export const JinkyServiceWorkspace: React.FC = () => {
       return;
     }
     const wantsPuzzleSolve = !options.patchRequestedOverride && !options.continueMessageId && promptRequestsPuzzleSolve(rawPromptText);
-    const recentPuzzleMessage = wantsPuzzleSolve
-      ? [...messages].reverse().slice(0, 10).find((msg) => msg.role === 'assistant' && msg.puzzlePreview) ?? null
+    const activePuzzleMessage = previewMessageId
+      ? messages.find((msg) => msg.id === previewMessageId && msg.puzzlePreview) ?? null
       : null;
-    const explicitPuzzleFallback = wantsPuzzleSolve && !recentPuzzleMessage && /\b(?:puzzle|jigsaw)\b/i.test(rawPromptText)
+    const recentPuzzleMessage = wantsPuzzleSolve
+      ? (activePuzzleMessage ?? [...messages].reverse().slice(0, 20).find((msg) => msg.role === 'assistant' && msg.puzzlePreview) ?? null)
+      : null;
+    const explicitPuzzleFallback = wantsPuzzleSolve && !recentPuzzleMessage
       ? { pieceCount: 24 as const, url: '/puzzle.html?n=24' }
       : null;
     const targetPuzzle = recentPuzzleMessage?.puzzlePreview ?? explicitPuzzleFallback;
     if (targetPuzzle && !generating && !pendingPatch) {
       cancelVoiceOutput();
       const { pieceCount, url } = targetPuzzle;
-      const wantsDesktopCua = promptRequestsDesktopPuzzleSolve(rawPromptText);
+      const wantsDesktopCua = promptRequestsDesktopPuzzleSolve(rawPromptText) && !autoRunActions;
       const userMessage: ChatMessage = { id: makeMessageId(), role: 'user', content: rawPromptText };
 
       if (wantsDesktopCua) {
@@ -2753,8 +2799,42 @@ export const JinkyServiceWorkspace: React.FC = () => {
 
       const loadedHtml = await loadPuzzleHtmlTemplate();
       const solvePreviewRequest: JinkyDirectPuzzleOpenRequest = { pieceCount, url, autoSolve: true };
+      const mentionedCuaOrBrowser = promptRequestsDesktopPuzzleSolve(rawPromptText);
+
+      // If this exact puzzle is already open in the in-app preview, command it live in-place
+      // with zero reload, zero approval prompt, and zero tab switch.
+      if (loadedHtml && activePuzzleMessage && activePuzzleMessage.puzzlePreview?.pieceCount === pieceCount) {
+        setPreviewCommand({ id: makeMessageId(), type: 'solve-puzzle', pieceCount });
+        setIsPuzzleSolving(true);
+        const replyText = mentionedCuaOrBrowser
+          ? `Solving the ${pieceCount}-piece jigsaw puzzle live right here in the in-app preview so you don't have to switch tabs and I can keep hearing you. Say "stop" anytime to halt.`
+          : `Solving the ${pieceCount}-piece jigsaw puzzle live right now. Say "stop" or click Stop anytime to halt.`;
+        const assistantMessage: ChatMessage = {
+          id: makeMessageId(),
+          role: 'assistant',
+          content: replyText,
+          puzzlePreview: activePuzzleMessage.puzzlePreview,
+        };
+        lastAssistantTurnIdRef.current = assistantMessage.id;
+        setMessages((current) => [...current, userMessage, assistantMessage].slice(-MAX_SAVED_MESSAGES));
+        if (options.clearInput) {
+          setPrompt('');
+          setPromptHistory((current) => [rawPromptText, ...current.filter((item) => item !== rawPromptText)].slice(0, 20));
+        }
+        setAutocompleteDismissed(false); setShowCommandsCard(false); setPatchRequestArmed(false);
+        setPendingPatch(null); setMetrics(null); setError(null);
+        setNotice(`Solving ${pieceCount}-piece puzzle live in the in-app preview.`);
+        recordActivity('Jigsaw puzzle auto-solve started (in-place)', `${pieceCount} pieces (${url})`, 'success');
+        if (voiceModeRef.current && speechQueueRef.current) {
+          speechQueueRef.current.enqueue(`Solving the ${pieceCount}-piece puzzle live right now.`, getActiveVoiceOverrides());
+        }
+        return;
+      }
+
       const replyText = loadedHtml
-        ? `Solving the ${pieceCount}-piece jigsaw puzzle in the preview now. (Want me to drag pieces on your desktop instead? Click "Open in browser tab" and say "solve it with computer use".)`
+        ? (mentionedCuaOrBrowser
+          ? `Solving the ${pieceCount}-piece jigsaw puzzle live right here in the in-app preview so you can watch and keep talking to me without switching tabs. Say "stop" anytime to halt.`
+          : `Solving the ${pieceCount}-piece jigsaw puzzle in the in-app preview now. Say "stop" or click Stop anytime to halt.`)
         : `Ready to solve the ${pieceCount}-piece puzzle at ${url}, but the preview template could not be loaded.`;
       const assistantMessage: ChatMessage = {
         id: makeMessageId(),
@@ -2770,6 +2850,7 @@ export const JinkyServiceWorkspace: React.FC = () => {
       ].slice(-MAX_SAVED_MESSAGES));
       if (loadedHtml) {
         setPreviewMessageId(assistantMessage.id);
+        setIsPuzzleSolving(true);
       }
       if (options.clearInput) {
         setPrompt('');
@@ -4937,6 +5018,7 @@ export const JinkyServiceWorkspace: React.FC = () => {
                         autoProposeDag={Boolean(message.autoProposeDag)}
                         autonomousRoute={message.autonomousRoute ?? null}
                         autoPrepareCua={Boolean(message.autoPrepareCua)}
+                        autoRunCua={autoRunActions}
                         onTaskStarted={() => setTaskHistoryRefreshToken(value => value + 1)}
                         onTaskComplete={(summary, jobId) => {
                           setTaskHistoryRefreshToken(value => value + 1);
@@ -5688,6 +5770,18 @@ export const JinkyServiceWorkspace: React.FC = () => {
                       description="Whenever Jinky finishes a ```gdscript reply, PanelForge creates a Godot 4.8 project (project.godot with WASD/Arrow Input Maps, Main.tscn matching the script's extends node type, and main.gd), runs Godot --check-only with --log-file, and launches the game window if it passes."
                     />
                   </label>
+                  <label className="inline-flex items-center gap-1.5 text-[10px] text-emerald-300/90">
+                    <input
+                      type="checkbox"
+                      checked={autoRunActions}
+                      onChange={(event) => setAutoRunActions(event.target.checked)}
+                    />
+                    <span>Hands-free actions</span>
+                    <InfoTooltip
+                      label="Hands-free Autonomous Mode"
+                      description="Runs routine actions right away (opening pages/puzzles in the in-app preview so voice stays active, solving puzzles live, and starting ready CUA sessions without a consent popup). Serious or destructive actions still ask first, and saying Stop or clicking Stop halts everything immediately."
+                    />
+                  </label>
                 </div>
               </div>
             </form>
@@ -6243,7 +6337,14 @@ export const JinkyServiceWorkspace: React.FC = () => {
                       responseLengthOverride: 'detailed',
                     });
                   }}
-                  onRuntimeState={(state) => setLiveSimulationState({ previewId: activePreviewId!, state, capturedAt: new Date().toISOString() })}
+                  onRuntimeState={(state) => {
+                    setLiveSimulationState({ previewId: activePreviewId!, state, capturedAt: new Date().toISOString() });
+                    if (state && typeof state === 'object' && 'status' in state) {
+                      const status = String((state as { status?: unknown }).status ?? '').toUpperCase();
+                      if (status === 'SOLVING') setIsPuzzleSolving(true);
+                      else if (status === 'COMPLETE' || status === 'STOPPED') setIsPuzzleSolving(false);
+                    }
+                  }}
                   initialRuntimeState={activeSavedSimulation?.runtimeState}
                   onRuntimeStateSaved={(state) => {
                     try {
@@ -6255,6 +6356,15 @@ export const JinkyServiceWorkspace: React.FC = () => {
                   }}
                   onSimulationActionsChange={handleSimulationActionsChange}
                   proposedAction={pendingSimulationActionProposal}
+                  previewCommand={previewCommand}
+                  isSolving={isPuzzleSolving}
+                  onStopAction={() => {
+                    setPreviewCommand({ id: makeMessageId(), type: 'stop-solve' });
+                    setIsPuzzleSolving(false);
+                    void fetch('/api/jinky/cua/stop', { method: 'POST', cache: 'no-store' }).catch(() => undefined);
+                    setNotice('Stopped active preview action.');
+                    recordActivity('Preview action stopped', 'Stopped by user via Stop button.', 'normal');
+                  }}
                   onSaveToShelf={(artifact) => {
                     try {
                       const id = activePreviewId ?? ('shelf-' + Date.now().toString(36));
@@ -6273,7 +6383,10 @@ export const JinkyServiceWorkspace: React.FC = () => {
                     }
                   }}
                   isSavedToShelf={Boolean(activeSavedSimulation)}
-                  onClose={() => setPreviewMessageId(null)}
+                  onClose={() => {
+                    setIsPuzzleSolving(false);
+                    setPreviewMessageId(null);
+                  }}
                 />
               </div>
             </>

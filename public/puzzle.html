@@ -147,6 +147,40 @@
     }
     #complete-banner.visible { display: inline-block; }
     #file-input { display: none; }
+    #jinky-cursor {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 24px;
+      height: 24px;
+      border-radius: 9999px;
+      border: 2px solid #38bdf8;
+      background: rgba(56, 189, 248, 0.22);
+      box-shadow: 0 0 18px rgba(56, 189, 248, 0.75);
+      pointer-events: none;
+      z-index: 2000;
+      opacity: 0;
+      transform: translate(-999px, -999px);
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.18s ease, background 0.15s ease;
+    }
+    #jinky-cursor.visible { opacity: 1; }
+    #jinky-cursor.grabbing { background: rgba(16, 185, 129, 0.4); border-color: #34d399; }
+    #jinky-cursor::after {
+      content: 'J';
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 10px;
+      font-weight: 700;
+      color: #f8fafc;
+    }
+    #solve-status {
+      color: #34d399;
+      font-size: 12px;
+      min-height: 16px;
+      text-align: center;
+    }
   </style>
 </head>
 <body>
@@ -173,10 +207,12 @@
     <section id="board-wrap">
       <div id="board" aria-label="Puzzle board"></div>
       <div id="hint">Drag any piece onto its matching slot — or click a piece, then click its slot.</div>
+      <div id="solve-status" role="status" aria-live="polite"></div>
       <div id="complete-banner" role="status">Puzzle complete!</div>
     </section>
     <section id="tray" aria-label="Unplaced puzzle pieces"></section>
   </main>
+  <div id="jinky-cursor" aria-hidden="true"></div>
 
   <script>
     (function () {
@@ -193,6 +229,8 @@
       const progressEl = document.getElementById('progress');
       const timerEl = document.getElementById('timer');
       const bannerEl = document.getElementById('complete-banner');
+      const solveStatusEl = document.getElementById('solve-status');
+      const cursorEl = document.getElementById('jinky-cursor');
       const fileInput = document.getElementById('file-input');
 
       const params = new URLSearchParams(window.location.search);
@@ -206,6 +244,7 @@
       let startedAt = Date.now();
       let timerHandle = null;
       let autoSolveTimer = null;
+      let isSolving = false;
 
       function buildVistaArtwork(w, h) {
         const c = document.createElement('canvas');
@@ -412,14 +451,18 @@
           btn.classList.toggle('active', Number(btn.dataset.count) === count);
         });
 
-        const url = new URL(window.location.href);
-        url.searchParams.set('n', String(count));
-        window.history.replaceState({}, '', url);
-
-        if (autoSolveTimer) {
-          clearTimeout(autoSolveTimer);
-          autoSolveTimer = null;
+        try {
+          if (window.location.origin && window.location.origin !== 'null' && !String(window.location.href).startsWith('about:')) {
+            const url = new URL(window.location.href);
+            url.searchParams.set('n', String(count));
+            window.history.replaceState({}, '', url);
+          }
+        } catch {
+          // Sandboxed srcDoc iframes have an opaque origin where history.replaceState is blocked.
         }
+
+        stopSolve(false);
+        if (solveStatusEl) solveStatusEl.textContent = '';
         boardEl.innerHTML = '';
         trayEl.innerHTML = '';
         pieces = [];
@@ -590,32 +633,142 @@
         reader.readAsDataURL(file);
       });
 
-      function solveAnimated() {
+      function hideCursor() {
+        if (!cursorEl) return;
+        cursorEl.classList.remove('visible', 'grabbing');
+      }
+
+      function moveCursorTo(x, y, grabbing) {
+        if (!cursorEl) return;
+        cursorEl.style.transform = `translate(${Math.round(x - 12)}px, ${Math.round(y - 12)}px)`;
+        cursorEl.classList.add('visible');
+        cursorEl.classList.toggle('grabbing', Boolean(grabbing));
+      }
+
+      function stopSolve(announce) {
         if (autoSolveTimer) {
           clearTimeout(autoSolveTimer);
           autoSolveTimer = null;
         }
+        const wasSolving = isSolving;
+        isSolving = false;
+        if (selectedPiece) {
+          selectedPiece.canvas.classList.remove('selected');
+          selectedPiece = null;
+        }
+        hideCursor();
+        if (announce && wasSolving) {
+          if (solveStatusEl) solveStatusEl.textContent = `Stopped at ${placedCount} / ${count} placed.`;
+          reportState('STOPPED');
+        }
+      }
+
+      function solveAnimated() {
+        stopSolve(false);
         const remaining = pieces.filter((p) => !p.locked);
+        if (remaining.length === 0) {
+          if (solveStatusEl) solveStatusEl.textContent = 'Already complete!';
+          reportState('COMPLETE');
+          return { ok: true, placed: placedCount, total: count, status: 'COMPLETE' };
+        }
         // Shuffle placement order slightly for natural visual progress.
         for (let i = remaining.length - 1; i > 0; i--) {
           const j = Math.floor(Math.random() * (i + 1));
           [remaining[i], remaining[j]] = [remaining[j], remaining[i]];
         }
-        const stepMs = count >= 48 ? 75 : count >= 24 ? 135 : 210;
+        isSolving = true;
+        if (solveStatusEl) solveStatusEl.textContent = `Jinky is solving (${placedCount} / ${count})…`;
+        reportState('SOLVING');
+        const pickDelayMs = count >= 48 ? 110 : count >= 24 ? 170 : 240;
+        const dropDelayMs = count >= 48 ? 130 : count >= 24 ? 200 : 280;
         let idx = 0;
+
         const step = () => {
+          if (!isSolving) return;
           if (idx >= remaining.length) {
+            isSolving = false;
             autoSolveTimer = null;
+            hideCursor();
+            if (solveStatusEl) solveStatusEl.textContent = `Jinky solved all ${count} pieces!`;
+            reportState('COMPLETE');
             return;
           }
-          placePieceInSlot(remaining[idx]);
+          const piece = remaining[idx];
           idx += 1;
-          autoSolveTimer = setTimeout(step, stepMs);
+          if (piece.locked) {
+            autoSolveTimer = setTimeout(step, 30);
+            return;
+          }
+          const pRect = piece.canvas.getBoundingClientRect();
+          const bRect = boardEl.getBoundingClientRect();
+          const fromX = pRect.left + pRect.width / 2;
+          const fromY = pRect.top + pRect.height / 2;
+          const toX = bRect.left + piece.col * piece.pw + piece.pw / 2;
+          const toY = bRect.top + piece.row * piece.ph + piece.ph / 2;
+
+          if (selectedPiece) selectedPiece.canvas.classList.remove('selected');
+          selectedPiece = piece;
+          piece.canvas.classList.add('selected');
+          moveCursorTo(fromX, fromY, false);
+
+          autoSolveTimer = setTimeout(() => {
+            if (!isSolving) return;
+            moveCursorTo(toX, toY, true);
+            autoSolveTimer = setTimeout(() => {
+              if (!isSolving) return;
+              placePieceInSlot(piece);
+              if (placedCount < count) {
+                if (solveStatusEl) solveStatusEl.textContent = `Jinky is solving (${placedCount} / ${count})…`;
+                autoSolveTimer = setTimeout(step, 90);
+              } else {
+                isSolving = false;
+                autoSolveTimer = null;
+                hideCursor();
+                if (solveStatusEl) solveStatusEl.textContent = `Jinky solved all ${count} pieces!`;
+                reportState('COMPLETE');
+              }
+            }, dropDelayMs);
+          }, pickDelayMs);
         };
-        autoSolveTimer = setTimeout(step, 320);
+
+        autoSolveTimer = setTimeout(step, 220);
+        return { ok: true, placed: placedCount, total: count, status: 'SOLVING' };
+      }
+
+      window.addEventListener('message', (event) => {
+        if (event.source !== window.parent) return;
+        const data = event && event.data;
+        if (!data || typeof data !== 'object' || data.source !== 'panelforge-jinky-parent') return;
+        if (data.type === 'solve-puzzle') {
+          if (data.pieceCount && LAYOUTS[Number(data.pieceCount)] && Number(data.pieceCount) !== count) {
+            buildPuzzle(Number(data.pieceCount));
+          }
+          solveAnimated();
+        } else if (data.type === 'stop-solve') {
+          stopSolve(true);
+        } else if (data.type === 'shuffle-puzzle') {
+          buildPuzzle(count);
+        }
+      });
+
+      function registerBridgeActions() {
+        try {
+          if (window.PanelForgeJinky && typeof window.PanelForgeJinky.registerAction === 'function') {
+            window.PanelForgeJinky.registerAction('solve', 'Animate solving the jigsaw puzzle piece by piece', () => solveAnimated());
+            window.PanelForgeJinky.registerAction('stop', 'Stop solving the jigsaw puzzle', () => {
+              stopSolve(true);
+              return { ok: true, placed: placedCount, total: count, status: 'STOPPED' };
+            });
+            window.PanelForgeJinky.registerAction('shuffle', 'Shuffle the jigsaw puzzle and start over', () => {
+              buildPuzzle(count);
+              return { ok: true, placed: 0, total: count, status: 'ASSEMBLING' };
+            });
+          }
+        } catch { /* bridge optional */ }
       }
 
       buildPuzzle(count);
+      registerBridgeActions();
       if (window.__AUTO_SOLVE_PUZZLE__ === true) {
         solveAnimated();
       }

@@ -58,22 +58,45 @@ export function resolveDirectPuzzleOpenRequest(promptText: string): JinkyDirectP
 }
 
 /**
+ * Match natural commands like "open puzzle.html in Chrome" or "open the puzzle in a browser"
+ * when the user prefers staying inside Jinky's embedded browser preview so voice stays active.
+ */
+export function resolveInAppPuzzleOpenRequest(promptText: string): JinkyDirectPuzzleOpenRequest | null {
+  const direct = resolveDirectPuzzleOpenRequest(promptText);
+  if (direct) return direct;
+  const clean = typeof promptText === 'string' ? promptText.trim() : '';
+  if (!clean || clean.length > 200) return null;
+  const isNegated = /\b(?:don'?t|do not|never|stop|close|hide)\b[\s\S]{0,20}\b(?:open|show|load|launch|puzzle)\b/i.test(clean);
+  const isQuestion = /^(?:how|what|why|when|where|did you|have you|is there|are there)\b/i.test(clean)
+    || /\b(?:how do i|how to|can you explain|could you explain)\b/i.test(clean);
+  const asksToCustomCode = /\b(?:html\s*[/,&]?\s*css|javascript|typescript|react|python|from\s+scratch|write\s+(?:the\s+)?code|custom\s+(?:\w+\s+)?puzzle)\b/i.test(clean);
+  if (isNegated || isQuestion || asksToCustomCode) return null;
+  const opensPuzzle = /\b(?:open|show(?:\s+me)?|load|launch|pull\s*up|bring\s*up|play|start)\b[\s\S]{0,48}\b(?:puzzle\.html|jigsaw(?:\s+puzzle)?|puzzle)\b/i.test(clean);
+  if (!opensPuzzle) return null;
+  const countMatch = clean.match(/\b(12|24|48)(?:\s*(?:-\s*(?:12|24|48)|\/\s*(?:12|24|48)|[-\s]*pieces?|[-\s]*piece))?\b/i);
+  const parsedCount = countMatch ? Number(countMatch[1]) : 24;
+  const pieceCount: 12 | 24 | 48 = parsedCount === 12 || parsedCount === 24 || parsedCount === 48 ? parsedCount : 24;
+  return { pieceCount, url: `/puzzle.html?n=${pieceCount}` };
+}
+
+/**
  * Match a follow-up request asking Jinky to solve the puzzle she just opened.
  * Allows phrases like "Stop asking questions and just solve the puzzle" and
- * common voice STT mishearings like "Self the puzzle" while still rejecting
- * direct negations like "don't solve it" or "stop solving it".
+ * common voice STT mishearings like "Self the puzzle" or "sold it" while still
+ * rejecting direct negations like "don't solve it" or "stop solving it".
  */
 export function promptRequestsPuzzleSolve(promptText: string): boolean {
   const clean = typeof promptText === 'string' ? promptText.trim() : '';
   if (!clean || clean.length > 180) return false;
-  const isNegated = /\b(?:don'?t|do not|never)\b[\s\S]{0,20}\b(?:solve|self|solv|salve|sove|complete|finish|put\s+together|assemble|do|touch)\b/i.test(clean)
+  const isNegated = /\b(?:don'?t|do not|never)\b[\s\S]{0,20}\b(?:solve|self|solv|salve|sove|sold|complete|finish|put\s+together|assemble|do|touch)\b/i.test(clean)
     || /\bstop\s+(?:solving|completing|finishing|assembling|putting\s+together)\b/i.test(clean)
     || /\bnot\s+(?:now|yet|the\s+puzzle)\b/i.test(clean);
   if (isNegated) return false;
   if (/^(?:how|what|why|when|where)\b/i.test(clean)) return false;
-  const explicitSolve = /\b(?:solve|complete|finish|put\s+together|assemble)\s+(?:it|this|that|(?:the\s+)?(?:jigsaw\s+)?puzzle)\b/i.test(clean)
-    || /\b(?:self|solv|salve|sove)\s+(?:the|this|that)\s+(?:jigsaw\s+)?puzzle\b/i.test(clean)
-    || /^(?:(?:yes|yeah|yep|ok|okay|sure|please|go ahead|now)[,\s]+)+(?:can you |could you )?(?:take\s+over\s+and\s+)?solve\b/i.test(clean);
+  const explicitSolve = /\b(?:solve|complete|finish|put\s+together|assemble|do)\s+(?:it|this|that|(?:the\s+)?(?:jigsaw\s+)?puzzle)\b/i.test(clean)
+    || /\b(?:self|solv|salve|sove|sold)\s+(?:it|this|that|(?:the|this|that)\s+(?:jigsaw\s+)?puzzle)\b/i.test(clean)
+    || /\bauto[\s-]?solve(?:\s+(?:it|this|that|(?:the\s+)?(?:jigsaw\s+)?puzzle))?\b/i.test(clean)
+    || /^(?:(?:yes|yeah|yep|ok|okay|sure|please|go ahead|now|just)[,\s]+)*(?:can you |could you )?(?:take\s+over\s+and\s+)?(?:solve|complete|finish)(?:\s+it|\s+this|\s+that|\s+the\s+puzzle|\s+puzzle)?[.?!]?$/i.test(clean);
   return explicitSolve;
 }
 
@@ -85,6 +108,35 @@ export function promptRequestsDesktopPuzzleSolve(promptText: string): boolean {
   const clean = typeof promptText === 'string' ? promptText.trim() : '';
   if (!clean) return false;
   return /\b(?:computer\s+use|cua|mouse|cursor|desktop|browser\s+tab|chrome|edge|firefox|take\s+over)\b/i.test(clean);
+}
+
+/**
+ * Match immediate hands-free stop commands so the user can always halt active
+ * preview solving, CUA desktop sessions, or running actions by voice or text.
+ */
+export function promptRequestsStopAction(promptText: string): boolean {
+  const clean = typeof promptText === 'string' ? promptText.trim() : '';
+  if (!clean || clean.length > 80) return false;
+  return /^(?:stop|stop\s+(?:it|that|now|solving|the\s+puzzle|action|actions|everything|cua|computer\s+use)|emergency\s+stop|abort|halt|cancel\s+(?:it|that|action|actions|solving|cua|session))[.?!]?$/i.test(clean);
+}
+
+/**
+ * Allow only relative same-origin paths (starting with a single `/`) or http/https URLs
+ * for the embedded browser preview iframe. Blocks `javascript:`, `data:`, and `//` redirects.
+ */
+export function validateSafePreviewUrl(rawUrl: string): string | null {
+  const trimmed = typeof rawUrl === 'string' ? rawUrl.trim() : '';
+  if (!trimmed) return null;
+  if (trimmed.startsWith('/') && !trimmed.startsWith('//')) return trimmed;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+      return parsed.toString();
+    }
+  } catch {
+    return null;
+  }
+  return null;
 }
 
 /**

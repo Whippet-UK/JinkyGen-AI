@@ -197,7 +197,7 @@ type CuaRuntimeStatus = {
   approvalNote: string;
 };
 
-export const JinkyCreativeRoutePlanner: React.FC<{ initialBrief: string; projectId?: string; knowledgeContext?: string; autoPrepareImage?: boolean; autoPrepareTask?: JinkyDirectCreativeJob | null; autoRunDirectImage?: boolean; autoProposeDag?: boolean; autonomousRoute?: JinkyAutonomousRoute | null; showBriefControls?: boolean; autoPrepareCua?: boolean; onTaskStarted?: (jobId?: string) => void; onTaskComplete?: (summary: string, jobId?: string) => void; onTaskFailure?: (message: string) => void }> = ({ initialBrief, projectId, knowledgeContext = '', autoPrepareImage = false, autoPrepareTask = null, autoRunDirectImage = false, autoProposeDag = false, autonomousRoute = null, showBriefControls = false, autoPrepareCua = false, onTaskStarted, onTaskComplete, onTaskFailure }) => {
+export const JinkyCreativeRoutePlanner: React.FC<{ initialBrief: string; projectId?: string; knowledgeContext?: string; autoPrepareImage?: boolean; autoPrepareTask?: JinkyDirectCreativeJob | null; autoRunDirectImage?: boolean; autoProposeDag?: boolean; autonomousRoute?: JinkyAutonomousRoute | null; showBriefControls?: boolean; autoPrepareCua?: boolean; autoRunCua?: boolean; onTaskStarted?: (jobId?: string) => void; onTaskComplete?: (summary: string, jobId?: string) => void; onTaskFailure?: (message: string) => void }> = ({ initialBrief, projectId, knowledgeContext = '', autoPrepareImage = false, autoPrepareTask = null, autoRunDirectImage = false, autoProposeDag = false, autonomousRoute = null, showBriefControls = false, autoPrepareCua = false, autoRunCua = false, onTaskStarted, onTaskComplete, onTaskFailure }) => {
   const [brief, setBrief] = useState(initialBrief);
   const [generationPrompts, setGenerationPrompts] = useState<string[]>([initialBrief]);
   const [routes, setRoutes] = useState<ReturnType<typeof planCreativeRequest> | null>(() => planCreativeRequest(initialBrief));
@@ -657,9 +657,9 @@ export const JinkyCreativeRoutePlanner: React.FC<{ initialBrief: string; project
     }
   };
 
-  const startCuaLiveSession = async () => {
-    const goal = cuaLiveGoal.trim();
-    if (!goal || !cuaLiveConsent) return;
+  const startCuaLiveSession = async (overrideGoal?: string, bypassConsentCheckbox = false) => {
+    const goal = (overrideGoal ?? cuaLiveGoal).trim();
+    if (!goal || (!cuaLiveConsent && !bypassConsentCheckbox)) return;
     setCuaLiveBusy(true);
     cuaSessionStartedAtRef.current = Date.now();
     setCuaError('');
@@ -717,12 +717,23 @@ export const JinkyCreativeRoutePlanner: React.FC<{ initialBrief: string; project
     }
   };
 
+  const autoStartedCuaBriefRef = useRef<string | null>(null);
+
   useEffect(() => {
     if (!autoPrepareCua || !initialBrief.trim()) return;
     setCuaLiveGoal(initialBrief);
     setCuaOpen(true);
     void loadCuaStatus();
   }, [autoPrepareCua, initialBrief]);
+
+  useEffect(() => {
+    if (!autoPrepareCua || !autoRunCua || !initialBrief.trim()) return;
+    if (!cuaStatus || cuaStatus.mode !== 'ready') return;
+    if (cuaStatus.activeSession || cuaStatus.sessionStarting || cuaLiveBusy || cuaSessionTracking) return;
+    if (autoStartedCuaBriefRef.current === initialBrief) return;
+    autoStartedCuaBriefRef.current = initialBrief;
+    void startCuaLiveSession(initialBrief, true);
+  }, [autoPrepareCua, autoRunCua, initialBrief, cuaStatus?.mode, cuaStatus?.activeSession?.sessionId, cuaStatus?.sessionStarting, cuaLiveBusy, cuaSessionTracking]);
 
   useEffect(() => {
     if (!cuaLiveBusy && !cuaSessionTracking && !cuaStatus?.activeSession && !cuaStatus?.sessionStarting) return;

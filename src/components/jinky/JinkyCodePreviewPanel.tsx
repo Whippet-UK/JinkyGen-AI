@@ -6,6 +6,13 @@ export interface PreviewArtifact {
   html: string;
   kindLabel: string;
   characterCount: number;
+  externalUrl?: string;
+}
+
+export interface PreviewCommand {
+  id: string;
+  type: 'solve-puzzle' | 'stop-solve' | 'shuffle-puzzle';
+  pieceCount?: number;
 }
 
 function escapeHtml(text: string): string {
@@ -306,6 +313,9 @@ interface JinkyCodePreviewPanelProps {
   proposedAction?: { actionId: string; arguments: Record<string, unknown> } | null;
   onSaveToShelf?: (artifact: PreviewArtifact) => void;
   isSavedToShelf?: boolean;
+  previewCommand?: PreviewCommand | null;
+  isSolving?: boolean;
+  onStopAction?: () => void;
 }
 
 export const JinkyCodePreviewPanel: React.FC<JinkyCodePreviewPanelProps> = ({
@@ -328,6 +338,9 @@ export const JinkyCodePreviewPanel: React.FC<JinkyCodePreviewPanelProps> = ({
   proposedAction = null,
   onSaveToShelf,
   isSavedToShelf = false,
+  previewCommand = null,
+  isSolving = false,
+  onStopAction,
 }) => {
   const [viewMode, setViewMode] = useState<'preview' | 'code'>('preview');
   const [expanded, setExpanded] = useState(false);
@@ -342,6 +355,7 @@ export const JinkyCodePreviewPanel: React.FC<JinkyCodePreviewPanelProps> = ({
   const stateSaveRequestRef = useRef<string | null>(null);
   const stateSaveTimeoutRef = useRef<number | null>(null);
   const restoreRequestSentRef = useRef<string | null>(null);
+  const lastPreviewCommandIdRef = useRef<string | null>(null);
   const [resizingHeight, setResizingHeight] = useState(false);
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
   const copyTimerRef = useRef<number | null>(null);
@@ -377,6 +391,19 @@ export const JinkyCodePreviewPanel: React.FC<JinkyCodePreviewPanelProps> = ({
     if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
     if (stateSaveTimeoutRef.current !== null) window.clearTimeout(stateSaveTimeoutRef.current);
   }, []);
+
+  useEffect(() => {
+    if (!previewCommand || previewCommand.id === lastPreviewCommandIdRef.current) return;
+    if (viewMode !== 'preview') setViewMode('preview');
+    const win = iframeRef.current?.contentWindow;
+    if (!win) return;
+    lastPreviewCommandIdRef.current = previewCommand.id;
+    win.postMessage({
+      source: 'panelforge-jinky-parent',
+      type: previewCommand.type,
+      pieceCount: previewCommand.pieceCount,
+    }, '*');
+  }, [previewCommand, viewMode]);
 
   useEffect(() => {
     if (!expanded) return;
@@ -558,6 +585,17 @@ export const JinkyCodePreviewPanel: React.FC<JinkyCodePreviewPanelProps> = ({
                 <Code className="h-3 w-3" /> Source
               </button>
             </div>
+
+            {isSolving && onStopAction && (
+              <button
+                type="button"
+                onClick={onStopAction}
+                className="inline-flex items-center gap-1 rounded-md border border-red-500/60 bg-red-600/20 px-2.5 py-1.5 text-[11px] font-medium text-red-100 hover:bg-red-600/35"
+                title="Stop Jinky's active action in this preview"
+              >
+                <X className="h-3 w-3" /> Stop
+              </button>
+            )}
 
             {viewMode === 'preview' && (
               <button
