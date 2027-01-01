@@ -3,10 +3,19 @@ export interface MmprojCandidate {
   fileName: string;
 }
 
-type VisionFamily = 'qwen25vl' | 'qwen35' | 'gemma4' | 'gemma3';
+type VisionFamily = 'qwen25vl' | 'qwen35' | 'gemma4' | 'gemma3' | 'omnicoder';
 
 function compactModelName(value: string): string {
   return value.toLowerCase().replace(/[^a-z0-9]/g, '');
+}
+
+function normalizeModelStem(fileName: string): string {
+  return fileName
+    .toLowerCase()
+    .replace(/\.gguf$/i, '')
+    .replace(/(?:^|[-_.])mmproj(?:[-_.](?:model|f16|bf16|f32|q8_0|q4_k_m))?/gi, '')
+    .replace(/(?:[-_.](?:i1[-_.])?(?:q[2-8](?:_[0-9a-z]+)?|f16|bf16|f32|fp16))+$/gi, '')
+    .replace(/[^a-z0-9]/g, '');
 }
 
 function getVisionFamily(value: string): VisionFamily | null {
@@ -15,19 +24,27 @@ function getVisionFamily(value: string): VisionFamily | null {
   if (name.includes('qwen35')) return 'qwen35';
   if (name.includes('gemma4')) return 'gemma4';
   if (name.includes('gemma3')) return 'gemma3';
+  if (name.includes('omnicoder')) return 'omnicoder';
   return null;
 }
 
 /**
- * Match a model to a projector by family. If the model is a supported vision
- * family and the only available projector has no family identifier in its
- * filename, use that sole generic candidate. Never attach a projector whose
- * filename explicitly identifies a different family.
+ * Match a model to a projector by exact base stem first (so any model paired with
+ * a identically named `.mmproj-*.gguf` matches automatically), then by family.
+ * If the model is a supported vision family and the only available projector has
+ * no family identifier in its filename, use that sole generic candidate. Never
+ * attach a projector whose filename explicitly identifies a different family.
  */
 export function findMatchingMmprojForModel(
   modelFileName: string,
   availableMmproj: MmprojCandidate[],
 ): string | null {
+  const modelStem = normalizeModelStem(modelFileName);
+  if (modelStem.length >= 6) {
+    const stemMatch = availableMmproj.find((candidate) => normalizeModelStem(candidate.fileName) === modelStem);
+    if (stemMatch) return stemMatch.path;
+  }
+
   const modelFamily = getVisionFamily(modelFileName);
   if (!modelFamily) return null;
 

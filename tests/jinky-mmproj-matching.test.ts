@@ -47,3 +47,24 @@ test('does not guess for text-only models or when generic projector choice is am
     null,
   );
 });
+
+test('matches identically named model and mmproj stems such as OmniCoder', () => {
+  assert.equal(
+    findMatchingMmprojForModel('Huihui-OmniCoder-9B-abliterated.Q4_K_M.gguf', [
+      candidate('mmproj-Gemma-4-E4B-Uncensored-HauhauCS-Aggressive-f16.gguf'),
+      candidate('Huihui-OmniCoder-9B-abliterated.mmproj-f16.gguf'),
+      candidate('mmproj-F16.gguf'),
+    ]),
+    'C:/models/Huihui-OmniCoder-9B-abliterated.mmproj-f16.gguf',
+  );
+  // Must not match a different model when multiple generic projectors exist.
+  assert.equal(
+    findMatchingMmprojForModel('Qwen2.5-VL-7B-Instruct-Q4_K_M.gguf', [
+      candidate('Huihui-OmniCoder-9B-abliterated.mmproj-f16.gguf'),
+      candidate('mmproj-F16.gguf'),
+      candidate('mmproj-BF16.gguf'),
+    ]),
+    null,
+  );
+});
+
