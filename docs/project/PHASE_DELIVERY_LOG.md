@@ -1,3 +1,10 @@
+## v1.6.592 — Second Brain full upgrade, resume-safety rules & root doc tidy (2026-12-31)
+
+- Implemented all 6 Second Brain improvements: clickable mini-labeled inner accordion cards, persistent prefs & 12 bookmarks, hardware-GPU `UnrealBloomPass` + Force/Tree shelves + recursive Disk Size mode, breadcrumbs / Dive in / Isolate branch / edge-kind filters, safe Markdown + media previews + Copy path + Ask Jinky folder summary + full-text Content search + Python/C++ imports (`MAX_PARSED_FILES = 450`), and recent/changed activity detection.
+- Added free-plan live resume-checkpoint & root doc placement rules to `AGENTS.md`; tidied `Build-Jarvis.txt`, `INTEGRATION_NOTES.md`, and `jinky_wireframe.png` into `docs/history/` and `docs/reference/`.
+- **Affected files (local pending batch):** `AGENTS.md`, `src/types/secondBrain.ts`, `server/services/jinky-second-brain-services.ts`, `src/components/jinky/secondBrainForceLayout.ts`, `src/components/jinky/secondBrainHologram.ts`, `src/components/jinky/secondBrainUiHelpers.tsx`, `src/components/jinky/JinkySecondBrainView.tsx`, `tests/jinky-second-brain.test.ts`, `docs/history/Build-Jarvis.txt`, `docs/reference/WIREFRAME_AVATAR_INTEGRATION_NOTES.md`, `docs/reference/jinky_wireframe.png`, `docs/history/README.md`, `docs/reference/README.md`, `docs/WORK_SESSION_HANDOVER.md`, `docs/project/PROJECT_CHANGELOG.md`, `docs/project/PHASE_DELIVERY_LOG.md`, `docs/history/INDEX.md`.
+- **Validation:** `tests/jinky-second-brain.test.ts` (1/1 passed), `compile_applet` (passed), `lint_applet` (`tsc --noEmit`, passed). No dependencies changed.
+
 ## v1.6.590 — multi-line invoice generation (2026-12-31)
 
 - Expanded local editable DOCX invoices to up to 40 line items with calculated amounts, subtotal, manually configured tax percentage, total due, optional payment details and notes.

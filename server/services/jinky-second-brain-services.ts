@@ -12,6 +12,8 @@ import type {
   SecondBrainNode,
   SecondBrainNodeType,
   SecondBrainRootPreset,
+  SecondBrainSearchMatch,
+  SecondBrainSearchResult,
 } from '../../src/types/secondBrain';
 
 const SKIP_DIRS = new Set([
@@ -115,8 +117,30 @@ const TEXT_READ_EXTENSIONS = new Set([
 
 const MAX_READ_BYTES = 64 * 1024;
 const MAX_PARSE_BYTES = 48 * 1024;
-const MAX_PARSED_FILES = 220;
+const MAX_PARSED_FILES = 450;
+const MAX_SEARCH_FILE_BYTES = 128 * 1024;
+const MAX_SEARCH_FILES_SCANNED = 800;
+const MAX_SEARCH_MATCHES = 40;
 const MAX_ALLOWED_ROOTS = 24;
+
+const MEDIA_MIME_TYPES = new Map<string, string>([
+  ['.png', 'image/png'],
+  ['.jpg', 'image/jpeg'],
+  ['.jpeg', 'image/jpeg'],
+  ['.webp', 'image/webp'],
+  ['.gif', 'image/gif'],
+  ['.bmp', 'image/bmp'],
+  ['.svg', 'image/svg+xml'],
+  ['.ico', 'image/x-icon'],
+  ['.mp3', 'audio/mpeg'],
+  ['.wav', 'audio/wav'],
+  ['.ogg', 'audio/ogg'],
+  ['.flac', 'audio/flac'],
+  ['.m4a', 'audio/mp4'],
+  ['.mp4', 'video/mp4'],
+  ['.webm', 'video/webm'],
+  ['.mov', 'video/quicktime'],
+]);
 
 function classifyFile(fileName: string, extension: string): SecondBrainNodeType {
   if (NOTE_EXTENSIONS.has(extension)) return 'note';
@@ -197,6 +221,27 @@ function extractTagsAndLinks(content: string): {
   const mdLinkRe = /\]\((\.{0,2}\/[^)#\s]+\.(?:md|mdx|txt|ts|tsx|js|jsx|json|py))\)/gi;
   while ((match = mdLinkRe.exec(content)) !== null && relImports.length < 30) {
     relImports.push(match[1].trim());
+  }
+
+  // Python relative imports: from .foo import bar / from ..pkg.sub import baz
+  const pyRelImportRe = /^\s*from\s+(\.{1,3}[a-zA-Z0-9_.]*)\s+import\b/gm;
+  while ((match = pyRelImportRe.exec(content)) !== null && relImports.length < 40) {
+    const spec = match[1].trim();
+    const dotMatch = spec.match(/^(\.+)(.*)$/);
+    if (!dotMatch) continue;
+    const dots = dotMatch[1].length;
+    const mod = dotMatch[2].replace(/\./g, '/');
+    const prefix = dots === 1 ? './' : '../'.repeat(dots - 1);
+    if (mod) relImports.push(prefix + mod);
+  }
+
+  // C / C++ local includes: #include "local_header.h"
+  const cppIncludeRe = /^\s*#\s*include\s*"([^"]+)"/gm;
+  while ((match = cppIncludeRe.exec(content)) !== null && relImports.length < 45) {
+    const inc = match[1].trim();
+    if (inc && !inc.startsWith('/')) {
+      relImports.push(inc.startsWith('.') ? inc : `./${inc}`);
+    }
   }
 
   const tagSet = new Set<string>();
@@ -447,7 +492,14 @@ function scanDirectoryToGraph(rootReal: string, maxNodes: number, maxDepth: numb
     }
   }
 
-  const tryExts = ['', '.ts', '.tsx', '.js', '.jsx', '.mjs', '.md', '.txt', '.py', '/index.ts', '/index.tsx', '/index.js'];
+  const tryExts = [
+    '',
+    '.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs',
+    '.md', '.txt',
+    '.py', '/__init__.py',
+    '.h', '.hpp', '.hh', '.c', '.cpp', '.cc',
+    '/index.ts', '/index.tsx', '/index.js',
+  ];
   for (const item of parsedContents) {
     const dir = path.dirname(item.node.path);
     for (const relRef of item.relImports) {
@@ -703,6 +755,178 @@ export function registerJinkySecondBrainServices(
     } catch (error) {
       return res.status(500).json({
         error: error instanceof Error ? error.message : 'Unable to read this file.',
+      });
+    }
+  });
+
+  app.post('/api/jinky/second-brain/search', (req, res) => {
+    if (!isLocalRequest(req)) return res.status(403).json({ error: 'Local access only.' });
+    const rawRoot = typeof req.body?.rootPath === 'string' ? req.body.rootPath.trim() : '';
+    const rawQuery = typeof req.body?.query === 'string' ? req.body.query.trim() : '';
+    if (!rawRoot) return res.status(400).json({ error: 'rootPath is required.' });
+    if (rawQuery.length < 2) return res.status(400).json({ error: 'Search query must be at least 2 characters.' });
+    if (rawQuery.length > 160) return res.status(400).json({ error: 'Search query is too long.' });
+
+    const rootReal = safeRealPath(path.resolve(rawRoot));
+    if (!rootReal || !approvedRoots.has(rootReal)) {
+      return res.status(403).json({ error: 'Scan this folder first before searching its contents.' });
+    }
+
+    const q = rawQuery.toLowerCase();
+    const matches: SecondBrainSearchMatch[] = [];
+    let scannedFiles = 0;
+    let truncated = false;
+    const queue: Array<{ dirPath: string; depth: number }> = [{ dirPath: rootReal, depth: 0 }];
+
+    while (queue.length > 0 && matches.length < MAX_SEARCH_MATCHES && scannedFiles < MAX_SEARCH_FILES_SCANNED) {
+      const current = queue.shift()!;
+      if (current.depth > 7) continue;
+      let entries: fs.Dirent[];
+      try {
+        entries = fs.readdirSync(current.dirPath, { withFileTypes: true });
+      } catch {
+        continue;
+      }
+      for (const entry of entries) {
+        if (matches.length >= MAX_SEARCH_MATCHES || scannedFiles >= MAX_SEARCH_FILES_SCANNED) {
+          truncated = true;
+          break;
+        }
+        if (entry.isSymbolicLink()) continue;
+        const lowerName = entry.name.toLowerCase();
+        if (entry.isDirectory()) {
+          if (SKIP_DIRS.has(lowerName) || (lowerName.startsWith('.') && lowerName !== '.github')) continue;
+          const childReal = safeRealPath(path.join(current.dirPath, entry.name));
+          if (!childReal || !isInsideRoot(childReal, rootReal)) continue;
+          if (lowerName.includes(q)) {
+            let stat: fs.Stats | null = null;
+            try { stat = fs.statSync(childReal); } catch { stat = null; }
+            if (stat) {
+              matches.push({
+                path: childReal,
+                relativePath: path.relative(rootReal, childReal).replace(/\\/g, '/'),
+                name: entry.name,
+                isFile: false,
+                lineNumber: null,
+                snippet: 'Folder name match',
+                sizeBytes: stat.size,
+                modifiedAt: stat.mtime.toISOString(),
+                matchKind: 'name',
+              });
+            }
+          }
+          queue.push({ dirPath: childReal, depth: current.depth + 1 });
+        } else if (entry.isFile()) {
+          const ext = path.extname(entry.name).toLowerCase();
+          if (isSensitiveFile(entry.name, ext)) continue;
+          const fileReal = safeRealPath(path.join(current.dirPath, entry.name));
+          if (!fileReal || !isInsideRoot(fileReal, rootReal)) continue;
+          let stat: fs.Stats;
+          try { stat = fs.statSync(fileReal); } catch { continue; }
+          scannedFiles += 1;
+          const rel = path.relative(rootReal, fileReal).replace(/\\/g, '/');
+
+          if (lowerName.includes(q) || rel.toLowerCase().includes(q)) {
+            matches.push({
+              path: fileReal,
+              relativePath: rel,
+              name: entry.name,
+              isFile: true,
+              lineNumber: null,
+              snippet: 'File name match',
+              sizeBytes: stat.size,
+              modifiedAt: stat.mtime.toISOString(),
+              matchKind: 'name',
+            });
+            continue;
+          }
+
+          if (stat.size <= 0 || stat.size > MAX_SEARCH_FILE_BYTES || !TEXT_READ_EXTENSIONS.has(ext)) continue;
+          try {
+            const fd = fs.openSync(fileReal, 'r');
+            const toRead = Math.min(stat.size, MAX_SEARCH_FILE_BYTES);
+            const buf = Buffer.alloc(toRead);
+            const bytesRead = fs.readSync(fd, buf, 0, toRead, 0);
+            fs.closeSync(fd);
+            const text = buf.subarray(0, bytesRead).toString('utf8');
+            if (text.includes('\0')) continue;
+            const lowerText = text.toLowerCase();
+            const hitIdx = lowerText.indexOf(q);
+            if (hitIdx === -1) continue;
+            const before = text.slice(0, hitIdx);
+            const lineNumber = before.split('\n').length;
+            const lineStart = Math.max(0, text.lastIndexOf('\n', hitIdx - 1) + 1);
+            const lineEndRaw = text.indexOf('\n', hitIdx);
+            const lineEnd = lineEndRaw === -1 ? text.length : lineEndRaw;
+            const lineText = text.slice(lineStart, lineEnd).replace(/\s+/g, ' ').trim();
+            matches.push({
+              path: fileReal,
+              relativePath: rel,
+              name: entry.name,
+              isFile: true,
+              lineNumber,
+              snippet: lineText.slice(0, 180),
+              sizeBytes: stat.size,
+              modifiedAt: stat.mtime.toISOString(),
+              matchKind: 'content',
+            });
+          } catch {
+            // Skip unreadable file cleanly.
+          }
+        }
+      }
+    }
+
+    const result: SecondBrainSearchResult = {
+      rootPath: rootReal,
+      query: rawQuery,
+      scannedFiles,
+      truncated,
+      matches,
+    };
+    return res.json(result);
+  });
+
+  app.get('/api/jinky/second-brain/media', (req, res) => {
+    if (!isLocalRequest(req)) return res.status(403).json({ error: 'Local access only.' });
+    const rawRoot = typeof req.query?.rootPath === 'string' ? req.query.rootPath.trim() : '';
+    const rawFile = typeof req.query?.filePath === 'string' ? req.query.filePath.trim() : '';
+    if (!rawRoot || !rawFile) {
+      return res.status(400).json({ error: 'Both rootPath and filePath are required.' });
+    }
+    const rootReal = safeRealPath(path.resolve(rawRoot));
+    if (!rootReal || !approvedRoots.has(rootReal)) {
+      return res.status(403).json({ error: 'Scan this folder first before previewing media.' });
+    }
+    const targetReal = safeRealPath(path.resolve(rawFile));
+    if (!targetReal || !isInsideRoot(targetReal, rootReal) || targetReal === rootReal) {
+      return res.status(403).json({ error: 'Requested file is outside the scanned folder.' });
+    }
+    const fileName = path.basename(targetReal);
+    const ext = path.extname(fileName).toLowerCase();
+    if (isSensitiveFile(fileName, ext)) {
+      return res.status(403).json({ error: 'Sensitive files are hidden for safety.' });
+    }
+    const mime = MEDIA_MIME_TYPES.get(ext);
+    if (!mime) {
+      return res.status(415).json({ error: 'Media preview is only supported for safe image, audio, and video formats.' });
+    }
+    try {
+      const stat = fs.statSync(targetReal);
+      if (!stat.isFile()) return res.status(400).json({ error: 'Selected item is not a file.' });
+      res.setHeader('Content-Type', mime);
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      res.setHeader('Cache-Control', 'private, max-age=30');
+      const stream = fs.createReadStream(targetReal);
+      stream.on('error', () => {
+        if (!res.headersSent) res.status(500).json({ error: 'Unable to stream media file.' });
+        else res.end();
+      });
+      stream.pipe(res);
+      return;
+    } catch (error) {
+      return res.status(500).json({
+        error: error instanceof Error ? error.message : 'Unable to preview media file.',
       });
     }
   });

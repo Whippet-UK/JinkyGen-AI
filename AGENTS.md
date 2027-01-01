@@ -117,5 +117,13 @@ Always refer to the local SDXL studio exclusively as **Jinkymark Render Studio**
 - Before starting any C2C build task, read Section 0 (`Active / Interrupted Task`) and Section 3 (`Master Build Checklist`) of that file.
 - Because the user may hit free-plan token limits or switch AIs mid-task, update Section 0 **before** large multi-file edits (marking what is in progress and the exact next file/step) and **immediately after** finishing or stopping (separating **CONFIRMED (Windows)**, **VERIFIED (Linux only)**, and **NOT BUILT**).
 
-
-
+## Live mid-task resume checkpoint (project-wide, free-plan / interruption safety, user-approved 2026-12-31)
+- Every multi-step task in ANY PanelForge feature (not just C2C) MUST maintain a live resume checkpoint at the top of `docs/WORK_SESSION_HANDOVER.md` **before** starting multi-file edits and update it immediately after each milestone or stopping point.
+- The active checkpoint must explicitly separate:
+  1. **To do** (remaining items not started yet).
+  2. **In progress / Last action** (exact file path, function/section being edited, and why).
+  3. **Done** (completed edits with exact file paths).
+  4. **Exact next step** (the smallest concrete action another AI can execute immediately with zero guesswork if a free-plan limit or session interruption cuts off the turn).
+  5. **Validation status** (what was actually executed vs not yet tested/confirmed).
+- When resuming after an interruption, read the top active checkpoint in `docs/WORK_SESSION_HANDOVER.md`, inspect the listed files, and continue directly from **Exact next step** without re-doing finished work.
+- Place stray/reference/historical documents into their proper folders (`docs/project/`, `docs/reference/`, `docs/history/`, `docs/user-guides/`) instead of leaving them loose in the repository root. Keep only required entry points (`server.ts`, `vite.config.ts`, `index.html`, `package.json`, `tsconfig.json`, `metadata.json`, `firebase-applet-config.json`), launchers, `LICENSE`, `README.md`, `AI_START_HERE.md`, and `AGENTS.md` at root.

@@ -2,15 +2,26 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import {
   ArrowUp,
+  Bookmark,
   Brain,
+  Check,
   ChevronLeft,
   ChevronRight,
+  Code,
+  Copy,
+  Eye,
   FileText,
   Folder,
+  FolderInput,
   FolderOpen,
   HardDrive,
+  History,
   LocateFixed,
   MessageSquare,
   Mic,
@@ -18,19 +29,24 @@ import {
   RefreshCw,
   Search,
   Sparkles,
+  Trash2,
   X,
 } from 'lucide-react';
 import type {
   SecondBrainBrowseResult,
   SecondBrainDrive,
+  SecondBrainEdgeKind,
   SecondBrainFileContent,
   SecondBrainGraph,
   SecondBrainNode,
   SecondBrainNodeType,
   SecondBrainRootPreset,
+  SecondBrainSearchResult,
 } from '../../types/secondBrain';
 import {
+  buildHierarchicalBrainLayout,
   buildInitialBrainLayout,
+  computeFolderRecursiveSizes,
   findShortestBrainPath,
   runBrainForceIterations,
   type BrainLayoutVec3,
@@ -46,10 +62,21 @@ import {
   buildFolderNodeVisual,
   createSharedHologramAssets,
   isHeavyModelFile,
+  isRecentlyModified,
   type BrainNodeVisual,
   type BrainThemeConfig,
   type NeonThemePreset,
 } from './secondBrainHologram';
+import {
+  SafeMarkdownPreview,
+  loadSecondBrainBookmarks,
+  loadSecondBrainPrefs,
+  saveSecondBrainBookmarks,
+  saveSecondBrainPrefs,
+  type BrainColorMode,
+  type BrainLayoutMode,
+  type SecondBrainBookmark,
+} from './secondBrainUiHelpers';
 
 interface JinkySecondBrainViewProps {
   onClose: () => void;
@@ -60,7 +87,18 @@ interface JinkySecondBrainViewProps {
   onToggleMic?: () => void;
 }
 
-type ColorMode = 'type' | 'heatmap';
+const EDGE_KIND_META: Array<{ kind: SecondBrainEdgeKind; label: string; color: string }> = [
+  { kind: 'contains', label: 'Contains', color: '#ef4444' },
+  { kind: 'wikilink', label: 'Wikilink', color: '#2dd4bf' },
+  { kind: 'import', label: 'Import', color: '#3b82f6' },
+  { kind: 'tag', label: 'Tag', color: '#facc15' },
+];
+
+const IMAGE_EXTS = new Set(['.png', '.jpg', '.jpeg', '.webp', '.gif', '.bmp', '.svg', '.ico']);
+const AUDIO_EXTS = new Set(['.mp3', '.wav', '.ogg', '.flac', '.m4a']);
+const VIDEO_EXTS = new Set(['.mp4', '.webm', '.mov']);
+const MARKDOWN_EXTS = new Set(['.md', '.mdx']);
+const RECENT_ACTIVITY_COLOR = '#38bdf8';
 
 const NODE_TYPE_META: Array<{ type: SecondBrainNodeType; label: string; color: string }> = [
   { type: 'hub', label: 'Hubs', color: '#f8fafc' },
@@ -88,9 +126,25 @@ const _dimEdgeColor = new THREE.Color('#1c1018');
 const _shortestPathColor = new THREE.Color('#fde047');
 
 function formatBytes(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
+  if (!Number.isFinite(bytes) || bytes < 1024) return `${Math.max(0, Math.round(bytes || 0))} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+  if (bytes < 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+  return `${(bytes / (1024 * 1024 * 1024)).toFixed(2)} GB`;
+}
+
+function getMediaKind(extension: string): 'image' | 'audio' | 'video' | null {
+  const ext = extension.toLowerCase();
+  const normalized = ext.startsWith('.') ? ext : `.${ext}`;
+  if (IMAGE_EXTS.has(normalized)) return 'image';
+  if (AUDIO_EXTS.has(normalized)) return 'audio';
+  if (VIDEO_EXTS.has(normalized)) return 'video';
+  return null;
+}
+
+function isMarkdownExt(extension: string): boolean {
+  const ext = extension.toLowerCase();
+  const normalized = ext.startsWith('.') ? ext : `.${ext}`;
+  return MARKDOWN_EXTS.has(normalized);
 }
 
 function heatmapHex(ratio: number): string {
@@ -99,6 +153,17 @@ function heatmapHex(ratio: number): string {
   if (t < 0.65) return '#22d3ee';
   if (t < 0.85) return '#facc15';
   return '#fb7185';
+}
+
+function diskSizeHex(bytes: number, maxBytes: number): string {
+  if (bytes <= 0 || maxBytes <= 0) return '#334155';
+  // Logarithmic scale so small notes vs multi-GB .gguf models both stay distinguishable.
+  const ratio = Math.log10(bytes + 1) / Math.max(1, Math.log10(maxBytes + 1));
+  if (ratio < 0.32) return '#2dd4bf';
+  if (ratio < 0.58) return '#38bdf8';
+  if (ratio < 0.78) return '#facc15';
+  if (ratio < 0.90) return '#f97316';
+  return '#ff0055';
 }
 
 function createHubLabelSprite(text: string, emphasize: boolean, maxAnisotropy: number): THREE.Sprite {
@@ -144,9 +209,10 @@ export const JinkySecondBrainView: React.FC<JinkySecondBrainViewProps> = ({
   onToggleMic,
 }) => {
   const canvasMountRef = useRef<HTMLDivElement | null>(null);
+  const initialPrefs = useMemo(() => loadSecondBrainPrefs(), []);
   const [roots, setRoots] = useState<SecondBrainRootPreset[]>([]);
   const [drives, setDrives] = useState<SecondBrainDrive[]>([]);
-  const [rootInput, setRootInput] = useState('');
+  const [rootInput, setRootInput] = useState(() => initialPrefs.lastRootPath ?? '');
   const [maxNodes, setMaxNodes] = useState(420);
   const [maxDepth, setMaxDepth] = useState(5);
   const [browserOpen, setBrowserOpen] = useState(false);
@@ -158,24 +224,44 @@ export const JinkySecondBrainView: React.FC<JinkySecondBrainViewProps> = ({
   const [scanError, setScanError] = useState<string | null>(null);
 
   const [searchQuery, setSearchQuery] = useState('');
+  const [searchMode, setSearchMode] = useState<'names' | 'content'>('names');
+  const [contentSearchResults, setContentSearchResults] = useState<SecondBrainSearchResult | null>(null);
+  const [contentSearchLoading, setContentSearchLoading] = useState(false);
+  const [contentSearchError, setContentSearchError] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [pathEndId, setPathEndId] = useState<string | null>(null);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [fileContent, setFileContent] = useState<SecondBrainFileContent | null>(null);
   const [fileLoading, setFileLoading] = useState(false);
   const [fileError, setFileError] = useState<string | null>(null);
+  const [markdownRaw, setMarkdownRaw] = useState(false);
+  const [copiedPath, setCopiedPath] = useState(false);
 
   const [repel, setRepel] = useState(145);
   const [linkLength, setLinkLength] = useState(20);
-  const [showHubLabels, setShowHubLabels] = useState(true);
-  const [showParticleFlow, setShowParticleFlow] = useState(true);
-  const [autoRotate, setAutoRotate] = useState(true);
-  const [showStarfield, setShowStarfield] = useState(true);
-  const [themeConfig, setThemeConfig] = useState<BrainThemeConfig>(() => ({ ...DEFAULT_THEME_CONFIG }));
-  const [activePresetId, setActivePresetId] = useState<NeonThemePreset['id'] | 'custom'>('crimson');
+  const [showHubLabels, setShowHubLabels] = useState(initialPrefs.showHubLabels ?? true);
+  const [showParticleFlow, setShowParticleFlow] = useState(initialPrefs.showParticleFlow ?? true);
+  const [autoRotate, setAutoRotate] = useState(initialPrefs.autoRotate ?? true);
+  const [showStarfield, setShowStarfield] = useState(initialPrefs.showStarfield ?? true);
+  const [enableBloom, setEnableBloom] = useState(initialPrefs.enableBloom ?? true);
+  const [isolateBranch, setIsolateBranch] = useState(initialPrefs.isolateBranch ?? false);
+  const [themeConfig, setThemeConfig] = useState<BrainThemeConfig>(() => ({
+    ...DEFAULT_THEME_CONFIG,
+    ...(initialPrefs.themeConfig ?? {}),
+  }));
+  const [activePresetId, setActivePresetId] = useState<NeonThemePreset['id'] | 'custom'>(
+    initialPrefs.activePresetId ?? 'crimson',
+  );
   const [openFolderIds, setOpenFolderIds] = useState<Set<string>>(() => new Set());
-  const [colorMode, setColorMode] = useState<ColorMode>('type');
+  const [colorMode, setColorMode] = useState<BrainColorMode>(initialPrefs.colorMode ?? 'type');
+  const [layoutMode, setLayoutMode] = useState<BrainLayoutMode>(initialPrefs.layoutMode ?? 'force');
   const [hiddenTypes, setHiddenTypes] = useState<Set<SecondBrainNodeType>>(() => new Set());
+  const [hiddenEdgeKinds, setHiddenEdgeKinds] = useState<Set<SecondBrainEdgeKind>>(
+    () => new Set(initialPrefs.hiddenEdgeKinds ?? []),
+  );
+  const [bookmarks, setBookmarks] = useState<SecondBrainBookmark[]>(() => loadSecondBrainBookmarks());
+  const [bookmarkLabel, setBookmarkLabel] = useState('');
+  const [changedPaths, setChangedPaths] = useState<Set<string>>(() => new Set());
   const [leftCollapsed, setLeftCollapsed] = useState(false);
   const [rightCollapsed, setRightCollapsed] = useState(false);
 
@@ -189,9 +275,18 @@ export const JinkySecondBrainView: React.FC<JinkySecondBrainViewProps> = ({
   const showParticleFlowRef = useRef(showParticleFlow);
   const autoRotateRef = useRef(autoRotate);
   const showStarfieldRef = useRef(showStarfield);
+  const enableBloomRef = useRef(enableBloom);
+  const isolateBranchRef = useRef(isolateBranch);
   const themeConfigRef = useRef<BrainThemeConfig>(themeConfig);
-  const colorModeRef = useRef(colorMode);
+  const colorModeRef = useRef<BrainColorMode>(colorMode);
+  const layoutModeRef = useRef<BrainLayoutMode>(layoutMode);
   const hiddenTypesRef = useRef(hiddenTypes);
+  const hiddenEdgeKindsRef = useRef<Set<SecondBrainEdgeKind>>(hiddenEdgeKinds);
+  const recursiveSizesRef = useRef<Map<string, number>>(new Map());
+  const changedPathsRef = useRef<Set<string>>(changedPaths);
+  const prevModifiedMapRef = useRef<Map<string, string>>(new Map());
+  const lastScannedRootRef = useRef<string>('');
+  const hasAttemptedInitialFallbackRef = useRef(false);
 
   const cameraGoalRef = useRef<{ pos: THREE.Vector3; target: THREE.Vector3 } | null>(null);
   const sceneApiRef = useRef<{
@@ -204,22 +299,119 @@ export const JinkySecondBrainView: React.FC<JinkySecondBrainViewProps> = ({
 
   const pathIds = useMemo(() => {
     if (!graph || !selectedId || !pathEndId || selectedId === pathEndId) return [];
-    return findShortestBrainPath(graph.edges, selectedId, pathEndId);
-  }, [graph, selectedId, pathEndId]);
+    const visibleEdges = graph.edges.filter((edge) => !hiddenEdgeKinds.has(edge.kind));
+    return findShortestBrainPath(visibleEdges, selectedId, pathEndId);
+  }, [graph, hiddenEdgeKinds, selectedId, pathEndId]);
 
   const nodeMap = useMemo(
     () => new Map((graph?.nodes ?? []).map((node) => [node.id, node])),
     [graph],
   );
 
+  const recursiveSizes = useMemo(
+    () => computeFolderRecursiveSizes(graph?.nodes ?? []),
+    [graph],
+  );
+
   const selectedNode = selectedId ? nodeMap.get(selectedId) ?? null : null;
   const pathEndNode = pathEndId ? nodeMap.get(pathEndId) ?? null : null;
+
+  const selectedFolderStats = useMemo(() => {
+    if (!graph || !selectedNode || selectedNode.isFile) return null;
+    const byParent = new Map<string, SecondBrainNode[]>();
+    for (const node of graph.nodes) {
+      if (!node.parentId) continue;
+      const list = byParent.get(node.parentId);
+      if (list) list.push(node);
+      else byParent.set(node.parentId, [node]);
+    }
+    const queue = [...(byParent.get(selectedNode.id) ?? [])];
+    const seen = new Set<string>([selectedNode.id]);
+    let fileCount = 0;
+    let folderCount = 0;
+    const heavyModels: SecondBrainNode[] = [];
+    const topFiles: SecondBrainNode[] = [];
+    while (queue.length > 0) {
+      const curr = queue.shift()!;
+      if (seen.has(curr.id)) continue;
+      seen.add(curr.id);
+      if (curr.isFile) {
+        fileCount += 1;
+        topFiles.push(curr);
+        if (isHeavyModelFile(curr)) heavyModels.push(curr);
+      } else {
+        folderCount += 1;
+        const kids = byParent.get(curr.id);
+        if (kids) queue.push(...kids);
+      }
+    }
+    topFiles.sort((a, b) => (b.sizeBytes || 0) - (a.sizeBytes || 0));
+    heavyModels.sort((a, b) => (b.sizeBytes || 0) - (a.sizeBytes || 0));
+    return {
+      totalBytes: recursiveSizes.get(selectedNode.id) ?? 0,
+      fileCount,
+      folderCount,
+      heavyModels: heavyModels.slice(0, 6),
+      topFiles: topFiles.slice(0, 8),
+    };
+  }, [graph, recursiveSizes, selectedNode]);
+
+  const breadcrumbNodes = useMemo(() => {
+    if (!graph) return [];
+    const chain: SecondBrainNode[] = [];
+    const focus = selectedNode;
+    if (focus) {
+      let cursor: SecondBrainNode | undefined = focus;
+      const seen = new Set<string>();
+      while (cursor && !seen.has(cursor.id)) {
+        seen.add(cursor.id);
+        chain.push(cursor);
+        cursor = cursor.parentId ? nodeMap.get(cursor.parentId) : undefined;
+      }
+      chain.reverse();
+    } else {
+      const rootNode = graph.nodes.find((n) => n.depth === 0);
+      if (rootNode) chain.push(rootNode);
+    }
+    return chain;
+  }, [graph, nodeMap, selectedNode]);
+
+  const edgeKindCounts = useMemo(() => {
+    const counts: Record<SecondBrainEdgeKind, number> = {
+      contains: 0,
+      wikilink: 0,
+      import: 0,
+      tag: 0,
+    };
+    if (!graph) return counts;
+    for (const edge of graph.edges) {
+      counts[edge.kind] = (counts[edge.kind] ?? 0) + 1;
+    }
+    return counts;
+  }, [graph]);
+
+  const recentNodes = useMemo(() => {
+    if (!graph) return [];
+    return graph.nodes
+      .filter((node) => node.isFile && (changedPaths.has(node.path) || isRecentlyModified(node.modifiedAt)))
+      .sort((a, b) => {
+        const aChanged = changedPaths.has(a.path) ? 1 : 0;
+        const bChanged = changedPaths.has(b.path) ? 1 : 0;
+        if (aChanged !== bChanged) return bChanged - aChanged;
+        return Date.parse(b.modifiedAt || '') - Date.parse(a.modifiedAt || '');
+      })
+      .slice(0, 10);
+  }, [changedPaths, graph]);
+
+  const selectedMediaKind = selectedNode?.isFile ? getMediaKind(selectedNode.extension) : null;
+  const selectedIsMarkdown = selectedNode?.isFile ? isMarkdownExt(selectedNode.extension) : false;
 
   const selectedConnections = useMemo(() => {
     if (!graph || !selectedId) return [];
     const seen = new Set<string>();
     const list: Array<{ node: SecondBrainNode; kind: string }> = [];
     for (const edge of graph.edges) {
+      if (hiddenEdgeKinds.has(edge.kind)) continue;
       let otherId: string | null = null;
       if (edge.source === selectedId) otherId = edge.target;
       else if (edge.target === selectedId) otherId = edge.source;
@@ -230,11 +422,11 @@ export const JinkySecondBrainView: React.FC<JinkySecondBrainViewProps> = ({
       list.push({ node: other, kind: edge.kind });
     }
     return list.sort((a, b) => b.node.degree - a.node.degree).slice(0, 24);
-  }, [graph, nodeMap, selectedId]);
+  }, [graph, hiddenEdgeKinds, nodeMap, selectedId]);
 
   const searchResults = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    if (!q || !graph) return [];
+    if (!q || !graph || searchMode !== 'names') return [];
     return graph.nodes
       .filter((node) =>
         node.name.toLowerCase().includes(q)
@@ -243,10 +435,44 @@ export const JinkySecondBrainView: React.FC<JinkySecondBrainViewProps> = ({
       )
       .sort((a, b) => b.degree - a.degree)
       .slice(0, 12);
-  }, [graph, searchQuery]);
+  }, [graph, searchMode, searchQuery]);
+
+  // Persist Neon Customizer & viewer prefs across reloads.
+  useEffect(() => {
+    saveSecondBrainPrefs({
+      themeConfig,
+      activePresetId,
+      colorMode,
+      layoutMode,
+      showHubLabels,
+      showParticleFlow,
+      autoRotate,
+      showStarfield,
+      enableBloom,
+      isolateBranch,
+      hiddenEdgeKinds: [...hiddenEdgeKinds],
+      lastRootPath: graph?.rootPath || rootInput || '',
+    });
+  }, [
+    activePresetId,
+    autoRotate,
+    colorMode,
+    enableBloom,
+    graph?.rootPath,
+    hiddenEdgeKinds,
+    isolateBranch,
+    layoutMode,
+    rootInput,
+    showHubLabels,
+    showParticleFlow,
+    showStarfield,
+    themeConfig,
+  ]);
 
   // Keep refs synced for the WebGL loop without tearing down the canvas.
   useEffect(() => { graphRef.current = graph; }, [graph]);
+  useEffect(() => { recursiveSizesRef.current = recursiveSizes; sceneApiRef.current?.updateVisualStyles(); }, [recursiveSizes]);
+  useEffect(() => { changedPathsRef.current = changedPaths; sceneApiRef.current?.updateVisualStyles(); }, [changedPaths]);
   useEffect(() => { selectedIdRef.current = selectedId; sceneApiRef.current?.updateVisualStyles(); }, [selectedId]);
   useEffect(() => { hoveredIdRef.current = hoveredId; sceneApiRef.current?.updateVisualStyles(); }, [hoveredId]);
   useEffect(() => { openFolderIdsRef.current = openFolderIds; sceneApiRef.current?.updateVisualStyles(); }, [openFolderIds]);
@@ -255,11 +481,18 @@ export const JinkySecondBrainView: React.FC<JinkySecondBrainViewProps> = ({
   useEffect(() => { showParticleFlowRef.current = showParticleFlow; sceneApiRef.current?.updateVisualStyles(); }, [showParticleFlow]);
   useEffect(() => { autoRotateRef.current = autoRotate; }, [autoRotate]);
   useEffect(() => { showStarfieldRef.current = showStarfield; sceneApiRef.current?.updateVisualStyles(); }, [showStarfield]);
+  useEffect(() => { enableBloomRef.current = enableBloom; sceneApiRef.current?.updateVisualStyles(); }, [enableBloom]);
+  useEffect(() => { isolateBranchRef.current = isolateBranch; sceneApiRef.current?.updateVisualStyles(); }, [isolateBranch]);
   useEffect(() => { themeConfigRef.current = themeConfig; sceneApiRef.current?.updateVisualStyles(); }, [themeConfig]);
   useEffect(() => { colorModeRef.current = colorMode; sceneApiRef.current?.updateVisualStyles(); }, [colorMode]);
+  useEffect(() => { layoutModeRef.current = layoutMode; }, [layoutMode]);
   useEffect(() => { hiddenTypesRef.current = hiddenTypes; sceneApiRef.current?.updateVisualStyles(); }, [hiddenTypes]);
+  useEffect(() => { hiddenEdgeKindsRef.current = hiddenEdgeKinds; sceneApiRef.current?.updateVisualStyles(); }, [hiddenEdgeKinds]);
 
-  const scanFolder = useCallback(async (targetPath?: string, overrides?: { maxNodes?: number; maxDepth?: number }) => {
+  const scanFolder = useCallback(async (
+    targetPath?: string,
+    overrides?: { maxNodes?: number; maxDepth?: number; layoutMode?: BrainLayoutMode },
+  ): Promise<boolean> => {
     setLoading(true);
     setScanError(null);
     setSelectedId(null);
@@ -267,6 +500,8 @@ export const JinkySecondBrainView: React.FC<JinkySecondBrainViewProps> = ({
     setOpenFolderIds(new Set());
     setFileContent(null);
     setFileError(null);
+    setContentSearchResults(null);
+    setContentSearchError(null);
     try {
       const response = await fetch('/api/jinky/second-brain/scan', {
         method: 'POST',
@@ -281,22 +516,56 @@ export const JinkySecondBrainView: React.FC<JinkySecondBrainViewProps> = ({
       if (!response.ok) {
         throw new Error(data.error || `Scan failed (HTTP ${response.status}).`);
       }
+
+      // Detect newly added or modified files compared to the previous scan of the same root.
+      const nextModifiedMap = new Map<string, string>();
+      const nextChanged = new Set<string>();
+      const sameRoot = lastScannedRootRef.current === data.rootPath && prevModifiedMapRef.current.size > 0;
+      for (const node of data.nodes) {
+        if (!node.isFile) continue;
+        nextModifiedMap.set(node.path, node.modifiedAt);
+        if (sameRoot) {
+          const prevMtime = prevModifiedMapRef.current.get(node.path);
+          if (!prevMtime || prevMtime !== node.modifiedAt) {
+            nextChanged.add(node.path);
+          }
+        }
+      }
+      prevModifiedMapRef.current = nextModifiedMap;
+      lastScannedRootRef.current = data.rootPath;
+      changedPathsRef.current = nextChanged;
+      setChangedPaths(nextChanged);
+
       setRootInput(data.rootPath);
-      const initialPositions = buildInitialBrainLayout(data.nodes, data.edges);
-      runBrainForceIterations(data.nodes, data.edges, initialPositions, {
-        repel,
-        linkLength,
-        iterations: 110,
-      });
+      const effectiveLayout = overrides?.layoutMode ?? layoutModeRef.current;
+      let initialPositions: Map<string, BrainLayoutVec3>;
+      if (effectiveLayout === 'tree') {
+        initialPositions = buildHierarchicalBrainLayout(data.nodes);
+      } else {
+        initialPositions = buildInitialBrainLayout(data.nodes, data.edges);
+        runBrainForceIterations(data.nodes, data.edges, initialPositions, {
+          repel,
+          linkLength,
+          iterations: 110,
+        });
+      }
       layoutRef.current = initialPositions;
+      recursiveSizesRef.current = computeFolderRecursiveSizes(data.nodes);
       graphRef.current = data;
       setGraph(data);
       sceneApiRef.current?.rebuildScene(data);
-      onActivity?.('Second Brain scanned', `${data.nodes.length} nodes · ${data.edges.length} connections in ${data.rootLabel}`, 'success');
+      const changeSuffix = nextChanged.size > 0 ? ` · ${nextChanged.size} changed` : '';
+      onActivity?.(
+        'Second Brain scanned',
+        `${data.nodes.length} nodes · ${data.edges.length} connections in ${data.rootLabel}${changeSuffix}`,
+        'success',
+      );
+      return true;
     } catch (error) {
       const msg = error instanceof Error ? error.message : 'Unable to scan folder.';
       setScanError(msg);
       onActivity?.('Second Brain scan failed', msg, 'error');
+      return false;
     } finally {
       setLoading(false);
     }
@@ -336,14 +605,40 @@ export const JinkySecondBrainView: React.FC<JinkySecondBrainViewProps> = ({
       } catch {
         // Preset loading is optional.
       }
-      if (active) await scanFolder();
+      if (!active) return;
+      const savedRoot = initialPrefs.lastRootPath?.trim();
+      const ok = await scanFolder(savedRoot || undefined);
+      if (!ok && active && savedRoot && !hasAttemptedInitialFallbackRef.current) {
+        hasAttemptedInitialFallbackRef.current = true;
+        await scanFolder();
+      }
     })();
     return () => { active = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Re-run light layout relaxation when Repel or Link length changes.
+  // Re-run layout when layoutMode switches between Force and Tree.
   useEffect(() => {
+    const activeGraph = graphRef.current;
+    if (!activeGraph || activeGraph.nodes.length === 0) return;
+    if (layoutMode === 'tree') {
+      layoutRef.current = buildHierarchicalBrainLayout(activeGraph.nodes);
+    } else {
+      const next = buildInitialBrainLayout(activeGraph.nodes, activeGraph.edges);
+      runBrainForceIterations(activeGraph.nodes, activeGraph.edges, next, {
+        repel,
+        linkLength,
+        iterations: 100,
+      });
+      layoutRef.current = next;
+    }
+    sceneApiRef.current?.applyPositions();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [layoutMode]);
+
+  // Re-run light layout relaxation when Repel or Link length changes in Force mode.
+  useEffect(() => {
+    if (layoutModeRef.current !== 'force') return;
     const activeGraph = graphRef.current;
     if (!activeGraph || activeGraph.nodes.length === 0) return;
     runBrainForceIterations(activeGraph.nodes, activeGraph.edges, layoutRef.current, {
@@ -354,11 +649,14 @@ export const JinkySecondBrainView: React.FC<JinkySecondBrainViewProps> = ({
     sceneApiRef.current?.applyPositions();
   }, [repel, linkLength]);
 
-  // Read file preview when selecting a file node.
+  // Read text preview when selecting a non-media file node.
   useEffect(() => {
-    if (!graph || !selectedNode || !selectedNode.isFile) {
+    setCopiedPath(false);
+    setMarkdownRaw(false);
+    if (!graph || !selectedNode || !selectedNode.isFile || getMediaKind(selectedNode.extension)) {
       setFileContent(null);
       setFileError(null);
+      setFileLoading(false);
       return;
     }
     let cancelled = false;
@@ -398,7 +696,7 @@ export const JinkySecondBrainView: React.FC<JinkySecondBrainViewProps> = ({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [onClose]);
 
-  const handleSelectNode = useCallback((nodeId: string, shiftKey = false) => {
+  const handleSelectNode = useCallback((nodeId: string, shiftKey = false, fromInnerCard = false) => {
     if (shiftKey && selectedIdRef.current && selectedIdRef.current !== nodeId) {
       setPathEndId(nodeId);
       sceneApiRef.current?.focusNode(nodeId);
@@ -408,7 +706,7 @@ export const JinkySecondBrainView: React.FC<JinkySecondBrainViewProps> = ({
     const wasSelected = selectedIdRef.current === nodeId;
     setPathEndId(null);
     setSelectedId(nodeId);
-    if (clickedNode && !clickedNode.isFile) {
+    if (!fromInnerCard && clickedNode && !clickedNode.isFile) {
       setOpenFolderIds((prev) => {
         const next = new Set(prev);
         if (wasSelected && next.has(nodeId)) next.delete(nodeId);
@@ -455,6 +753,24 @@ export const JinkySecondBrainView: React.FC<JinkySecondBrainViewProps> = ({
     renderer.setSize(width, height);
     container.innerHTML = '';
     container.appendChild(renderer.domElement);
+
+    // Hardware-GPU selective bloom pass; software WebGL renders directly for responsiveness.
+    let composer: EffectComposer | null = null;
+    let bloomPass: UnrealBloomPass | null = null;
+    let outputPass: OutputPass | null = null;
+    if (!isSoftwareGl) {
+      composer = new EffectComposer(renderer);
+      composer.addPass(new RenderPass(scene, camera));
+      bloomPass = new UnrealBloomPass(
+        new THREE.Vector2(Math.max(1, Math.floor(width / 2)), Math.max(1, Math.floor(height / 2))),
+        enableBloomRef.current ? 0.55 * themeConfigRef.current.neonGlowIntensity : 0,
+        0.42,
+        0.42,
+      );
+      composer.addPass(bloomPass);
+      outputPass = new OutputPass();
+      composer.addPass(outputPass);
+    }
 
     const maxAnisotropy = renderer.capabilities.getMaxAnisotropy();
     const controls = new OrbitControls(camera, renderer.domElement);
@@ -534,6 +850,7 @@ export const JinkySecondBrainView: React.FC<JinkySecondBrainViewProps> = ({
     let flowSpeeds: Float32Array = new Float32Array(0);
     let flowEdges: Array<{ source: string; target: string }> = [];
     let raycastTargets: THREE.Object3D[] = [];
+    let innerCardTargets: THREE.Object3D[] = [];
     let maxDegree = 1;
     let lastTubeSignature = '';
 
@@ -583,6 +900,7 @@ export const JinkySecondBrainView: React.FC<JinkySecondBrainViewProps> = ({
       childrenByParent.clear();
       nodeById.clear();
       raycastTargets = [];
+      innerCardTargets = [];
       flowEdges = [];
     };
 
@@ -694,6 +1012,17 @@ export const JinkySecondBrainView: React.FC<JinkySecondBrainViewProps> = ({
 
       const { activeNodes, ancestorEdges } = computeActiveHierarchy(focusId);
       const hidden = hiddenTypesRef.current;
+      const hiddenEdges = hiddenEdgeKindsRef.current;
+      const isolate = isolateBranchRef.current && Boolean(focusId);
+      const isolatedAllowed = new Set<string>(activeNodes);
+      if (isolate && focusId) {
+        for (const p of activePath) isolatedAllowed.add(p);
+        for (const edge of currentGraph.edges) {
+          if (hiddenEdges.has(edge.kind)) continue;
+          if (edge.source === focusId) isolatedAllowed.add(edge.target);
+          else if (edge.target === focusId) isolatedAllowed.add(edge.source);
+        }
+      }
 
       const inPosAttr = inactiveLines.geometry.getAttribute('position') as THREE.BufferAttribute;
       const inColAttr = inactiveLines.geometry.getAttribute('color') as THREE.BufferAttribute;
@@ -711,9 +1040,11 @@ export const JinkySecondBrainView: React.FC<JinkySecondBrainViewProps> = ({
 
       for (let i = 0; i < currentGraph.edges.length; i += 1) {
         const edge = currentGraph.edges[i];
+        if (hiddenEdges.has(edge.kind)) continue;
         const srcNode = nodeById.get(edge.source);
         const dstNode = nodeById.get(edge.target);
         if (!srcNode || !dstNode || hidden.has(srcNode.type) || hidden.has(dstNode.type)) continue;
+        if (isolate && (!isolatedAllowed.has(edge.source) || !isolatedAllowed.has(edge.target))) continue;
         const a = layoutRef.current.get(edge.source);
         const b = layoutRef.current.get(edge.target);
         if (!a || !b) continue;
@@ -784,10 +1115,12 @@ export const JinkySecondBrainView: React.FC<JinkySecondBrainViewProps> = ({
       const { activeNodes } = computeActiveHierarchy(focusId);
 
       // Include direct graph neighbors (imports/wikilinks/tags) in active set
+      const hiddenEdges = hiddenEdgeKindsRef.current;
       const relatedSet = new Set<string>(activeNodes);
       if (focusId) {
         relatedSet.add(focusId);
         for (const edge of currentGraph.edges) {
+          if (hiddenEdges.has(edge.kind)) continue;
           if (edge.source === focusId) relatedSet.add(edge.target);
           else if (edge.target === focusId) relatedSet.add(edge.source);
         }
@@ -795,12 +1128,27 @@ export const JinkySecondBrainView: React.FC<JinkySecondBrainViewProps> = ({
 
       const hidden = hiddenTypesRef.current;
       const showAllLabels = showHubLabelsRef.current;
-      const isHeatmap = colorModeRef.current === 'heatmap';
+      const activeColorMode = colorModeRef.current;
+      const isolate = isolateBranchRef.current && Boolean(focusId);
+      const sizes = recursiveSizesRef.current;
+      const changed = changedPathsRef.current;
+      let maxSize = 1;
+      if (activeColorMode === 'size') {
+        for (const val of sizes.values()) {
+          if (val > maxSize) maxSize = val;
+        }
+      }
+
+      if (bloomPass) {
+        bloomPass.strength = enableBloomRef.current ? Math.min(0.95, 0.55 * glow) : 0;
+      }
 
       _tmpFileColor.set(theme.fileCardAccent);
 
       for (const node of currentGraph.nodes) {
-        const visible = !hidden.has(node.type);
+        const isPathNode = pathSet.has(node.id);
+        const isRelated = !focusId || relatedSet.has(node.id) || isPathNode;
+        const visible = !hidden.has(node.type) && (!isolate || isRelated);
         const visual = nodeVisuals.get(node.id);
         if (!visual) continue;
         visual.group.visible = visible;
@@ -810,19 +1158,20 @@ export const JinkySecondBrainView: React.FC<JinkySecondBrainViewProps> = ({
           continue;
         }
 
-        const isPathNode = pathSet.has(node.id);
         const isHovered = node.id === hoveredIdRef.current;
         const isSelected = node.id === selectedIdRef.current;
         const isOpen = openIds.has(node.id);
-        const isRelated = !focusId || relatedSet.has(node.id) || isPathNode;
+        const isRecentOrChanged = node.isFile && (changed.has(node.path) || isRecentlyModified(node.modifiedAt));
         const dimFactor = isRelated ? 1 : 0.28;
 
         if (visual.kind === 'folder') {
           const hexColor = isPathNode && activePath.length > 1
             ? '#fde047'
-            : isHeatmap
+            : activeColorMode === 'heatmap'
               ? heatmapHex(node.degree / Math.max(1, maxDegree))
-              : theme.folderNeonEdge;
+              : activeColorMode === 'size'
+                ? diskSizeHex(sizes.get(node.id) ?? 0, maxSize)
+                : theme.folderNeonEdge;
           _tmpColor.set(hexColor);
           const edgeBoost = isHovered || isSelected || isOpen ? 1.45 : isPathNode ? 1.3 : 1.0;
 
@@ -848,13 +1197,20 @@ export const JinkySecondBrainView: React.FC<JinkySecondBrainViewProps> = ({
           visual.haloMat.opacity = Math.min(0.75, ((visual.isHub ? 0.34 : 0.18) * glow * edgeBoost) * dimFactor);
 
           for (const inner of visual.innerCards) {
-            inner.glassMat.emissive.copy(_tmpFileColor);
-            inner.glassMat.emissiveIntensity = ((inner.isHeavy ? 0.36 : 0.18) * glow * (isOpen ? 1.35 : 1)) * dimFactor;
-            inner.glassMat.opacity = Math.min(0.9, (glassOp + (inner.isHeavy ? 0.20 : 0.08)) * (isOpen ? 1.1 : 0.9));
-            inner.edgeMat.color.copy(_tmpFileColor);
-            inner.edgeMat.opacity = Math.min(1, ((inner.isHeavy ? 0.96 : 0.72) * glow * (isOpen ? 1.3 : 1)) * dimFactor);
-            inner.barMat.color.copy(_tmpFileColor);
-            inner.barMat.opacity = Math.min(1, (0.90 * glow * (isOpen ? 1.2 : 1)) * dimFactor);
+            const innerNode = inner.fileNodeId ? nodeById.get(inner.fileNodeId) : undefined;
+            const innerIsSelected = Boolean(inner.fileNodeId && inner.fileNodeId === selectedIdRef.current);
+            const innerIsRecent = Boolean(innerNode && (changed.has(innerNode.path) || isRecentlyModified(innerNode.modifiedAt)));
+            const innerAccent = innerIsSelected ? '#fde047' : innerIsRecent && activeColorMode === 'type' ? RECENT_ACTIVITY_COLOR : theme.fileCardAccent;
+            inner.glassMat.emissive.set(innerAccent);
+            inner.glassMat.emissiveIntensity = ((inner.isHeavy ? 0.36 : 0.18) * glow * (isOpen || innerIsSelected ? 1.4 : 1)) * dimFactor;
+            inner.glassMat.opacity = Math.min(0.92, (glassOp + (inner.isHeavy ? 0.20 : 0.08)) * (isOpen ? 1.1 : 0.9));
+            inner.edgeMat.color.set(innerAccent);
+            inner.edgeMat.opacity = Math.min(1, ((inner.isHeavy ? 0.96 : 0.72) * glow * (isOpen || innerIsSelected ? 1.35 : 1)) * dimFactor);
+            inner.barMat.color.set(innerAccent);
+            inner.barMat.opacity = Math.min(1, (0.90 * glow * (isOpen || innerIsSelected ? 1.25 : 1)) * dimFactor);
+            if (inner.labelMat) {
+              inner.labelMat.opacity = isOpen ? 0.98 : 0.25;
+            }
           }
 
           const wantHubLabel =
@@ -880,11 +1236,15 @@ export const JinkySecondBrainView: React.FC<JinkySecondBrainViewProps> = ({
           // Leaf glass data card or heavy .gguf/.safetensors model block
           const hexColor = isPathNode && activePath.length > 1
             ? '#fde047'
-            : isHeatmap
+            : activeColorMode === 'heatmap'
               ? heatmapHex(node.degree / Math.max(1, maxDegree))
-              : theme.fileCardAccent;
+              : activeColorMode === 'size'
+                ? diskSizeHex(sizes.get(node.id) ?? node.sizeBytes, maxSize)
+                : isRecentOrChanged
+                  ? RECENT_ACTIVITY_COLOR
+                  : theme.fileCardAccent;
           _tmpColor.set(hexColor);
-          const focusBoost = isHovered || isSelected ? 1.45 : isPathNode ? 1.3 : 1.0;
+          const focusBoost = isHovered || isSelected ? 1.45 : isPathNode ? 1.3 : isRecentOrChanged ? 1.18 : 1.0;
 
           visual.glassMat.opacity = Math.min(0.95, (glassOp + (visual.isHeavy ? 0.22 : 0.08)) * (isRelated ? 1 : 0.50));
           visual.glassMat.emissive.copy(_tmpColor);
@@ -1007,6 +1367,9 @@ export const JinkySecondBrainView: React.FC<JinkySecondBrainViewProps> = ({
           );
           nodeVisuals.set(node.id, folderVisual);
           raycastTargets.push(folderVisual.hitbox);
+          for (const inner of folderVisual.innerCards) {
+            if (inner.hitbox) innerCardTargets.push(inner.hitbox);
+          }
           graphGroup.add(folderVisual.group);
         } else {
           const fileVisual = buildFileNodeVisual(node, hologramAssets, theme, maxAnisotropy);
@@ -1086,14 +1449,34 @@ export const JinkySecondBrainView: React.FC<JinkySecondBrainViewProps> = ({
     let pointerDownPos = { x: 0, y: 0 };
     let lastHoverCheck = 0;
 
-    const getHitNodeId = (event: PointerEvent): string | null => {
+    const getHitNode = (event: PointerEvent): { nodeId: string; isInnerCard: boolean } | null => {
       const rect = renderer.domElement.getBoundingClientRect();
       pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
       pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
       raycaster.setFromCamera(pointer, camera);
+
+      // Prioritize fanned inner file cards belonging to OPEN folders so clicking a file in a drawer picks it directly.
+      const openIds = openFolderIdsRef.current;
+      if (openIds.size > 0 && innerCardTargets.length > 0) {
+        const activeInner = innerCardTargets.filter((obj) => {
+          const parentFolderId = obj.userData?.parentFolderId as string | undefined;
+          if (!parentFolderId || !openIds.has(parentFolderId)) return false;
+          const folderVisual = nodeVisuals.get(parentFolderId);
+          return Boolean(folderVisual?.group.visible);
+        });
+        if (activeInner.length > 0) {
+          const innerHits = raycaster.intersectObjects(activeInner, false);
+          if (innerHits.length > 0) {
+            const innerNodeId = innerHits[0].object.userData?.nodeId as string | undefined;
+            if (innerNodeId) return { nodeId: innerNodeId, isInnerCard: true };
+          }
+        }
+      }
+
       const hits = raycaster.intersectObjects(raycastTargets, false);
       const visibleHit = hits.find((hit) => hit.object.parent?.visible ?? hit.object.visible);
-      return (visibleHit?.object.userData?.nodeId as string | undefined) ?? null;
+      const nodeId = (visibleHit?.object.userData?.nodeId as string | undefined) ?? null;
+      return nodeId ? { nodeId, isInnerCard: false } : null;
     };
 
     const onPointerDown = (event: PointerEvent) => {
@@ -1102,9 +1485,9 @@ export const JinkySecondBrainView: React.FC<JinkySecondBrainViewProps> = ({
     const onPointerUp = (event: PointerEvent) => {
       const moved = Math.hypot(event.clientX - pointerDownPos.x, event.clientY - pointerDownPos.y);
       if (moved > 5) return;
-      const hitId = getHitNodeId(event);
-      if (hitId) {
-        handleSelectNode(hitId, event.shiftKey);
+      const hit = getHitNode(event);
+      if (hit) {
+        handleSelectNode(hit.nodeId, event.shiftKey, hit.isInnerCard);
       } else if (!event.shiftKey) {
         setPathEndId(null);
         setSelectedId(null);
@@ -1115,7 +1498,8 @@ export const JinkySecondBrainView: React.FC<JinkySecondBrainViewProps> = ({
       const now = performance.now();
       if (now - lastHoverCheck < 40) return;
       lastHoverCheck = now;
-      const hitId = getHitNodeId(event);
+      const hit = getHitNode(event);
+      const hitId = hit?.nodeId ?? null;
       renderer.domElement.style.cursor = hitId ? 'pointer' : 'grab';
       if (hitId !== hoveredIdRef.current) {
         setHoveredId(hitId);
@@ -1132,6 +1516,8 @@ export const JinkySecondBrainView: React.FC<JinkySecondBrainViewProps> = ({
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
+      if (composer) composer.setSize(w, h);
+      if (bloomPass) bloomPass.resolution.set(Math.max(1, Math.floor(w / 2)), Math.max(1, Math.floor(h / 2)));
     });
     resizeObserver.observe(container);
 
@@ -1257,7 +1643,9 @@ export const JinkySecondBrainView: React.FC<JinkySecondBrainViewProps> = ({
           const dstNode = nodeById.get(e.target);
           const a = layoutRef.current.get(e.source);
           const b = layoutRef.current.get(e.target);
-          if (!a || !b || !srcNode || !dstNode || hidden.has(srcNode.type) || hidden.has(dstNode.type)) {
+          const srcVis = srcNode ? nodeVisuals.get(srcNode.id)?.group.visible : false;
+          const dstVis = dstNode ? nodeVisuals.get(dstNode.id)?.group.visible : false;
+          if (!a || !b || !srcNode || !dstNode || !srcVis || !dstVis || hidden.has(srcNode.type) || hidden.has(dstNode.type)) {
             arr[i * 3] = 0; arr[i * 3 + 1] = -9999; arr[i * 3 + 2] = 0;
             continue;
           }
@@ -1275,7 +1663,11 @@ export const JinkySecondBrainView: React.FC<JinkySecondBrainViewProps> = ({
       }
 
       controls.update();
-      renderer.render(scene, camera);
+      if (isSoftwareGl || !composer || !enableBloomRef.current) {
+        renderer.render(scene, camera);
+      } else {
+        composer.render();
+      }
 
       if (isSoftwareGl) afterDraw(tick);
       else frameId = window.requestAnimationFrame(tick);
@@ -1300,6 +1692,9 @@ export const JinkySecondBrainView: React.FC<JinkySecondBrainViewProps> = ({
       envTarget.dispose();
       starGeo.dispose();
       starMat.dispose();
+      bloomPass?.dispose();
+      outputPass?.dispose();
+      composer?.dispose();
       renderer.dispose();
       sceneApiRef.current = null;
     };
@@ -1314,11 +1709,120 @@ export const JinkySecondBrainView: React.FC<JinkySecondBrainViewProps> = ({
     });
   };
 
+  const toggleEdgeKindFilter = (kind: SecondBrainEdgeKind) => {
+    setHiddenEdgeKinds((prev) => {
+      const next = new Set(prev);
+      if (next.has(kind)) next.delete(kind);
+      else next.add(kind);
+      return next;
+    });
+  };
+
+  const handleSearchContent = async (queryOverride?: string) => {
+    const q = (queryOverride ?? searchQuery).trim();
+    if (!graph || q.length < 2) {
+      setContentSearchError(q.length < 2 ? 'Enter at least 2 characters to search file contents.' : null);
+      return;
+    }
+    setContentSearchLoading(true);
+    setContentSearchError(null);
+    try {
+      const response = await fetch('/api/jinky/second-brain/search', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ rootPath: graph.rootPath, query: q }),
+      });
+      const data = (await response.json()) as SecondBrainSearchResult & { error?: string };
+      if (!response.ok) throw new Error(data.error || `Search failed (HTTP ${response.status}).`);
+      setContentSearchResults(data);
+    } catch (error) {
+      setContentSearchError(error instanceof Error ? error.message : 'Unable to search file contents.');
+    } finally {
+      setContentSearchLoading(false);
+    }
+  };
+
+  const handleSaveBookmark = () => {
+    const rootPath = graph?.rootPath || rootInput.trim();
+    if (!rootPath) return;
+    const label = bookmarkLabel.trim() || graph?.rootLabel || rootPath.split(/[\\/]/).filter(Boolean).pop() || rootPath;
+    const next: SecondBrainBookmark[] = [
+      {
+        id: `bm_${Date.now().toString(36)}`,
+        label,
+        rootPath,
+        maxNodes,
+        maxDepth,
+        layoutMode,
+        colorMode,
+        themeConfig: { ...themeConfig },
+        activePresetId,
+        savedAt: new Date().toISOString(),
+      },
+      ...bookmarks.filter((item) => item.rootPath !== rootPath || item.label !== label),
+    ].slice(0, 12);
+    setBookmarks(next);
+    saveSecondBrainBookmarks(next);
+    setBookmarkLabel('');
+    onActivity?.('Second Brain bookmark saved', label, 'success');
+  };
+
+  const handleLoadBookmark = (bookmark: SecondBrainBookmark) => {
+    setMaxNodes(bookmark.maxNodes);
+    setMaxDepth(bookmark.maxDepth);
+    setLayoutMode(bookmark.layoutMode);
+    setColorMode(bookmark.colorMode);
+    setActivePresetId(bookmark.activePresetId);
+    setThemeConfig({ ...bookmark.themeConfig });
+    void scanFolder(bookmark.rootPath, {
+      maxNodes: bookmark.maxNodes,
+      maxDepth: bookmark.maxDepth,
+      layoutMode: bookmark.layoutMode,
+    });
+  };
+
+  const handleDeleteBookmark = (bookmarkId: string) => {
+    const next = bookmarks.filter((item) => item.id !== bookmarkId);
+    setBookmarks(next);
+    saveSecondBrainBookmarks(next);
+  };
+
+  const handleCopyPath = async (targetPath: string) => {
+    try {
+      await navigator.clipboard.writeText(targetPath);
+      setCopiedPath(true);
+      window.setTimeout(() => setCopiedPath(false), 1800);
+    } catch {
+      // Clipboard API may be unavailable in restricted contexts.
+    }
+  };
+
+  const handleAskJinkyFolder = () => {
+    if (!onAskJinkyAboutNode || !selectedNode || !selectedFolderStats) return;
+    const heavyList = selectedFolderStats.heavyModels.length > 0
+      ? `\nHeavy model files:\n${selectedFolderStats.heavyModels.map((f) => `- ${f.name} (${formatBytes(f.sizeBytes)})`).join('\n')}`
+      : '';
+    const topList = selectedFolderStats.topFiles.length > 0
+      ? `\nLargest files:\n${selectedFolderStats.topFiles.map((f) => `- ${f.relativePath} (${formatBytes(f.sizeBytes)})`).join('\n')}`
+      : '';
+    onAskJinkyAboutNode(
+      `Summarize what is in this folder from my Second Brain (${selectedNode.relativePath || selectedNode.name}):\n`
+      + `- Total recursive size: ${formatBytes(selectedFolderStats.totalBytes)}\n`
+      + `- Files: ${selectedFolderStats.fileCount}\n`
+      + `- Subfolders: ${selectedFolderStats.folderCount}`
+      + `${heavyList}${topList}`,
+    );
+  };
+
   const handleRelayout = () => {
     if (!graph) return;
-    const fresh = buildInitialBrainLayout(graph.nodes, graph.edges);
-    runBrainForceIterations(graph.nodes, graph.edges, fresh, { repel, linkLength, iterations: 120 });
-    layoutRef.current = fresh;
+    if (layoutMode === 'tree') {
+      layoutRef.current = buildHierarchicalBrainLayout(graph.nodes);
+    } else {
+      const fresh = buildInitialBrainLayout(graph.nodes, graph.edges);
+      runBrainForceIterations(graph.nodes, graph.edges, fresh, { repel, linkLength, iterations: 120 });
+      layoutRef.current = fresh;
+    }
     sceneApiRef.current?.applyPositions();
     sceneApiRef.current?.fitCamera();
   };
@@ -1399,6 +1903,35 @@ export const JinkySecondBrainView: React.FC<JinkySecondBrainViewProps> = ({
             <X className="h-3.5 w-3.5" /> Close
           </button>
         </div>
+
+        {/* Clickable breadcrumb trail */}
+        {breadcrumbNodes.length > 0 && (
+          <div className="pointer-events-auto mt-1.5 flex max-w-[min(70vw,640px)] items-center gap-1 overflow-x-auto rounded-full border border-slate-800/90 bg-[#080d16]/88 px-2.5 py-0.5 text-[10px] text-slate-300 shadow-lg">
+            {breadcrumbNodes.map((crumb, idx) => (
+              <React.Fragment key={crumb.id}>
+                {idx > 0 && <ChevronRight className="h-2.5 w-2.5 shrink-0 text-slate-600" />}
+                <button
+                  type="button"
+                  onClick={() => handleSelectNode(crumb.id, false)}
+                  className={'max-w-[140px] truncate rounded px-1 py-0.5 hover:bg-slate-800 ' + (idx === breadcrumbNodes.length - 1 ? 'font-semibold text-white' : 'text-slate-400')}
+                  title={crumb.path}
+                >
+                  {crumb.name}
+                </button>
+              </React.Fragment>
+            ))}
+            {selectedNode && !selectedNode.isFile && selectedNode.depth > 0 && (
+              <button
+                type="button"
+                onClick={() => void scanFolder(selectedNode.path)}
+                className="ml-1 inline-flex shrink-0 items-center gap-1 rounded-full border border-cyan-500/50 bg-cyan-500/15 px-1.5 py-0.5 text-[9px] font-medium text-cyan-200 hover:bg-cyan-500/25"
+                title="Re-scan using this folder as the root"
+              >
+                <FolderInput className="h-2.5 w-2.5" /> Dive
+              </button>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Left panel */}
@@ -1522,18 +2055,110 @@ export const JinkySecondBrainView: React.FC<JinkySecondBrainViewProps> = ({
               {scanError && <p className="text-[10px] text-red-300">{scanError}</p>}
             </div>
 
-            {/* Search */}
-            <div className="relative">
-              <Search className="pointer-events-none absolute top-2 left-2 h-3.5 w-3.5 text-slate-500" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(event) => setSearchQuery(event.target.value)}
-                placeholder="Search the brain..."
-                className="w-full rounded border border-slate-700 bg-[#050911] py-1.5 pr-2 pl-7 text-[11px] text-slate-200 placeholder:text-slate-500 focus:border-cyan-500 focus:outline-none"
-              />
-              {searchResults.length > 0 && (
-                <div className="mt-1 max-h-36 overflow-y-auto rounded border border-slate-700 bg-[#060b14]">
+            {/* Bookmarks */}
+            <div className="rounded-md border border-slate-800 bg-[#0b1220] p-2 space-y-1.5">
+              <div className="flex items-center justify-between">
+                <span className="flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wide text-slate-400">
+                  <Bookmark className="h-3 w-3" /> Bookmarks
+                </span>
+                <span className="font-mono text-[9px] text-slate-500">{bookmarks.length}/12</span>
+              </div>
+              <form
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  handleSaveBookmark();
+                }}
+                className="flex gap-1"
+              >
+                <input
+                  type="text"
+                  value={bookmarkLabel}
+                  onChange={(event) => setBookmarkLabel(event.target.value)}
+                  placeholder="Save current view…"
+                  className="min-w-0 flex-1 rounded border border-slate-700 bg-[#050911] px-2 py-1 text-[10px] text-slate-200 placeholder:text-slate-500 focus:border-cyan-500 focus:outline-none"
+                />
+                <button
+                  type="submit"
+                  disabled={!graph && !rootInput.trim()}
+                  className="shrink-0 rounded border border-slate-600 bg-slate-800 px-2 py-1 text-[10px] font-medium text-slate-100 hover:bg-slate-700 disabled:opacity-40"
+                >
+                  Save
+                </button>
+              </form>
+              {bookmarks.length > 0 && (
+                <div className="max-h-24 space-y-0.5 overflow-y-auto">
+                  {bookmarks.map((bm) => (
+                    <div key={bm.id} className="flex items-center gap-1 rounded px-1 py-0.5 hover:bg-slate-800/80">
+                      <button
+                        type="button"
+                        onClick={() => handleLoadBookmark(bm)}
+                        className="min-w-0 flex-1 truncate text-left text-[10px] text-slate-200"
+                        title={bm.rootPath}
+                      >
+                        {bm.label}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteBookmark(bm.id)}
+                        className="rounded p-0.5 text-slate-500 hover:text-red-300"
+                        title="Delete bookmark"
+                      >
+                        <Trash2 className="h-2.5 w-2.5" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Search (Names / Content) */}
+            <div className="space-y-1">
+              <div className="flex items-center gap-1 text-[9px]">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchMode('names');
+                    setContentSearchError(null);
+                  }}
+                  className={'flex-1 rounded border py-0.5 font-medium ' + (searchMode === 'names' ? 'border-cyan-500/60 bg-cyan-500/15 text-cyan-100' : 'border-slate-800 bg-[#080d16] text-slate-400 hover:bg-slate-800')}
+                >
+                  Names
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSearchMode('content')}
+                  className={'flex-1 rounded border py-0.5 font-medium ' + (searchMode === 'content' ? 'border-cyan-500/60 bg-cyan-500/15 text-cyan-100' : 'border-slate-800 bg-[#080d16] text-slate-400 hover:bg-slate-800')}
+                >
+                  Content
+                </button>
+              </div>
+              <form
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  if (searchMode === 'content') void handleSearchContent();
+                }}
+                className="relative flex gap-1"
+              >
+                <Search className="pointer-events-none absolute top-2 left-2 h-3.5 w-3.5 text-slate-500" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(event) => setSearchQuery(event.target.value)}
+                  placeholder={searchMode === 'content' ? 'Search inside files…' : 'Search node names...'}
+                  className="min-w-0 flex-1 rounded border border-slate-700 bg-[#050911] py-1.5 pr-2 pl-7 text-[11px] text-slate-200 placeholder:text-slate-500 focus:border-cyan-500 focus:outline-none"
+                />
+                {searchMode === 'content' && (
+                  <button
+                    type="submit"
+                    disabled={contentSearchLoading || !graph}
+                    className="shrink-0 rounded border border-cyan-500/60 bg-cyan-500/15 px-2 text-[10px] font-medium text-cyan-100 hover:bg-cyan-500/25 disabled:opacity-40"
+                  >
+                    {contentSearchLoading ? '…' : 'Go'}
+                  </button>
+                )}
+              </form>
+              {searchMode === 'names' && searchResults.length > 0 && (
+                <div className="max-h-36 overflow-y-auto rounded border border-slate-700 bg-[#060b14]">
                   {searchResults.map((node) => (
                     <button
                       key={node.id}
@@ -1550,16 +2175,69 @@ export const JinkySecondBrainView: React.FC<JinkySecondBrainViewProps> = ({
                   ))}
                 </div>
               )}
+              {searchMode === 'content' && contentSearchError && (
+                <p className="text-[9px] text-red-300">{contentSearchError}</p>
+              )}
+              {searchMode === 'content' && contentSearchResults && (
+                <div className="max-h-40 overflow-y-auto rounded border border-slate-700 bg-[#060b14] p-1 space-y-1">
+                  <div className="px-1 text-[9px] text-slate-400">
+                    {contentSearchResults.matches.length} matches in {contentSearchResults.scannedFiles} files{contentSearchResults.truncated ? ' (capped)' : ''}
+                  </div>
+                  {contentSearchResults.matches.length === 0 ? (
+                    <p className="px-1 text-[9px] text-slate-500">No text matches found.</p>
+                  ) : (
+                    contentSearchResults.matches.map((match) => {
+                      const graphNode = graph?.nodes.find((n) => n.path === match.path);
+                      return (
+                        <button
+                          key={`${match.path}:${match.lineNumber ?? 0}`}
+                          type="button"
+                          onClick={() => {
+                            if (graphNode) {
+                              handleSelectNode(graphNode.id, false);
+                            } else if (!match.isFile) {
+                              void scanFolder(match.path);
+                            } else {
+                              const parent = match.path.replace(/[\\/][^\\/]+$/, '');
+                              if (parent) void scanFolder(parent);
+                            }
+                          }}
+                          className="block w-full rounded px-1.5 py-1 text-left hover:bg-slate-800"
+                        >
+                          <div className="flex items-center justify-between gap-1 text-[9.5px] font-medium text-slate-200">
+                            <span className="truncate">{match.name}</span>
+                            {match.lineNumber && <span className="shrink-0 font-mono text-[8.5px] text-cyan-300">:{match.lineNumber}</span>}
+                          </div>
+                          <div className="truncate font-mono text-[8.5px] text-slate-400">{match.snippet}</div>
+                        </button>
+                      );
+                    })
+                  )}
+                </div>
+              )}
             </div>
 
             {/* Inspector */}
             <div className="rounded-md border border-slate-800 bg-[#0b1220] p-2">
-              <div className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-slate-400">
-                Inspector
+              <div className="mb-1 flex items-center justify-between">
+                <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">
+                  Inspector
+                </span>
+                {selectedNode && (
+                  <button
+                    type="button"
+                    onClick={() => void handleCopyPath(selectedNode.path)}
+                    className="inline-flex items-center gap-1 rounded border border-slate-700 bg-[#080d16] px-1.5 py-0.5 text-[9px] text-slate-300 hover:bg-slate-800"
+                    title="Copy full path to clipboard"
+                  >
+                    {copiedPath ? <Check className="h-2.5 w-2.5 text-emerald-400" /> : <Copy className="h-2.5 w-2.5" />}
+                    {copiedPath ? 'Copied' : 'Copy path'}
+                  </button>
+                )}
               </div>
               {!selectedNode ? (
                 <p className="text-[10px] leading-relaxed text-slate-400">
-                  Click a node to focus it — only that node and its connections light up, and you can read its file here. Shift-click a second node to trace the shortest path.
+                  Click a folder to open its accordion drawer — click any fanned inner card to inspect that file directly. Shift-click a second node to trace the shortest path.
                 </p>
               ) : (
                 <div className="space-y-2 text-[10px]">
@@ -1570,14 +2248,27 @@ export const JinkySecondBrainView: React.FC<JinkySecondBrainViewProps> = ({
                         style={{ backgroundColor: NODE_TYPE_COLORS.get(selectedNode.type) ?? '#94a3b8' }}
                       />
                       <span className="truncate font-semibold text-slate-100">{selectedNode.name}</span>
+                      {selectedNode.isFile && (changedPaths.has(selectedNode.path) || isRecentlyModified(selectedNode.modifiedAt)) && (
+                        <span className="shrink-0 rounded border border-sky-400/50 bg-sky-500/15 px-1 text-[8px] font-medium text-sky-200">
+                          {changedPaths.has(selectedNode.path) ? 'Changed' : 'Recent'}
+                        </span>
+                      )}
                     </div>
                     <div className="mt-0.5 break-all font-mono text-[9px] text-slate-400">
-                      {selectedNode.relativePath}
+                      {selectedNode.relativePath || selectedNode.path}
                     </div>
                     <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[9px] text-slate-400">
-                      <span>{selectedNode.isFile ? (isHeavyModelFile(selectedNode) ? `Model · ${formatBytes(selectedNode.sizeBytes)}` : formatBytes(selectedNode.sizeBytes)) : 'Folder'}</span>
+                      <span>
+                        {selectedNode.isFile
+                          ? (isHeavyModelFile(selectedNode) ? `Model · ${formatBytes(selectedNode.sizeBytes)}` : formatBytes(selectedNode.sizeBytes))
+                          : selectedFolderStats
+                            ? `${formatBytes(selectedFolderStats.totalBytes)} · ${selectedFolderStats.fileCount} files`
+                            : 'Folder'}
+                      </span>
                       <span>{selectedNode.degree} links</span>
-                      {!selectedNode.isFile && (
+                    </div>
+                    {!selectedNode.isFile && (
+                      <div className="mt-1.5 flex flex-wrap gap-1">
                         <button
                           type="button"
                           onClick={() => {
@@ -1593,8 +2284,26 @@ export const JinkySecondBrainView: React.FC<JinkySecondBrainViewProps> = ({
                         >
                           {openFolderIds.has(selectedNode.id) ? 'Close drawer' : 'Open drawer'}
                         </button>
-                      )}
-                    </div>
+                        {selectedNode.depth > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => void scanFolder(selectedNode.path)}
+                            className="inline-flex items-center gap-1 rounded border border-cyan-500/50 bg-cyan-500/15 px-1.5 py-0.5 text-[9px] font-medium text-cyan-200 hover:bg-cyan-500/25"
+                          >
+                            <FolderInput className="h-2.5 w-2.5" /> Dive in
+                          </button>
+                        )}
+                        {onAskJinkyAboutNode && selectedFolderStats && (
+                          <button
+                            type="button"
+                            onClick={handleAskJinkyFolder}
+                            className="inline-flex items-center gap-1 rounded border border-amber-500/50 bg-amber-500/15 px-1.5 py-0.5 text-[9px] text-amber-200 hover:bg-amber-500/25"
+                          >
+                            <MessageSquare className="h-2.5 w-2.5" /> Ask Jinky
+                          </button>
+                        )}
+                      </div>
+                    )}
                   </div>
 
                   {pathEndNode && pathIds.length > 1 && (
@@ -1612,33 +2321,72 @@ export const JinkySecondBrainView: React.FC<JinkySecondBrainViewProps> = ({
                         <span className="inline-flex items-center gap-1 font-medium text-slate-300">
                           <FileText className="h-3 w-3" /> File preview
                         </span>
-                        {onAskJinkyAboutNode && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              const snippet = fileContent?.isText ? fileContent.content.slice(0, 1200) : (selectedNode.excerpt ?? '');
-                              onAskJinkyAboutNode(
-                                `Explain what this file does from my Second Brain (${selectedNode.relativePath}):\n\n${snippet ? '```\n' + snippet + '\n```' : '(no text preview available)'}`,
-                              );
-                            }}
-                            className="inline-flex items-center gap-1 rounded border border-cyan-500/50 bg-cyan-500/15 px-1.5 py-0.5 text-[9px] text-cyan-200 hover:bg-cyan-500/25"
-                          >
-                            <MessageSquare className="h-2.5 w-2.5" /> Ask Jinky
-                          </button>
-                        )}
+                        <div className="flex items-center gap-1">
+                          {selectedIsMarkdown && fileContent?.isText && (
+                            <button
+                              type="button"
+                              onClick={() => setMarkdownRaw((prev) => !prev)}
+                              className="inline-flex items-center gap-1 rounded border border-slate-700 bg-[#080d16] px-1.5 py-0.5 text-[9px] text-slate-300 hover:bg-slate-800"
+                              title="Toggle raw vs rendered Markdown"
+                            >
+                              {markdownRaw ? <Eye className="h-2.5 w-2.5" /> : <Code className="h-2.5 w-2.5" />}
+                              {markdownRaw ? 'Rendered' : 'Raw'}
+                            </button>
+                          )}
+                          {onAskJinkyAboutNode && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const snippet = fileContent?.isText ? fileContent.content.slice(0, 1200) : (selectedNode.excerpt ?? '');
+                                onAskJinkyAboutNode(
+                                  `Explain what this file does from my Second Brain (${selectedNode.relativePath}):\n\n${snippet ? '```\n' + snippet + '\n```' : '(no text preview available)'}`,
+                                );
+                              }}
+                              className="inline-flex items-center gap-1 rounded border border-cyan-500/50 bg-cyan-500/15 px-1.5 py-0.5 text-[9px] text-cyan-200 hover:bg-cyan-500/25"
+                            >
+                              <MessageSquare className="h-2.5 w-2.5" /> Ask Jinky
+                            </button>
+                          )}
+                        </div>
                       </div>
-                      {fileLoading ? (
+                      {selectedMediaKind && graph ? (
+                        <div className="overflow-hidden rounded border border-slate-800 bg-[#050911] p-1">
+                          {selectedMediaKind === 'image' && (
+                            <img
+                              src={`/api/jinky/second-brain/media?rootPath=${encodeURIComponent(graph.rootPath)}&filePath=${encodeURIComponent(selectedNode.path)}`}
+                              alt={selectedNode.name}
+                              className="max-h-40 w-full rounded object-contain"
+                            />
+                          )}
+                          {selectedMediaKind === 'audio' && (
+                            <audio
+                              controls
+                              className="w-full"
+                              src={`/api/jinky/second-brain/media?rootPath=${encodeURIComponent(graph.rootPath)}&filePath=${encodeURIComponent(selectedNode.path)}`}
+                            />
+                          )}
+                          {selectedMediaKind === 'video' && (
+                            <video
+                              controls
+                              className="max-h-40 w-full rounded"
+                              src={`/api/jinky/second-brain/media?rootPath=${encodeURIComponent(graph.rootPath)}&filePath=${encodeURIComponent(selectedNode.path)}`}
+                            />
+                          )}
+                        </div>
+                      ) : fileLoading ? (
                         <p className="text-[9px] text-slate-400">Loading preview…</p>
                       ) : fileError ? (
                         <p className="text-[9px] text-red-300">{fileError}</p>
                       ) : fileContent && !fileContent.isText ? (
                         <p className="text-[9px] text-slate-400">Binary file — text preview unavailable.</p>
+                      ) : fileContent && selectedIsMarkdown && !markdownRaw ? (
+                        <SafeMarkdownPreview content={fileContent.content || '(empty file)'} />
                       ) : fileContent ? (
                         <pre className="max-h-36 overflow-auto whitespace-pre-wrap break-words rounded border border-slate-800 bg-[#050911] p-1.5 font-mono text-[9px] leading-relaxed text-slate-200 select-text">
                           {fileContent.content || '(empty file)'}
                         </pre>
                       ) : null}
-                      {fileContent?.truncated && (
+                      {fileContent?.truncated && !selectedMediaKind && (
                         <p className="text-[9px] text-slate-500">Preview truncated to first 64 KB.</p>
                       )}
                     </div>
@@ -1667,6 +2415,34 @@ export const JinkySecondBrainView: React.FC<JinkySecondBrainViewProps> = ({
                 </div>
               )}
             </div>
+
+            {/* Recent / Changed Activity */}
+            {recentNodes.length > 0 && (
+              <div className="rounded-md border border-slate-800 bg-[#0b1220] p-2">
+                <div className="mb-1 flex items-center justify-between">
+                  <span className="flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wide text-slate-400">
+                    <History className="h-3 w-3 text-sky-400" /> Recent / Changed
+                  </span>
+                  <span className="font-mono text-[9px] text-sky-300">{recentNodes.length}</span>
+                </div>
+                <div className="max-h-24 space-y-0.5 overflow-y-auto">
+                  {recentNodes.map((node) => {
+                    const isChanged = changedPaths.has(node.path);
+                    return (
+                      <button
+                        key={node.id}
+                        type="button"
+                        onClick={() => handleSelectNode(node.id, false)}
+                        className="flex w-full items-center justify-between gap-2 rounded px-1.5 py-0.5 text-left text-[10px] text-slate-300 hover:bg-slate-800"
+                      >
+                        <span className="truncate">{node.name}</span>
+                        <span className="shrink-0 text-[8.5px] text-sky-300">{isChanged ? 'new' : '24h'}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
 
             {/* Top Hubs */}
             {graph && graph.hubs.length > 0 && (
@@ -1698,7 +2474,10 @@ export const JinkySecondBrainView: React.FC<JinkySecondBrainViewProps> = ({
 
             {/* Forces */}
             <div className="rounded-md border border-slate-800 bg-[#0b1220] p-2 space-y-1.5">
-              <div className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Forces</div>
+              <div className="flex items-center justify-between">
+                <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Forces</span>
+                {layoutMode === 'tree' && <span className="text-[8.5px] text-slate-500">Force mode only</span>}
+              </div>
               <label className="flex items-center justify-between gap-2 text-[10px] text-slate-300">
                 <span>Repel</span>
                 <input
@@ -1706,8 +2485,9 @@ export const JinkySecondBrainView: React.FC<JinkySecondBrainViewProps> = ({
                   min={40}
                   max={360}
                   value={repel}
+                  disabled={layoutMode === 'tree'}
                   onChange={(event) => setRepel(Number(event.target.value))}
-                  className="w-28 accent-cyan-400"
+                  className="w-28 accent-cyan-400 disabled:opacity-40"
                 />
               </label>
               <label className="flex items-center justify-between gap-2 text-[10px] text-slate-300">
@@ -1717,8 +2497,9 @@ export const JinkySecondBrainView: React.FC<JinkySecondBrainViewProps> = ({
                   min={10}
                   max={48}
                   value={linkLength}
+                  disabled={layoutMode === 'tree'}
                   onChange={(event) => setLinkLength(Number(event.target.value))}
-                  className="w-28 accent-cyan-400"
+                  className="w-28 accent-cyan-400 disabled:opacity-40"
                 />
               </label>
             </div>
@@ -1741,6 +2522,14 @@ export const JinkySecondBrainView: React.FC<JinkySecondBrainViewProps> = ({
               <label className="flex cursor-pointer items-center justify-between text-[10px] text-slate-300">
                 <span>Starfield</span>
                 <input type="checkbox" checked={showStarfield} onChange={(e) => setShowStarfield(e.target.checked)} className="accent-cyan-400" />
+              </label>
+              <label className="flex cursor-pointer items-center justify-between text-[10px] text-slate-300">
+                <span>Neon bloom</span>
+                <input type="checkbox" checked={enableBloom} onChange={(e) => setEnableBloom(e.target.checked)} className="accent-cyan-400" />
+              </label>
+              <label className="flex cursor-pointer items-center justify-between text-[10px] text-slate-300">
+                <span>Isolate branch</span>
+                <input type="checkbox" checked={isolateBranch} onChange={(e) => setIsolateBranch(e.target.checked)} className="accent-cyan-400" />
               </label>
             </div>
 
@@ -1860,23 +2649,51 @@ export const JinkySecondBrainView: React.FC<JinkySecondBrainViewProps> = ({
                 </label>
               </div>
 
-              <div className="grid grid-cols-2 gap-1 border-t border-slate-800/90 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setColorMode('type')}
-                  className={'rounded border py-1 text-[10px] font-medium ' + (colorMode === 'type' ? 'bg-slate-800 text-white' : 'border-slate-700 bg-[#080d16] text-slate-400 hover:bg-slate-800')}
-                  style={colorMode === 'type' ? { borderColor: themeConfig.folderNeonEdge } : undefined}
-                >
-                  Neon Theme
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setColorMode('heatmap')}
-                  className={'rounded border py-1 text-[10px] font-medium ' + (colorMode === 'heatmap' ? 'bg-slate-800 text-white' : 'border-slate-700 bg-[#080d16] text-slate-400 hover:bg-slate-800')}
-                  style={colorMode === 'heatmap' ? { borderColor: themeConfig.folderNeonEdge } : undefined}
-                >
-                  Heatmap
-                </button>
+              <div className="space-y-1.5 border-t border-slate-800/90 pt-2">
+                <div className="grid grid-cols-3 gap-1">
+                  <button
+                    type="button"
+                    onClick={() => setColorMode('type')}
+                    className={'rounded border py-1 text-[9.5px] font-medium ' + (colorMode === 'type' ? 'bg-slate-800 text-white' : 'border-slate-700 bg-[#080d16] text-slate-400 hover:bg-slate-800')}
+                    style={colorMode === 'type' ? { borderColor: themeConfig.folderNeonEdge } : undefined}
+                  >
+                    Neon
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setColorMode('heatmap')}
+                    className={'rounded border py-1 text-[9.5px] font-medium ' + (colorMode === 'heatmap' ? 'bg-slate-800 text-white' : 'border-slate-700 bg-[#080d16] text-slate-400 hover:bg-slate-800')}
+                    style={colorMode === 'heatmap' ? { borderColor: themeConfig.folderNeonEdge } : undefined}
+                  >
+                    Links
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setColorMode('size')}
+                    className={'rounded border py-1 text-[9.5px] font-medium ' + (colorMode === 'size' ? 'bg-slate-800 text-white' : 'border-slate-700 bg-[#080d16] text-slate-400 hover:bg-slate-800')}
+                    style={colorMode === 'size' ? { borderColor: themeConfig.folderNeonEdge } : undefined}
+                  >
+                    Size
+                  </button>
+                </div>
+                <div className="grid grid-cols-2 gap-1">
+                  <button
+                    type="button"
+                    onClick={() => setLayoutMode('force')}
+                    className={'rounded border py-1 text-[9.5px] font-medium ' + (layoutMode === 'force' ? 'bg-slate-800 text-white' : 'border-slate-700 bg-[#080d16] text-slate-400 hover:bg-slate-800')}
+                    style={layoutMode === 'force' ? { borderColor: themeConfig.pathlineColor } : undefined}
+                  >
+                    Force layout
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setLayoutMode('tree')}
+                    className={'rounded border py-1 text-[9.5px] font-medium ' + (layoutMode === 'tree' ? 'bg-slate-800 text-white' : 'border-slate-700 bg-[#080d16] text-slate-400 hover:bg-slate-800')}
+                    style={layoutMode === 'tree' ? { borderColor: themeConfig.pathlineColor } : undefined}
+                  >
+                    Tree shelves
+                  </button>
+                </div>
               </div>
             </div>
           </aside>
@@ -1935,6 +2752,39 @@ export const JinkySecondBrainView: React.FC<JinkySecondBrainViewProps> = ({
                 Show all types
               </button>
             )}
+
+            <div className="mt-3 border-t border-slate-800 pt-2">
+              <div className="mb-1.5 text-[10px] font-semibold uppercase tracking-wide text-slate-400">Edges</div>
+              <div className="space-y-1">
+                {EDGE_KIND_META.map((item) => {
+                  const count = edgeKindCounts[item.kind] ?? 0;
+                  const isHidden = hiddenEdgeKinds.has(item.kind);
+                  return (
+                    <button
+                      key={item.kind}
+                      type="button"
+                      onClick={() => toggleEdgeKindFilter(item.kind)}
+                      className={'flex w-full items-center justify-between gap-2 rounded px-1.5 py-1 text-left text-[10px] transition-opacity hover:bg-slate-800/80 ' + (isHidden ? 'opacity-35 line-through' : 'opacity-100')}
+                    >
+                      <span className="flex items-center gap-2">
+                        <span className="h-1.5 w-3 rounded-sm" style={{ backgroundColor: item.color }} />
+                        <span className="text-slate-200">{item.label}</span>
+                      </span>
+                      <span className="font-mono text-[9px] text-slate-400">{count}</span>
+                    </button>
+                  );
+                })}
+              </div>
+              {hiddenEdgeKinds.size > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setHiddenEdgeKinds(new Set())}
+                  className="mt-2 w-full rounded border border-slate-700 py-1 text-[9px] text-slate-300 hover:bg-slate-800"
+                >
+                  Show all edges
+                </button>
+              )}
+            </div>
           </aside>
         ) : (
           <button

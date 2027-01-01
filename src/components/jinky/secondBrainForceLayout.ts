@@ -231,3 +231,128 @@ export function findShortestBrainPath(
   }
   return [];
 }
+
+/**
+ * Compute recursive disk usage (bytes) for every node by rolling up descendant
+ * file sizes into all ancestor folders.
+ */
+export function computeFolderRecursiveSizes(nodes: SecondBrainNode[]): Map<string, number> {
+  const byId = new Map<string, SecondBrainNode>();
+  const totals = new Map<string, number>();
+  for (const node of nodes) {
+    byId.set(node.id, node);
+    totals.set(node.id, node.isFile ? Math.max(0, node.sizeBytes || 0) : 0);
+  }
+  for (const node of nodes) {
+    if (!node.isFile) continue;
+    const size = Math.max(0, node.sizeBytes || 0);
+    if (size <= 0) continue;
+    let parentId = node.parentId;
+    const seen = new Set<string>([node.id]);
+    while (parentId && !seen.has(parentId)) {
+      seen.add(parentId);
+      totals.set(parentId, (totals.get(parentId) ?? 0) + size);
+      parentId = byId.get(parentId)?.parentId ?? null;
+    }
+  }
+  return totals;
+}
+
+/**
+ * Arrange nodes on crisp horizontal radial shelves ordered by directory depth,
+ * grouped under their parent angle so hierarchies read like a 3D archive rack.
+ */
+export function buildHierarchicalBrainLayout(
+  nodes: SecondBrainNode[],
+): Map<string, BrainLayoutVec3> {
+  const positions = new Map<string, BrainLayoutVec3>();
+  if (nodes.length === 0) return positions;
+
+  const childrenByParent = new Map<string, SecondBrainNode[]>();
+  const roots: SecondBrainNode[] = [];
+  for (const node of nodes) {
+    if (!node.parentId) {
+      roots.push(node);
+    } else {
+      const list = childrenByParent.get(node.parentId);
+      if (list) list.push(node);
+      else childrenByParent.set(node.parentId, [node]);
+    }
+  }
+
+  for (const list of childrenByParent.values()) {
+    list.sort((a, b) => {
+      if (a.isFile !== b.isFile) return a.isFile ? 1 : -1;
+      return a.name.localeCompare(b.name);
+    });
+  }
+
+  const maxDepth = Math.max(1, ...nodes.map((node) => node.depth));
+  const shelfSpacingY = Math.max(16, Math.min(26, 108 / Math.max(2, maxDepth)));
+  const topY = (maxDepth * shelfSpacingY) * 0.42;
+
+  const weightCache = new Map<string, number>();
+  const measureWeight = (id: string, guard = new Set<string>()): number => {
+    if (weightCache.has(id)) return weightCache.get(id)!;
+    if (guard.has(id)) return 1;
+    guard.add(id);
+    const kids = childrenByParent.get(id) ?? [];
+    const total = kids.length === 0 ? 1 : kids.reduce((sum, kid) => sum + measureWeight(kid.id, guard), 0);
+    weightCache.set(id, total);
+    return total;
+  };
+
+  const placeChildren = (parentId: string, startAngle: number, endAngle: number, depth: number) => {
+    const kids = childrenByParent.get(parentId) ?? [];
+    if (kids.length === 0) return;
+    const totalWeight = kids.reduce((sum, kid) => sum + measureWeight(kid.id), 0);
+    const baseRadius = 22 + depth * 21;
+    const span = Math.max(0.05, endAngle - startAngle);
+    let cursor = startAngle;
+
+    for (let i = 0; i < kids.length; i += 1) {
+      const kid = kids[i];
+      const share = (measureWeight(kid.id) / Math.max(1, totalWeight)) * span;
+      const mid = cursor + share * 0.5;
+      const stagger = kids.length > 6 ? ((i % 3) - 1) * 5.2 : 0;
+      const r = baseRadius + stagger + (kid.isFile ? 6.5 : 0);
+      const y = topY - depth * shelfSpacingY + (kid.isFile ? -2.2 : 0);
+      positions.set(kid.id, {
+        x: Math.cos(mid) * r,
+        y,
+        z: Math.sin(mid) * r,
+        vx: 0,
+        vy: 0,
+        vz: 0,
+      });
+      placeChildren(kid.id, cursor, cursor + share, depth + 1);
+      cursor += share;
+    }
+  };
+
+  roots.forEach((root, idx) => {
+    const offset = roots.length > 1 ? (idx - (roots.length - 1) / 2) * 32 : 0;
+    positions.set(root.id, { x: offset, y: topY, z: 0, vx: 0, vy: 0, vz: 0 });
+    const sector = (Math.PI * 2) / roots.length;
+    placeChildren(root.id, idx * sector, (idx + 1) * sector, 1);
+  });
+
+  // Fallback for any orphaned node not reachable from roots
+  let orphanIdx = 0;
+  for (const node of nodes) {
+    if (positions.has(node.id)) continue;
+    const angle = orphanIdx * 0.618 * Math.PI * 2;
+    positions.set(node.id, {
+      x: Math.cos(angle) * (40 + orphanIdx * 2),
+      y: topY - node.depth * shelfSpacingY,
+      z: Math.sin(angle) * (40 + orphanIdx * 2),
+      vx: 0,
+      vy: 0,
+      vz: 0,
+    });
+    orphanIdx += 1;
+  }
+
+  return positions;
+}
+

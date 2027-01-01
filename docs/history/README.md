@@ -8,4 +8,5 @@ Going forward, **do not paste complete source files into Markdown archives**. Gi
 - [Project changelog](../project/PROJECT_CHANGELOG.md)
 - [Phase delivery log](../project/PHASE_DELIVERY_LOG.md)
 - [Work session handover](../WORK_SESSION_HANDOVER.md)
+- [Build-Jarvis transcript archive](Build-Jarvis.txt) (moved from repo root in `v1.6.592`)
 

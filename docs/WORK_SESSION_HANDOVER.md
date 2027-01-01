@@ -1,3 +1,32 @@
+## 252. Second Brain Full Upgrade, Resume-Safety Rules & Docs Tidy (v1.6.592, 2026-12-31)
+
+- **Status:** `COMPLETED & VERIFIED (Linux runtime / TypeScript / Vite / node:test)` — live hardware GPU bloom & Windows browser visual check pending user confirmation.
+- **Last completed prior batch (same session):** 3D Brain refactored from spheres to procedural translucent holographic accordion folders & glass data cards (thicker monoliths for `.gguf` / `.safetensors`), two-layer pathlines (`0.25` inactive / `1.0` active + glowing tubes), hover 15° cover tilt, click Z-slide & card fan-out, and Neon Customizer (`#FF0000` / `#FF0000` / `#F79C5F`, 30% glass, 75% glow, 5 presets).
+- **Done in this batch (`v1.6.592`):**
+  - **Rules & live resume checkpoint:** Added project-wide **Live mid-task resume checkpoint (free-plan / interruption safety)** and **root document placement** rules to `AGENTS.md`.
+  - **All 6 Second Brain improvements implemented:**
+    1. **Clickable accordion inner cards:** Added mini `CanvasTexture` labels and individual hitboxes on fanned child file cards inside open folder drawers (`secondBrainHologram.ts`); raycasting prioritizes inner cards of open folders so clicking a file inside an open drawer inspects it directly (`JinkySecondBrainView.tsx`).
+    2. **Persistent preferences & named bookmarks:** Added `localStorage` persistence (`panelforge.secondBrain.prefs.v1`, `panelforge.secondBrain.bookmarks.v1`) for Neon theme, preset, color mode, layout mode, display toggles, bloom, isolate branch, hidden edge kinds, last root path, and up to 12 save/load/delete bookmarks (`secondBrainUiHelpers.tsx`, `JinkySecondBrainView.tsx`).
+    3. **Real neon bloom, layout modes & disk size heatmap:** Added hardware-GPU `EffectComposer` + half-res `UnrealBloomPass` + `OutputPass` (bypassed directly to `renderer.render` + `afterDraw` on `isSoftwareGl`) with a **Neon bloom** toggle; added **Tree shelves** (`buildHierarchicalBrainLayout`) vs **Force layout** toggle; added 3-way color mode (**Neon**, **Links**, **Size** via `computeFolderRecursiveSizes`).
+    4. **Navigation for big drives:** Added clickable **breadcrumb trail** under the top pill bar, **Dive in** folder re-root button, **Isolate branch** toggle, and right-sidebar **Edges** filter toggles (`contains`, `wikilink`, `import`, `tag`) with live counts.
+    5. **Richer previews & Jinky integration:** Added dependency-free safe JSX Markdown renderer (`SafeMarkdownPreview`, zero `dangerouslySetInnerHTML`) with Raw/Rendered toggle, inline image/audio/video preview via safe `GET /api/jinky/second-brain/media` (`nosniff`, MIME allowlist, root containment, sensitivity block), **Copy path** button, **Ask Jinky** folder summary inventory button, full-text **Content** search (`POST /api/jinky/second-brain/search` with line numbers & snippets), Python relative import & C++ local `#include` parsing, and `MAX_PARSED_FILES` raised from `220` to `450`.
+    6. **Live activity awareness:** Added scan-to-scan `path -> modifiedAt` diffing (`changedPaths`), 24h recent highlighting (`isRecentlyModified`) with crisp `#38bdf8` rim tint in 3D, and a **Recent / Changed** quick-jump list in the left sidebar.
+  - **Root documents tidied** (verified zero runtime/code references):
+    - `Build-Jarvis.txt` → `docs/history/Build-Jarvis.txt`
+    - `INTEGRATION_NOTES.md` → `docs/reference/WIREFRAME_AVATAR_INTEGRATION_NOTES.md`
+    - `jinky_wireframe.png` → `docs/reference/jinky_wireframe.png`
+    - Linked moved files in `docs/history/README.md` and `docs/reference/README.md`.
+    - Left `docs/PHASE_*.md` in place because `AI_START_HERE.md` and `docs/README.md` link to them directly.
+  - **Tests extended:** `tests/jinky-second-brain.test.ts` updated for Python/C++ imports, `/search` (match + line number + `.env` block), `/media` (PNG `nosniff`, 415 unsupported, 403 outside root), `buildHierarchicalBrainLayout`, and `computeFolderRecursiveSizes`.
+- **In progress:** None.
+- **Not changed / deferred:** No dependencies added or removed. No unrelated modules modified.
+- **Validation evidence:**
+  - `npx tsx --test tests/jinky-second-brain.test.ts` → **PASS (1/1)**
+  - `compile_applet` (Vite production build) → **PASS**
+  - `lint_applet` (`tsc --noEmit`) → **PASS**
+  - Visual WebGL GPU bloom & Windows browser interaction: not yet user-confirmed.
+- **Exact next step:** User visual acceptance of the upgraded 3D Second Brain (accordion card clicking, bloom glow, Tree/Force/Size modes, Markdown/media preview, Content search, bookmarks, and Recent/Changed list).
+
 ## 251. Live invoice totals preview and export validation (v1.6.591, 2026-12-31)
 
 - Added a live subtotal, tax and total-due preview to the invoice form, reflecting line edits and selected currency.

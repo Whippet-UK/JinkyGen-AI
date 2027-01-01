@@ -1,3 +1,18 @@
+## v1.6.592 — 2026-12-31 — Second Brain full upgrade, resume-safety rules, and root doc tidy
+
+- **Second Brain (all 6 enhancements):**
+  - Clickable mini-labeled inner accordion cards inside open folder drawers with prioritized raycasting so users can pick a specific file straight out of a drawer.
+  - Persistent `localStorage` prefs (Neon theme, preset, color mode, layout mode, display toggles, bloom, isolate branch, hidden edge kinds, last root path) and up to 12 named save/load/delete bookmarks.
+  - Hardware-GPU selective `UnrealBloomPass` + `OutputPass` (bypassed on software WebGL) with **Neon bloom** toggle, **Force / Tree shelves** layout toggle, and 3-way **Neon / Links / Size** color mode using recursive folder byte totals.
+  - Navigation upgrades: clickable breadcrumb trail, **Dive in** re-root button, **Isolate branch** toggle, and right-sidebar **Edges** filters (`contains`, `wikilink`, `import`, `tag`) with live counts.
+  - Richer previews & Jinky integration: safe JSX Markdown preview with Raw/Rendered toggle, inline image/audio/video preview via `GET /api/jinky/second-brain/media`, **Copy path** button, **Ask Jinky** folder inventory prompt, full-text **Content** search via `POST /api/jinky/second-brain/search`, Python relative & C++ `#include` link extraction, and `MAX_PARSED_FILES` raised to `450`.
+  - Live activity awareness: scan-to-scan `path -> modifiedAt` change detection, 24h recent highlighting (`#38bdf8` rim tint), and a **Recent / Changed** quick-jump list.
+- **Rules & handover safety:** Added project-wide **Live mid-task resume checkpoint (free-plan / interruption safety)** and **root document placement** rules to `AGENTS.md`, and recorded the live checkpoint in `docs/WORK_SESSION_HANDOVER.md` (Section 252).
+- **Root docs tidied:** Moved `Build-Jarvis.txt` → `docs/history/Build-Jarvis.txt`, `INTEGRATION_NOTES.md` → `docs/reference/WIREFRAME_AVATAR_INTEGRATION_NOTES.md`, and `jinky_wireframe.png` → `docs/reference/jinky_wireframe.png`; updated `docs/history/README.md` and `docs/reference/README.md`.
+- **Affected files:** `AGENTS.md`, `src/types/secondBrain.ts`, `server/services/jinky-second-brain-services.ts`, `src/components/jinky/secondBrainForceLayout.ts`, `src/components/jinky/secondBrainHologram.ts`, `src/components/jinky/secondBrainUiHelpers.tsx` (new), `src/components/jinky/JinkySecondBrainView.tsx`, `tests/jinky-second-brain.test.ts`, `docs/history/Build-Jarvis.txt` (moved), `docs/reference/WIREFRAME_AVATAR_INTEGRATION_NOTES.md` (moved), `docs/reference/jinky_wireframe.png` (moved), `docs/history/README.md`, `docs/reference/README.md`, `docs/WORK_SESSION_HANDOVER.md`, `docs/project/PROJECT_CHANGELOG.md`, `docs/project/PHASE_DELIVERY_LOG.md`, `docs/history/INDEX.md`.
+- **Dependencies:** No dependencies added, removed, or upgraded.
+- **Validation:** `npx tsx --test tests/jinky-second-brain.test.ts` PASS (1/1), `compile_applet` PASS, `lint_applet` (`tsc --noEmit`) PASS. Live GPU bloom & Windows browser visual check pending user confirmation.
+
 ## v1.6.591 — 2026-12-31 — Add live invoice total preview and form validation
 
 - Added an in-form subtotal, tax and total-due preview that updates as invoice lines, quantities, prices, tax rate or currency change.

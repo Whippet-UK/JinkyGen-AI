@@ -89,3 +89,22 @@ export interface SecondBrainBrowseResult {
   folders: SecondBrainBrowseEntry[];
 }
 
+export interface SecondBrainSearchMatch {
+  path: string;
+  relativePath: string;
+  name: string;
+  isFile: boolean;
+  lineNumber: number | null;
+  snippet: string;
+  sizeBytes: number;
+  modifiedAt: string;
+  matchKind: 'name' | 'content';
+}
+
+export interface SecondBrainSearchResult {
+  rootPath: string;
+  query: string;
+  scannedFiles: number;
+  truncated: boolean;
+  matches: SecondBrainSearchMatch[];
+}

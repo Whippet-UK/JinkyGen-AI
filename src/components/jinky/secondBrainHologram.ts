@@ -218,6 +218,7 @@ export interface SharedHologramAssets {
   innerCardGeo: THREE.BoxGeometry;
   innerCardEdgesGeo: THREE.EdgesGeometry;
   innerCardBarGeo: THREE.BoxGeometry;
+  innerCardLabelPlaneGeo: THREE.PlaneGeometry;
   innerModelGeo: THREE.BoxGeometry;
   innerModelEdgesGeo: THREE.EdgesGeometry;
   innerModelBarGeo: THREE.BoxGeometry;
@@ -251,6 +252,7 @@ export function createSharedHologramAssets(): SharedHologramAssets {
   const innerCardGeo = new THREE.BoxGeometry(FOLDER_W * 0.80, FOLDER_H * 0.66, 0.04);
   const innerCardEdgesGeo = new THREE.EdgesGeometry(innerCardGeo, 15);
   const innerCardBarGeo = new THREE.BoxGeometry(FOLDER_W * 0.72, 0.06, 0.055);
+  const innerCardLabelPlaneGeo = new THREE.PlaneGeometry(FOLDER_W * 0.72, 0.32);
 
   const innerModelGeo = new THREE.BoxGeometry(FOLDER_W * 0.76, FOLDER_H * 0.64, 0.16);
   const innerModelEdgesGeo = new THREE.EdgesGeometry(innerModelGeo, 15);
@@ -288,6 +290,7 @@ export function createSharedHologramAssets(): SharedHologramAssets {
     innerCardGeo.dispose();
     innerCardEdgesGeo.dispose();
     innerCardBarGeo.dispose();
+    innerCardLabelPlaneGeo.dispose();
     innerModelGeo.dispose();
     innerModelEdgesGeo.dispose();
     innerModelBarGeo.dispose();
@@ -317,6 +320,7 @@ export function createSharedHologramAssets(): SharedHologramAssets {
     innerCardGeo,
     innerCardEdgesGeo,
     innerCardBarGeo,
+    innerCardLabelPlaneGeo,
     innerModelGeo,
     innerModelEdgesGeo,
     innerModelBarGeo,
@@ -500,11 +504,54 @@ export function createFileCardTexture(
   return tex;
 }
 
+export function createInnerCardLabelTexture(
+  fileNode: SecondBrainNode,
+  isHeavy: boolean,
+  maxAnisotropy: number,
+): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 68;
+  const ctx = canvas.getContext('2d')!;
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  ctx.fillStyle = 'rgba(4, 7, 13, 0.62)';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  const ext = (fileNode.extension || '').replace(/^\./, '').toUpperCase() || 'FILE';
+  ctx.font = '700 22px ui-sans-serif, system-ui, -apple-system, sans-serif';
+  ctx.fillStyle = '#f8fafc';
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  const label = truncateText(ctx, fileNode.name, canvas.width - 78);
+  ctx.fillText(label, 10, 26);
+
+  ctx.font = '600 15px ui-monospace, SFMono-Regular, Menlo, monospace';
+  ctx.fillStyle = 'rgba(226, 232, 240, 0.78)';
+  ctx.fillText(`${isHeavy ? 'MODEL · ' : ''}${ext} · ${formatCardBytes(fileNode.sizeBytes)}`, 10, 52);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = maxAnisotropy;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  return tex;
+}
+
+export function isRecentlyModified(modifiedAt: string, windowMs = 24 * 60 * 60 * 1000): boolean {
+  const ts = Date.parse(modifiedAt);
+  if (!Number.isFinite(ts)) return false;
+  return Date.now() - ts <= windowMs;
+}
+
 export interface InnerAccordionCard {
   group: THREE.Group;
   glassMat: THREE.MeshPhysicalMaterial;
   edgeMat: THREE.LineBasicMaterial;
   barMat: THREE.MeshBasicMaterial;
+  labelTex: THREE.CanvasTexture | null;
+  labelMat: THREE.MeshBasicMaterial | null;
+  fileNodeId: string | null;
+  hitbox: THREE.Mesh | null;
   isHeavy: boolean;
   index: number;
   count: number;
@@ -712,11 +759,38 @@ export function buildFolderNodeVisual(
     const body = new THREE.Mesh(isHeavy ? assets.innerModelGeo : assets.innerCardGeo, glassMat);
     const edges = new THREE.LineSegments(isHeavy ? assets.innerModelEdgesGeo : assets.innerCardEdgesGeo, edgeMat);
     const bar = new THREE.Mesh(isHeavy ? assets.innerModelBarGeo : assets.innerCardBarGeo, barMat);
-    bar.position.y = (FOLDER_H * (isHeavy ? 0.64 : 0.66)) / 2 - 0.08;
+    const cardH = FOLDER_H * (isHeavy ? 0.64 : 0.66);
+    bar.position.y = cardH / 2 - 0.08;
     body.renderOrder = 3;
     edges.renderOrder = 4;
     bar.renderOrder = 5;
     cardGroup.add(body, edges, bar);
+
+    let labelTex: THREE.CanvasTexture | null = null;
+    let labelMat: THREE.MeshBasicMaterial | null = null;
+    let cardHitbox: THREE.Mesh | null = null;
+    if (fileRef) {
+      labelTex = createInnerCardLabelTexture(fileRef, isHeavy, maxAnisotropy);
+      labelMat = new THREE.MeshBasicMaterial({
+        map: labelTex,
+        transparent: true,
+        opacity: 0.92,
+        depthWrite: false,
+      });
+      const labelMesh = new THREE.Mesh(assets.innerCardLabelPlaneGeo, labelMat);
+      labelMesh.position.set(0, cardH / 2 - 0.28, (isHeavy ? 0.095 : 0.032));
+      labelMesh.renderOrder = 6;
+      cardGroup.add(labelMesh);
+
+      // Direct hitbox so users can pick a specific file straight out of an open accordion drawer
+      cardHitbox = new THREE.Mesh(isHeavy ? assets.innerModelGeo : assets.innerCardGeo, assets.hitboxMaterial);
+      cardHitbox.userData = {
+        nodeId: fileRef.id,
+        isInnerCard: true,
+        parentFolderId: node.id,
+      };
+      cardGroup.add(cardHitbox);
+    }
 
     // Rest neatly tucked inside the folder pocket
     const frac = maxInner > 1 ? i / (maxInner - 1) : 0.5;
@@ -731,6 +805,10 @@ export function buildFolderNodeVisual(
       glassMat,
       edgeMat,
       barMat,
+      labelTex,
+      labelMat,
+      fileNodeId: fileRef?.id ?? null,
+      hitbox: cardHitbox,
       isHeavy,
       index: i,
       count: maxInner,
@@ -801,6 +879,8 @@ export function buildFolderNodeVisual(
       card.glassMat.dispose();
       card.edgeMat.dispose();
       card.barMat.dispose();
+      card.labelTex?.dispose();
+      card.labelMat?.dispose();
     }
   };
 
