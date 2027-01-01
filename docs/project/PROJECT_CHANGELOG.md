@@ -1,3 +1,9 @@
+## v1.6.612 — 2027-01-01 — Fix literal `\n` displayed in Music Studio lyrics placeholder
+
+- **Affected files:** `src/components/musicStudio/MusicStudioWorkspace.tsx`, `docs/WORK_SESSION_HANDOVER.md`, `docs/project/PROJECT_CHANGELOG.md`, `docs/project/PHASE_DELIVERY_LOG.md`, `docs/history/INDEX.md`.
+- **Fix:** Wrapped the `placeholder` string in JSX braces (`placeholder={'...'}`) so `\n` renders as real newlines instead of confusing users into typing `/n` in ACE-Step lyrics.
+- **Dependencies:** No dependencies added, removed, or upgraded.
+
 ## v1.6.611 — 2027-01-01 — Remove legacy `C:\Gina_AI` runtime fallbacks
 
 - **Goal:** Match the completed move into `C:\JinkyGen-AI` so active runtime code no longer checks `C:\Gina_AI`.

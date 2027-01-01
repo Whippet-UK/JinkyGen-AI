@@ -1,3 +1,7 @@
+## v1.6.612 — Fix Literal `\n` in Music Studio Lyrics Placeholder (2027-01-01)
+
+- Fixed `src/components/musicStudio/MusicStudioWorkspace.tsx` lyrics textarea `placeholder` to render real line breaks instead of literal `\n`. No dependencies changed.
+
 ## v1.6.611 — Remove Legacy `C:\Gina_AI` Runtime Fallbacks (2027-01-01)
 
 - Removed `C:\Gina_AI` fallback lookups from `server/services/music-studio-services.ts`, `server.ts`, `server/services/gif-story-services.ts`, `server/services/voice-generator-services.ts`, `server/services/stream-inject-master.ts`, and `Install-JinkyGen-AI.bat` so runtime points directly at `C:\JinkyGen-AI`. No dependencies changed.

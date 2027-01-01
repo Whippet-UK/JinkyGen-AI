@@ -544,7 +544,7 @@ export function MusicStudioWorkspace() {
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={instrumental} onChange={event => { setInstrumental(event.target.checked); if (event.target.checked) { setLyrics(''); setEngine('Automatic'); } }} /> Instrumental only · bypass vocals and route to MusicGen</label>
           {!instrumental && <div className="space-y-2">
             <div className="space-y-2">
-              <label className="block text-sm">Lyrics (optional · lyrics route to ACE-Step singing)<textarea className="mt-1 block w-full rounded border border-slate-700 bg-slate-950 p-3" rows={6} value={lyrics} onChange={event => setLyrics(event.target.value)} placeholder="[Verse 1]\nWrite your lyrics here…\n\n[Chorus]\nYour chorus…" /></label>
+              <label className="block text-sm">Lyrics (optional · lyrics route to ACE-Step singing)<textarea className="mt-1 block w-full rounded border border-slate-700 bg-slate-950 p-3" rows={6} value={lyrics} onChange={event => setLyrics(event.target.value)} placeholder={'[Verse 1]\nWrite your lyrics here…\n\n[Chorus]\nYour chorus…'} /></label>
               <div className="flex flex-wrap items-center gap-1.5" aria-label="Insert lyric section">
                 <span className="mr-1 text-[11px] text-slate-500">Quick insert:</span>
                 {['Verse 1', 'Chorus', 'Verse 2', 'Bridge', 'Drop', 'Outro'].map(section => <button key={section} type="button" className="rounded border border-slate-700 bg-slate-900 px-2 py-1 text-[11px] text-slate-300 hover:border-red-500/60" onClick={() => setLyrics(current => (current.trimEnd() ? current.trimEnd() + '\n\n' : '') + '[' + section + ']\n')}>{section}</button>)}

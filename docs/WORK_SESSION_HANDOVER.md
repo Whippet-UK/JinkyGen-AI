@@ -1,3 +1,9 @@
+## 272. Fix Literal `\n` in Music Studio Lyrics Placeholder (v1.6.612, 2027-01-01)
+
+- **Status:** `COMPLETED & VERIFIED (TypeScript / Vite)`
+- **User question:** Noticed `\n` in the lyrics box placeholder and asked whether to put `/n` in lyrics.
+- **Fix:** `src/components/musicStudio/MusicStudioWorkspace.tsx` line 547 changed `placeholder="[Verse 1]\n..."` to `placeholder={'[Verse 1]\n...'}` so the browser renders real line breaks instead of literal `\n`. Advised user to remove `/n` from lyrics and just use Enter / blank lines.
+
 ## 271. Remove Legacy `C:\Gina_AI` Fallback Paths From Active Runtime (v1.6.611, 2027-01-01)
 
 - **Status:** `COMPLETED & VERIFIED (Linux runtime / TypeScript / Vite)` — Windows check pending user restart.
