@@ -2,6 +2,25 @@ export type JinkyDirectCreativeJob = 'image-generation' | 'render-studio-image' 
 export type JinkyDirectJobMode = 'auto-orchestrate' | 'general-chat' | 'image-generation' | 'image-editing' | 'audio-generation' | 'music-generation' | 'gif-animation' | '3d-assets' | 'website-builder' | 'game-builder' | 'project-builder' | 'research';
 
 /**
+ * Return true when a prompt asks Jinky to build a standalone interactive app,
+ * website, game, puzzle, or script that can run directly in Live App Preview.
+ */
+export function promptLooksLikeVibeCodeBuild(promptText: string): boolean {
+  const clean = typeof promptText === 'string' ? promptText.trim() : '';
+  if (!clean) return false;
+  const asksForImageOr3dSubject = /\b(?:image|illustration|picture|artwork|photo|portrait|drawing|3d\s+model|glb|blender\s+render)\s+of\b/i.test(clean) &&
+    !/\b(website|webpage|web\s*app|landing\s*page|portfolio|dashboard|html|css|javascript|typescript|react|python|code|script|component|ui|canvas|playable|interactive)\b/i.test(clean);
+  if (asksForImageOr3dSubject) return false;
+  const asksForMediaOnly = /\b(image|illustration|picture|artwork|photo|portrait|music|song|soundtrack|beat|dubstep|audio|voiceover|narration|gif|animation|3d\s+model|glb|blender\s+render)\b/i.test(clean) &&
+    !/\b(website|webpage|web\s*app|landing\s*page|portfolio|dashboard|app|game|puzzle|jigsaw|calculator|timer|todo|to-do|kanban|tetris|snake|pong|breakout|platformer|html|css|javascript|typescript|react|python|code|script|component|ui|canvas)\b/i.test(clean);
+  if (asksForMediaOnly) return false;
+  const asksForExternal3dAsset = /\b(3d\s+model|glb|fbx|blender\s+render|unreal|ue\s*5)\b/i.test(clean) &&
+    !/\b(html|css|javascript|js|typescript|ts|react|three\.?js|webgl|canvas|website|web\s*app)\b/i.test(clean);
+  if (asksForExternal3dAsset) return false;
+  return /\b(build|create|make|write|generate|code|develop|prototype|scaffold|design)\b[\s\S]{0,80}\b(app|application|web\s*app|website|webpage|site|landing\s*page|portfolio|dashboard|game|arcade|platformer|snake|tetris|pong|flappy|breakout|shooter|puzzle|jigsaw|crossword|sudoku|word\s*search|memory\s*(?:game|match)|matching\s*game|board\s*game|card\s*game|chess|checkers|minesweeper|2048|tic[- ]?tac[- ]?toe|maze|solitaire|hangman|wordle|quiz|trivia|flashcards?|simulation|visuali[sz]er|calculator|timer|pomodoro|clock|stopwatch|converter|todo|to-do|notes?|tracker|editor|tool|widget|form|navbar|modal|chart|component|page|clone|script|program|code|html|css|javascript|js|typescript|ts|react|python|flask|node|express|api|server|cli|canvas|svg|shader)\b/i.test(clean);
+}
+
+/**
  * Resolve only narrow, unambiguous single-step generation requests whose operations have
  * registered executors, strict input validation, and one-use approval tickets.
  */
@@ -126,10 +145,13 @@ export function resolveJinkyAutonomousRoute(jobMode: JinkyDirectJobMode, prompt:
   const asksForManagedStudioWork = /\b(create|edit|modify|render|generate|import|export|build|model|sculpt|animate|rig|texture|material|scene|asset|character|prop|level|blueprint)\b/i.test(clean);
   const isInstructionalQuestion = /^(how|what|why|when|where|can you explain|could you explain)\b/i.test(clean) || /\b(how do i|how can i|how to|what happens if|why does|where is|can you explain|could you explain|tell me how)\b/i.test(clean);
 
+  const refersToInternalPreviewWindow = /\b(?:live\s+(?:app\s+)?)?preview(?:\s+(?:window|panel|pane|tab|frame))?\b/i.test(clean)
+    && !/\b(chrome|edge|firefox|browser|desktop|file explorer|taskbar|notepad|photoshop|blender|unreal|unity|vscode|vs code|terminal|powershell|cmd)\b/i.test(clean);
+
   // Route explicit OS/browser manipulation to the existing consent-gated CUA
   // runtime before creative DAG classification. No desktop action is started
   // here: the user must still review the goal and grant live-session consent.
-  if (jobMode === 'auto-orchestrate' && !isInstructionalQuestion && ((namesDesktopSurface && asksForDesktopAction) || ((namesDesktopApplication || namesGenericApplication) && asksToOpenApplication && !(/\b(blender|unreal)\b/i.test(clean) && asksForManagedStudioWork)))) {
+  if (jobMode === 'auto-orchestrate' && !isInstructionalQuestion && !refersToInternalPreviewWindow && ((namesDesktopSurface && asksForDesktopAction) || ((namesDesktopApplication || namesGenericApplication) && asksToOpenApplication && !(/\b(blender|unreal)\b/i.test(clean) && asksForManagedStudioWork)))) {
     return {
       kind: 'computer-use',
       jobMode,
@@ -357,6 +379,14 @@ export function resolveJinkyAutonomousRoute(jobMode: JinkyDirectJobMode, prompt:
         ? 'Read-only managed project workspace operation.'
         : 'Managed project workspace changes require explicit one-use approval.',
     };
+  }
+
+  // Standalone browser/HTML builds (such as "create a 12 piece puzzle", "build a snake game",
+  // or "make a calculator app") should go straight to the local model so Live App Preview opens
+  // immediately instead of detouring into a multi-step DAG planner.
+  const mentionsManagedEngineOrWorkspace = /\b(blender|unreal|ue\s*5|godot|studio|audiodeck|streaminject|workspace|project|files?|folders?|directories|repo|repository|github|gitlab|calendar|event|events|email|inbox|gmail|outlook|telegram|slack|discord|notion|trello|jira|google drive|drive|dropbox|onedrive|mcp\s+server)\b/i.test(clean);
+  if (jobMode === 'auto-orchestrate' && !isInstructionalQuestion && promptLooksLikeVibeCodeBuild(clean) && !mentionsManagedEngineOrWorkspace) {
+    return chat('Standalone interactive app/game/puzzle build routed directly to Live App Preview generation.');
   }
 
   // General managed-work requests are delegated to the local planner when

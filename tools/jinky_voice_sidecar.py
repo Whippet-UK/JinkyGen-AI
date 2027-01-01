@@ -110,6 +110,20 @@ WHISPER_MODEL_SIZE = (os.environ.get("WHISPER_MODEL_SIZE") or "base").strip() or
 WHISPER_CPU_THREADS = _parse_int(os.environ.get("WHISPER_CPU_THREADS"), 4, 1, 16)
 WHISPER_LOCAL_ONLY = (os.environ.get("WHISPER_LOCAL_ONLY") or "").strip().lower() in {"1", "true", "yes"}
 
+
+def _resolve_whisper_language() -> Optional[str]:
+    raw = (os.environ.get("WHISPER_LANGUAGE") or "").strip().lower()
+    if raw in {"auto", "none", "*"}:
+        return None
+    if raw:
+        return raw.split("-", 1)[0]
+    kokoro_prefix = KOKORO_LANG.strip().lower().split("-", 1)[0]
+    return kokoro_prefix or "en"
+
+
+WHISPER_LANGUAGE = _resolve_whisper_language()
+WHISPER_INITIAL_PROMPT = (os.environ.get("WHISPER_INITIAL_PROMPT") or "Jinky, PanelForge, Jinkymark Studio.").strip() or None
+
 try:
     import numpy as np  # type: ignore
 except ImportError:
@@ -283,7 +297,12 @@ class VoiceEngineState:
         model = self._ensure_whisper()
         started = time.perf_counter()
         with self._stt_lock:
-            segments, info = model.transcribe(audio_f32, beam_size=5, vad_filter=True)
+            transcribe_kwargs: dict[str, Any] = {"beam_size": 5, "vad_filter": True}
+            if WHISPER_LANGUAGE:
+                transcribe_kwargs["language"] = WHISPER_LANGUAGE
+            if WHISPER_INITIAL_PROMPT:
+                transcribe_kwargs["initial_prompt"] = WHISPER_INITIAL_PROMPT
+            segments, info = model.transcribe(audio_f32, **transcribe_kwargs)
             text = " ".join(seg.text.strip() for seg in segments if seg.text and seg.text.strip()).strip()
         duration_ms = int(round((time.perf_counter() - started) * 1000))
         return {
@@ -337,6 +356,7 @@ class VoiceEngineState:
             "whisperModel": WHISPER_MODEL_SIZE,
             "whisperModelRepo": f"Systran/faster-whisper-{WHISPER_MODEL_SIZE}" if re.fullmatch(r"(tiny|base|small|medium|large-v[123]|large-v3-turbo)", WHISPER_MODEL_SIZE) else None,
             "whisperLocalOnly": WHISPER_LOCAL_ONLY,
+            "whisperLanguage": WHISPER_LANGUAGE or "auto",
             "whisperComputeType": "int8",
             "error": error,
             "sttError": self._stt_error,

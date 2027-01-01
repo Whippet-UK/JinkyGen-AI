@@ -205,4 +205,24 @@ test('resolveJinkyAutonomousRoute classifies every job mode without auto-executi
   assert.equal(resolveJinkyAutonomousRoute('auto-orchestrate', 'Open Photoshop and edit the image.').kind, 'computer-use');
 });
 
+test('Standalone puzzle/game builds bypass DAG/CUA hijack and internal preview requests never route to Computer Use', async () => {
+  const { promptLooksLikeVibeCodeBuild, resolveJinkyAutonomousRoute } = await import('../src/utils/jinky-direct-job-routing.ts');
 
+  assert.equal(promptLooksLikeVibeCodeBuild('Genki, create a 12 piece puzzle for me.'), true);
+  assert.equal(promptLooksLikeVibeCodeBuild('create me a 12 piece puzzle'), true);
+  assert.equal(promptLooksLikeVibeCodeBuild('Make a jigsaw puzzle game with a sunset image.'), true);
+  assert.equal(promptLooksLikeVibeCodeBuild('Build a Sudoku board.'), true);
+  assert.equal(promptLooksLikeVibeCodeBuild('Create an image of a 12 piece puzzle.'), false);
+  assert.equal(promptLooksLikeVibeCodeBuild('Create a 3D model of a puzzle box in Blender.'), false);
+
+  assert.equal(resolveJinkyAutonomousRoute('auto-orchestrate', 'create me a 12 piece puzzle').kind, 'chat');
+  assert.equal(resolveJinkyAutonomousRoute('auto-orchestrate', 'create a 12 piece puzzle game').kind, 'chat');
+  assert.equal(resolveJinkyAutonomousRoute('auto-orchestrate', 'build a snake game').kind, 'chat');
+  assert.equal(resolveJinkyAutonomousRoute('auto-orchestrate', 'build a landing page').kind, 'chat');
+  assert.equal(resolveJinkyAutonomousRoute('auto-orchestrate', 'Create an image of a 12 piece puzzle.').kind, 'direct-executor');
+  assert.equal(resolveJinkyAutonomousRoute('auto-orchestrate', 'Can you open the preview window? I can\'t, it\'s not opened.').kind, 'chat');
+  assert.equal(resolveJinkyAutonomousRoute('auto-orchestrate', 'Open the live preview panel.').kind, 'chat');
+  // Real browser/OS requests must still route to Computer Use.
+  assert.equal(resolveJinkyAutonomousRoute('auto-orchestrate', 'Now I just want you to open YouTube in Chrome.').kind, 'computer-use');
+  assert.equal(resolveJinkyAutonomousRoute('auto-orchestrate', 'Open Chrome and show the preview window.').kind, 'computer-use');
+});

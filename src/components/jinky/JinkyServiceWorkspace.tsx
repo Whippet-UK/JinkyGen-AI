@@ -2573,6 +2573,41 @@ export const JinkyServiceWorkspace: React.FC = () => {
       recordActivity('Photo edit card prepared', `${photosForTurn.length} photo(s) · strength ${suggestedStrength.toFixed(2)}${hasFaceRef ? ' · FaceSwap' : ''}`, 'success');
       return;
     }
+    const bareOpenPreviewRequest = /^(?:can you |could you |please )?(?:open|show|reopen|bring up|display)(?: the| my)? (?:live )?(?:app )?preview(?: window| panel| pane)?[.?!]?$/i.test(rawPromptText);
+    if (bareOpenPreviewRequest && !generating && !pendingPatch) {
+      let latestArtifactMessage: ChatMessage | null = null;
+      for (let i = messages.length - 1; i >= 0; i -= 1) {
+        const msg = messages[i];
+        if (msg.role === 'assistant' && msg.state !== 'streaming' && extractPreviewArtifact(msg.content)) {
+          latestArtifactMessage = msg;
+          break;
+        }
+      }
+      if (latestArtifactMessage) {
+        cancelVoiceOutput();
+        setPreviewMessageId(latestArtifactMessage.id);
+        const userMessage: ChatMessage = { id: makeMessageId(), role: 'user', content: rawPromptText };
+        const assistantMessage: ChatMessage = {
+          id: makeMessageId(),
+          role: 'assistant',
+          content: 'Opened the latest Live App Preview window.',
+        };
+        lastAssistantTurnIdRef.current = assistantMessage.id;
+        setMessages((current) => [...current, userMessage, assistantMessage].slice(-MAX_SAVED_MESSAGES));
+        if (options.clearInput) {
+          setPrompt('');
+          setPromptHistory((current) => [rawPromptText, ...current.filter((item) => item !== rawPromptText)].slice(0, 20));
+        }
+        setAutocompleteDismissed(false); setShowCommandsCard(false); setPatchRequestArmed(false);
+        setPendingPatch(null); setMetrics(null); setError(null);
+        setNotice('Opened the latest Live App Preview window.');
+        recordActivity('Live app preview reopened', 'Reopened the latest generated HTML preview.', 'success');
+        if (previewLayout.dockMode === 'bottom') {
+          window.requestAnimationFrame(() => previewWrapperRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }));
+        }
+        return;
+      }
+    }
     const autonomousRoute = !options.patchRequestedOverride ? resolveJinkyAutonomousRoute(jobMode, rawPromptText) : null;
     const directCreativeJob = autonomousRoute?.directJob ?? null;
     if (autonomousRoute?.kind === 'computer-use' && !generating && !pendingPatch) {
