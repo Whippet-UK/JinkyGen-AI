@@ -71,7 +71,7 @@ if (-not (Test-Path -LiteralPath $SourceRoot)) {
 }
 if (-not (Test-Path -LiteralPath $DestRoot)) {
   Write-Host "[ERROR] Destination folder not found: $DestRoot" -ForegroundColor Red
-  Write-Host '        Rename C:\PanelForge to C:\JinkyGen-AI first, then re-run this script.' -ForegroundColor Yellow
+  Write-Host '        Ensure C:\JinkyGen-AI exists first, then re-run this script.' -ForegroundColor Yellow
   exit 1
 }
 
@@ -109,10 +109,17 @@ if ($busyProcs) {
 $sharedItems = @(
   @{ Rel = 'models\llm';                            Type = 'dir';  Label = 'Local LLM weights (.gguf)' }
   @{ Rel = 'models\audio';                          Type = 'dir';  Label = 'Audio models (ACE-Step / MusicGen / Demucs)' }
+  @{ Rel = 'models\voice';                          Type = 'dir';  Label = 'Voice weights (Kokoro / Whisper)' }
+  @{ Rel = 'models\tts';                            Type = 'dir';  Label = 'TTS voice cache (Bark / XTTS)' }
+  @{ Rel = 'models\huggingface';                    Type = 'dir';  Label = 'Hugging Face cache (if stored in Gina_AI)' }
   @{ Rel = 'tools\llama.cpp';                       Type = 'dir';  Label = 'llama.cpp runtime (llama-server.exe)' }
+  @{ Rel = 'tools\ffmpeg';                          Type = 'dir';  Label = 'FFmpeg / FFprobe (if stored in Gina_AI)' }
+  @{ Rel = 'ffmpeg';                                Type = 'dir';  Label = 'FFmpeg / FFprobe (root install, if present)' }
   @{ Rel = 'ComfyUI_windows_portable';              Type = 'dir';  Label = 'ComfyUI portable + models + custom nodes' }
   @{ Rel = 'ComfyUI';                               Type = 'dir';  Label = 'ComfyUI (non-portable install)' }
   @{ Rel = 'third_party\ACE-Step-1.5';              Type = 'dir';  Label = 'ACE-Step 1.5 singing backend' }
+  @{ Rel = 'third_party\TripoSR';                   Type = 'dir';  Label = 'TripoSR image-to-3D (if stored in Gina_AI)' }
+  @{ Rel = 'TripoSR';                               Type = 'dir';  Label = 'TripoSR image-to-3D (root install, if present)' }
   @{ Rel = 'Start_ComfyUI.bat';                     Type = 'file'; Label = 'ComfyUI launcher script' }
   @{ Rel = 'scripts\Start_ACEStep_Singing_API.bat'; Type = 'file'; Label = 'ACE-Step launcher script' }
 )
@@ -391,6 +398,48 @@ if ($hasGEnv) {
   $desiredEnv['VOICE_GENERATOR_PYTHON'] = $gEnvPy
   $desiredEnv['MUSIC_STUDIO_PYTHON'] = $gEnvPy
   $desiredEnv['GIF_STORY_PYTHON'] = $gEnvPy
+}
+
+# Optional tools/caches if they happen to live inside C:\Gina_AI
+foreach ($ffCandidate in @('tools\ffmpeg\bin', 'tools\ffmpeg', 'ffmpeg\bin', 'ffmpeg')) {
+  $dstFf = Join-Path $DestRoot "$ffCandidate\ffmpeg.exe"
+  $srcFf = Join-Path $SourceRoot "$ffCandidate\ffmpeg.exe"
+  if ((Test-Path -LiteralPath $dstFf) -or (Test-Path -LiteralPath $srcFf)) {
+    $desiredEnv['FFMPEG_BIN'] = $dstFf
+    $desiredEnv['FFMPEG_HOME'] = Join-Path $DestRoot $ffCandidate
+    $dstFp = Join-Path $DestRoot "$ffCandidate\ffprobe.exe"
+    $srcFp = Join-Path $SourceRoot "$ffCandidate\ffprobe.exe"
+    if ((Test-Path -LiteralPath $dstFp) -or (Test-Path -LiteralPath $srcFp)) {
+      $desiredEnv['FFPROBE_BIN'] = $dstFp
+      $desiredEnv['FFPROBE_PATH'] = $dstFp
+    }
+    break
+  }
+}
+
+foreach ($tripoRel in @('third_party\TripoSR', 'TripoSR')) {
+  if ((Test-Path -LiteralPath (Join-Path $DestRoot $tripoRel)) -or (Test-Path -LiteralPath (Join-Path $SourceRoot $tripoRel))) {
+    $desiredEnv['TRIPOSR_DIR'] = Join-Path $DestRoot $tripoRel
+    break
+  }
+}
+
+if ((Test-Path -LiteralPath (Join-Path $DestRoot 'models\tts')) -or (Test-Path -LiteralPath (Join-Path $SourceRoot 'models\tts'))) {
+  $desiredEnv['TTS_HOME'] = Join-Path $DestRoot 'models\tts'
+  $desiredEnv['VOICE_GENERATOR_TTS_HOME'] = Join-Path $DestRoot 'models\tts'
+}
+
+if ((Test-Path -LiteralPath (Join-Path $DestRoot 'models\huggingface')) -or (Test-Path -LiteralPath (Join-Path $SourceRoot 'models\huggingface'))) {
+  $desiredEnv['HF_HOME'] = Join-Path $DestRoot 'models\huggingface'
+}
+
+$kokoroOnnx = Join-Path $DestRoot 'models\voice\kokoro-v1.0.onnx'
+$kokoroBin  = Join-Path $DestRoot 'models\voice\voices-v1.0.bin'
+if ((Test-Path -LiteralPath $kokoroOnnx) -or (Test-Path -LiteralPath (Join-Path $SourceRoot 'models\voice\kokoro-v1.0.onnx'))) {
+  $desiredEnv['KOKORO_MODEL_PATH'] = $kokoroOnnx
+}
+if ((Test-Path -LiteralPath $kokoroBin) -or (Test-Path -LiteralPath (Join-Path $SourceRoot 'models\voice\voices-v1.0.bin'))) {
+  $desiredEnv['KOKORO_VOICES_PATH'] = $kokoroBin
 }
 
 if ($modeChoice -eq 'D') {

@@ -1,3 +1,15 @@
+## v1.6.606 — Read-Only Python / Torch Dependency Audit Tool (2027-01-01)
+
+- Added `scripts/Audit-Python-Envs.bat` (read-only) to inspect all `site-packages` folders, Python versions, `torch`/CUDA/cache sizes, and diff the two largest environments into identical duplicates, unique packages, and version conflicts.
+- **Affected files (local pending batch):** `scripts/Audit-Python-Envs.bat`, `docs/WORK_SESSION_HANDOVER.md`, `docs/project/PROJECT_CHANGELOG.md`, `docs/project/PHASE_DELIVERY_LOG.md`, `docs/history/INDEX.md`.
+- **Validation:** Static review only (Windows execution pending). No dependencies changed.
+
+## v1.6.605 — Migration Script Optional Dependency Coverage (2027-01-01)
+
+- Expanded `scripts/Migrate-GinaAI-To-JinkyGenAI.bat` to detect/move optional `models\voice`, `models\tts`, `models\huggingface`, `ffmpeg`, and `TripoSR` if stored in `C:\Gina_AI` and wire matching `.env` entries; removed stale `C:\PanelForge` error hint.
+- **Affected files (local pending batch):** `scripts/Migrate-GinaAI-To-JinkyGenAI.bat`, `docs/WORK_SESSION_HANDOVER.md`, `docs/project/PROJECT_CHANGELOG.md`, `docs/project/PHASE_DELIVERY_LOG.md`, `docs/history/INDEX.md`.
+- **Validation:** Static review only (Windows execution pending). No dependencies changed.
+
 ## v1.6.604 — Update Root Folder Path to `C:\JinkyGen-AI` (2027-01-01)
 
 - Updated 243 `C:\JinkyGen AI` paths across 127 active files (including `Migrate-GinaAI-To-JinkyGenAI.bat`, Blender packs, tests, and docs) to **`C:\JinkyGen-AI`**; removed obsolete space-in-path wording from the `g_env` venv warning.

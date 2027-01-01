@@ -1,3 +1,19 @@
+## 266. Read-Only Python / Torch Dependency Audit Script (v1.6.606, 2027-01-01)
+
+- **Status:** `PREPARED (static review only — Windows run pending)`
+- **User goal:** Avoid duplicate 8+ GB `site-packages` (e.g., `torch` duplicated between `g_env` and `triposr-runtime\venv`) by consolidating shared packages into one base environment and isolating conflicting versions (like Forge's `numpy<2`).
+- **Added:** `scripts/Audit-Python-Envs.bat` (100% read-only; embeds PowerShell, scans `C:\JinkyGen-AI` & `C:\Gina_AI` for all `site-packages`, reports Python minor version, total GB, `torch`/`nvidia` GB, key package versions, pip/HF/torch cache sizes, and compares the two largest environments into **IDENTICAL**, **CONFLICTS**, **ONLY in [B]**, and **ONLY in [A]**). Saves report to `C:\JinkyGen-AI\logs\python-env-audit.txt`.
+- **Next step:** User double-clicks `C:\JinkyGen-AI\scripts\Audit-Python-Envs.bat` and pastes back `python-env-audit.txt` so we can design the exact safe consolidation plan (shared base + compat overlay or `uv` hardlinks) using real versions and Python minor compatibility.
+
+## 265. Migration Script Optional Dependency Audit & Coverage (v1.6.605, 2027-01-01)
+
+- **Status:** `PREPARED (static review only — Windows run pending)`
+- **Confirmed studio dependency locations:**
+  - **StreamInject, Unified AudioDeck, JinkyGen Render Studio, Telemetry/PresentMon, Sensors/Gauges/Vector/Font Studio:** do **NOT** depend on `C:\Gina_AI`. StreamInject & AudioDeck use system `ffmpeg`/`ffprobe` (`FFMPEG_BIN`/`FFPROBE_BIN` or `PATH`) and `storage/` inside `C:\JinkyGen-AI`; Render Studio uses `forge-webui\`; PresentMon lives in `tools\PresentMon\`.
+  - **Shared from `C:\Gina_AI`:** `models\llm`, `models\audio`, `tools\llama.cpp`, `ComfyUI_windows_portable`/`ComfyUI`, `third_party\ACE-Step-1.5`, `Start_ComfyUI.bat`, `scripts\Start_ACEStep_Singing_API.bat`, and `g_env`.
+- **Script update (`scripts/Migrate-GinaAI-To-JinkyGenAI.bat`):** Added optional checks & `.env` wiring for `models\voice`, `models\tts`, `models\huggingface`, `tools\ffmpeg`/`ffmpeg`, and `third_party\TripoSR`/`TripoSR` if present under `C:\Gina_AI`; removed stale `Rename C:\PanelForge` error text.
+- **Note for user:** Moving **`M`** via `robocopy /MOVE` on the same `C:` drive does not require 2× disk space. Keeping `g_env` (`K`) at `C:\Gina_AI\g_env` keeps `pip.exe`/`uvicorn.exe` shims intact while freeing nearly all disk space from the model/ComfyUI folders.
+
 ## 264. Update Root Folder Path to `C:\JinkyGen-AI` (v1.6.604, 2027-01-01)
 
 - **Status:** `COMPLETED & VERIFIED (Linux runtime / TypeScript / Vite / node:test / Python py_compile)`

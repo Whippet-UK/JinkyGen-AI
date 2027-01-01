@@ -1,3 +1,17 @@
+## v1.6.606 — 2027-01-01 — Read-only Python / Torch dependency audit tool (`scripts/Audit-Python-Envs.bat`)
+
+- **Goal:** Give exact visibility into duplicate `torch`/CUDA `site-packages` GB, Python minor versions, unique packages, and version conflicts across `C:\JinkyGen-AI` and `C:\Gina_AI` (including `triposr-runtime\venv` and `g_env`) before consolidating.
+- **Added:** `scripts/Audit-Python-Envs.bat` (100% read-only; writes `C:\JinkyGen-AI\logs\python-env-audit.txt`).
+- **Dependencies:** No dependencies added, removed, or upgraded.
+- **Validation:** Static review only (`pwsh` unavailable in Linux container).
+
+## v1.6.605 — 2027-01-01 — Expand Gina_AI migration script for optional ffmpeg, TripoSR, voice & HF caches
+
+- **Confirmed:** StreamInject, AudioDeck, Render Studio (Forge), and Telemetry/PresentMon do not depend on `C:\Gina_AI`.
+- **Changed:** `scripts/Migrate-GinaAI-To-JinkyGenAI.bat` now also detects/transfers optional `models\voice`, `models\tts`, `models\huggingface`, `tools\ffmpeg`/`ffmpeg`, and `third_party\TripoSR`/`TripoSR` if present in `C:\Gina_AI`, auto-wires their `.env` variables, and cleans up the stale `Rename C:\PanelForge` hint line.
+- **Dependencies:** No dependencies added, removed, or upgraded.
+- **Validation:** Static review only (Windows execution pending).
+
 ## v1.6.604 — 2027-01-01 — Update root folder path references to `C:\JinkyGen-AI`
 
 - **Goal:** Match the user's chosen hyphenated Windows root folder (`C:\JinkyGen-AI`, no space) across the entire project and migration script.
