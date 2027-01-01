@@ -1,3 +1,18 @@
+## v1.6.611 — 2027-01-01 — Remove legacy `C:\Gina_AI` runtime fallbacks
+
+- **Goal:** Match the completed move into `C:\JinkyGen-AI` so active runtime code no longer checks `C:\Gina_AI`.
+- **Affected files:** `server/services/music-studio-services.ts`, `server.ts`, `server/services/gif-story-services.ts`, `server/services/voice-generator-services.ts`, `server/services/stream-inject-master.ts`, `Install-JinkyGen-AI.bat`, `docs/WORK_SESSION_HANDOVER.md`, `docs/project/PROJECT_CHANGELOG.md`, `docs/project/PHASE_DELIVERY_LOG.md`, `docs/history/INDEX.md`.
+- **Dependencies:** No dependencies added, removed, or upgraded.
+- **Validation:** `compile_applet`, `lint_applet`, and Music Studio tests run this turn; Windows restart pending.
+
+## v1.6.610 — 2027-01-01 — Fix missing MusicGen models after migration & prefer `C:\JinkyGen-AI` defaults
+
+- **Goal:** Ensure Music Studio discovers moved MusicGen/AudioGen weights in `C:\JinkyGen-AI\models\audio` (35.18 GB) even after GitHub syncs, and make Jinky/ComfyUI defaults resilient to `C:\Gina_AI` → `C:\JinkyGen-AI` moves.
+- **Affected files:** `server/services/music-studio-services.ts`, `server.ts`, `server/services/gif-story-services.ts`, `scripts/Migrate-GinaAI-To-JinkyGenAI.bat`, `docs/WORK_SESSION_HANDOVER.md`, `docs/project/PROJECT_CHANGELOG.md`, `docs/project/PHASE_DELIVERY_LOG.md`, `docs/history/INDEX.md`.
+- **Changes:** Expanded `findLocalModel()` roots (`MUSIC_STUDIO_MODELS_DIR`, `GINA_ROOT\models\audio`, repo root/`cwd` `models\audio`, `C:\JinkyGen-AI\models\audio`, `C:\Gina_AI\models\audio`) and added `hub/` + direct `models--*` snapshot layouts; updated `server.ts` (`getJinkyBaseModelPath`, `runtimePath`) and `gif-story-services.ts` (`resolveComfyPaths`) to prefer `C:\JinkyGen-AI` before `C:\Gina_AI`; added `MUSIC_STUDIO_MODELS_DIR` to `Migrate-GinaAI-To-JinkyGenAI.bat`.
+- **Dependencies:** No dependencies added, removed, or upgraded.
+- **Validation:** `compile_applet` PASS, `lint_applet` (`tsc --noEmit`) PASS, 10/10 Music Studio tests PASS (live Windows check pending user restart).
+
 ## v1.6.609 — 2027-01-01 — Bypass stale ACE-Step uv trampoline & clean 135 remaining user-facing `PanelForge` strings
 
 - **Goal:** Fix Music Studio ACE-Step startup after moving `C:\Gina_AI\third_party\ACE-Step-1.5` → `C:\JinkyGen-AI\third_party\ACE-Step-1.5` (`error: uv trampoline failed to canonicalize script path`) and remove remaining user-facing `PanelForge` strings across active UI/server/script files.

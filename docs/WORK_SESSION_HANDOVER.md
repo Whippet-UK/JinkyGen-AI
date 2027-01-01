@@ -1,3 +1,23 @@
+## 271. Remove Legacy `C:\Gina_AI` Fallback Paths From Active Runtime (v1.6.611, 2027-01-01)
+
+- **Status:** `COMPLETED & VERIFIED (Linux runtime / TypeScript / Vite)` — Windows check pending user restart.
+- **User request:** Everything has been moved into `C:\JinkyGen-AI` (e.g., `C:\JinkyGen-AI\models\audio`), so do not check `C:\Gina_AI` anymore.
+- **Changed:** Removed `C:\Gina_AI` fallback entries from `server/services/music-studio-services.ts` (`configuredPython`, `findLocalModel`, `startAceStepProcess`), `server.ts` (`getJinkyBaseModelPath`, `getJinkyConfig().runtimePath`, `getSharedGEnvPythonCandidates`), `server/services/gif-story-services.ts` (`resolveComfyPaths`), `server/services/voice-generator-services.ts` (`pythonPath`), `server/services/stream-inject-master.ts` (`resolveStreamInjectPython`), and `Install-JinkyGen-AI.bat` (`[5b/7]`).
+- **Next step:** Sync via **GitHub**, restart `Start-JinkyGen-AI.bat`, and click **Refresh** in Music Studio.
+
+## 270. Fix Missing MusicGen Models After Move & Harden Default `C:\JinkyGen-AI` Paths (v1.6.610, 2027-01-01)
+
+- **Status:** `COMPLETED & VERIFIED (Linux runtime / TypeScript / Vite)` — Windows live MusicGen check pending user run.
+- **Confirmed on Windows:** ACE-Step now boots cleanly after `v1.6.609`!
+- **Root cause:** Pulling `v1.6.609` from GitHub replaced `server/services/music-studio-services.ts` back to checking only `C:\Gina_AI\models\audio` (which had been moved to `C:\JinkyGen-AI\models\audio`, 35.18 GB), and `Migrate-GinaAI-To-JinkyGenAI.bat` had not written `MUSIC_STUDIO_MODELS_DIR` to `.env`.
+- **Fixes implemented:**
+  - `server/services/music-studio-services.ts`: `findLocalModel()` now checks `MUSIC_STUDIO_MODELS_DIR`, `GINA_ROOT\models\audio`, repo root `models\audio`, `cwd\models\audio`, `C:\JinkyGen-AI\models\audio`, and finally `C:\Gina_AI\models\audio`, plus direct `hub/` and `models--*` snapshot layouts.
+  - `server.ts`: `getJinkyBaseModelPath()` and `getJinkyConfig().runtimePath` now check `C:\JinkyGen-AI` (and local `__dirname`) before legacy `C:\Gina_AI` fallback.
+  - `server/services/gif-story-services.ts`: `resolveComfyPaths()` now checks `C:\JinkyGen-AI\ComfyUI_windows_portable\ComfyUI`, `C:\JinkyGen-AI\ComfyUI`, and `C:\JinkyGen-AI\Start_ComfyUI.bat` before `C:\Gina_AI`.
+  - `scripts/Migrate-GinaAI-To-JinkyGenAI.bat`: Now also sets `MUSIC_STUDIO_MODELS_DIR=C:\JinkyGen-AI\models\audio` in `.env`.
+- **Validation:** `compile_applet` PASS, `lint_applet` (`tsc --noEmit`) PASS, 10/10 Music Studio tests PASS. Live Windows check pending user restart.
+- **Next step:** Sync via **GitHub**, restart `Start-JinkyGen-AI.bat`, and click **Refresh** in Music Studio (or run `music-studio-engine.py` check if a specific MusicGen subfolder layout differs).
+
 ## 269. Fix ACE-Step Launch After Folder Move & Clean Remaining User-Facing `PanelForge` Strings (v1.6.609, 2027-01-01)
 
 - **Status:** `COMPLETED & VERIFIED (Linux runtime / TypeScript / Vite / Python)` — Windows live Music Studio ACE-Step test pending user run.

@@ -34,7 +34,6 @@ function resolveStreamInjectPython(): string {
       ginaRoot ? path.join(ginaRoot, 'g_env', 'Scripts', 'python.exe') : '',
       path.join(process.cwd(), 'g_env', 'Scripts', 'python.exe'),
       'C:\\JinkyGen-AI\\g_env\\Scripts\\python.exe',
-      'C:\\Gina_AI\\g_env\\Scripts\\python.exe',
     ].filter(Boolean);
     const found = candidates.find((p) => fs.existsSync(p));
     if (found) return found;

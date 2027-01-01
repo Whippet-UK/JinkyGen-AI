@@ -130,7 +130,6 @@ function configuredPython(): { command: string; prefix: string[] } {
       ginaRoot ? path.join(ginaRoot, 'g_env', 'Scripts', 'python.exe') : '',
       path.join(__dirname, 'g_env', 'Scripts', 'python.exe'),
       path.join('C:\\JinkyGen-AI', 'g_env', 'Scripts', 'python.exe'),
-      path.join('C:\\Gina_AI', 'g_env', 'Scripts', 'python.exe'),
     ].filter(Boolean);
     for (const candidate of candidates) {
       if (fs.existsSync(candidate)) return { command: candidate, prefix: [] };
@@ -141,12 +140,20 @@ function configuredPython(): { command: string; prefix: string[] } {
 }
 
 function findLocalModel(modelId: string): string | null {
-  const configuredRoot = path.resolve(process.env.MUSIC_STUDIO_MODELS_DIR || path.join(__dirname, 'models'));
-  const roots = [configuredRoot];
-  // Read-only fallback to the already-existing Gina audio model directory.
-  // No files are copied, renamed, downloaded or modified there.
-  if (process.platform === 'win32') roots.push(path.join('C:\\Gina_AI', 'models', 'audio'));
+  const ginaRoot = (process.env.GINA_ROOT || '').trim();
+  const repoRoot = path.resolve(__dirname, '..', '..');
+  const roots = Array.from(new Set([
+    process.env.MUSIC_STUDIO_MODELS_DIR?.trim() ? path.resolve(process.env.MUSIC_STUDIO_MODELS_DIR.trim()) : '',
+    path.join(__dirname, 'models'),
+    ginaRoot ? path.join(ginaRoot, 'models', 'audio') : '',
+    path.join(repoRoot, 'models', 'audio'),
+    path.join(process.cwd(), 'models', 'audio'),
+    ...(process.platform === 'win32'
+      ? [path.join('C:\\JinkyGen-AI', 'models', 'audio')]
+      : []),
+  ].filter(Boolean)));
   const safeName = modelId.replace(/[^a-zA-Z0-9._-]/g, '_');
+  const hfDirName = `models--${modelId.replace('/', '--')}`;
   const home = process.env.USERPROFILE || process.env.HOME || '';
   const hfHome = process.env.HF_HOME || path.join(home, '.cache', 'huggingface');
   const hfHubCache = process.env.HF_HUB_CACHE || path.join(hfHome, 'hub');
@@ -154,10 +161,13 @@ function findLocalModel(modelId: string): string | null {
     path.join(root, safeName),
     path.join(root, modelId.split('/').pop() || safeName),
     path.join(root, 'audiocraft', safeName),
-    path.join(root, 'huggingface', 'hub', `models--${modelId.replace('/', '--')}`, 'snapshots'),
+    path.join(root, 'audiocraft', modelId.split('/').pop() || safeName),
+    path.join(root, 'huggingface', 'hub', hfDirName, 'snapshots'),
+    path.join(root, 'hub', hfDirName, 'snapshots'),
+    path.join(root, hfDirName, 'snapshots'),
   ]).concat([
-    path.join(hfHome, 'hub', `models--${modelId.replace('/', '--')}`, 'snapshots'),
-    path.join(hfHubCache, `models--${modelId.replace('/', '--')}`, 'snapshots'),
+    path.join(hfHome, 'hub', hfDirName, 'snapshots'),
+    path.join(hfHubCache, hfDirName, 'snapshots'),
   ]);
   for (const candidate of candidates) {
     try {
@@ -524,14 +534,12 @@ function startAceStepProcess(apiUrl: string): { message: string } {
   const rootCandidates = [
     process.env.ACESTEP_ROOT?.trim() || '',
     path.join('C:\\JinkyGen-AI', 'third_party', 'ACE-Step-1.5'),
-    path.join('C:\\Gina_AI', 'third_party', 'ACE-Step-1.5'),
   ].filter(Boolean);
   const root = path.resolve(rootCandidates.find(dir => fs.existsSync(dir)) || rootCandidates[0]);
   const explicitScriptConfigured = Boolean(process.env.ACESTEP_START_SCRIPT?.trim());
   const scriptCandidates = [
     process.env.ACESTEP_START_SCRIPT?.trim() || '',
     path.join('C:\\JinkyGen-AI', 'scripts', 'Start_ACEStep_Singing_API.bat'),
-    path.join('C:\\Gina_AI', 'scripts', 'Start_ACEStep_Singing_API.bat'),
   ].filter(Boolean);
   const configuredScript = scriptCandidates.find(p => fs.existsSync(p)) || scriptCandidates[0];
   const script = configuredScript ? path.resolve(configuredScript) : '';

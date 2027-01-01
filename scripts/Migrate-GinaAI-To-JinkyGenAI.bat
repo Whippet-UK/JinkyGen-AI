@@ -560,6 +560,10 @@ if ((Test-Path -LiteralPath (Join-Path $DestRoot 'scripts\Start_ACEStep_Singing_
   $desiredEnv['ACESTEP_START_SCRIPT'] = Join-Path $DestRoot 'scripts\Start_ACEStep_Singing_API.bat'
 }
 
+if ((Test-Path -LiteralPath (Join-Path $DestRoot 'models\audio')) -or (Test-Path -LiteralPath (Join-Path $SourceRoot 'models\audio'))) {
+  $desiredEnv['MUSIC_STUDIO_MODELS_DIR'] = Join-Path $DestRoot 'models\audio'
+}
+
 if ($gEnvInDest -or $hasGEnvSrc) {
   $gEnvPy = if ($keepGEnvAtOld) { Join-Path $gEnvSrc 'Scripts\python.exe' } else { Join-Path $gEnvDst 'Scripts\python.exe' }
   $desiredEnv['PYTHON_BIN']             = $gEnvPy

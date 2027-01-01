@@ -280,12 +280,6 @@ if exist "C:\JinkyGen-AI\g_env\Scripts\python.exe" (
   set "VOICE_NUMPY_SPEC=numpy>=1.26.4,<2"
   goto :check_voice_imports
 )
-if exist "C:\Gina_AI\g_env\Scripts\python.exe" (
-  set "VOICE_PY=C:\Gina_AI\g_env\Scripts\python.exe"
-  set "VOICE_IS_GENV=1"
-  set "VOICE_NUMPY_SPEC=numpy>=1.26.4,<2"
-  goto :check_voice_imports
-)
 python --version >nul 2>nul
 if %errorlevel% equ 0 (
   set "VOICE_PY=python"

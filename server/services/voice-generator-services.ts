@@ -52,7 +52,6 @@ const pythonPath = () => {
       ginaRoot ? path.join(ginaRoot, 'g_env', 'Scripts', 'python.exe') : '',
       path.join(process.cwd(), 'g_env', 'Scripts', 'python.exe'),
       path.join('C:\\JinkyGen-AI', 'g_env', 'Scripts', 'python.exe'),
-      path.join('C:\\Gina_AI', 'g_env', 'Scripts', 'python.exe'),
     ].filter(Boolean);
     const found = candidates.find((p) => fsSync.existsSync(p));
     return found || candidates[0] || '';

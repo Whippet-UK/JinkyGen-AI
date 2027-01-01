@@ -1,3 +1,12 @@
+## v1.6.611 — Remove Legacy `C:\Gina_AI` Runtime Fallbacks (2027-01-01)
+
+- Removed `C:\Gina_AI` fallback lookups from `server/services/music-studio-services.ts`, `server.ts`, `server/services/gif-story-services.ts`, `server/services/voice-generator-services.ts`, `server/services/stream-inject-master.ts`, and `Install-JinkyGen-AI.bat` so runtime points directly at `C:\JinkyGen-AI`. No dependencies changed.
+
+## v1.6.610 — Fix Missing MusicGen Models & Default `C:\JinkyGen-AI` Paths (2027-01-01)
+
+- Updated `findLocalModel()` in `server/services/music-studio-services.ts` to search `C:\JinkyGen-AI\models\audio` (plus `GINA_ROOT`, repo root, `hub/`, and `models--*` layouts), preferred `C:\JinkyGen-AI` defaults in `server.ts` and `server/services/gif-story-services.ts`, and added `MUSIC_STUDIO_MODELS_DIR` to `scripts/Migrate-GinaAI-To-JinkyGenAI.bat`.
+- **Validation:** `compile_applet` PASS, `lint_applet` PASS, 10/10 Music Studio tests PASS (Windows check pending). No dependencies changed.
+
 ## v1.6.609 — Fix ACE-Step uv Trampoline After Move & Rebrand Remaining Active Strings (2027-01-01)
 
 - Updated `server/services/music-studio-services.ts` to bypass stale `uv` `.exe` trampolines by launching ACE-Step directly via `.venv\Scripts\python.exe` (`pyproject.toml` entry point), preferring `C:\JinkyGen-AI` paths; replaced 135 remaining user-facing `PanelForge` strings across 75 active files with **JinkyGen AI** / `C:/JinkyGen-AI` (preserving `Config/PanelForge/project_meta.json` and internal compatibility keys); updated 2 assertions in `tests/voice-generator-services.test.ts`.

@@ -1102,7 +1102,12 @@ function getOptimalJinkySampling(params: {
 }
 
 function getJinkyBaseModelPath() {
-  return path.resolve(process.env.JINKY_MODEL_PATH || 'C:\\Gina_AI\\models\\llm\\qwen2.5-coder-7b-instruct-q5_k_m.gguf');
+  if (process.env.JINKY_MODEL_PATH?.trim()) return path.resolve(process.env.JINKY_MODEL_PATH.trim());
+  const candidates = [
+    path.join(__dirname, 'models', 'llm', 'qwen2.5-coder-7b-instruct-q5_k_m.gguf'),
+    'C:\\JinkyGen-AI\\models\\llm\\qwen2.5-coder-7b-instruct-q5_k_m.gguf',
+  ];
+  return path.resolve(candidates.find((p) => fs.existsSync(p)) || candidates[1]);
 }
 
 function getJinkyModelsDir() {
@@ -1246,7 +1251,16 @@ function listJinkyMmprojModels(): JinkyMmprojEntry[] {
 }
 
 function getJinkyConfig() {
-  const runtimePath = path.resolve(process.env.JINKY_LLAMA_SERVER_PATH || 'C:\\Gina_AI\\tools\\llama.cpp\\llama-server.exe');
+  const runtimeCandidates = [
+    process.env.JINKY_LLAMA_SERVER_PATH?.trim() || '',
+    path.join(__dirname, 'tools', 'llama.cpp', 'llama-server.exe'),
+    'C:\\JinkyGen-AI\\tools\\llama.cpp\\llama-server.exe',
+  ].filter(Boolean);
+  const runtimePath = path.resolve(
+    process.env.JINKY_LLAMA_SERVER_PATH?.trim()
+      || runtimeCandidates.find((p) => fs.existsSync(p))
+      || 'C:\\JinkyGen-AI\\tools\\llama.cpp\\llama-server.exe',
+  );
   const baseModelPath = getJinkyBaseModelPath();
   const modelsDir = getJinkyModelsDir();
   const availableModels = listJinkyModels();
@@ -2211,7 +2225,6 @@ function getSharedGEnvPythonCandidates(): string[] {
     ginaRoot ? path.join(ginaRoot, 'g_env', 'Scripts', 'python.exe') : '',
     path.join(__dirname, 'g_env', 'Scripts', 'python.exe'),
     'C:\\JinkyGen-AI\\g_env\\Scripts\\python.exe',
-    'C:\\Gina_AI\\g_env\\Scripts\\python.exe',
   ].filter(Boolean);
   return Array.from(new Set(candidates)).filter((p) => fs.existsSync(p));
 }

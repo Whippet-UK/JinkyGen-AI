@@ -212,8 +212,8 @@ export function registerGifStoryServices(app: Express, deps: GifStoryServicesDep
     const dirCandidates = [
       process.env.COMFYUI_DIR,
       process.env.GINA_COMFYUI_DIR,
-      'C:\\Gina_AI\\ComfyUI_windows_portable\\ComfyUI',
-      'C:\\Gina_AI\\ComfyUI',
+      'C:\\JinkyGen-AI\\ComfyUI_windows_portable\\ComfyUI',
+      'C:\\JinkyGen-AI\\ComfyUI',
     ].filter((v): v is string => Boolean(v));
     let comfyDir: string | null = null;
     let mainPy: string | null = null;
@@ -225,7 +225,10 @@ export function registerGifStoryServices(app: Express, deps: GifStoryServicesDep
         break;
       }
     }
-    const batCandidates = [process.env.GINA_COMFYUI_START_BAT, 'C:\\Gina_AI\\Start_ComfyUI.bat'].filter((v): v is string => Boolean(v));
+    const batCandidates = [
+      process.env.GINA_COMFYUI_START_BAT,
+      'C:\\JinkyGen-AI\\Start_ComfyUI.bat',
+    ].filter((v): v is string => Boolean(v));
     const startBat = batCandidates.find((b) => fs.existsSync(b)) ?? null;
     return { comfyUrl, comfyDir, mainPy, startBat };
   };
