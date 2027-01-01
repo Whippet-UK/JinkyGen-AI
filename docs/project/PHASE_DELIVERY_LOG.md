@@ -1,3 +1,13 @@
+## v1.6.602 — Rename Launchers, CI Workflow, Render Studio & Filenames (2027-01-01)
+
+- Renamed `Install-JinkyGen-AI.bat`, `Start-JinkyGen-AI.bat`, `scripts/fix-jinkygen-ai.bat`, `.github/workflows/jinkygen-ai-validation.yml`, and `src/components/vector/JinkyGenRenderStudio.tsx` in place; updated all active references across 42 files (`Jinkymark Render Studio` → `JinkyGen Render Studio` incl. `AGENTS.md`) plus `JinkyGen_ImageStudio` in `image-studio-services.ts`.
+- **Validation:** 88/88 targeted tests PASS, `compile_applet` PASS, `lint_applet` PASS. No dependencies changed.
+
+## v1.6.601 — Rebrand to JinkyGen AI (`C:\JinkyGen AI` & `Whippet-UK/JinkyGen-AI`) (2027-01-01)
+
+- Rebranded active app UI, `index.html`, `package.json`, `README.md`, `AI_START_HERE.md`, `AGENTS.md`, CI workflow display name, launchers, docs, 233 `C:\PanelForge` paths (125 files including Blender packs), and 117 `Whippet-UK/PanelForge` URLs (15 files) to **JinkyGen AI** / `C:\JinkyGen AI` / `Whippet-UK/JinkyGen-AI` without moving files. Preserved internal compatibility keys, `.env` vars, `Jinkymark Render Studio`, `metadata.json`, audit snapshots, and historical records.
+- **Validation:** 86/86 targeted Node/TS tests PASS, 49/49 `.py` + 53/53 Blender `.json` PASS, `compile_applet` PASS, `lint_applet` PASS. No dependencies changed.
+
 ## v1.6.600 — Tool Armory Prerequisites & Common-Fix Hints (2027-01-01)
 
 - Added `gotchas` (**Important checks & common fixes**) and enriched `setupSteps` across all 51 Tool Armory tools covering API enablement, OAuth consent checkboxes, `.env` restarts, vendor traps, loopback-only MCP limits, and local port/flag/VRAM notes; synced Help Drawer and `PROJECT_FEATURE_CATALOG.md` and strengthened `tests/tool-armory.test.ts`.

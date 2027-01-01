@@ -1,6 +1,6 @@
 @echo off
 setlocal
-title PanelForge Telemetry Launcher
+title JinkyGen AI Telemetry Launcher
 
 cd /d "%~dp0"
 set "ROOT=%~dp0"
@@ -8,7 +8,7 @@ if "%ROOT:~-1%"=="\" set "ROOT=%ROOT:~0,-1%"
 
 echo.
 echo ========================================================
-echo   PanelForge Telemetry - PC Sensor Panel Studio
+echo   JinkyGen AI Telemetry - PC Sensor Panel Studio
 echo ========================================================
 echo.
 
@@ -94,21 +94,21 @@ echo [2/4] SD WebUI Forge API already running on http://127.0.0.1:7860.
 goto :open_browser
 
 :no_forge
-echo [2/4] SD WebUI Forge not found at "%ROOT%\forge-webui" - run Install-PanelForge.bat for SDXL rendering (or ensure Start-PanelForge.bat is inside the folder containing forge-webui).
+echo [2/4] SD WebUI Forge not found at "%ROOT%\forge-webui" - run Install-JinkyGen-AI.bat for SDXL rendering (or ensure Start-JinkyGen-AI.bat is inside the folder containing forge-webui).
 
 :open_browser
 if not exist "%ROOT%\server.ts" goto :missing_server
 findstr /c:"Temporary bootstrap" "%ROOT%\server.ts" >nul 2>nul
-if %errorlevel% equ 0 echo [WARN] server.ts appears to be an older bootstrap stub. Sync the latest PanelForge files into "%ROOT%" so server updates are preserved.
-powershell -NoProfile -Command "$conns = @(Get-NetTCPConnection -LocalPort 3000 -State Listen -ErrorAction SilentlyContinue); if ($conns.Count -eq 0) { exit 0 }; $pids = $conns | Select-Object -ExpandProperty OwningProcess -Unique; $stopped = $false; foreach ($ownerPid in $pids) { if ($ownerPid -le 0) { continue }; $proc = Get-Process -Id $ownerPid -ErrorAction SilentlyContinue; if ($null -ne $proc -and $proc.ProcessName -ieq 'node') { try { Stop-Process -Id $ownerPid -Force -ErrorAction Stop; $stopped = $true } catch {} } else { $pname = if ($null -ne $proc) { $proc.ProcessName } else { 'Unknown' }; Write-Host ('[ERROR] Port 3000 is already in use by ' + $pname + ' [PID ' + $ownerPid + ']. Close that app and try again.'); exit 2 } }; if ($stopped) { for ($i=0; $i -lt 25; $i++) { Start-Sleep -Milliseconds 100; if (@(Get-NetTCPConnection -LocalPort 3000 -State Listen -ErrorAction SilentlyContinue).Count -eq 0) { Write-Host '[3/4] Stopped previous PanelForge Node process on port 3000.'; exit 0 } }; Write-Host '[ERROR] Port 3000 remained busy after stopping previous Node process.'; exit 2 }; exit 0"
+if %errorlevel% equ 0 echo [WARN] server.ts appears to be an older bootstrap stub. Sync the latest JinkyGen AI files into "%ROOT%" so server updates are preserved.
+powershell -NoProfile -Command "$conns = @(Get-NetTCPConnection -LocalPort 3000 -State Listen -ErrorAction SilentlyContinue); if ($conns.Count -eq 0) { exit 0 }; $pids = $conns | Select-Object -ExpandProperty OwningProcess -Unique; $stopped = $false; foreach ($ownerPid in $pids) { if ($ownerPid -le 0) { continue }; $proc = Get-Process -Id $ownerPid -ErrorAction SilentlyContinue; if ($null -ne $proc -and $proc.ProcessName -ieq 'node') { try { Stop-Process -Id $ownerPid -Force -ErrorAction Stop; $stopped = $true } catch {} } else { $pname = if ($null -ne $proc) { $proc.ProcessName } else { 'Unknown' }; Write-Host ('[ERROR] Port 3000 is already in use by ' + $pname + ' [PID ' + $ownerPid + ']. Close that app and try again.'); exit 2 } }; if ($stopped) { for ($i=0; $i -lt 25; $i++) { Start-Sleep -Milliseconds 100; if (@(Get-NetTCPConnection -LocalPort 3000 -State Listen -ErrorAction SilentlyContinue).Count -eq 0) { Write-Host '[3/4] Stopped previous JinkyGen AI Node process on port 3000.'; exit 0 } }; Write-Host '[ERROR] Port 3000 remained busy after stopping previous Node process.'; exit 2 }; exit 0"
 if %errorlevel% neq 0 goto :port_busy
-echo [3/4] Waiting for PanelForge server on http://localhost:3000 ...
+echo [3/4] Waiting for JinkyGen AI server on http://localhost:3000 ...
 start "" /min powershell -NoProfile -Command "for ($i=0; $i -lt 90; $i++) { try { $r = Invoke-WebRequest -UseBasicParsing -Uri 'http://127.0.0.1:3000/api/health' -TimeoutSec 2; if ($r.StatusCode -eq 200) { Start-Process 'http://localhost:3000'; exit 0 } } catch {}; Start-Sleep -Milliseconds 500 }"
 
-echo [4/4] Starting PanelForge application server. Close this window to stop PanelForge.
+echo [4/4] Starting JinkyGen AI application server. Close this window to stop JinkyGen AI.
 echo.
 call npm run dev
-if %errorlevel% neq 0 echo [ERROR] PanelForge server exited with code %errorlevel%.
+if %errorlevel% neq 0 echo [ERROR] JinkyGen AI server exited with code %errorlevel%.
 pause
 exit /b 0
 
@@ -118,13 +118,13 @@ exit /b 1
 
 :missing_server
 echo [ERROR] server.ts was not found in "%ROOT%".
-echo Please make sure all PanelForge project files are extracted into %ROOT%.
+echo Please make sure all JinkyGen AI project files are extracted into %ROOT%.
 pause
 exit /b 1
 
 :no_node
 echo [ERROR] Node.js was not found on this PC.
-echo Please run Install-PanelForge.bat or install Node.js LTS from https://nodejs.org/
+echo Please run Install-JinkyGen-AI.bat or install Node.js LTS from https://nodejs.org/
 pause
 exit /b 1
 

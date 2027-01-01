@@ -7,5 +7,5 @@ if errorlevel 1 (
   pause
   exit /b 1
 )
-echo Done. Restart PanelForge with Start-PanelForge.bat
+echo Done. Restart JinkyGen AI with Start-JinkyGen-AI.bat
 pause

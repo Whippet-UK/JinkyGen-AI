@@ -46,7 +46,7 @@ export function validateJinkyRenderStudioStatusInputs(value: unknown): Record<st
 }
 
 /**
- * Read-only local Jinkymark Render Studio (SD WebUI Forge) health and model inventory.
+ * Read-only local JinkyGen Render Studio (SD WebUI Forge) health and model inventory.
  * Deliberately discards provider URLs, local model paths, directories, and diagnostics.
  */
 export function createJinkyRenderStudioStatusExecutor(
@@ -57,7 +57,7 @@ export function createJinkyRenderStudioStatusExecutor(
   return async (node, context) => {
     validateJinkyRenderStudioStatusInputs(node.inputs);
     if (context.signal?.aborted) throw new Error('Render Studio status inspection was cancelled before dispatch.');
-    context.onProgress('Checking the local Jinkymark Render Studio (SD WebUI Forge) status endpoint. No models are switched or generations started.');
+    context.onProgress('Checking the local JinkyGen Render Studio (SD WebUI Forge) status endpoint. No models are switched or generations started.');
     const signal = context.signal
       ? AbortSignal.any([context.signal, AbortSignal.timeout(MAX_TIMEOUT_MS)])
       : AbortSignal.timeout(MAX_TIMEOUT_MS);
@@ -83,7 +83,7 @@ export function createJinkyRenderStudioStatusExecutor(
       context.onProgress('SD WebUI Forge is currently offline or unreachable.');
       return {
         status: { connected: false, checkedAt: payload.checkedAt, error },
-        message: 'Jinkymark Render Studio (SD WebUI Forge) is not currently connected. No generation job was started and no checkpoint was switched.',
+        message: 'JinkyGen Render Studio (SD WebUI Forge) is not currently connected. No generation job was started and no checkpoint was switched.',
       };
     }
     if (!response.ok) {
@@ -109,7 +109,7 @@ export function createJinkyRenderStudioStatusExecutor(
     context.onProgress(`SD WebUI Forge is connected; inspected ${models.length} checkpoint(s), ${samplers.length} sampler(s), and ${loras.length} LoRA(s). No generation job was started.`);
     return {
       status: safeStatus,
-      message: 'Read-only Jinkymark Render Studio (SD WebUI Forge) status. This inspection did not switch models, start generation, expose local paths or URLs, or transfer data. A checkpoint or LoRA being present does not establish licence, commercial-use or redistribution rights.',
+      message: 'Read-only JinkyGen Render Studio (SD WebUI Forge) status. This inspection did not switch models, start generation, expose local paths or URLs, or transfer data. A checkpoint or LoRA being present does not establish licence, commercial-use or redistribution rights.',
     };
   };
 }

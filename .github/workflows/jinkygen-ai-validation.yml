@@ -1,4 +1,4 @@
-name: PanelForge validation
+name: JinkyGen AI validation
 
 on:
   workflow_dispatch:
@@ -13,7 +13,7 @@ permissions:
 jobs:
   validate:
     concurrency:
-      group: panelforge-validation-${{ github.ref }}-windows
+      group: jinkygen-ai-validation-${{ github.ref }}-windows
       cancel-in-progress: true
     name: TypeScript, AudioDeck API and production build (windows-latest)
     runs-on: windows-latest

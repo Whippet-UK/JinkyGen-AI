@@ -10,7 +10,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, '..');
 const appPath = path.join(root, 'src', 'App.tsx');
 const GOOD_SHA = '4ec96918335ce0f90cbd81ce8dc61f96138e2273';
-const GOOD_URL = `https://raw.githubusercontent.com/Whippet-UK/PanelForge/${GOOD_SHA}/src/App.tsx`;
+const GOOD_URL = `https://raw.githubusercontent.com/Whippet-UK/JinkyGen-AI/${GOOD_SHA}/src/App.tsx`;
 
 async function main() {
   let app = '';

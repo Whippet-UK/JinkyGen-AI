@@ -73,7 +73,7 @@ export const STUDIO_CAPABILITY_MATRIX: CreativeStudioCapabilities[] = [
   },
   {
     studioId: 'render-studio',
-    label: 'Jinkymark Render Studio',
+    label: 'JinkyGen Render Studio',
     accepts: [
       { mediaFamily: 'image', formats: ['png', 'jpg', 'webp'], import: true, reference: true, preview: true, edit: true, export: true },
     ],

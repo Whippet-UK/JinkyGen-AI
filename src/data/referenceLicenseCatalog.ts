@@ -144,7 +144,7 @@ export const REFERENCE_LICENSE_CATALOG: readonly ReferenceLicenseEntry[] = [
     weightsTermsNote: 'Forge is AGPL-3.0 copyleft. Every loaded checkpoint, refiner, LoRA, and ControlNet has independent terms.',
     outputTermsNote: 'Check individual checkpoint terms (e.g. OpenRAIL++, Apache-2.0, NC).',
     attributionNote: 'Modifying and serving Forge over a network triggers AGPL-3.0 source-disclosure duties.',
-    summary: 'Local backend for Jinkymark Render Studio. Keep local-first and check each loaded model.',
+    summary: 'Local backend for JinkyGen Render Studio. Keep local-first and check each loaded model.',
   },
   {
     id: 'ref-wan-video',

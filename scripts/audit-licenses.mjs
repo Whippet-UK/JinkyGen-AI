@@ -153,7 +153,7 @@ export function buildLicenseAudit(rootDir = DEFAULT_ROOT) {
 }
 
 function printHumanSummary(report) {
-  console.log(`PanelForge npm License Audit (${report.generatedAt})`);
+  console.log(`JinkyGen AI npm License Audit (${report.generatedAt})`);
   console.log(`Project license: ${report.projectLicense}`);
   console.log(`Direct dependencies: ${report.directDependencies.length}`);
   console.log(`Installed packages scanned: ${report.installedPackageCount}`);

@@ -219,7 +219,7 @@ export function createJinkyRenderStudioEditExecutor(
     }
 
     const asset = await registerAsset(imageBytes, {
-      name: sourceRef ? 'Jinkymark Render Studio img2img edit' : 'Jinkymark Render Studio Hires.fix image',
+      name: sourceRef ? 'JinkyGen Render Studio img2img edit' : 'JinkyGen Render Studio Hires.fix image',
       originalFileName: sourceRef ? 'render-studio-edit.png' : 'render-studio-hires.png',
       mediaFamily: 'image',
       source: { studio: 'render-studio', jobId: node.id, operation: 'image-edit' },

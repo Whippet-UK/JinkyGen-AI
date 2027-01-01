@@ -257,7 +257,7 @@ export function createDefaultStreamInjectProject(id = 'default-stream', name = '
         opacity: 1,
         zIndex: 30,
         color: '#F8FAFC',
-        text: 'Jinkymark Live Broadcast',
+        text: 'JinkyGen AI Live Broadcast',
         fontSize: 56,
         motion: { preset: 'spring', amplitude: 10, frequencyHz: 0.8 },
       },
@@ -268,7 +268,7 @@ export function createDefaultStreamInjectProject(id = 'default-stream', name = '
     ],
     watermark: {
       enabled: true,
-      text: 'Jinkymark Studio',
+      text: 'JinkyGen AI',
       corner: 'top-right',
       opacity: 0.7,
       fontSize: 22,

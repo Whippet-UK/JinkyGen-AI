@@ -20,8 +20,8 @@ async function makeRepository(parent: string) {
   await fs.writeFile(path.join(repository, 'README.md'), 'initial\n');
   await git(repository, 'add', 'README.md');
   await git(repository, 'commit', '-m', 'Initial test commit');
-  await git(repository, 'remote', 'add', 'origin', 'https://user:secret-token@github.com/Whippet-UK/PanelForge.git?access_token=must-not-leak');
-  await git(repository, 'remote', 'add', 'upstream', 'git@github.com:Whippet-UK/PanelForge.git');
+  await git(repository, 'remote', 'add', 'origin', 'https://user:secret-token@github.com/Whippet-UK/JinkyGen-AI.git?access_token=must-not-leak');
+  await git(repository, 'remote', 'add', 'upstream', 'git@github.com:Whippet-UK/JinkyGen-AI.git');
   return repository;
 }
 const projectId = '7f8c2b4a-3d11-4c8f-9a21-7e5d2c4b6a10';
@@ -105,7 +105,7 @@ test('G1 links an explicit repository and reports a redacted read-only preflight
     assert.equal(result.repositoryName, 'sample-repository');
     assert.equal(result.branch, 'main');
     assert.match(result.head, /^[a-f0-9]{40,64}$/);
-    assert.equal(result.remote.url, 'github.com/Whippet-UK/PanelForge.git');
+    assert.equal(result.remote.url, 'github.com/Whippet-UK/JinkyGen-AI.git');
     assert.doesNotMatch(JSON.stringify(result), /secret-token|access_token|user:/i);
     assert.equal(result.branchProtection, 'unknown');
     assert.equal(result.remotePermission, 'unknown');
@@ -115,13 +115,13 @@ test('G1 links an explicit repository and reports a redacted read-only preflight
     assert.equal(selected.status, 201);
     const selectedPreflight = (await (await fetch(base + '/preflight')).json() as any).preflight;
     assert.equal(selectedPreflight.remote.name, 'upstream');
-    assert.equal(selectedPreflight.remote.url, 'github.com:Whippet-UK/PanelForge.git');
+    assert.equal(selectedPreflight.remote.url, 'github.com:Whippet-UK/JinkyGen-AI.git');
     assert.doesNotMatch(JSON.stringify(selectedPreflight), /git@github.com/i);
-    await git(repository, 'remote', 'add', 'gitlab', 'git@gitlab.com:Whippet-UK/PanelForge.git');
+    await git(repository, 'remote', 'add', 'gitlab', 'git@gitlab.com:Whippet-UK/JinkyGen-AI.git');
     const gitlabBound = await fetch(base + '/bind', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ path: repository, remoteName: 'gitlab' }) });
     assert.equal(gitlabBound.status, 201);
     const gitlabPreflight = (await (await fetch(base + '/preflight')).json() as any).preflight;
-    assert.equal(gitlabPreflight.remote.url, 'gitlab.com:Whippet-UK/PanelForge.git');
+    assert.equal(gitlabPreflight.remote.url, 'gitlab.com:Whippet-UK/JinkyGen-AI.git');
     await git(repository, 'remote', 'add', 'opaque', 'custom::https://private.example/repo?token=opaque-secret');
     const opaqueBound = await fetch(base + '/bind', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ path: repository, remoteName: 'opaque' }) });
     assert.equal(opaqueBound.status, 201);
@@ -143,7 +143,7 @@ test('G1 links an explicit repository and reports a redacted read-only preflight
 test('G3 verifies public GitHub remote identity and HEAD without credentials or writes', async () => {
   const root = await fs.mkdtemp(path.join(os.homedir(), 'panelforge-jinky-git-remote-'));
   const repository = await makeRepository(root);
-  await git(repository, 'remote', 'set-url', 'origin', 'git@github.com:Whippet-UK/PanelForge.git');
+  await git(repository, 'remote', 'set-url', 'origin', 'git@github.com:Whippet-UK/JinkyGen-AI.git');
   const localHead = (await run('git', ['rev-parse', 'HEAD'], { cwd: repository, encoding: 'utf8' })).stdout.trim();
   const inspectedUrls: string[] = [];
   const { server, base } = await startApi(root, path.join(root, 'application'), true, async (_repositoryRoot, remoteUrl) => {
@@ -158,7 +158,7 @@ test('G3 verifies public GitHub remote identity and HEAD without credentials or 
     assert.equal(inspected.status, 200);
     const result = await inspected.json() as any;
     assert.equal(result.remote.provider, 'github');
-    assert.equal(result.remote.canonicalName, 'Whippet-UK/PanelForge');
+    assert.equal(result.remote.canonicalName, 'Whippet-UK/JinkyGen-AI');
     assert.equal(result.remote.defaultBranch, 'main');
     assert.equal(result.remote.headSha, localHead);
     assert.equal(result.local.headMatchesRemote, true);
@@ -168,28 +168,28 @@ test('G3 verifies public GitHub remote identity and HEAD without credentials or 
     assert.equal(result.writePerformed, false);
     assert.equal(result.capabilities.push, false);
     assert.equal(result.capabilities.merge, false);
-    assert.deepEqual(inspectedUrls, ['https://github.com/Whippet-UK/PanelForge.git']);
+    assert.deepEqual(inspectedUrls, ['https://github.com/Whippet-UK/JinkyGen-AI.git']);
     const after = (await run('git', ['status', '--porcelain=v1'], { cwd: repository, encoding: 'utf8' })).stdout;
     assert.equal(after, before);
 
-    await git(repository, 'remote', 'set-url', 'origin', 'git@github.com:Whippet-UK/PanelForge.git');
+    await git(repository, 'remote', 'set-url', 'origin', 'git@github.com:Whippet-UK/JinkyGen-AI.git');
     const sshIdentity = await fetch(base + '/remote/preflight');
     assert.equal(sshIdentity.status, 200);
-    assert.equal(inspectedUrls[1], 'https://github.com/Whippet-UK/PanelForge.git');
+    assert.equal(inspectedUrls[1], 'https://github.com/Whippet-UK/JinkyGen-AI.git');
 
-    await git(repository, 'remote', 'set-url', 'origin', 'https://user:embedded-secret@github.com/Whippet-UK/PanelForge.git?token=hidden');
+    await git(repository, 'remote', 'set-url', 'origin', 'https://user:embedded-secret@github.com/Whippet-UK/JinkyGen-AI.git?token=hidden');
     const credentialBearing = await fetch(base + '/remote/preflight');
     assert.equal(credentialBearing.status, 409);
     const credentialError = await credentialBearing.text();
     assert.doesNotMatch(credentialError, /embedded-secret|hidden/i);
     assert.equal(inspectedUrls.length, 2);
 
-    await git(repository, 'remote', 'set-url', 'origin', 'https://gitlab.com/Whippet-UK/PanelForge.git');
+    await git(repository, 'remote', 'set-url', 'origin', 'https://gitlab.com/Whippet-UK/JinkyGen-AI.git');
     const unsupportedHost = await fetch(base + '/remote/preflight');
     assert.equal(unsupportedHost.status, 409);
     assert.equal(inspectedUrls.length, 2);
 
-    await git(repository, 'remote', 'set-url', 'origin', 'https://github.com/Whippet-UK/PanelForge.git');
+    await git(repository, 'remote', 'set-url', 'origin', 'https://github.com/Whippet-UK/JinkyGen-AI.git');
     await git(repository, 'config', '--local', 'http.https://github.com/.extraheader', 'AUTHORIZATION: basic should-not-be-used');
     const unsafeConfig = await fetch(base + '/remote/preflight');
     assert.equal(unsafeConfig.status, 409);
@@ -201,17 +201,17 @@ test('G3 verifies public GitHub remote identity and HEAD without credentials or 
 test('G3B authenticates a fine-grained token in memory and verifies repository permission and branch policy', async () => {
   const root = await fs.mkdtemp(path.join(os.homedir(), 'panelforge-jinky-git-auth-'));
   const repository = await makeRepository(root);
-  await git(repository, 'remote', 'set-url', 'origin', 'git@github.com:Whippet-UK/PanelForge.git');
+  await git(repository, 'remote', 'set-url', 'origin', 'git@github.com:Whippet-UK/JinkyGen-AI.git');
   const localHead = (await run('git', ['rev-parse', 'HEAD'], { cwd: repository, encoding: 'utf8' })).stdout.trim();
   const token = 'github_pat_abcdefghijklmnopqrstuvwxyz0123456789';
   const requests: Array<{ url: string; authorization: string | null; redirect: RequestRedirect | undefined }> = [];
   const githubApiFetch: typeof fetch = async (input, init) => {
     const url = String(input);
     requests.push({ url, authorization: new Headers(init?.headers).get('Authorization'), redirect: init?.redirect });
-    if (url === 'https://api.github.com/repos/Whippet-UK/PanelForge') {
-      return new Response(JSON.stringify({ full_name: 'Whippet-UK/PanelForge', default_branch: 'main', archived: false, disabled: false, permissions: { push: true } }), { status: 200 });
+    if (url === 'https://api.github.com/repos/Whippet-UK/JinkyGen-AI') {
+      return new Response(JSON.stringify({ full_name: 'Whippet-UK/JinkyGen-AI', default_branch: 'main', archived: false, disabled: false, permissions: { push: true } }), { status: 200 });
     }
-    if (url === 'https://api.github.com/repos/Whippet-UK/PanelForge/branches/main') return new Response(JSON.stringify({ name: 'main', protected: true, commit: { sha: localHead } }), { status: 200 });
+    if (url === 'https://api.github.com/repos/Whippet-UK/JinkyGen-AI/branches/main') return new Response(JSON.stringify({ name: 'main', protected: true, commit: { sha: localHead } }), { status: 200 });
     if (url.endsWith('/branches/main/protection')) return new Response('{}', { status: 200 });
     if (url.endsWith('/rules/branches/main')) return new Response('[]', { status: 200 });
     return new Response('{}', { status: 404 });
@@ -230,7 +230,7 @@ test('G3B authenticates a fine-grained token in memory and verifies repository p
     assert.equal(authenticated.status, 201, body);
     const result = JSON.parse(body);
     assert.match(result.sessionId, /^[0-9a-f-]{36}$/i);
-    assert.equal(result.remote.canonicalName, 'Whippet-UK/PanelForge');
+    assert.equal(result.remote.canonicalName, 'Whippet-UK/JinkyGen-AI');
     assert.equal(result.accountPermission.push, true);
     assert.deepEqual(result.tokenPermissionChecks, { metadataRead: true, contentsRead: true, administrationRead: true, contentsWrite: 'unverified', pullRequestsWrite: 'unverified' });
     assert.equal(result.branchProtection, 'protected');
@@ -261,16 +261,16 @@ test('G3B authenticates a fine-grained token in memory and verifies repository p
 test('G3B fails closed when GitHub cannot verify branch policy or push permission', async () => {
   const root = await fs.mkdtemp(path.join(os.homedir(), 'panelforge-jinky-git-auth-policy-'));
   const repository = await makeRepository(root);
-  await git(repository, 'remote', 'set-url', 'origin', 'https://github.com/Whippet-UK/PanelForge.git');
+  await git(repository, 'remote', 'set-url', 'origin', 'https://github.com/Whippet-UK/JinkyGen-AI.git');
   const localHead = (await run('git', ['rev-parse', 'HEAD'], { cwd: repository, encoding: 'utf8' })).stdout.trim();
   const token = 'github_pat_abcdefghijklmnopqrstuvwxyz0123456789';
   let mode: 'policy-unknown' | 'no-push' = 'policy-unknown';
   const githubApiFetch: typeof fetch = async input => {
     const url = String(input);
-    if (url === 'https://api.github.com/repos/Whippet-UK/PanelForge') {
-      return new Response(JSON.stringify({ full_name: 'Whippet-UK/PanelForge', default_branch: 'main', archived: false, disabled: false, permissions: { push: mode !== 'no-push' } }), { status: 200 });
+    if (url === 'https://api.github.com/repos/Whippet-UK/JinkyGen-AI') {
+      return new Response(JSON.stringify({ full_name: 'Whippet-UK/JinkyGen-AI', default_branch: 'main', archived: false, disabled: false, permissions: { push: mode !== 'no-push' } }), { status: 200 });
     }
-    if (url === 'https://api.github.com/repos/Whippet-UK/PanelForge/branches/main') return new Response(JSON.stringify({ name: 'main', protected: true, commit: { sha: localHead } }), { status: 200 });
+    if (url === 'https://api.github.com/repos/Whippet-UK/JinkyGen-AI/branches/main') return new Response(JSON.stringify({ name: 'main', protected: true, commit: { sha: localHead } }), { status: 200 });
     if (url.endsWith('/branches/main/protection')) return new Response('{}', { status: mode === 'policy-unknown' ? 404 : 200 });
     if (url.endsWith('/rules/branches/main')) return new Response('[]', { status: 200 });
     return new Response('{}', { status: 404 });
@@ -313,7 +313,7 @@ test('G3B rejects malformed tokens and non-local authentication requests without
 test('G3F requires explicit approval and performs only a normal fast-forward push to an unprotected default branch', async () => {
   const root = await fs.mkdtemp(path.join(os.homedir(), 'panelforge-jinky-git-fast-forward-'));
   const repository = await makeRepository(root);
-  await git(repository, 'remote', 'set-url', 'origin', 'https://github.com/Whippet-UK/PanelForge.git');
+  await git(repository, 'remote', 'set-url', 'origin', 'https://github.com/Whippet-UK/JinkyGen-AI.git');
   await fs.writeFile(path.join(repository, 'README.md'), 'approved fast-forward content\\n');
   const localHead = (await run('git', ['rev-parse', 'HEAD'], { cwd: repository, encoding: 'utf8' })).stdout.trim();
   const token = 'github_pat_abcdefghijklmnopqrstuvwxyz0123456789';
@@ -326,8 +326,8 @@ test('G3F requires explicit approval and performs only a normal fast-forward pus
   const githubApiFetch: typeof fetch = async (input, init) => {
     const url = String(input); const method = init?.method || 'GET';
     if (method !== 'GET') writes.push({ url, method });
-    if (url === 'https://api.github.com/repos/Whippet-UK/PanelForge') return new Response(JSON.stringify({ full_name: 'Whippet-UK/PanelForge', default_branch: 'main', archived: false, disabled: false, permissions: { push: true } }), { status: 200 });
-    if (url === 'https://api.github.com/repos/Whippet-UK/PanelForge/branches/main') return new Response(JSON.stringify({ name: 'main', protected: false, commit: { sha: pushed ? commitSha : localHead } }), { status: 200 });
+    if (url === 'https://api.github.com/repos/Whippet-UK/JinkyGen-AI') return new Response(JSON.stringify({ full_name: 'Whippet-UK/JinkyGen-AI', default_branch: 'main', archived: false, disabled: false, permissions: { push: true } }), { status: 200 });
+    if (url === 'https://api.github.com/repos/Whippet-UK/JinkyGen-AI/branches/main') return new Response(JSON.stringify({ name: 'main', protected: false, commit: { sha: pushed ? commitSha : localHead } }), { status: 200 });
     if (url.endsWith('/branches/main/protection')) return new Response('{}', { status: 404 });
     if (url.endsWith('/rules/branches/main')) return new Response(JSON.stringify(activeRuleset ? [{ enforcement: 'active', rules: [{ type: 'non_fast_forward' }] }] : []), { status: 200 });
     if (url.endsWith('/git/commits/' + localHead)) return new Response(JSON.stringify({ sha: localHead, tree: { sha: treeSha } }), { status: 200 });
@@ -337,7 +337,7 @@ test('G3F requires explicit approval and performs only a normal fast-forward pus
   const { server, base } = await startApi(root, path.join(root, 'application'), true, undefined, githubApiFetch, undefined,
     async (_root, canonicalRemoteUrl, branchName, pushedSha) => {
       updateCalls += 1;
-      assert.equal(canonicalRemoteUrl, 'https://github.com/Whippet-UK/PanelForge.git');
+      assert.equal(canonicalRemoteUrl, 'https://github.com/Whippet-UK/JinkyGen-AI.git');
       assert.equal(branchName, 'main');
       assert.match(pushedSha, /^[a-f0-9]{40,64}$/i);
       const parents = (await run('git', ['rev-list', '--parents', '-n', '1', pushedSha], { cwd: repository, encoding: 'utf8' })).stdout.trim().split(' ').filter(Boolean);
@@ -399,7 +399,7 @@ test('G3F requires explicit approval and performs only a normal fast-forward pus
 test('G3B-2 creates a dedicated remote delivery branch and pull request from the exact approved staged index', async () => {
   const root = await fs.mkdtemp(path.join(os.homedir(), 'panelforge-jinky-git-delivery-'));
   const repository = await makeRepository(root);
-  await git(repository, 'remote', 'set-url', 'origin', 'https://github.com/Whippet-UK/PanelForge.git');
+  await git(repository, 'remote', 'set-url', 'origin', 'https://github.com/Whippet-UK/JinkyGen-AI.git');
   await fs.writeFile(path.join(repository, 'README.md'), 'approved delivery content\\n');
   const localHead = (await run('git', ['rev-parse', 'HEAD'], { cwd: repository, encoding: 'utf8' })).stdout.trim();
   const token = 'github_pat_abcdefghijklmnopqrstuvwxyz0123456789';
@@ -411,10 +411,10 @@ test('G3B-2 creates a dedicated remote delivery branch and pull request from the
     const method = init?.method || 'GET';
     const body = typeof init?.body === 'string' ? JSON.parse(init.body) : null;
     requests.push({ url, method, body, authorization: new Headers(init?.headers).get('Authorization') });
-    if (url === 'https://api.github.com/repos/Whippet-UK/PanelForge') {
-      return new Response(JSON.stringify({ full_name: 'Whippet-UK/PanelForge', default_branch: 'main', archived: false, disabled: false, permissions: { push: true } }), { status: 200 });
+    if (url === 'https://api.github.com/repos/Whippet-UK/JinkyGen-AI') {
+      return new Response(JSON.stringify({ full_name: 'Whippet-UK/JinkyGen-AI', default_branch: 'main', archived: false, disabled: false, permissions: { push: true } }), { status: 200 });
     }
-    if (url === 'https://api.github.com/repos/Whippet-UK/PanelForge/branches/main') return new Response(JSON.stringify({ name: 'main', protected: true, commit: { sha: localHead } }), { status: 200 });
+    if (url === 'https://api.github.com/repos/Whippet-UK/JinkyGen-AI/branches/main') return new Response(JSON.stringify({ name: 'main', protected: true, commit: { sha: localHead } }), { status: 200 });
     if (url.endsWith('/branches/main/protection')) return new Response(JSON.stringify({
       required_status_checks: { contexts: ['CI / ubuntu'], checks: [{ context: 'CI / windows', app_id: 123 }] },
       required_pull_request_reviews: { required_approving_review_count: 1 },
@@ -423,9 +423,9 @@ test('G3B-2 creates a dedicated remote delivery branch and pull request from the
     if (url.endsWith('/rules/branches/main') || url.includes('/rules/branches/')) return new Response('[]', { status: 200 });
     if (url.endsWith('/pulls/17')) return new Response(JSON.stringify({
       number: 17, title: 'Approved delivery test', state: 'open', draft: false, merged: false,
-      mergeable: true, mergeable_state: 'blocked', html_url: 'https://github.com/Whippet-UK/PanelForge/pull/17',
-      head: { ref: deliveryBranch, sha: commitSha, repo: { full_name: 'Whippet-UK/PanelForge' } },
-      base: { ref: 'main', repo: { full_name: 'Whippet-UK/PanelForge' } },
+      mergeable: true, mergeable_state: 'blocked', html_url: 'https://github.com/Whippet-UK/JinkyGen-AI/pull/17',
+      head: { ref: deliveryBranch, sha: commitSha, repo: { full_name: 'Whippet-UK/JinkyGen-AI' } },
+      base: { ref: 'main', repo: { full_name: 'Whippet-UK/JinkyGen-AI' } },
     }), { status: 200 });
     if (url.endsWith('/check-runs?per_page=100')) return new Response(JSON.stringify({ total_count: 2, check_runs: [
       { name: 'CI / ubuntu', status: 'completed', conclusion: 'success', app: { slug: 'github-actions' }, started_at: '2026-12-18T20:00:00Z', completed_at: '2026-12-18T20:01:00Z' },
@@ -446,7 +446,7 @@ test('G3B-2 creates a dedicated remote delivery branch and pull request from the
       deliveryBranch = body.ref.replace('refs/heads/', '');
       return new Response(JSON.stringify({ ref: body.ref, object: { sha: commitSha } }), { status: 201 });
     }
-    if (url.endsWith('/pulls') && method === 'POST') return new Response(JSON.stringify({ number: 17, html_url: 'https://github.com/Whippet-UK/PanelForge/pull/17', title: body.title, head: { sha: commitSha }, base: { ref: 'main' } }), { status: 201 });
+    if (url.endsWith('/pulls') && method === 'POST') return new Response(JSON.stringify({ number: 17, html_url: 'https://github.com/Whippet-UK/JinkyGen-AI/pull/17', title: body.title, head: { sha: commitSha }, base: { ref: 'main' } }), { status: 201 });
     if (url.includes('/git/ref/heads/')) return new Response('{}', { status: 404 });
     return new Response('{}', { status: 404 });
   };
@@ -523,15 +523,15 @@ test('G3B-2 creates a dedicated remote delivery branch and pull request from the
 test('G3B-2 invalidates a delivery approval when local staged or worktree state changes', async () => {
   const root = await fs.mkdtemp(path.join(os.homedir(), 'panelforge-jinky-git-delivery-stale-'));
   const repository = await makeRepository(root);
-  await git(repository, 'remote', 'set-url', 'origin', 'https://github.com/Whippet-UK/PanelForge.git');
+  await git(repository, 'remote', 'set-url', 'origin', 'https://github.com/Whippet-UK/JinkyGen-AI.git');
   await fs.writeFile(path.join(repository, 'README.md'), 'approved delivery content\\n');
   const localHead = (await run('git', ['rev-parse', 'HEAD'], { cwd: repository, encoding: 'utf8' })).stdout.trim();
   const token = 'github_pat_abcdefghijklmnopqrstuvwxyz0123456789';
   let writes = 0;
   const githubApiFetch: typeof fetch = async input => {
     const url = String(input);
-    if (url === 'https://api.github.com/repos/Whippet-UK/PanelForge') return new Response(JSON.stringify({ full_name: 'Whippet-UK/PanelForge', default_branch: 'main', archived: false, disabled: false, permissions: { push: true } }), { status: 200 });
-    if (url === 'https://api.github.com/repos/Whippet-UK/PanelForge/branches/main') return new Response(JSON.stringify({ name: 'main', protected: true, commit: { sha: localHead } }), { status: 200 });
+    if (url === 'https://api.github.com/repos/Whippet-UK/JinkyGen-AI') return new Response(JSON.stringify({ full_name: 'Whippet-UK/JinkyGen-AI', default_branch: 'main', archived: false, disabled: false, permissions: { push: true } }), { status: 200 });
+    if (url === 'https://api.github.com/repos/Whippet-UK/JinkyGen-AI/branches/main') return new Response(JSON.stringify({ name: 'main', protected: true, commit: { sha: localHead } }), { status: 200 });
     if (url.endsWith('/branches/main/protection')) return new Response('{}', { status: 200 });
     if (url.includes('/rules/branches/')) return new Response('[]', { status: 200 });
     if (url.includes('/git/') && !url.endsWith('/git/commits/' + localHead)) writes += 1;
@@ -554,7 +554,7 @@ test('G3B-2 invalidates a delivery approval when local staged or worktree state 
 test('G3B-2 retains a verified delivery branch when Pull requests write is denied and never retries the PR write', async () => {
   const root = await fs.mkdtemp(path.join(os.homedir(), 'panelforge-jinky-git-delivery-pr-denied-'));
   const repository = await makeRepository(root);
-  await git(repository, 'remote', 'set-url', 'origin', 'https://github.com/Whippet-UK/PanelForge.git');
+  await git(repository, 'remote', 'set-url', 'origin', 'https://github.com/Whippet-UK/JinkyGen-AI.git');
   await fs.writeFile(path.join(repository, 'README.md'), 'approved delivery content\\n');
   const localHead = (await run('git', ['rev-parse', 'HEAD'], { cwd: repository, encoding: 'utf8' })).stdout.trim();
   const token = 'github_pat_abcdefghijklmnopqrstuvwxyz0123456789';
@@ -562,8 +562,8 @@ test('G3B-2 retains a verified delivery branch when Pull requests write is denie
   const requests: Array<{ url: string; method: string }> = [];
   const githubApiFetch: typeof fetch = async (input, init) => {
     const url = String(input); const method = init?.method || 'GET'; requests.push({ url, method });
-    if (url === 'https://api.github.com/repos/Whippet-UK/PanelForge') return new Response(JSON.stringify({ full_name: 'Whippet-UK/PanelForge', default_branch: 'main', archived: false, disabled: false, permissions: { push: true } }), { status: 200 });
-    if (url === 'https://api.github.com/repos/Whippet-UK/PanelForge/branches/main') return new Response(JSON.stringify({ name: 'main', protected: true, commit: { sha: localHead } }), { status: 200 });
+    if (url === 'https://api.github.com/repos/Whippet-UK/JinkyGen-AI') return new Response(JSON.stringify({ full_name: 'Whippet-UK/JinkyGen-AI', default_branch: 'main', archived: false, disabled: false, permissions: { push: true } }), { status: 200 });
+    if (url === 'https://api.github.com/repos/Whippet-UK/JinkyGen-AI/branches/main') return new Response(JSON.stringify({ name: 'main', protected: true, commit: { sha: localHead } }), { status: 200 });
     if (url.endsWith('/branches/main/protection')) return new Response('{}', { status: 200 });
     if (url.includes('/rules/branches/')) return new Response('[]', { status: 200 });
     if (url.endsWith('/git/commits/' + localHead)) return new Response(JSON.stringify({ tree: { sha: 'a'.repeat(40) } }), { status: 200 });
@@ -598,7 +598,7 @@ test('G3B-2 retains a verified delivery branch when Pull requests write is denie
 test('G3B-2 stops when Contents write is denied and does not create a branch or PR', async () => {
   const root = await fs.mkdtemp(path.join(os.homedir(), 'panelforge-jinky-git-delivery-content-denied-'));
   const repository = await makeRepository(root);
-  await git(repository, 'remote', 'set-url', 'origin', 'https://github.com/Whippet-UK/PanelForge.git');
+  await git(repository, 'remote', 'set-url', 'origin', 'https://github.com/Whippet-UK/JinkyGen-AI.git');
   await fs.writeFile(path.join(repository, 'README.md'), 'approved delivery content\\n');
   const localHead = (await run('git', ['rev-parse', 'HEAD'], { cwd: repository, encoding: 'utf8' })).stdout.trim();
   const token = 'github_pat_abcdefghijklmnopqrstuvwxyz0123456789';
@@ -606,8 +606,8 @@ test('G3B-2 stops when Contents write is denied and does not create a branch or 
   const githubApiFetch: typeof fetch = async (input, init) => {
     const url = String(input); const method = init?.method || 'GET';
     if (method === 'POST') writes.push(url);
-    if (url === 'https://api.github.com/repos/Whippet-UK/PanelForge') return new Response(JSON.stringify({ full_name: 'Whippet-UK/PanelForge', default_branch: 'main', archived: false, disabled: false, permissions: { push: true } }), { status: 200 });
-    if (url === 'https://api.github.com/repos/Whippet-UK/PanelForge/branches/main') return new Response(JSON.stringify({ name: 'main', protected: true, commit: { sha: localHead } }), { status: 200 });
+    if (url === 'https://api.github.com/repos/Whippet-UK/JinkyGen-AI') return new Response(JSON.stringify({ full_name: 'Whippet-UK/JinkyGen-AI', default_branch: 'main', archived: false, disabled: false, permissions: { push: true } }), { status: 200 });
+    if (url === 'https://api.github.com/repos/Whippet-UK/JinkyGen-AI/branches/main') return new Response(JSON.stringify({ name: 'main', protected: true, commit: { sha: localHead } }), { status: 200 });
     if (url.endsWith('/branches/main/protection')) return new Response('{}', { status: 200 });
     if (url.includes('/rules/branches/')) return new Response('[]', { status: 200 });
     if (url.includes('/git/ref/heads/')) return new Response('{}', { status: 404 });
@@ -663,7 +663,7 @@ test('G3B-2 delivery routes reject non-local requests without contacting GitHub'
 test('G3D requires a fresh one-use approval and verifies the merged commit on the default branch', async () => {
   const root = await fs.mkdtemp(path.join(os.homedir(), 'panelforge-jinky-git-merge-'));
   const repository = await makeRepository(root);
-  await git(repository, 'remote', 'set-url', 'origin', 'https://github.com/Whippet-UK/PanelForge.git');
+  await git(repository, 'remote', 'set-url', 'origin', 'https://github.com/Whippet-UK/JinkyGen-AI.git');
   await fs.writeFile(path.join(repository, 'README.md'), 'approved delivery content\\n');
   const localHead = (await run('git', ['rev-parse', 'HEAD'], { cwd: repository, encoding: 'utf8' })).stdout.trim();
   const token = 'github_pat_abcdefghijklmnopqrstuvwxyz0123456789';
@@ -680,9 +680,9 @@ test('G3D requires a fresh one-use approval and verifies the merged commit on th
     const method = init?.method || 'GET';
     const body = typeof init?.body === 'string' ? JSON.parse(init.body) : null;
     requests.push({ url, method, body });
-    if (url === 'https://api.github.com/repos/Whippet-UK/PanelForge') {
+    if (url === 'https://api.github.com/repos/Whippet-UK/JinkyGen-AI') {
       return new Response(JSON.stringify({
-        full_name: 'Whippet-UK/PanelForge', default_branch: 'main', archived: false, disabled: false,
+        full_name: 'Whippet-UK/JinkyGen-AI', default_branch: 'main', archived: false, disabled: false,
         permissions: { push: true }, allow_merge_commit: true, allow_squash_merge: true, allow_rebase_merge: true,
       }), { status: 200 });
     }
@@ -703,9 +703,9 @@ test('G3D requires a fresh one-use approval and verifies the merged commit on th
       draft: false, merged, mergeable: true, mergeable_state: 'clean',
       merge_commit_sha: merged ? mergeSha : null,
       user: { login: 'delivery-author' },
-      html_url: 'https://github.com/Whippet-UK/PanelForge/pull/17',
-      head: { ref: deliveryBranch, sha: deliverySha, repo: { full_name: 'Whippet-UK/PanelForge' } },
-      base: { ref: 'main', repo: { full_name: 'Whippet-UK/PanelForge' } },
+      html_url: 'https://github.com/Whippet-UK/JinkyGen-AI/pull/17',
+      head: { ref: deliveryBranch, sha: deliverySha, repo: { full_name: 'Whippet-UK/JinkyGen-AI' } },
+      base: { ref: 'main', repo: { full_name: 'Whippet-UK/JinkyGen-AI' } },
     }), { status: 200 });
     if (url.endsWith('/commits/' + deliverySha + '/check-runs?per_page=100')) return new Response(JSON.stringify({ total_count: 0, check_runs: [] }), { status: 200 });
     if (url.endsWith('/commits/' + deliverySha + '/statuses?per_page=100')) return new Response('[]', { status: 200 });
@@ -720,7 +720,7 @@ test('G3D requires a fresh one-use approval and verifies the merged commit on th
       return new Response(JSON.stringify({ ref: body.ref, object: { sha: deliverySha } }), { status: 201 });
     }
     if (url.endsWith('/pulls') && method === 'POST') return new Response(JSON.stringify({
-      number: 17, html_url: 'https://github.com/Whippet-UK/PanelForge/pull/17',
+      number: 17, html_url: 'https://github.com/Whippet-UK/JinkyGen-AI/pull/17',
       title: body.title, head: { sha: deliverySha }, base: { ref: 'main' },
     }), { status: 201 });
     if (url.endsWith('/pulls/17/merge') && method === 'PUT') {
@@ -814,7 +814,7 @@ test('G3D requires a fresh one-use approval and verifies the merged commit on th
     assert.equal(cleanupResult.cleanupVerified, true);
     assert.equal(deliveryBranchDeleted, true);
     assert.equal(remoteBranchDeleteCalls.length, 1);
-    assert.deepEqual(remoteBranchDeleteCalls[0], { canonicalRemoteUrl: 'https://github.com/Whippet-UK/PanelForge.git', branchName: delivered.branchName, expectedHeadSha: deliverySha });
+    assert.deepEqual(remoteBranchDeleteCalls[0], { canonicalRemoteUrl: 'https://github.com/Whippet-UK/JinkyGen-AI.git', branchName: delivered.branchName, expectedHeadSha: deliverySha });
     assert.equal(requests.some(item => item.method === 'DELETE'), false);
     const cleanupReplay = await fetch(base + '/delivery/pull-request/17/cleanup/approve', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -834,7 +834,7 @@ test('G3D requires a fresh one-use approval and verifies the merged commit on th
 test('G3D fails closed on pending required checks and does not expose merge write', async () => {
   const root = await fs.mkdtemp(path.join(os.homedir(), 'panelforge-jinky-git-merge-blocked-'));
   const repository = await makeRepository(root);
-  await git(repository, 'remote', 'set-url', 'origin', 'https://github.com/Whippet-UK/PanelForge.git');
+  await git(repository, 'remote', 'set-url', 'origin', 'https://github.com/Whippet-UK/JinkyGen-AI.git');
   await fs.writeFile(path.join(repository, 'README.md'), 'approved delivery content\\n');
   const localHead = (await run('git', ['rev-parse', 'HEAD'], { cwd: repository, encoding: 'utf8' })).stdout.trim();
   const token = 'github_pat_abcdefghijklmnopqrstuvwxyz0123456789';
@@ -845,8 +845,8 @@ test('G3D fails closed on pending required checks and does not expose merge writ
     const url = String(input); const method = init?.method || 'GET';
     const body = typeof init?.body === 'string' ? JSON.parse(init.body) : null;
     requests.push({ url, method, body });
-    if (url === 'https://api.github.com/repos/Whippet-UK/PanelForge') return new Response(JSON.stringify({
-      full_name: 'Whippet-UK/PanelForge', default_branch: 'main', archived: false, disabled: false,
+    if (url === 'https://api.github.com/repos/Whippet-UK/JinkyGen-AI') return new Response(JSON.stringify({
+      full_name: 'Whippet-UK/JinkyGen-AI', default_branch: 'main', archived: false, disabled: false,
       permissions: { push: true }, allow_merge_commit: true, allow_squash_merge: true, allow_rebase_merge: true,
     }), { status: 200 });
     if (url.endsWith('/branches/main') && !url.includes('/rules/branches/')) return new Response(JSON.stringify({ name: 'main', protected: true, commit: { sha: localHead } }), { status: 200 });
@@ -871,8 +871,8 @@ test('G3D fails closed on pending required checks and does not expose merge writ
     if (url.endsWith('/pulls/17')) return new Response(JSON.stringify({
       number: 17, title: 'Blocked delivery', state: 'open', draft: false, merged: false,
       mergeable: true, mergeable_state: 'clean', user: { login: 'author' },
-      head: { ref: deliveryBranch, sha: deliverySha, repo: { full_name: 'Whippet-UK/PanelForge' } },
-      base: { ref: 'main', repo: { full_name: 'Whippet-UK/PanelForge' } },
+      head: { ref: deliveryBranch, sha: deliverySha, repo: { full_name: 'Whippet-UK/JinkyGen-AI' } },
+      base: { ref: 'main', repo: { full_name: 'Whippet-UK/JinkyGen-AI' } },
     }), { status: 200 });
     if (url.endsWith('/commits/' + deliverySha + '/check-runs?per_page=100')) return new Response(JSON.stringify({
       total_count: 2, check_runs: [
@@ -892,7 +892,7 @@ test('G3D fails closed on pending required checks and does not expose merge writ
       return new Response(JSON.stringify({ ref: body.ref, object: { sha: deliverySha } }), { status: 201 });
     }
     if (url.endsWith('/pulls') && method === 'POST') return new Response(JSON.stringify({
-      number: 17, html_url: 'https://github.com/Whippet-UK/PanelForge/pull/17',
+      number: 17, html_url: 'https://github.com/Whippet-UK/JinkyGen-AI/pull/17',
       title: body.title, head: { sha: deliverySha }, base: { ref: 'main' },
     }), { status: 201 });
     return new Response('{}', { status: 404 });

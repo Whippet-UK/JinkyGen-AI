@@ -86,7 +86,7 @@ export const DebugLogBar: React.FC<DebugLogBarProps> = ({ activeView }) => {
         setMaxEntries(payload.maxEntries);
       }
     } catch {
-      setServerError('Jinkymark Studio backend debug log service is unreachable.');
+      setServerError('JinkyGen AI backend debug log service is unreachable.');
     }
   }, []);
 
@@ -217,7 +217,7 @@ export const DebugLogBar: React.FC<DebugLogBarProps> = ({ activeView }) => {
       if (!bundlePayload) {
         bundlePayload = {
           generatedAt: new Date().toISOString(),
-          app: 'Jinkymark Studio',
+          app: 'JinkyGen AI',
           clientOnlyFallback: true,
           activeView,
           userAgent: navigator.userAgent,

@@ -13,7 +13,7 @@ import unreal
 
 MAT_DIR = "/Game/C2C/Materials"
 MODEL_BASE_DIR = "/Game/C2C/Models"
-PRIMARY_GLB_DIR = r"C:\PanelForge\storage\jinky-projects\couch-to-cartel-ue59\Content\Models"
+PRIMARY_GLB_DIR = r"C:\JinkyGen AI\storage\jinky-projects\couch-to-cartel-ue59\Content\Models"
 
 
 def log(tag: str, msg: str) -> None:

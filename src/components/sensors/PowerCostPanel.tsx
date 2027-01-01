@@ -83,7 +83,7 @@ export function PowerCostPanel({
           <div className="mt-1 text-xl font-semibold font-mono text-slate-100 tabular-nums">
             {summary.today.kwh.toFixed(4)} kWh
           </div>
-          <div className="text-[10px] text-slate-500">Tracked while Jinkymark Studio is open</div>
+          <div className="text-[10px] text-slate-500">Tracked while JinkyGen AI is open</div>
         </div>
         <div className="rounded-lg border border-slate-800 bg-[#0A0C10] p-3">
           <div className="text-[11px] text-slate-400">Electric used cost today</div>
@@ -267,14 +267,14 @@ export function PowerCostPanel({
             </span>
           </div>
           <p className="text-[10px] text-slate-500">
-            Choose the tariff schedule that applies to you. Energy observed before selecting a schedule remains unpriced. Usage is integrated continuously while Jinkymark Studio is open (across every tab) from live CPU/GPU component wattage. It is not whole-PC wall-meter data; other components and PSU conversion losses are excluded. Sampling gaps over 30 seconds are ignored. History is stored locally in this browser.
+            Choose the tariff schedule that applies to you. Energy observed before selecting a schedule remains unpriced. Usage is integrated continuously while JinkyGen AI is open (across every tab) from live CPU/GPU component wattage. It is not whole-PC wall-meter data; other components and PSU conversion losses are excluded. Sampling gaps over 30 seconds are ignored. History is stored locally in this browser.
           </p>
         </div>
       </div>
 
       <div className="flex items-start gap-2 text-[10px] text-slate-500">
         <Activity className="w-3.5 h-3.5 shrink-0 mt-0.5" />
-        Cost estimates are based only on time observed while Jinkymark Studio is open and sensors are reporting. They are not a replacement for your electricity meter or supplier bill.
+        Cost estimates are based only on time observed while JinkyGen AI is open and sensors are reporting. They are not a replacement for your electricity meter or supplier bill.
       </div>
     </section>
   );

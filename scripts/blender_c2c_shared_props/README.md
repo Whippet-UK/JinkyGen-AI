@@ -9,7 +9,7 @@ Reusable **1-shot Blender 5.x pack** containing the 4 shared assets reused acros
 | `03_cargo_van` | Syndicate Cargo Van | `C2C_CargoVan` | `SM_C2C_CargoVan.glb` | `slot_vehicle` |
 | `04_crew_pawn` | Crew Pawn Figure | `C2C_CrewPawn` | `SM_C2C_CrewPawn.glb` | `crew_idle_point` |
 
-All `.glb` files export cleanly to `C:\PanelForge\storage\jinky-projects\couch-to-cartel-ue59\Content\Models\` (with Desktop fallback). Each script removes and recreates only its own collection so re-running never creates duplicate meshes.
+All `.glb` files export cleanly to `C:\JinkyGen AI\storage\jinky-projects\couch-to-cartel-ue59\Content\Models\` (with Desktop fallback). Each script removes and recreates only its own collection so re-running never creates duplicate meshes.
 
 ## Recommended: Run via **Build Full Project** button
 Inside PanelForge, **Build Full Project** runs Stage 1 + this Shared Props pack automatically (live Blender MCP if open, headless `blender --background --python` if closed).

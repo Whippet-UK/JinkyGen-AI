@@ -1,4 +1,4 @@
-# PanelForge — AI Start Here
+# JinkyGen AI — AI Start Here
 
 **Mandatory entry point for every AI agent, coding assistant, IDE agent, local model or external service.** This is an index, not a replacement for project rules.
 

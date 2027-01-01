@@ -25,7 +25,7 @@ import { LiveActivityLogPanel } from '../common/LiveActivityLogPanel';
 import { ModelLicenseNotice } from '../common/ModelLicenseNotice';
 import { pushWorkspaceActivity, setWorkspaceActiveRun } from '../../utils/liveActivityLog';
 
-interface PanelForgeRenderStudioProps {
+interface JinkyGenRenderStudioProps {
   onApplyRasterAsBackground: (dataUrl: string) => void;
   onAddRasterWidgetToPanel: (dataUrl: string, name: string) => void;
 }
@@ -67,7 +67,7 @@ type InputDeckTab = 'prompts' | 'inpaint' | 'image-prompts' | 'face-swap' | 'mod
 const STYLE_PRESETS: Array<{ id: string; label: string; suffix: string }> = [
   {
     id: 'pf-photorealistic',
-    label: 'Jinkymark Photorealistic',
+    label: 'JinkyGen AI Photorealistic',
     suffix: 'raw photo, DSLR, 8k, realistic studio lighting, crisp surface detail, photorealistic',
   },
   {
@@ -226,7 +226,7 @@ async function applyStylePostProcess(
   });
 }
 
-export const PanelForgeRenderStudio: React.FC<PanelForgeRenderStudioProps> = ({
+export const JinkyGenRenderStudio: React.FC<JinkyGenRenderStudioProps> = ({
   onApplyRasterAsBackground,
   onAddRasterWidgetToPanel,
 }) => {
@@ -815,7 +815,7 @@ export const PanelForgeRenderStudio: React.FC<PanelForgeRenderStudioProps> = ({
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h3 className="text-sm font-semibold text-slate-100">
-                Jinkymark Render Studio (SDXL &amp; Forge Engine)
+                JinkyGen Render Studio (SDXL &amp; Forge Engine)
               </h3>
               <p className="text-xs text-slate-400 mt-0.5">
                 Full studio suite: Inpainting &amp; Outpainting, Multi-Prompting, A1111 Reweighting, Image Prompts, Style Tuning, LoRAs &amp; InsightFace Swap.
@@ -917,7 +917,7 @@ export const PanelForgeRenderStudio: React.FC<PanelForgeRenderStudioProps> = ({
                 <div className="text-center max-w-md space-y-2 py-10">
                   <ImageIcon className="w-10 h-10 text-slate-600 mx-auto" />
                   <div className="text-sm font-medium text-slate-300">
-                    Jinkymark SDXL Render Viewport
+                    JinkyGen AI SDXL Render Viewport
                   </div>
                   <p className="text-xs text-slate-500 leading-relaxed">
                     Connect to your local SD WebUI Forge engine (:7860) on the right, compose prompts or paint an inpaint mask below, and click <strong className="text-slate-300">Generate</strong>.
@@ -1701,7 +1701,7 @@ export const PanelForgeRenderStudio: React.FC<PanelForgeRenderStudioProps> = ({
                 <div>
                   <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
                     <label className="block text-xs font-semibold text-slate-200">
-                      Jinkymark Style Presets {selectedStyles.length > 0 ? `(${selectedStyles.length} appended to prompt)` : '(Off · exact prompt preserved)'}
+                      JinkyGen AI Style Presets {selectedStyles.length > 0 ? `(${selectedStyles.length} appended to prompt)` : '(Off · exact prompt preserved)'}
                     </label>
                     {selectedStyles.length > 0 && (
                       <button
@@ -2196,8 +2196,8 @@ export const PanelForgeRenderStudio: React.FC<PanelForgeRenderStudioProps> = ({
           )}
 
           <div className="p-3 rounded-lg bg-[#0A0C10] border border-slate-800 text-[11px] text-slate-400 leading-relaxed">
-            Run <strong className="text-slate-200">Install-PanelForge.bat</strong> in{' '}
-            <code className="text-slate-300">C:\PanelForge</code> to install SD WebUI Forge +{' '}
+            Run <strong className="text-slate-200">Install-JinkyGen-AI.bat</strong> in{' '}
+            <code className="text-slate-300">C:\JinkyGen AI</code> to install SD WebUI Forge +{' '}
             <strong className="text-slate-200">RealVisXL V4.0 Lightning</strong> (~6.5 GB) tuned for your RTX 3070 Ti 8 GB + Ryzen 5600X.
           </div>
         </div>

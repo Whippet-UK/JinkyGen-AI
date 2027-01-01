@@ -1,8 +1,8 @@
 > AI agents: begin at [AI_START_HERE.md](../AI_START_HERE.md) and follow [AGENTS.md](../AGENTS.md) before any repository work.
 
-# Jinkymark Studio — Telemetry, Jinky AI & GIF Story
+# JinkyGen AI — Telemetry, Jinky AI & GIF Story
 
-A full-featured PC hardware telemetry monitor, Sensor Panel template designer, 100-state gauge studio, parametric vector bezel customiser, local SDXL render studio (**Jinkymark Render Studio**), **Jinky** local LLM workbench, and **GIF Story Maker** (`C:\PanelForge`).
+A full-featured PC hardware telemetry monitor, Sensor Panel template designer, 100-state gauge studio, parametric vector bezel customiser, local SDXL render studio (**JinkyGen Render Studio**), **Jinky** local LLM workbench, and **GIF Story Maker** (`C:\JinkyGen AI`).
 
 ---
 
@@ -12,7 +12,7 @@ A full-featured PC hardware telemetry monitor, Sensor Panel template designer, 1
 - **CPU & GPU**: Core/package temperatures, hotspot/VRAM junction temps, clock speeds, utilization percentages, package power, and wattage.
 - **Motherboard, Cooling & RAM**: VRM/chipset temps, DIMM usage & thermal telemetry, CPU cooler / case fan / AIO pump RPMs.
 - **Power & Storage**: Core voltage, `+12V / +5V / +3.3V` PSU rails, NVMe/SSD temperatures, and SMART health indicators.
-- **PC Bridge**: Uses the existing local LibreHardwareMonitor HTTP JSON server through Jinkymark Studio's same-PC relay (`127.0.0.1:8085`), avoiding browser cross-origin restrictions. Enable LibreHardwareMonitor → Options → Remote Web Server → Run. Live sensor views show only readings received from a connected source; missing or stale data is shown as unavailable. Custom HTTP/WebSocket sources remain configurable.
+- **PC Bridge**: Uses the existing local LibreHardwareMonitor HTTP JSON server through JinkyGen AI's same-PC relay (`127.0.0.1:8085`), avoiding browser cross-origin restrictions. Enable LibreHardwareMonitor → Options → Remote Web Server → Run. Live sensor views show only readings received from a connected source; missing or stale data is shown as unavailable. Custom HTTP/WebSocket sources remain configurable.
 
 ### 2. Visual SensorPanel Designer
 - Multi-resolution canvas presets (`2560 × 1440 QHD`, `1920 × 1080 FHD`, `1920 × 480 Case Bar`, `1280 × 800`, `1024 × 600`, `800 × 480`).
@@ -25,7 +25,7 @@ A full-featured PC hardware telemetry monitor, Sensor Panel template designer, 1
 
 ### 4. Vector & Textures Studio
 - **Parametric Vector Bezels & Customiser**: Real-time sliders for outer radius, bevel thickness (`--ring-width`), radial tick marks (`0–100`), chamfered inner rings, CNC corner notches (`0/4/8/12`), metallic sheen, glow intensity (`--glow-intensity`), and CSS-variable theme states (`Dark`, `Light`, `Warning`, `Critical`). Exports **SVG**, **HTML+CSS Variables**, **React TSX**, **Vue SFC**, **Python (.py)** scripts, and **2D DXF** vector files, plus optional AI Bezel Spec prompts via Gemini (`gemini-4-hydrogen`).
-- **Jinkymark Render Studio (SDXL & Forge Engine)**:
+- **JinkyGen Render Studio (SDXL & Forge Engine)**:
   - **Advanced Inpainting & Outpainting**: Interactive canvas mask painter (paint/erase/invert/reset/blur), denoising control, and directional `+25%` canvas outpaint expansion.
   - **Seamless Image Prompts**: 4 multi-slot reference inputs supporting IP-Adapter, PyraCanny, Depth, CPDS, or Img2Img weight & stop-at blending.
   - **Multi-Prompt Support**: Simultaneous `BREAK`-separated weighted prompt segments.
@@ -42,24 +42,24 @@ A full-featured PC hardware telemetry monitor, Sensor Panel template designer, 1
 
 ### 6. Jinky Local Inference
 - Open **Jinky** to check the local llama.cpp API, start or stop the service, and have a persistent local conversation with streamed responses.
-- Task mode can route questions, explanations, local/web research, plan-only requests, and build/edit planning. Automatic routing uses visible deterministic phrase rules. Optional web search uses server-side **Tavily** only when `TAVILY_API_KEY` is configured in `.env` (restart Jinkymark Studio after editing `.env`; cited sources appear on the reply).
-- When Jinky outputs a standalone single-file HTML, HTML/CSS/JS, or SVG app/page, the **Live App Preview** panel automatically opens alongside the conversation (with a sandboxed `<iframe sandbox="allow-scripts allow-forms">` isolated from Jinkymark Studio storage and local APIs), supports Preview/Source tabs, Reload, Copy HTML, Save `.html`, side or bottom docking, drag-resizable width and height, full-viewport Expand/Restore, and Close (`X`).
+- Task mode can route questions, explanations, local/web research, plan-only requests, and build/edit planning. Automatic routing uses visible deterministic phrase rules. Optional web search uses server-side **Tavily** only when `TAVILY_API_KEY` is configured in `.env` (restart JinkyGen AI after editing `.env`; cited sources appear on the reply).
+- When Jinky outputs a standalone single-file HTML, HTML/CSS/JS, or SVG app/page, the **Live App Preview** panel automatically opens alongside the conversation (with a sandboxed `<iframe sandbox="allow-scripts allow-forms">` isolated from JinkyGen AI storage and local APIs), supports Preview/Source tabs, Reload, Copy HTML, Save `.html`, side or bottom docking, drag-resizable width and height, full-viewport Expand/Restore, and Close (`X`).
 - Jinky role profiles can be selected automatically or explicitly (request analyst, planner, repository explorer, frontend, backend/sensor, implementer, verifier/reviewer). They are deterministic prompts for one model and do not grant broader workspace access or extra tools.
-- Build requests targeting Jinkymark Studio workspace files first return a plan or clarification. After reviewing a plan, the user can explicitly prepare a patch request for selected files; clarification replies must be answered before patch mode is enabled.
-- The project browser lets the user select up to five text files under the configured workspace (12,000 characters combined) and attach them to a prompt. It hides known credential locations and filenames, private-key/container formats, binaries, model weights, and downloaded/runtime folders; it cannot detect secrets embedded in otherwise ordinary source files. For complete selected files, Jinky can propose one unified diff affecting only existing selected files. Jinkymark Studio checks each changed path and source hash, previews whether the complete patch applies cleanly, and requires a separate confirmation listing all affected files before writing. File creation/deletion and arbitrary commands are unavailable.
-- Default model and runtime paths reference the existing files under `C:\Gina_AI`; Jinkymark Studio does not copy or download the model/runtime. Optional `JINKY_LLAMA_SERVER_PATH`, `JINKY_MODEL_PATH`, `JINKY_PORT`, `JINKY_WORKSPACE_PATH`, and `TAVILY_API_KEY` values can be configured in `.env`.
+- Build requests targeting JinkyGen AI workspace files first return a plan or clarification. After reviewing a plan, the user can explicitly prepare a patch request for selected files; clarification replies must be answered before patch mode is enabled.
+- The project browser lets the user select up to five text files under the configured workspace (12,000 characters combined) and attach them to a prompt. It hides known credential locations and filenames, private-key/container formats, binaries, model weights, and downloaded/runtime folders; it cannot detect secrets embedded in otherwise ordinary source files. For complete selected files, Jinky can propose one unified diff affecting only existing selected files. JinkyGen AI checks each changed path and source hash, previews whether the complete patch applies cleanly, and requires a separate confirmation listing all affected files before writing. File creation/deletion and arbitrary commands are unavailable.
+- Default model and runtime paths reference the existing files under `C:\Gina_AI`; JinkyGen AI does not copy or download the model/runtime. Optional `JINKY_LLAMA_SERVER_PATH`, `JINKY_MODEL_PATH`, `JINKY_PORT`, `JINKY_WORKSPACE_PATH`, and `TAVILY_API_KEY` values can be configured in `.env`.
 - The service binds to `127.0.0.1:8080` by default. Its initial launch profile is 28 GPU layers, a 4096-token context, and six CPU threads; these are configured values, not measured performance. The model loads only when **Start Jinky** is selected.
-- For a Jinkymark Studio-managed model process, Jinky shows elapsed loading time while the model is starting and records the measured process-to-ready duration when the health endpoint becomes ready.
+- For a JinkyGen AI-managed model process, Jinky shows elapsed loading time while the model is starting and records the measured process-to-ready duration when the health endpoint becomes ready.
 - Jinky's validation panel can run only the existing `npm run lint` (`tsc --noEmit`) or `npm run build` (`vite build`) scripts after a confirmation. It reports captured output, exit status, and elapsed time, allows cancellation, checks that no pre/post hooks were added, and never installs dependencies or accepts a custom command. The build writes generated output to `dist/`.
 - Prompt/output token counts and output speed appear only when llama.cpp reports token usage. Time to first output and total request time are measured in the browser; unavailable metrics are shown as unavailable. Conversation, preview layout, and recent prompts are stored in this browser's local storage.
 
 - Jinky now has two explicit modes: **General Assistant** when no project is active, and **Project Workspace** when a saved project is loaded. General Assistant chat remains separate from project histories.
-- **New Project**, **Load Project**, **Save Project**, **Continue**, and history-session controls support multiple isolated projects. Each project has its own `workspace/`, `assets/`, metadata, sessions, event history and checkpoints under the configured Jinky project storage root (`JINKY_PROJECTS_DIR`, otherwise the local PanelForge `storage/jinky-projects` folder). The default storage/jinky-projects/ path is excluded by .gitignore, and JINKY_PROJECTS_DIR is exposed in .env.example, so private project files are not accidentally committed.
+- **New Project**, **Load Project**, **Save Project**, **Continue**, and history-session controls support multiple isolated projects. Each project has its own `workspace/`, `assets/`, metadata, sessions, event history and checkpoints under the configured Jinky project storage root (`JINKY_PROJECTS_DIR`, otherwise the local JinkyGen AI `storage/jinky-projects` folder). The default storage/jinky-projects/ path is excluded by .gitignore, and JINKY_PROJECTS_DIR is exposed in .env.example, so private project files are not accidentally committed.
 - Project chat records exact user prompts and completed assistant responses, plus turn/patch events. Saving creates a checkpoint containing the project summary, exact next action and bounded recovery state. Continue restores the checkpoint's source session where available, checks the current root and `src/` file inventory, and attaches up to five standard entry files within the existing 12,000-character workspace attachment budget.
-- The Project Assets tray copies explicitly selected local image, animation, audio, video, font, text/Markdown and PDF files (50 MB per file) into the project, validates file signatures, and registers exact versions in the existing shared Creative Asset Registry. It can also link an exact asset ID/version already created by another PanelForge studio without copying or deleting the source. Imported files are marked **Unverified** for rights/licensing; review them before commercial release. Asset import/link/unlink actions are recorded in project history.
+- The Project Assets tray copies explicitly selected local image, animation, audio, video, font, text/Markdown and PDF files (50 MB per file) into the project, validates file signatures, and registers exact versions in the existing shared Creative Asset Registry. It can also link an exact asset ID/version already created by another JinkyGen AI studio without copying or deleting the source. Imported files are marked **Unverified** for rights/licensing; review them before commercial release. Asset import/link/unlink actions are recorded in project history.
 - Existing workspace browse/read, attached-file context, diff preview and approved patch application are scoped to the active project when one is selected; General Assistant retains the configured general workspace. Project paths and history/checkpoint directories are checked for containment, and project API routes are restricted to local requests.
 - Deleting a history session removes only that session's records, never project files or assets. The UI warns when the selected session is the source session for the latest checkpoint; the checkpoint summary remains, but deleting that session removes its exact original prompts and decisions.
-- **Export Backup / Restore Backup:** export the active project as a portable PanelForge ZIP containing its workspace, assets, history sessions and checkpoints. Restore creates a separate new project, remaps exact asset references, and never overwrites the original. Archives are limited to 500 MB of uncompressed file data and 5,000 entries; common secrets (`.env`, credential/key files), symlinks, `node_modules` and build/cache directories are excluded. ZIP entries and SHA-256 file hashes are verified on restore. Only PanelForge project archives are accepted; this is not a general-purpose ZIP extractor.
+- **Export Backup / Restore Backup:** export the active project as a portable JinkyGen AI ZIP containing its workspace, assets, history sessions and checkpoints. Restore creates a separate new project, remaps exact asset references, and never overwrites the original. Archives are limited to 500 MB of uncompressed file data and 5,000 entries; common secrets (`.env`, credential/key files), symlinks, `node_modules` and build/cache directories are excluded. ZIP entries and SHA-256 file hashes are verified on restore. Only JinkyGen AI project archives are accepted; this is not a general-purpose ZIP extractor.
 - **Current Phase 23 boundary:** project management, history/checkpoints, local asset import/shared-asset references, portable project backup/restore, website design inspection/drafting/export, repository research foundations and explicitly selected folder import are implemented. The project tool allowlist now supports bounded workspace listing/reading and create-only text files through a registered local API. Model-driven tool selection/orchestration, cancellation and live job progress, Blender operation plans, Agent Flow, dedicated Image/Mask Studio, complete Live Preview/3D inspection and automated asset routing from every studio remain outstanding. No shell or arbitrary code execution is exposed.
 - **Tool Armory (`v1.6.597`):** Jinky toolbar **Tools** button opens a searchable database of 51 built-in local tools, live Google Workspace tools, recommended external integrations, and custom MCP URL bookmarks (`localStorage`), with honest connection statuses and explicit step-by-step setup guides.
 - **Google Workspace (`v1.6.596`):** Jinky toolbar **Workspace** button opens live confirmation-gated **Calendar**, **Gmail** (search + draft creation, never auto-sends), and **Drive** (read-only search) tabs using in-memory OAuth session tokens.
@@ -69,20 +69,20 @@ A full-featured PC hardware telemetry monitor, Sensor Panel template designer, 1
 
 ---
 
-## Windows Setup & Installation (`C:\PanelForge`)
+## Windows Setup & Installation (`C:\JinkyGen AI`)
 
 Recommended for **RTX 3070 Ti (8 GB GDDR6X) + Ryzen 5 5600X**:
 
-1. Place this project in `C:\PanelForge`.
-2. Double-click **`Install-PanelForge.bat`**. It displays each source URL, download destination, and progress step while installing:
+1. Place this project in `C:\JinkyGen AI`.
+2. Double-click **`Install-JinkyGen-AI.bat`**. It displays each source URL, download destination, and progress step while installing:
    - System runtime checks (`Node.js LTS`, `Git`, `Python 3.10`)
-   - Jinkymark Studio npm dependencies (`node_modules`)
+   - JinkyGen AI npm dependencies (`node_modules`)
    - **PresentMon 2.6.1 x64** from its official release, with SHA-256 and Windows signature verification, into `tools\PresentMon\`
    - **SD WebUI Forge** cloned from `https://github.com/lllyasviel/stable-diffusion-webui-forge.git` into `forge-webui\`
    - **RealVisXL V4.0 Lightning** (`~6.46 GB`) downloaded from Hugging Face into `forge-webui\models\Stable-diffusion\`
    - Automatic `--api --cors-allow-origins=* --xformers --skip-python-version-check` configuration in `forge-webui\webui-user.bat`
    - Optional **ReActor (InsightFace)** extension clone into `forge-webui\extensions\sd-webui-reactor`
-3. Answer `Y` when prompted at the end of the installer—or double-click **`Start-PanelForge.bat`** anytime to launch both SD WebUI Forge (`http://127.0.0.1:7860`) and Jinkymark Studio (`http://localhost:3000`).
+3. Answer `Y` when prompted at the end of the installer—or double-click **`Start-JinkyGen-AI.bat`** anytime to launch both SD WebUI Forge (`http://127.0.0.1:7860`) and JinkyGen AI (`http://localhost:3000`).
 
 ---
 
@@ -112,7 +112,7 @@ Every code change in this project is logged with version numbers, explanations, 
 
 ## Licensing, third-party components & usage rights
 
-- **PanelForge application source:** MIT License — see [LICENSE](../LICENSE).
+- **JinkyGen AI application source:** MIT License — see [LICENSE](../LICENSE).
 - **Original project documentation and Help text:** Creative Commons Attribution 4.0 — see [documentation licence](../LICENSES/DOCUMENTATION-LICENSE.md).
 - **AI models, weights, voice packs, fonts, extensions and other third-party components:** each keeps its own terms. See the [model and engine licence register](reference/MODEL_AND_ENGINE_LICENSES.md) and [third-party notices](reference/THIRD_PARTY_NOTICES.md).
 - **Generated media and user inputs:** see [Output and Content Rights](reference/OUTPUT_AND_CONTENT_RIGHTS.md).
@@ -128,13 +128,13 @@ Image Studio, GIF Story's ComfyUI model settings, and Music Studio now display a
 
 ### Extended runtime licence warnings (v1.6.117)
 
-The same conservative status panel now also appears in Jinkymark Render Studio for the active checkpoint/refiner/LoRAs, in Jinky for the selected GGUF and optional vision projector, in the Jinky Voice Sidecar for Kokoro/Whisper model and voice assets, and on each Font Studio card before activation. These assets remain Unverified until their exact upstream sources, versions and hashes are checked. The UI does not itself grant commercial permission.
+The same conservative status panel now also appears in JinkyGen Render Studio for the active checkpoint/refiner/LoRAs, in Jinky for the selected GGUF and optional vision projector, in the Jinky Voice Sidecar for Kokoro/Whisper model and voice assets, and on each Font Studio card before activation. These assets remain Unverified until their exact upstream sources, versions and hashes are checked. The UI does not itself grant commercial permission.
 
 ---
 
 ## Connected Creative Ecosystem — planned architecture
 
-PanelForge is being designed so compatible outputs from its studios can be reused across other studios: scripts and text, images, vector artwork, GIFs/animation, music, narration, audio and sound effects. The planned shared asset system will preserve original files, native studio projects, exact asset versions and source history while making cross-studio hand-off explicit and safe.
+JinkyGen AI is being designed so compatible outputs from its studios can be reused across other studios: scripts and text, images, vector artwork, GIFs/animation, music, narration, audio and sound effects. The planned shared asset system will preserve original files, native studio projects, exact asset versions and source history while making cross-studio hand-off explicit and safe.
 
 **Implementation status (2026-12-17):** Phase 21 UnifiedAudioDeck is source-implemented across script/speaker management, local Kokoro CPU generation, take history/recovery, non-destructive multitrack timeline, export, portable project bundles and Music Studio asset handoff. The shared Creative Asset Registry and versioned lineage are implemented. A general-purpose Asset Library UI remains proposed under undecided Phase 24. Linux and Windows hosted CI pass; actual local Windows model/FFmpeg/hardware/regression acceptance is still required. Video Studio remains last and on standby.
 
@@ -142,7 +142,7 @@ See [docs/CONNECTED_CREATIVE_ECOSYSTEM.md](CONNECTED_CREATIVE_ECOSYSTEM.md) for 
 
 
 ## Clear descriptions throughout the interface
-PanelForge's UI explanation standard requires concise descriptions for tabs, sections, settings and actions, using inline hints, mouseover/focus tooltips or Help guides as appropriate. The goal is to make each feature understandable without cluttering the interface or forcing every explanation into the Help drawer. See [docs/UI_EXPLANATION_STANDARDS.md](UI_EXPLANATION_STANDARDS.md). Existing UI coverage is being treated as an audit task; it is not yet claimed complete.
+JinkyGen AI's UI explanation standard requires concise descriptions for tabs, sections, settings and actions, using inline hints, mouseover/focus tooltips or Help guides as appropriate. The goal is to make each feature understandable without cluttering the interface or forcing every explanation into the Help drawer. See [docs/UI_EXPLANATION_STANDARDS.md](UI_EXPLANATION_STANDARDS.md). Existing UI coverage is being treated as an audit task; it is not yet claimed complete.
 
 
 ## Unified AudioDeck — complete source implementation
@@ -177,7 +177,7 @@ AudioDeck validates manually selected Kokoro voice IDs against the live local vo
 The repository validation workflow runs TypeScript checking, AudioDeck API integration tests (including a mock local Kokoro sidecar generation path and portable project bundle round-trip), and a production build. The tests do not replace Windows hardware/model/FFmpeg acceptance testing.
 
 
-The final actual-Windows AudioDeck test procedure is documented in [Phase 21 Windows Acceptance Checklist](PHASE_21_WINDOWS_ACCEPTANCE_CHECKLIST.md). It uses the existing Start-PanelForge.bat and normal UI; no PowerShell commands are required.
+The final actual-Windows AudioDeck test procedure is documented in [Phase 21 Windows Acceptance Checklist](PHASE_21_WINDOWS_ACCEPTANCE_CHECKLIST.md). It uses the existing Start-JinkyGen-AI.bat and normal UI; no PowerShell commands are required.
 
 ## Jinky website design reference (initial capability)
 Jinky can automatically recognise a website build/recreation request that includes a public HTTP(S) URL. It inspects the permitted page through the existing local Playwright browser and extracts a bounded design reference: page structure, computed layout/style values, typography characteristics, broad colours, headings, controls, same-origin navigation and image dimensions/alt text. The observation is passed to the existing local llama.cpp conversation as untrusted research context. The explicit `/site <url>` command is also available.
@@ -227,4 +227,4 @@ The project workspace browser now uses a registered local-only API for its allow
 
 Jinky Project Workspace can link the exact repository-root folder (not a subfolder) to a project and inspect it without changing repository files. A disconnected client cancels the active Git child process; command time, output and concurrent process count are bounded. The local-only preflight reports the canonical repository path and identity, current branch/HEAD, configured remotes with credential-bearing URL parts removed, upstream and locally available ahead/behind counts, staged/unstaged/untracked/conflict counts, shallow status and active merge/rebase/cherry-pick state. Branch protection and remote write permission are shown as **Unknown** because G1 does not contact the remote.
 
-Repository folders must be inside the current user's home folder or an administrator-configured `JINKY_GIT_ALLOWED_ROOTS`. The PanelForge application folder and sensitive system/credential folders are blocked. Git is invoked through a fixed executable with argument arrays, bounded output and timeout, no shell and no model-generated commands. This stage is strictly read-only: it does not fetch, stage, commit, push, create pull requests, merge, reset or clean. Removing a binding removes only the local link record; it never changes repository files. G2 reviewable diff preparation and later delivery/recovery stages remain separate work.
+Repository folders must be inside the current user's home folder or an administrator-configured `JINKY_GIT_ALLOWED_ROOTS`. The JinkyGen AI application folder and sensitive system/credential folders are blocked. Git is invoked through a fixed executable with argument arrays, bounded output and timeout, no shell and no model-generated commands. This stage is strictly read-only: it does not fetch, stage, commit, push, create pull requests, merge, reset or clean. Removing a binding removes only the local link record; it never changes repository files. G2 reviewable diff preparation and later delivery/recovery stages remain separate work.

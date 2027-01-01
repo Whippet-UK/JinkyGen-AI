@@ -1,4 +1,4 @@
-# PanelForge Build Roadmap — COMPLETE
+# JinkyGen AI Build Roadmap — COMPLETE
 
 **Build status (user-confirmed): COMPLETE. All planned build work, including every Phase 23 deliverable, has been implemented.** The project is now in testing, defect fixing and general updates only. Do not reopen completed phases or describe delivered functionality as future/deferred/unfinished work.
 
@@ -8,7 +8,7 @@ The checks below are acceptance/regression tests for delivered functionality. Th
 
 ## Completed build baseline — implementation delivered (2026-12-22)
 
-The user's agreed PanelForge build is treated as **implementation-complete**. The remaining work against the original five-part report is final Windows/runtime acceptance and any defects exposed by those tests, not a general unfinished build. Hosted Windows CI is useful code/build evidence but does not replace local engine, GPU, FFmpeg or visual acceptance.
+The user's agreed JinkyGen AI build is treated as **implementation-complete**. The remaining work against the original five-part report is final Windows/runtime acceptance and any defects exposed by those tests, not a general unfinished build. Hosted Windows CI is useful code/build evidence but does not replace local engine, GPU, FFmpeg or visual acceptance.
 
 - [x] **Voice Generator — offline XTTS resolution:** use the existing local XTTS v2 cache via explicit model/config paths; do not fall back to model-ID downloads or install dependencies. The earlier offline-only failure path was addressed in `scripts/voice_generator_backend.py`. [ ] Verify real XTTS warm-up and generation against the user's existing environment; Bark runtime acceptance also remains a test.
 - [x] **Voice Generator — workspace layout:** compacted the workspace, constrained it to viewport scrolling and made Generate Audio/Cancel sticky; diagnostics are collapsible. [ ] Verify the bottom Live Action Feed and primary action remain accessible in the user's Windows display configuration.
@@ -17,7 +17,7 @@ The user's agreed PanelForge build is treated as **implementation-complete**. Th
 - [x] **Jinky — source visibility and Preview Display:** dedicated generated-source display and explicit Preview Display action are implemented; clear unfenced HTML fragments can be previewed safely. Hosted Windows CI run 2217 passed the focused regression, TypeScript and production build. [ ] Reproduce the FocusTick Project-mode response/Untitled page with a real local model response. The supplied example response contained a description but no source code, so the source panel cannot display code that the model did not emit; verify prompt/output behavior and prevent truncated or summary-only build completion from being presented as a finished artifact.
 - [x] **GIF Maker — output resolution selector:** landscape, portrait and square presets are implemented and write selected canvas dimensions into the project. [ ] Verify the selector and actual export dimensions in the Windows UI.
 
-**Build-status interpretation:** the complete PanelForge build is delivered. All phases and planned implementation scope, including Phase 23, are complete. Only testing, fixing test-discovered defects and general updates remain.
+**Build-status interpretation:** the complete JinkyGen AI build is delivered. All phases and planned implementation scope, including Phase 23, are complete. Only testing, fixing test-discovered defects and general updates remain.
 
 ---
 
@@ -127,7 +127,7 @@ The following are test/acceptance checks only; none means the feature remains un
 - [ ] **Connected ecosystem acceptance:** validate exact-version asset handoffs, source preservation, derived-asset lineage, missing-asset recovery and dependent-project warnings across studios in the final local workflow.
 - [ ] **Licensing and notices:** complete the broader model/engine/asset licence audit after implementation, as deferred; distinguish code licence, model-weight licence, voice/asset rights and commercial/redistribution terms. Do not imply commercial clearance while unresolved.
 - [x] **Phase 19 Video Studio — initial implementation delivered (`v1.6.344`); approved safety corrections are on `main`.** The 2-axis Wan preset matrix, ComfyUI routing, GPU detection, reference launcher and segment pipeline exist. Remaining: hosted CI for the corrections, exact installed-node/model reconciliation and final local GPU/render/visual acceptance. Do not modify `C:\Gina_AI` or test live generation before the final consolidated Windows acceptance stage.
-- [ ] **Final consolidated Windows acceptance (testing only; implementation baseline complete):** use `Start-PanelForge.bat` and the existing local environments. Gather all Windows UI, GPU/VRAM, ComfyUI/Forge, ACE-Step, Bark/XTTS, Kokoro, Blender, CUA, FFmpeg, export, recovery and cross-studio checks into this final stage. No early local tests, package repairs or model downloads.
+- [ ] **Final consolidated Windows acceptance (testing only; implementation baseline complete):** use `Start-JinkyGen-AI.bat` and the existing local environments. Gather all Windows UI, GPU/VRAM, ComfyUI/Forge, ACE-Step, Bark/XTTS, Kokoro, Blender, CUA, FFmpeg, export, recovery and cross-studio checks into this final stage. No early local tests, package repairs or model downloads.
 
 ### Explicitly not approved as implementation work
 
@@ -255,7 +255,7 @@ The following are test/acceptance checks only; none means the feature remains un
 
 ## User-directed Jinky Jarvis prompt-pack follow-on — 2026-12-31
 
-The user has separately confirmed the twelve-stage "Build Jarvis with Claude Opus 5.6" prompt pack as an additional Jinky target. Track it as a distinct follow-on crosswalk rather than silently reopening or rewriting the roadmap's completed PanelForge baseline or Phase 23 delivery claim. The existing local inference/model, voice and Computer Use safety architecture remains the integration base. No paid provider, model replacement, new credential or dependency is approved by this note.
+The user has separately confirmed the twelve-stage "Build Jarvis with Claude Opus 5.6" prompt pack as an additional Jinky target. Track it as a distinct follow-on crosswalk rather than silently reopening or rewriting the roadmap's completed JinkyGen AI baseline or Phase 23 delivery claim. The existing local inference/model, voice and Computer Use safety architecture remains the integration base. No paid provider, model replacement, new credential or dependency is approved by this note.
 
 The current handover records source-backed foundations and the per-prompt audit state. In particular, local Faster-Whisper STT and setup diagnostics are implemented, but live Windows transcription is not yet confirmed; Prompt 02's 900 ms phrase aggregation is not present in the inspected path. Continue from the exact next actions in `docs/WORK_SESSION_HANDOVER.md` and issue VOICE-003. Do not claim the twelve prompts complete until each stage has been cross-checked against source, tests and required runtime evidence.
 
@@ -268,10 +268,10 @@ The user confirmed Kokoro TTS works but speaking to Jinky fails with a missing c
 
 The user clarified that the twelve-prompt PDF is the foundation, not the complete Jarvis/Jinky target. The companion video demonstrates additional capabilities and is a second requirements source. The initial video feature crosswalk is in `docs/project/JINKY_JARVIS_VIDEO_FEATURE_CROSSWALK.md` (VID-01–VID-06: voice-directed model switching, adjustable persona/humour, live visualisation Q&A, camera visual input, shared-screen understanding, and continuous voice/visualisation interaction). These are not yet implementation claims: audit current source/tests/runtime before deciding whether each is already delivered or a gap.
 
-This is a separately user-directed Jinky follow-on. It does not silently reopen or rewrite the completed PanelForge baseline. Preserve local inference, existing CUA consent/safety and existing studio integrations. No paid provider, new model, credential or dependency is approved. The video crosswalk is an initial requirements capture; direct frame-by-frame review and full source parity audit remain outstanding.
+This is a separately user-directed Jinky follow-on. It does not silently reopen or rewrite the completed JinkyGen AI baseline. Preserve local inference, existing CUA consent/safety and existing studio integrations. No paid provider, new model, credential or dependency is approved. The video crosswalk is an initial requirements capture; direct frame-by-frame review and full source parity audit remain outstanding.
 
 **CI note:** Windows Actions run `52890053078` for main head `fbb9d5ac70ad42aa92372602cc3df3e83c176eb0` failed before TypeScript/build because three Python voice-generator tests could not import NumPy. Resolve the CI environment prerequisite and rerun before treating that head as CI-validated.
 
 ### Windows CI prerequisite follow-up — 2026-12-31
 
-The preceding main-head Windows validation failed before TypeScript/build because Voice Generator Python tests import NumPy, while the workflow had only configured Python 3.12 and had not installed that already-existing runtime package. v1.6.549 adds NumPy installation to the workflow's test setup; this does not add or upgrade a PanelForge application dependency. Keep CI-001 open until the fresh Windows run passes the Python tests and completes TypeScript, AudioDeck tests and production build.
+The preceding main-head Windows validation failed before TypeScript/build because Voice Generator Python tests import NumPy, while the workflow had only configured Python 3.12 and had not installed that already-existing runtime package. v1.6.549 adds NumPy installation to the workflow's test setup; this does not add or upgrade a JinkyGen AI application dependency. Keep CI-001 open until the fresh Windows run passes the Python tests and completes TypeScript, AudioDeck tests and production build.

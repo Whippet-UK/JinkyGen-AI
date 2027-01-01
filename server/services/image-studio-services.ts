@@ -1302,7 +1302,7 @@ export function registerImageStudioServices(app: Express, deps: ImageStudioServi
         applyEnhancements();
       }
 
-      addNode('SaveImage', { images: imageOut, filename_prefix: 'Jinkymark_ImageStudio' });
+      addNode('SaveImage', { images: imageOut, filename_prefix: 'JinkyGen_ImageStudio' });
 
       // Queue workflow
       pushLog('service', 'info', `Queueing ${Object.keys(workflow).length}-node graph (${resolvedModelName}, ${width}×${height}, ${steps} steps, CFG ${cfg})...`);

@@ -386,7 +386,7 @@ export const JinkyGameProjectsSection: React.FC<{
       );
       if (!res.data) {
         const hint = res.status === 404
-          ? 'Route not found on local server — close and re-run C:\\PanelForge\\Start-PanelForge.bat after syncing.'
+          ? 'Route not found on local server — close and re-run C:\\JinkyGen AI\\Start-JinkyGen-AI.bat after syncing.'
           : 'Server returned non-JSON response.';
         pushLog({
           label: `Package failed: ${proj.name} (HTTP ${res.status})`,
@@ -428,7 +428,7 @@ export const JinkyGameProjectsSection: React.FC<{
         label: `Package failed: ${proj.name}`,
         status: 'error',
         summary: msg,
-        detail: `Endpoint: POST /api/jinky/game-builder/projects/package-exe\nTarget: ${proj.uprojectPath}\nCheck the Start-PanelForge.bat console window for details.`,
+        detail: `Endpoint: POST /api/jinky/game-builder/projects/package-exe\nTarget: ${proj.uprojectPath}\nCheck the Start-JinkyGen-AI.bat console window for details.`,
       }, true);
     } finally {
       activeAbortRef.current = null;
@@ -497,7 +497,7 @@ export const JinkyGameProjectsSection: React.FC<{
 
       if (!res.data) {
         const hint = res.status === 404 || res.rawText.trim().startsWith('<!')
-          ? 'Backend route missing or returning HTML — sync v1.6.423+ and restart C:\\PanelForge\\Start-PanelForge.bat.'
+          ? 'Backend route missing or returning HTML — sync v1.6.423+ and restart C:\\JinkyGen AI\\Start-JinkyGen-AI.bat.'
           : 'Server returned an unreadable response.';
         pushLog({
           label: `Install C++ failed: ${proj.name} (HTTP ${res.status})`,
@@ -547,8 +547,8 @@ export const JinkyGameProjectsSection: React.FC<{
       pushLog({
         label: `Install C++ failed: ${proj.name}`,
         status: 'error',
-        summary: `${msg} — check that Start-PanelForge.bat is running and synced to v1.6.424.`,
-        detail: `Endpoint: POST /api/jinky/game-builder/projects/install-cpp\nTarget: ${proj.uprojectPath}\nHint: If this timed out, make sure you restarted Start-PanelForge.bat after syncing.`,
+        summary: `${msg} — check that Start-JinkyGen-AI.bat is running and synced to v1.6.424.`,
+        detail: `Endpoint: POST /api/jinky/game-builder/projects/install-cpp\nTarget: ${proj.uprojectPath}\nHint: If this timed out, make sure you restarted Start-JinkyGen-AI.bat after syncing.`,
       }, true);
     } finally {
       activeAbortRef.current = null;
@@ -594,7 +594,7 @@ export const JinkyGameProjectsSection: React.FC<{
 
       if (!res.data) {
         const hint = res.status === 404 || res.rawText.trim().startsWith('<!')
-          ? 'Backend route missing or returning HTML — sync v1.6.429+ and restart C:\\PanelForge\\Start-PanelForge.bat.'
+          ? 'Backend route missing or returning HTML — sync v1.6.429+ and restart C:\\JinkyGen AI\\Start-JinkyGen-AI.bat.'
           : 'Server returned an unreadable response.';
         pushLog({
           label: `Install CartelLife3D failed: ${proj.name} (HTTP ${res.status})`,
@@ -649,7 +649,7 @@ export const JinkyGameProjectsSection: React.FC<{
       pushLog({
         label: `Install CartelLife3D failed: ${proj.name}`,
         status: 'error',
-        summary: `${msg} — check that Start-PanelForge.bat is running and synced to v1.6.429.`,
+        summary: `${msg} — check that Start-JinkyGen-AI.bat is running and synced to v1.6.429.`,
         detail: `Endpoint: POST /api/jinky/game-builder/projects/install-cartel-life\nTarget: ${proj.uprojectPath}`,
       }, true);
     } finally {
@@ -698,7 +698,7 @@ export const JinkyGameProjectsSection: React.FC<{
           label: `Build PBR Map failed: ${proj.name} (HTTP ${res.status})`,
           status: 'error',
           durationMs: res.durationMs,
-          summary: res.status === 404 ? 'Route missing — sync v1.6.430+ and restart Start-PanelForge.bat.' : 'Unreadable response.',
+          summary: res.status === 404 ? 'Route missing — sync v1.6.430+ and restart Start-JinkyGen-AI.bat.' : 'Unreadable response.',
           detail: res.rawText.slice(0, 1000),
         }, true);
         return;

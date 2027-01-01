@@ -71,7 +71,7 @@ export const FullscreenDisplay: React.FC<FullscreenDisplayProps> = ({
     }
 
     const popupDocument = displayWindow.document;
-    popupDocument.title = 'Jinkymark Studio Display';
+    popupDocument.title = 'JinkyGen AI Display';
     popupDocument.documentElement.style.height = '100%';
     popupDocument.body.style.height = '100%';
     popupDocument.body.style.margin = '0';

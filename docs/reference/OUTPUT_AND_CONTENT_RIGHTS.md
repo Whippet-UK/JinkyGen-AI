@@ -15,7 +15,7 @@ Generated output is not automatically unrestricted simply because PanelForge run
 
 | Feature | Check before publishing or commercial use |
 |---|---|
-| Image Studio / Jinkymark Render Studio | Check checkpoint, VAE, LoRA, ControlNet, face/reference assets and extension terms. |
+| Image Studio / JinkyGen Render Studio | Check checkpoint, VAE, LoRA, ControlNet, face/reference assets and extension terms. |
 | GIF Story Maker / future Video Studio | Check every image/video model, adapter, interpolation model, soundtrack, font and source clip. |
 | Music Studio | Check ACE-Step, MusicGen/AudioGen, Demucs model weights, source audio, lyrics and samples. |
 | Jinky voice / future UnifiedAudioDeck | Check TTS/STT package, voice model, speaker/voice pack and any cloned voice consent. XTTS v2 is non-commercial only under CPML. |

@@ -1,12 +1,12 @@
 # Phase 21 — Unified AudioDeck Windows Acceptance Checklist
 
-**Purpose:** Final acceptance on the actual PanelForge Windows installation after the Linux/Windows hosted CI checks. This checklist requires no PowerShell commands.
+**Purpose:** Final acceptance on the actual JinkyGen AI Windows installation after the Linux/Windows hosted CI checks. This checklist requires no PowerShell commands.
 
 **Current evidence:** GitHub Actions run 50007868789 passed on both Ubuntu and Windows runners: clean dependency install, TypeScript validation, six AudioDeck API tests and production build. Hosted Windows uses temporary storage and a mock speech sidecar; it does not test the local Kokoro model or the user's RTX 3070 Ti.
 
 ## Before starting
 - [ ] Pull the latest main branch.
-- [ ] Launch PanelForge using the existing Start-PanelForge.bat.
+- [ ] Launch JinkyGen AI using the existing Start-JinkyGen-AI.bat.
 - [ ] Wait for the normal application startup to finish. Do not run extra PowerShell commands.
 - [ ] Open Unified AudioDeck and confirm the workspace loads without an error.
 
@@ -23,7 +23,7 @@
 - [ ] Add at least two script rows; edit, reorder and remove a row.
 - [ ] Add a narrator and a second character; set language and installed voice ID.
 - [ ] Assign speakers to rows and verify assignment counts.
-- [ ] Add a pronunciation override such as PanelForge = Panel Forge.
+- [ ] Add a pronunciation override such as JinkyGen AI = Panel Forge.
 - [ ] Add a pause and delivery note; verify the UI explains that free-text delivery/accent notes are metadata only with the current Kokoro engine.
 - [ ] Mark a row Ready and save. Close/reopen the project and confirm the script and speaker data persist.
 
@@ -68,7 +68,7 @@
 - [ ] Make a clearly different edit and save version B.
 - [ ] Open Recovery and confirm a backup is available.
 - [ ] Restore the backup and confirm version A returns; verify the current version was preserved as the new backup.
-- [ ] Close PanelForge normally and relaunch with Start-PanelForge.bat.
+- [ ] Close JinkyGen AI normally and relaunch with Start-JinkyGen-AI.bat.
 - [ ] Reopen the project and confirm saved script, assets and timeline are intact.
 - [ ] If a job was interrupted, verify the app reports a truthful recovered/failed state and does not silently overwrite a successful take.
 

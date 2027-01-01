@@ -7,5 +7,5 @@ if errorlevel 1 (
   pause
   exit /b 1
 )
-echo Success. Restart PanelForge.
+echo Success. Restart JinkyGen AI.
 pause

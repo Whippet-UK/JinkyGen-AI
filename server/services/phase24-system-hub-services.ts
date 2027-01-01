@@ -215,11 +215,11 @@ export function buildOpenApiSpec() {
   return {
     openapi: '3.1.0',
     info: {
-      title: 'Jinkymark Studio Local API',
+      title: 'JinkyGen AI Local API',
       version: '1.6.325',
-      description: 'Local-only REST API powering Jinkymark Studio Creative Asset Library, System Hub, Licensing Register, Observability, StreamInject, AudioDeck, GIF Story, Jinky, and CUA adapters.',
+      description: 'Local-only REST API powering JinkyGen AI Creative Asset Library, System Hub, Licensing Register, Observability, StreamInject, AudioDeck, GIF Story, Jinky, and CUA adapters.',
     },
-    servers: [{ url: 'http://127.0.0.1:3000', description: 'Local Jinkymark Studio server' }],
+    servers: [{ url: 'http://127.0.0.1:3000', description: 'Local JinkyGen AI server' }],
     paths: {
       '/api/health': {
         get: { summary: 'Server health probe', tags: ['Core'], responses: { '200': { description: 'OK' } } },

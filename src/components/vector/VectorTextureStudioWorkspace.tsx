@@ -11,7 +11,7 @@ import {
   Sliders,
   Sparkles,
 } from 'lucide-react';
-import { PanelForgeRenderStudio } from './PanelForgeRenderStudio';
+import { JinkyGenRenderStudio } from './JinkyGenRenderStudio';
 import { CustomGaugePack } from '../../types/panel';
 import {
   RASTER_MATERIAL_PRESETS,
@@ -320,7 +320,7 @@ export const VectorTextureStudioWorkspace: React.FC<VectorTextureStudioWorkspace
             }`}
           >
             <Sparkles className="w-4 h-4" />
-            <span>Jinkymark Render Studio (SDXL)</span>
+            <span>JinkyGen Render Studio (SDXL)</span>
           </button>
           <button
             onClick={() => setStudioTab('raster')}
@@ -340,10 +340,10 @@ export const VectorTextureStudioWorkspace: React.FC<VectorTextureStudioWorkspace
             {studioTab === 'vector'
               ? 'Exports parametric SVG, CSS-variable components, Python generators & 2D DXF vectors'
               : studioTab === 'render-studio'
-                ? 'Jinkymark Render Studio: SDXL Lightning, Inpainting, Multi-Prompt, Image Prompts & InsightFace Swap'
+                ? 'JinkyGen Render Studio: SDXL Lightning, Inpainting, Multi-Prompt, Image Prompts & InsightFace Swap'
                 : 'Zero-download procedural brushed metal, carbon fibre, knurled brass & HUD PNG textures'}
           </span>
-          <InfoTooltip label="Vector & Textures Studio" description="Switches between code-driven SVG bezel builders, Jinkymark Render Studio (SD WebUI Forge), and offline procedural surface textures ready to send straight to the Designer." />
+          <InfoTooltip label="Vector & Textures Studio" description="Switches between code-driven SVG bezel builders, JinkyGen Render Studio (SD WebUI Forge), and offline procedural surface textures ready to send straight to the Designer." />
         </div>
       </div>
 
@@ -876,7 +876,7 @@ export const VectorTextureStudioWorkspace: React.FC<VectorTextureStudioWorkspace
         )}
 
         {studioTab === 'render-studio' && (
-          <PanelForgeRenderStudio
+          <JinkyGenRenderStudio
             onApplyRasterAsBackground={onApplyRasterAsBackground}
             onAddRasterWidgetToPanel={onAddRasterWidgetToPanel}
           />

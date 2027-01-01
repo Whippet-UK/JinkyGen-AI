@@ -90,7 +90,7 @@ export const TOOL_ARMORY_ENTRIES: ToolArmoryEntry[] = [
     iconBg: '#FFFFFF',
     iconFg: '#EA4335',
     authKind: 'google-oauth',
-    authLabel: 'Google OAuth (live in PanelForge)',
+    authLabel: 'Google OAuth (live in JinkyGen AI)',
     fromReferenceGrid: true,
     recommended: true,
     liveWorkspaceTool: 'gmail',
@@ -99,7 +99,7 @@ export const TOOL_ARMORY_ENTRIES: ToolArmoryEntry[] = [
     docsUrl: 'https://developers.google.com/workspace/gmail/api/guides',
     keywords: ['email', 'mail', 'inbox', 'draft', 'google', 'workspace', 'message'],
     setupSteps: [
-      'Enable the Gmail API in Google Cloud Console: open APIs & Services -> Library -> search "Gmail API" -> click Enable on the Cloud project that issues your sign-in token (if you see a 403 error in PanelForge, click the "Enable Gmail API" link shown right inside the error box so you land on the exact project).',
+      'Enable the Gmail API in Google Cloud Console: open APIs & Services -> Library -> search "Gmail API" -> click Enable on the Cloud project that issues your sign-in token (if you see a 403 error in JinkyGen AI, click the "Enable Gmail API" link shown right inside the error box so you land on the exact project).',
       'Wait 1 to 3 minutes after enabling the API for Google to propagate the change.',
       'Click "Open Google Workspace" below (or click Workspace in Jinky\'s toolbar), then click "Sign in with Google".',
       'Allow browser pop-ups, pick your account, and make sure the checkboxes for Google Calendar, Gmail, and Google Drive are ALL ticked before clicking Continue.',
@@ -111,7 +111,7 @@ export const TOOL_ARMORY_ENTRIES: ToolArmoryEntry[] = [
       'Unverified app warning ("Google hasn\'t verified this app"): during personal/test mode, add your Gmail under OAuth consent screen -> Test users, or click Advanced -> continue to your app.',
       'Drafts only — sending emails automatically is intentionally disabled for safety.',
     ],
-    securityNote: 'Uses an in-memory Google OAuth access token only (not saved to disk or localStorage). Re-sign in after closing or reloading PanelForge.',
+    securityNote: 'Uses an in-memory Google OAuth access token only (not saved to disk or localStorage). Re-sign in after closing or reloading JinkyGen AI.',
   },
   {
     id: 'google-calendar',
@@ -122,7 +122,7 @@ export const TOOL_ARMORY_ENTRIES: ToolArmoryEntry[] = [
     iconBg: '#FFFFFF',
     iconFg: '#1A73E8',
     authKind: 'google-oauth',
-    authLabel: 'Google OAuth (live in PanelForge)',
+    authLabel: 'Google OAuth (live in JinkyGen AI)',
     fromReferenceGrid: true,
     recommended: true,
     liveWorkspaceTool: 'calendar',
@@ -153,7 +153,7 @@ export const TOOL_ARMORY_ENTRIES: ToolArmoryEntry[] = [
     iconBg: '#FFFFFF',
     iconFg: '#0F9D58',
     authKind: 'google-oauth',
-    authLabel: 'Google OAuth (live in PanelForge)',
+    authLabel: 'Google OAuth (live in JinkyGen AI)',
     fromReferenceGrid: true,
     recommended: true,
     liveWorkspaceTool: 'drive',
@@ -176,7 +176,7 @@ export const TOOL_ARMORY_ENTRIES: ToolArmoryEntry[] = [
     securityNote: 'Read-only access (drive.readonly). Jinky cannot delete, share, or overwrite your Drive files.',
   },
 
-  // --- Built-in / Local PanelForge tools (recommended native) ---
+  // --- Built-in / Local JinkyGen AI tools (recommended native) ---
   {
     id: 'local-gguf',
     name: 'Local GGUF (llama.cpp)',
@@ -191,7 +191,7 @@ export const TOOL_ARMORY_ENTRIES: ToolArmoryEntry[] = [
     builtIn: true,
     keywords: ['llm', 'local', 'gguf', 'llama', 'qwen', 'gemma', 'offline', 'model', 'vram', 'gpu'],
     setupSteps: [
-      'Keep your existing .gguf models in the folder referenced by JINKY_MODEL_PATH / your PanelForge model directory (no new downloads required).',
+      'Keep your existing .gguf models in the folder referenced by JINKY_MODEL_PATH / your JinkyGen AI model directory (no new downloads required).',
       'Make sure Jinky\'s local llama-server executable exists at JINKY_LLAMA_SERVER_PATH (or the configured default on Windows).',
       'If Jinky is currently running, click Stop Jinky first — models cannot be switched while the server is active.',
       'Review the Hardware fit badge next to each model, or click "Use best fit: <model>" to pick the strongest quant that fits your measured GPU VRAM/RAM.',
@@ -213,7 +213,7 @@ export const TOOL_ARMORY_ENTRIES: ToolArmoryEntry[] = [
     iconBg: '#083344',
     iconFg: '#22D3EE',
     authKind: 'native-local',
-    authLabel: 'Built-in PanelForge view',
+    authLabel: 'Built-in JinkyGen AI view',
     recommended: true,
     builtIn: true,
     builtInAction: 'second-brain',
@@ -267,7 +267,7 @@ export const TOOL_ARMORY_ENTRIES: ToolArmoryEntry[] = [
     id: 'sd-webui-forge',
     name: 'SD WebUI Forge',
     category: 'Local Studios',
-    shortDescription: 'Local SDXL/SD1.5 image engine powering Jinkymark Render Studio (txt2img, img2img, ControlNet).',
+    shortDescription: 'Local SDXL/SD1.5 image engine powering JinkyGen Render Studio (txt2img, img2img, ControlNet).',
     badgeText: 'FR',
     iconBg: '#1F1635',
     iconFg: '#C084FC',
@@ -278,12 +278,12 @@ export const TOOL_ARMORY_ENTRIES: ToolArmoryEntry[] = [
     keywords: ['forge', 'sdxl', 'render', 'image', 'diffusion', 'controlnet', 'lora', 'local'],
     setupSteps: [
       'Ensure forge-webui\\webui-user.bat includes --api (and --cors-allow-origins=* if needed for local access).',
-      'Launch SD WebUI Forge locally (or via Start-PanelForge.bat) and wait until it prints the running URL http://127.0.0.1:7860.',
-      'Open Sensor Panel -> Vector & Textures -> Jinkymark Render Studio.',
+      'Launch SD WebUI Forge locally (or via Start-JinkyGen-AI.bat) and wait until it prints the running URL http://127.0.0.1:7860.',
+      'Open Sensor Panel -> Vector & Textures -> JinkyGen Render Studio.',
       'Ping http://127.0.0.1:7860 to confirm detection, then select your checkpoint and review the licence warning badge before generating.',
     ],
     gotchas: [
-      'Forgetting the --api flag in webui-user.bat causes Forge\'s UI to load fine while PanelForge fails to connect.',
+      'Forgetting the --api flag in webui-user.bat causes Forge\'s UI to load fine while JinkyGen AI fails to connect.',
       'On an 8 GB VRAM GPU (e.g., RTX 3070 Ti), close ComfyUI or Local GGUF GPU layers before rendering large SDXL/ControlNet batches to avoid CUDA OOM.',
       'Restart Forge whenever you drop new checkpoints or LoRAs into its models folder if they do not appear on refresh.',
     ],
@@ -304,12 +304,12 @@ export const TOOL_ARMORY_ENTRIES: ToolArmoryEntry[] = [
     keywords: ['comfyui', 'image', 'video', 'wan', 'flux', 'sdxl', 'inpaint', 'workflow', 'local'],
     setupSteps: [
       'Start your local ComfyUI server on its configured loopback URL (default http://127.0.0.1:8188).',
-      'Open the Image Studio or Video Studio top-level workspace tab in PanelForge.',
+      'Open the Image Studio or Video Studio top-level workspace tab in JinkyGen AI.',
       'Confirm engine health reports Available (not Unknown or Unavailable), then pick an installed checkpoint/UNET/GGUF and preset.',
       'Verify matching VAE/CLIP/ControlNet files exist on disk before clicking Generate.',
     ],
     gotchas: [
-      'PanelForge never downloads models automatically — missing checkpoints, VAEs, or custom nodes return errors immediately.',
+      'JinkyGen AI never downloads models automatically — missing checkpoints, VAEs, or custom nodes return errors immediately.',
       'On 8 GB VRAM GPUs, use Lightning/Speed/GGUF quantized presets and lower resolution/frame counts for video to avoid CUDA OOM.',
       'Do not run Forge and ComfyUI heavy generations simultaneously on a single 8 GB GPU.',
     ],
@@ -355,17 +355,17 @@ export const TOOL_ARMORY_ENTRIES: ToolArmoryEntry[] = [
     builtIn: true,
     keywords: ['voice', 'bark', 'xtts', 'clone', 'speech', 'tts', 'audio', 'hybrid'],
     setupSteps: [
-      'Set VOICE_GENERATOR_PYTHON and VOICE_GENERATOR_BACKEND in .env ONLY if your existing Python environment differs from defaults, then restart PanelForge.',
+      'Set VOICE_GENERATOR_PYTHON and VOICE_GENERATOR_BACKEND in .env ONLY if your existing Python environment differs from defaults, then restart JinkyGen AI.',
       'Open the Voice Generator top-level tab and check the read-only engine status (requires cached Bark/XTTS models plus numpy and scipy installed).',
       'To use XTTS v2, explicitly read and accept the Coqui CPML non-commercial terms inside the UI.',
       'Click Start Voice Engine (or Start Both Engines) to verify readiness before generating audio.',
     ],
     gotchas: [
       'XTTS v2 stays disabled until you explicitly accept its terms (and note CPML is non-commercial only).',
-      'Missing numpy, scipy, or cached model snapshots report Unavailable — PanelForge intentionally never runs pip or downloads models automatically.',
+      'Missing numpy, scipy, or cached model snapshots report Unavailable — JinkyGen AI intentionally never runs pip or downloads models automatically.',
       'Voice clone reference samples must be 3–10 seconds long, WAV/MP3, under 30 MB.',
     ],
-    securityNote: 'PanelForge stores all mutable voices/outputs under storage/voice-generator and never modifies Gina_AI files.',
+    securityNote: 'JinkyGen AI stores all mutable voices/outputs under storage/voice-generator and never modifies Gina_AI files.',
   },
   {
     id: 'music-studio',
@@ -596,7 +596,7 @@ export const TOOL_ARMORY_ENTRIES: ToolArmoryEntry[] = [
     setupSteps: [
       'Visit canva.dev and create a Canva Connect integration (or enable Canva\'s official MCP connector if available on your plan).',
       'Enable only the design read, autofill, and export scopes you actually need.',
-      'Copy OAuth credentials into server-side .env only, then restart PanelForge once backend routes are wired.',
+      'Copy OAuth credentials into server-side .env only, then restart JinkyGen AI once backend routes are wired.',
       'To track the endpoint URL now, save it using "+ Add your own tool" in Tool Armory.',
     ],
     gotchas: [
@@ -604,7 +604,7 @@ export const TOOL_ARMORY_ENTRIES: ToolArmoryEntry[] = [
       'Autofill templates require Canva Enterprise/Teams brand template features on many accounts.',
       'Never store Canva client secrets in browser localStorage or VITE_ variables.',
     ],
-    securityNote: 'Not yet wired to live PanelForge backend OAuth. Never put Canva client secrets inside client-side browser storage.',
+    securityNote: 'Not yet wired to live JinkyGen AI backend OAuth. Never put Canva client secrets inside client-side browser storage.',
   },
   {
     id: 'github',
@@ -625,10 +625,10 @@ export const TOOL_ARMORY_ENTRIES: ToolArmoryEntry[] = [
       'Open GitHub -> Settings -> Developer settings -> Personal access tokens -> Fine-grained tokens.',
       'Pick an expiration window, select ONLY the repositories you need, and grant Read-only permissions first (Metadata, Contents, Issues, Pull requests).',
       'Add GITHUB_TOKEN=<your-token> to your local server-side .env file.',
-      'Restart PanelForge so the server picks up the new token.',
+      'Restart JinkyGen AI so the server picks up the new token.',
     ],
     gotchas: [
-      'You MUST restart PanelForge after editing .env — running servers do not auto-reload new tokens.',
+      'You MUST restart JinkyGen AI after editing .env — running servers do not auto-reload new tokens.',
       'For organization repositories, an org admin may need to approve the fine-grained token before API calls stop returning 403.',
       'Never prefix the token with VITE_ (that would leak it to the browser).',
     ],
@@ -653,12 +653,12 @@ export const TOOL_ARMORY_ENTRIES: ToolArmoryEntry[] = [
       'Go to notion.so/profile/integrations and create a new Internal Integration.',
       'Copy the Internal Integration Secret and save NOTION_API_KEY=<secret> in server-side .env.',
       'CRITICAL: Open each Notion page or database you want shared -> click "..." (top-right) -> Connections -> add your integration.',
-      'Restart PanelForge (or register a loopback Notion MCP server inside the MCP panel).',
+      'Restart JinkyGen AI (or register a loopback Notion MCP server inside the MCP panel).',
     ],
     gotchas: [
       'Most common failure: creating the Notion token alone returns EMPTY results and 404 errors until you explicitly share each page/database via "..." -> Connections.',
       'Sharing a parent page automatically grants access to nested child pages.',
-      'Restart PanelForge after updating .env.',
+      'Restart JinkyGen AI after updating .env.',
     ],
     securityNote: 'Only pages explicitly shared with the integration can be accessed. Keep token server-side only.',
   },
@@ -755,7 +755,7 @@ export const TOOL_ARMORY_ENTRIES: ToolArmoryEntry[] = [
     setupSteps: [
       'In Figma, click your profile avatar -> Settings -> Security -> Personal access tokens.',
       'Generate a read-only token scoped to File content (choose an expiration date).',
-      'Save FIGMA_TOKEN=<token> in server-side .env and restart PanelForge — OR run a local loopback Figma MCP bridge and register it in MCP Panel.',
+      'Save FIGMA_TOKEN=<token> in server-side .env and restart JinkyGen AI — OR run a local loopback Figma MCP bridge and register it in MCP Panel.',
     ],
     gotchas: [
       'Figma REST API has strict rate limits on Starter/free plans — avoid polling design files repeatedly.',
@@ -781,12 +781,12 @@ export const TOOL_ARMORY_ENTRIES: ToolArmoryEntry[] = [
     setupSteps: [
       'In Webflow -> Site settings -> Apps & integrations -> API access, generate a scoped Site API token.',
       'Enable read-only CMS/Sites scopes unless publishing is explicitly needed.',
-      'Save WEBFLOW_API_TOKEN=<token> in server-side .env and restart PanelForge.',
+      'Save WEBFLOW_API_TOKEN=<token> in server-side .env and restart JinkyGen AI.',
     ],
     gotchas: [
       'Site-scoped tokens only work on that single site (they cannot list other sites in your workspace).',
       'CMS item edits stay staged/draft until explicitly published; publishing pushes live immediately.',
-      'Restart PanelForge after editing .env.',
+      'Restart JinkyGen AI after editing .env.',
     ],
     securityNote: 'Treat site publishing actions as high-impact and confirmation-gated.',
   },
@@ -807,7 +807,7 @@ export const TOOL_ARMORY_ENTRIES: ToolArmoryEntry[] = [
     setupSteps: [
       'Open Wix Dashboard -> API Keys Manager and click Generate API Key with minimal required permissions.',
       'Copy BOTH your Account ID and Site ID (Wix REST calls reject requests missing those headers).',
-      'Store WIX_API_KEY (plus Site/Account IDs) in server-side .env and restart PanelForge.',
+      'Store WIX_API_KEY (plus Site/Account IDs) in server-side .env and restart JinkyGen AI.',
     ],
     gotchas: [
       'Missing the wix-site-id header causes 403/400 errors even with a valid API key.',
@@ -833,7 +833,7 @@ export const TOOL_ARMORY_ENTRIES: ToolArmoryEntry[] = [
       'Go to airtable.com/create/tokens and click Create new token.',
       'Add scope data.records:read (and schema.bases:read so table names resolve; add write only if needed).',
       'Under Access, explicitly select the exact bases to share — leaving it empty returns 403 on every call.',
-      'Save AIRTABLE_TOKEN=<token> in server-side .env and restart PanelForge.',
+      'Save AIRTABLE_TOKEN=<token> in server-side .env and restart JinkyGen AI.',
     ],
     gotchas: [
       'Forgetting to click "+ Add a base" under Access is the #1 cause of 403 errors on Airtable PATs.',
@@ -859,7 +859,7 @@ export const TOOL_ARMORY_ENTRIES: ToolArmoryEntry[] = [
     setupSteps: [
       'In monday.com, click your profile avatar -> Developers -> My access tokens (Admin/Developers menu).',
       'Copy your v2 API token and add MONDAY_API_TOKEN=<token> to server-side .env.',
-      'Restart PanelForge before connecting via backend route or loopback MCP adapter.',
+      'Restart JinkyGen AI before connecting via backend route or loopback MCP adapter.',
     ],
     gotchas: [
       'monday.com uses GraphQL v2 and enforces query complexity limits per minute.',
@@ -883,7 +883,7 @@ export const TOOL_ARMORY_ENTRIES: ToolArmoryEntry[] = [
     keywords: ['tasks', 'docs', 'goals', 'sprints', 'clickup'],
     setupSteps: [
       'Open ClickUp -> Settings -> Apps -> API Token and click Generate (starts with pk_).',
-      'Save CLICKUP_API_TOKEN=<token> in server-side .env and restart PanelForge.',
+      'Save CLICKUP_API_TOKEN=<token> in server-side .env and restart JinkyGen AI.',
       'Expose only read or confirmation-gated create/update operations through your MCP panel.',
     ],
     gotchas: [
@@ -908,7 +908,7 @@ export const TOOL_ARMORY_ENTRIES: ToolArmoryEntry[] = [
     setupSteps: [
       'Open dropbox.com/developers/apps and create a Scoped access app (choose "App folder" for tighter isolation).',
       'In the Permissions tab, enable files.metadata.read and files.content.read (click Submit at the bottom to save!).',
-      'Configure OAuth credentials server-side (prefer offline refresh tokens over temporary generated tokens) and restart PanelForge.',
+      'Configure OAuth credentials server-side (prefer offline refresh tokens over temporary generated tokens) and restart JinkyGen AI.',
     ],
     gotchas: [
       'Manually generated Dropbox access tokens EXPIRE after 4 hours — use OAuth refresh tokens for persistent access.',
@@ -933,7 +933,7 @@ export const TOOL_ARMORY_ENTRIES: ToolArmoryEntry[] = [
     setupSteps: [
       'Open vercel.com/account/tokens and create a token scoped to your specific team/project.',
       'Pick a short expiration (30 or 90 days) and copy the token (shown once).',
-      'Save VERCEL_TOKEN=<token> in server-side .env and restart PanelForge.',
+      'Save VERCEL_TOKEN=<token> in server-side .env and restart JinkyGen AI.',
     ],
     gotchas: [
       'Team projects also require passing your Team ID (`teamId`) on API calls — personal-scope tokens alone return 404 for team resources.',
@@ -958,7 +958,7 @@ export const TOOL_ARMORY_ENTRIES: ToolArmoryEntry[] = [
     setupSteps: [
       'In Netlify -> User settings -> Applications -> Personal access tokens, click New access token.',
       'Copy the token (shown once) and save NETLIFY_AUTH_TOKEN=<token> in server-side .env.',
-      'Restart PanelForge after editing .env.',
+      'Restart JinkyGen AI after editing .env.',
     ],
     gotchas: [
       'Netlify PATs carry full access to all sites and teams under your account — set an expiration date.',
@@ -983,7 +983,7 @@ export const TOOL_ARMORY_ENTRIES: ToolArmoryEntry[] = [
     setupSteps: [
       'Sign in to Cloudinary Console -> Settings -> Access Keys to find Cloud Name, API Key, and API Secret.',
       'Save CLOUDINARY_URL=cloudinary://<key>:<secret>@<cloud_name> in server-side .env.',
-      'Restart PanelForge before making uploads or signed transforms.',
+      'Restart JinkyGen AI before making uploads or signed transforms.',
     ],
     gotchas: [
       'Verify you enabled the correct Product Environment (some accounts have separate dev/prod clouds).',
@@ -1007,7 +1007,7 @@ export const TOOL_ARMORY_ENTRIES: ToolArmoryEntry[] = [
     keywords: ['issues', 'bugs', 'roadmap', 'cycles', 'tickets', 'linear'],
     setupSteps: [
       'In Linear -> Settings -> Security & access -> Personal API keys, create a labeled key.',
-      'Save LINEAR_API_KEY=<key> in server-side .env and restart PanelForge (or register a loopback Linear MCP server).',
+      'Save LINEAR_API_KEY=<key> in server-side .env and restart JinkyGen AI (or register a loopback Linear MCP server).',
       'Require confirmation before creating, reassigning, or closing issues.',
     ],
     gotchas: [
@@ -1033,7 +1033,7 @@ export const TOOL_ARMORY_ENTRIES: ToolArmoryEntry[] = [
     setupSteps: [
       'Go to developer.paypal.com -> Apps & Credentials and keep the toggle on Sandbox while testing.',
       'Create a REST API app and copy its Client ID and Secret into server-side .env only.',
-      'Restart PanelForge and test read-only lookups in Sandbox before ever considering Live credentials.',
+      'Restart JinkyGen AI and test read-only lookups in Sandbox before ever considering Live credentials.',
     ],
     gotchas: [
       'Sandbox and Live use completely different API hostnames and credentials — mixing them returns 401 invalid_client.',
@@ -1058,7 +1058,7 @@ export const TOOL_ARMORY_ENTRIES: ToolArmoryEntry[] = [
     setupSteps: [
       'Open Square Developer Dashboard, create an app, and stay on the Sandbox tab first.',
       'Copy the Sandbox access token into server-side .env as SQUARE_ACCESS_TOKEN.',
-      'Restart PanelForge and test read-only catalog/order queries.',
+      'Restart JinkyGen AI and test read-only catalog/order queries.',
     ],
     gotchas: [
       'Sandbox tokens only work against `connect.squareupsandbox.com`, not the production URL.',
@@ -1083,7 +1083,7 @@ export const TOOL_ARMORY_ENTRIES: ToolArmoryEntry[] = [
     setupSteps: [
       'Open Stripe Dashboard, turn on Test Mode, then go to Developers -> API keys -> Create restricted key.',
       'Grant Read-only access to Customers, Invoices, and Products (avoid full `sk_live_` secret keys).',
-      'Save STRIPE_API_KEY=<rk_test_...> in server-side .env and restart PanelForge.',
+      'Save STRIPE_API_KEY=<rk_test_...> in server-side .env and restart JinkyGen AI.',
     ],
     gotchas: [
       'Test keys start with `rk_test_` / `sk_test_`; live keys start with `rk_live_` / `sk_live_` — never mix test IDs with live keys.',
@@ -1108,12 +1108,12 @@ export const TOOL_ARMORY_ENTRIES: ToolArmoryEntry[] = [
     keywords: ['models', 'datasets', 'spaces', 'licence', 'gguf', 'safetensors', 'huggingface'],
     setupSteps: [
       'Open huggingface.co/settings/tokens and create a Fine-grained Read-only token.',
-      'Save HF_TOKEN=<hf_...> in server-side .env and restart PanelForge.',
+      'Save HF_TOKEN=<hf_...> in server-side .env and restart JinkyGen AI.',
       'For gated models, open the model card in your browser and explicitly accept its licence agreement BEFORE querying it.',
     ],
     gotchas: [
       'Gated repos (e.g., Llama, Gemma, FLUX) return HTTP 403 even with a valid HF_TOKEN until you click Agree on the model webpage.',
-      'PanelForge does NOT auto-download models; check MODEL_AND_ENGINE_LICENSES.md before acquiring any file.',
+      'JinkyGen AI does NOT auto-download models; check MODEL_AND_ENGINE_LICENSES.md before acquiring any file.',
     ],
     securityNote: 'Read-only token recommended. Check commercial licence terms per model before use.',
   },
@@ -1141,7 +1141,7 @@ export const TOOL_ARMORY_ENTRIES: ToolArmoryEntry[] = [
     securityNote: 'Public documentation requires no API key.',
   },
 
-  // --- Additional Recommended Tools for PanelForge & Jinky ---
+  // --- Additional Recommended Tools for JinkyGen AI & Jinky ---
   {
     id: 'tavily-search',
     name: 'Tavily Web Search',
@@ -1159,10 +1159,10 @@ export const TOOL_ARMORY_ENTRIES: ToolArmoryEntry[] = [
     setupSteps: [
       'Create a Tavily account at app.tavily.com and copy your API key (`tvly-...`).',
       'Add TAVILY_API_KEY=<your-key> to your local server-side .env file (listed in .env.example).',
-      'Restart PanelForge so server-side web search routes detect the key automatically.',
+      'Restart JinkyGen AI so server-side web search routes detect the key automatically.',
     ],
     gotchas: [
-      'PanelForge MUST be restarted after adding TAVILY_API_KEY to .env.',
+      'JinkyGen AI MUST be restarted after adding TAVILY_API_KEY to .env.',
       'Free tier includes a monthly credit quota — repeated broad searches will stop once quota resets.',
       'Never prefix with VITE_ — keep Tavily calls strictly server-side.',
     ],
@@ -1186,7 +1186,7 @@ export const TOOL_ARMORY_ENTRIES: ToolArmoryEntry[] = [
       'Open api.slack.com/apps -> Create New App -> From scratch.',
       'Under OAuth & Permissions -> Bot Token Scopes, add channels:read and channels:history (add chat:write only for confirmed posts).',
       'Click Install to Workspace, copy the Bot User OAuth Token (`xoxb-...`), and save SLACK_BOT_TOKEN in server-side .env.',
-      'CRITICAL: In Slack, open each target channel and type `/invite @YourBotName` so the bot can see it, then restart PanelForge.',
+      'CRITICAL: In Slack, open each target channel and type `/invite @YourBotName` so the bot can see it, then restart JinkyGen AI.',
     ],
     gotchas: [
       'Adding new scopes does NOT take effect until you click "Reinstall to Workspace".',
@@ -1210,7 +1210,7 @@ export const TOOL_ARMORY_ENTRIES: ToolArmoryEntry[] = [
     keywords: ['discord', 'chat', 'community', 'stream', 'webhook', 'alerts'],
     setupSteps: [
       'For stream/status alerts (easiest): in Discord right-click your channel -> Edit Channel -> Integrations -> Webhooks -> New Webhook -> Copy Webhook URL.',
-      'Save DISCORD_WEBHOOK_URL=<url> in server-side .env and restart PanelForge.',
+      'Save DISCORD_WEBHOOK_URL=<url> in server-side .env and restart JinkyGen AI.',
       'For reading messages: create a bot in discord.com/developers/applications, enable Message Content Intent, and invite it with minimal permissions.',
     ],
     gotchas: [
@@ -1233,11 +1233,11 @@ export const TOOL_ARMORY_ENTRIES: ToolArmoryEntry[] = [
     setupSteps: [
       'Open trello.com/power-ups/admin and create a Power-Up to generate your API key.',
       'From the same page, click the Token link to authorize a user token (choose read-only unless card creation is needed).',
-      'Save BOTH TRELLO_API_KEY and TRELLO_TOKEN in server-side .env and restart PanelForge.',
+      'Save BOTH TRELLO_API_KEY and TRELLO_TOKEN in server-side .env and restart JinkyGen AI.',
     ],
     gotchas: [
       'Trello requires BOTH the API key AND the separate user token on every request — the key alone returns 401.',
-      'Restart PanelForge after editing .env.',
+      'Restart JinkyGen AI after editing .env.',
     ],
     securityNote: 'Keep credentials server-side only.',
   },
@@ -1258,7 +1258,7 @@ export const TOOL_ARMORY_ENTRIES: ToolArmoryEntry[] = [
     setupSteps: [
       'In Google Cloud Console -> APIs & Services -> Library -> search "YouTube Data API v3" -> click Enable.',
       'Under Credentials -> Create Credentials -> API key, then click Edit and restrict the key to "YouTube Data API v3" only.',
-      'Save YOUTUBE_API_KEY=<key> in server-side .env and restart PanelForge.',
+      'Save YOUTUBE_API_KEY=<key> in server-side .env and restart JinkyGen AI.',
     ],
     gotchas: [
       'If you forget to click Enable on "YouTube Data API v3", every request returns 403 accessNotConfigured.',
@@ -1306,7 +1306,7 @@ export const TOOL_ARMORY_ENTRIES: ToolArmoryEntry[] = [
     setupSteps: [
       'Open dev.twitch.tv/console -> Register Your Application.',
       'Set the exact OAuth Redirect URL, copy Client ID, and generate a Client Secret.',
-      'Save credentials in server-side .env and restart PanelForge.',
+      'Save credentials in server-side .env and restart JinkyGen AI.',
     ],
     gotchas: [
       'Twitch Redirect URL matching is character-for-character strict (including http vs https and trailing slashes).',
@@ -1329,7 +1329,7 @@ export const TOOL_ARMORY_ENTRIES: ToolArmoryEntry[] = [
     setupSteps: [
       'Open developer.spotify.com/dashboard -> Create App and configure your Redirect URI.',
       'Under User Management, explicitly add the Spotify email address(es) allowed to test the app.',
-      'Store Client ID and Client Secret in server-side .env and restart PanelForge.',
+      'Store Client ID and Client Secret in server-side .env and restart JinkyGen AI.',
     ],
     gotchas: [
       'New Spotify apps start in Development Mode — ANY account not explicitly listed under User Management gets HTTP 403.',
@@ -1354,7 +1354,7 @@ export const TOOL_ARMORY_ENTRIES: ToolArmoryEntry[] = [
     setupSteps: [
       'Create a free account at openweathermap.org and open My API keys.',
       'Copy your API key and add OPENWEATHER_API_KEY=<key> to server-side .env.',
-      'Restart PanelForge, then wait up to 2 hours if the key is brand new.',
+      'Restart JinkyGen AI, then wait up to 2 hours if the key is brand new.',
     ],
     gotchas: [
       'Brand-new OpenWeather keys commonly return HTTP 401 for up to 2 hours until activation finishes!',
@@ -1378,11 +1378,11 @@ export const TOOL_ARMORY_ENTRIES: ToolArmoryEntry[] = [
     keywords: ['smart home', 'lights', 'iot', 'sensors', 'home assistant', 'local'],
     setupSteps: [
       'Open your local Home Assistant UI -> click your Profile (bottom-left) -> Security -> Long-Lived Access Tokens.',
-      'Click Create Token, name it PanelForge, and copy it immediately (shown once).',
-      'Save HOME_ASSISTANT_TOKEN=<token> in server-side .env along with your LAN base URL, then restart PanelForge.',
+      'Click Create Token, name it JinkyGen AI, and copy it immediately (shown once).',
+      'Save HOME_ASSISTANT_TOKEN=<token> in server-side .env along with your LAN base URL, then restart JinkyGen AI.',
     ],
     gotchas: [
-      'Tokens grant full user access in Home Assistant — consider creating a dedicated limited user for PanelForge.',
+      'Tokens grant full user access in Home Assistant — consider creating a dedicated limited user for JinkyGen AI.',
       'HTTPS self-signed LAN certs fail strict Node fetch checks unless properly trusted.',
     ],
     securityNote: 'Keep Home Assistant strictly on your local network or VPN with HTTPS.',
@@ -1403,7 +1403,7 @@ export const TOOL_ARMORY_ENTRIES: ToolArmoryEntry[] = [
     setupSteps: [
       'Open Brevo -> SMTP & API -> API Keys -> Generate a new API key (`xkeysib-...`).',
       'In Brevo -> Senders & IP, verify your From email address (and domain SPF/DKIM records for deliverability).',
-      'Save BREVO_API_KEY=<key> in server-side .env and restart PanelForge.',
+      'Save BREVO_API_KEY=<key> in server-side .env and restart JinkyGen AI.',
     ],
     gotchas: [
       'Campaigns fail or land in spam if your sender email/domain has not been verified inside Brevo first.',

@@ -1,3 +1,24 @@
+## v1.6.602 — 2027-01-01 — Complete rebrand of launchers, workflow, Render Studio & component filenames
+
+- **Goal:** Finish renaming every user-facing and file-level brand name to **JinkyGen AI** / **JinkyGen Render Studio** per explicit user approval.
+- **Changes:**
+  - Renamed 5 files in place: `Install-JinkyGen-AI.bat`, `Start-JinkyGen-AI.bat`, `scripts/fix-jinkygen-ai.bat`, `.github/workflows/jinkygen-ai-validation.yml`, and `src/components/vector/JinkyGenRenderStudio.tsx`.
+  - Updated all active references across 42 files (`Jinkymark Render Studio` → `JinkyGen Render Studio` including `AGENTS.md`, `Start-PanelForge.bat` → `Start-JinkyGen-AI.bat`, `Install-PanelForge.bat` → `Install-JinkyGen-AI.bat`, `PanelForgeRenderStudio` → `JinkyGenRenderStudio`, `panelforge-validation.yml` → `jinkygen-ai-validation.yml`, `fix-panel-forge.bat` → `fix-jinkygen-ai.bat`, `in the PanelForge folder` → `in the JinkyGen AI folder`, remaining `Jinkymark` words), plus `server/services/image-studio-services.ts` (`JinkyGen_ImageStudio` output prefix).
+  - Preserved `metadata.json` (platform lock), `localStorage` keys & `PANELFORGE_*` `.env` vars (data/config compatibility), internal bridge/API symbols, legacy window-pin title fallbacks, `logs/`, audit snapshots, and historical entries.
+- **Dependencies:** No dependencies added, removed, or upgraded.
+- **Validation:** 88/88 targeted tests PASS, zero remaining active old brand/filename references, `compile_applet` PASS, `lint_applet` (`tsc --noEmit`) PASS.
+
+## v1.6.601 — 2027-01-01 — Rebrand project to JinkyGen AI (`C:\JinkyGen AI` & `Whippet-UK/JinkyGen-AI`)
+
+- **Goal:** Rebrand user-facing product name, root Windows path references, and GitHub repository URLs from `PanelForge` / `Jinkymark Studio` to **JinkyGen AI** without moving any files or breaking saved settings/compatibility.
+- **Changes:**
+  - Updated 233 occurrences of `C:\PanelForge` (including escaped forms) → `C:\JinkyGen AI` across 125 active files (source, server, tests, docs, `tools/`, `scripts/`, and all Blender asset packs). Quoted `"C:\JinkyGen AI"` in `cd /d` / copy instructions.
+  - Updated 117 occurrences of `Whippet-UK/PanelForge` → `Whippet-UK/JinkyGen-AI` across 15 active files (GitHub disallows spaces in repository names) and updated `repo` expectations in `tests/jinky-github-research.test.ts`.
+  - Rebranded UI titles, meta tags, `package.json` name (`jinkygen-ai`), launchers, CI workflow display name, `README.md`, `AI_START_HERE.md`, `AGENTS.md`, Help Drawer, Tool Armory, and active docs to **JinkyGen AI** (89 `Jinkymark Studio` replacements + 183 standalone `PanelForge` prose replacements).
+  - Preserved `localStorage` keys, `PANELFORGE_*` `.env` vars, internal API/bridge identifiers, legacy display window-pin title fallbacks, `Jinkymark Render Studio`, `metadata.json`, launcher filenames, audit snapshots, and historical entries for safety and backward compatibility.
+- **Dependencies:** No dependencies added, removed, or upgraded.
+- **Validation:** 86/86 targeted Node/TS tests PASS (including 10/10 `jinky-github-research.test.ts` after fixing 4 repo expectations), 49/49 `.py` + 53/53 Blender `.json` files PASS, `compile_applet` PASS, `lint_applet` (`tsc --noEmit`) PASS.
+
 ## v1.6.600 — 2027-01-01 — Tool Armory prerequisites & common-fix hints across all 51 tools
 
 - **Goal:** Surface hidden setup prerequisites (such as enabling Google Cloud APIs, checking consent boxes, restarting after `.env` changes, and vendor/local gotchas) directly inside every tool's setup guide so users don't hit avoidable failures.

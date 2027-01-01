@@ -1,11 +1,11 @@
-# PanelForge — Build & Product Document Map
+# JinkyGen AI — Build & Product Document Map
 
 > **AI agents:** start at [AI_START_HERE.md](../AI_START_HERE.md) and follow [AGENTS.md](../AGENTS.md) before reading code or making changes.
 
 Obsolete raw build-request transcripts and completed one-off implementation plans were cleared in `v1.6.597` to keep this map clean. **All build rules, stage tracking, changelog entries, product info, active specs, and compliance records remain intact.**
 
 ## 1. Product, Help & Guides
-- [Project overview](PROJECT_OVERVIEW.md) — what PanelForge & Jinky do today (all studios, Tool Armory, Workspace, 3D Second Brain).
+- [Project overview](PROJECT_OVERVIEW.md) — what JinkyGen AI & Jinky do today (all studios, Tool Armory, Workspace, 3D Second Brain).
 - [Feature catalogue](project/PROJECT_FEATURE_CATALOG.md) — user-facing capability/status record synced with the in-app Help Drawer (`src/data/featureCatalog.ts`).
 - [Connected Creative Ecosystem](CONNECTED_CREATIVE_ECOSYSTEM.md) — shared versioned asset contract across studios.
 - [UI explanation standards](UI_EXPLANATION_STANDARDS.md) — rules for tooltips, inline help, and discoverability.

@@ -164,7 +164,7 @@ function parseCliArgs(argv) {
 }
 
 function printHumanSummary(report) {
-  console.log(`PanelForge Read-Only Local Model & Binary Audit (${report.generatedAt})`);
+  console.log(`JinkyGen AI Read-Only Local Model & Binary Audit (${report.generatedAt})`);
   console.log(`Files found: ${report.totalFiles} (${(report.totalBytes / 1048576).toFixed(2)} MiB)`);
   console.log('Scanned directories:');
   for (const dir of report.scannedDirs) {

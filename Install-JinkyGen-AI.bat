@@ -1,6 +1,6 @@
 @echo off
 setlocal
-title PanelForge Telemetry + Render Studio Installer
+title JinkyGen AI Telemetry + Render Studio Installer
 
 cd /d "%~dp0"
 set "ROOT=%~dp0"
@@ -11,12 +11,12 @@ set "PRESENTMON_FILE=%PRESENTMON_DIR%\PresentMon-2.6.1-x64.exe"
 set "PRESENTMON_URL=https://github.com/GameTechDev/PresentMon/releases/download/v2.6.1/PresentMon-2.6.1-x64.exe"
 set "PRESENTMON_SHA256=809C339627136CB618B1C702A330045614D90BED42A9A4C74F0D817D8142845A"
 
-echo PanelForge Installer Run - %DATE% %TIME% > "%LOGFILE%"
+echo JinkyGen AI Installer Run - %DATE% %TIME% > "%LOGFILE%"
 
 cls
 echo.
 echo ============================================================================
-echo   PanelForge Telemetry + Render Studio - Full Dependency Installer
+echo   JinkyGen AI Telemetry + Render Studio - Full Dependency Installer
 echo   Install Folder : %ROOT%
 echo   Target Profile : Option 2 - SD WebUI Forge + RealVisXL V4.0 Lightning
 echo   Hardware Tune  : RTX 3070 Ti 8GB GDDR6X / Ryzen 5 5600X
@@ -74,9 +74,9 @@ echo   [OK] Python found >> "%LOGFILE%"
 echo.
 
 REM ----------------------------------------------------------------------------
-REM [2/7] Install PanelForge Node.js Dependencies
+REM [2/7] Install JinkyGen AI Node.js Dependencies
 REM ----------------------------------------------------------------------------
-echo [2/7] Installing PanelForge Node.js dependencies...
+echo [2/7] Installing JinkyGen AI Node.js dependencies...
 echo   - Source      : https://registry.npmjs.org/ [package.json]
 echo   - Destination : %ROOT%\node_modules
 echo [2/7] Running npm install >> "%LOGFILE%"
@@ -162,7 +162,7 @@ echo.
 REM ----------------------------------------------------------------------------
 REM [5/7] Configure Forge API & Optional InsightFace / ReActor Extension
 REM ----------------------------------------------------------------------------
-echo [5/7] Configuring SD WebUI Forge for PanelForge API and RTX 3070 Ti 8GB...
+echo [5/7] Configuring SD WebUI Forge for JinkyGen AI API and RTX 3070 Ti 8GB...
 echo   - Writing %ROOT%\forge-webui\pip-constraints.txt [setuptools^<81, numpy^>=1.26.4^<2, protobuf^<5]
 echo   - Writing %ROOT%\forge-webui\webui-user.bat
 echo [5/7] Writing pip-constraints.txt and webui-user.bat >> "%LOGFILE%"
@@ -417,18 +417,18 @@ echo.
 
 set "LAUNCH_NOW=Y"
 echo ----------------------------------------------------------------------------
-set /p "LAUNCH_NOW=Launch SD WebUI Forge + PanelForge Telemetry now? [Y/N, default Y]: "
+set /p "LAUNCH_NOW=Launch SD WebUI Forge + JinkyGen AI Telemetry now? [Y/N, default Y]: "
 if /i not "%LAUNCH_NOW%"=="Y" goto :exit_no_launch
 
 echo.
-echo Handing off to Start-PanelForge.bat [launches SD WebUI Forge + PanelForge Telemetry]...
-call "%ROOT%\Start-PanelForge.bat"
+echo Handing off to Start-JinkyGen-AI.bat [launches SD WebUI Forge + JinkyGen AI Telemetry]...
+call "%ROOT%\Start-JinkyGen-AI.bat"
 pause
 exit /b 0
 
 :exit_no_launch
 echo.
-echo Installation complete. Double-click Start-PanelForge.bat anytime to launch.
+echo Installation complete. Double-click Start-JinkyGen-AI.bat anytime to launch.
 pause
 exit /b 0
 

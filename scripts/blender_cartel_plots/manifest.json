@@ -2,7 +2,7 @@
   "pack": "cartel_plots_blender",
   "version": "1.0.0",
   "blender_version": "5.x",
-  "export_dir": "C:\\PanelForge\\storage\\jinky-projects\\cartellife3d\\Content\\Models",
+  "export_dir": "C:\\JinkyGen AI\\storage\\jinky-projects\\cartellife3d\\Content\\Models",
   "bundles": {
     "all": {
       "py": "scripts/blender_cartel_plots/build_all_cartel_plots.py",

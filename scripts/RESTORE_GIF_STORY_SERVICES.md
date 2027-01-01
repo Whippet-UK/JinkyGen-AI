@@ -9,13 +9,13 @@
 3. Windows-safe Python spawn (`python` instead of `python3`)
 4. `gif-story-maker/.env` pointing at Gina ComfyUI
 
-## Quick restore on your PC (`C:\\PanelForge`)
+## Quick restore on your PC (`C:\\JinkyGen AI`)
 
 ```bat
-cd /d C:\PanelForge
+cd /d "C:\JinkyGen AI"
 
 REM 1) Restore last known-good server.ts body
-curl -L -o server.ts https://raw.githubusercontent.com/Whippet-UK/PanelForge/4574114f707d2e0a0c048f69f5f572b0ae987f13/server.ts
+curl -L -o server.ts https://raw.githubusercontent.com/Whippet-UK/JinkyGen-AI/4574114f707d2e0a0c048f69f5f572b0ae987f13/server.ts
 
 REM 2) Apply the services patch (Node)
 node scripts\apply-gif-story-services.mjs
@@ -23,8 +23,8 @@ node scripts\apply-gif-story-services.mjs
 REM 3) Pull UI + env (or git pull)
 git pull
 
-REM 4) Restart PanelForge
-Start-PanelForge.bat
+REM 4) Restart JinkyGen AI
+Start-JinkyGen-AI.bat
 ```
 
 After restart, open **GIF Story** and click **Start GIF Story Services**.

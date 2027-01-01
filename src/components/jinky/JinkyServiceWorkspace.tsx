@@ -522,9 +522,9 @@ async function readJsonResponse(response: Response): Promise<Record<string, unkn
   if (!contentType.includes('application/json') && !contentType.includes('+json')) {
     const body = await response.text().catch(() => '');
     if (body.trimStart().toLowerCase().startsWith('<!doctype html') || body.includes('/@vite/client')) {
-      throw new Error('The Jinkymark Studio server is running an older version without the Jinky API. Restart Jinkymark Studio from its normal launcher to load the new service routes.');
+      throw new Error('The JinkyGen AI server is running an older version without the Jinky API. Restart JinkyGen AI from its normal launcher to load the new service routes.');
     }
-    throw new Error('The Jinkymark Studio server returned a non-JSON response for the Jinky service. Restart Jinkymark Studio and try again.');
+    throw new Error('The JinkyGen AI server returned a non-JSON response for the Jinky service. Restart JinkyGen AI and try again.');
   }
   return await response.json() as Record<string, unknown>;
 }
@@ -3054,13 +3054,13 @@ export const JinkyServiceWorkspace: React.FC = () => {
             : 'Image Studio selected automatically. Review and approve the task before generation.',
         },
         'render-studio-image': {
-          studio: 'Jinkymark Render Studio (SD WebUI Forge)',
+          studio: 'JinkyGen Render Studio (SD WebUI Forge)',
           content: isAutoImageJob
-            ? 'Routed directly to Jinkymark Render Studio (SD WebUI Forge). Starting txt2img generation automatically (Auto-run images is enabled).'
-            : 'Routed directly to Jinkymark Render Studio (SD WebUI Forge). Review the prepared prompt-only txt2img task below; generation will not start until you approve it.',
+            ? 'Routed directly to JinkyGen Render Studio (SD WebUI Forge). Starting txt2img generation automatically (Auto-run images is enabled).'
+            : 'Routed directly to JinkyGen Render Studio (SD WebUI Forge). Review the prepared prompt-only txt2img task below; generation will not start until you approve it.',
           notice: isAutoImageJob
-            ? 'Jinkymark Render Studio started automatically.'
-            : 'Jinkymark Render Studio selected automatically. Review and approve the task before generation.',
+            ? 'JinkyGen Render Studio started automatically.'
+            : 'JinkyGen Render Studio selected automatically. Review and approve the task before generation.',
         },
         'gif-story-panel': {
           studio: 'GIF Maker / GIF Story (still panel)',
@@ -3877,7 +3877,7 @@ export const JinkyServiceWorkspace: React.FC = () => {
   };
 
   const statusLabel = !status
-    ? statusError?.includes('Restart Jinkymark Studio') ? 'Restart Jinkymark Studio' : 'Checking service…'
+    ? statusError?.includes('Restart JinkyGen AI') ? 'Restart JinkyGen AI' : 'Checking service…'
     : !status.runtimeExists || !status.modelExists
       ? 'Required local files missing'
       : status.ready
@@ -5828,7 +5828,7 @@ export const JinkyServiceWorkspace: React.FC = () => {
                     <span>Auto-run Godot</span>
                     <InfoTooltip
                       label="Auto-build & check GDScript in Godot 4.8"
-                      description="Whenever Jinky finishes a ```gdscript reply, PanelForge creates a Godot 4.8 project (project.godot with WASD/Arrow Input Maps, Main.tscn matching the script's extends node type, and main.gd), runs Godot --check-only with --log-file, and launches the game window if it passes."
+                      description="Whenever Jinky finishes a ```gdscript reply, JinkyGen AI creates a Godot 4.8 project (project.godot with WASD/Arrow Input Maps, Main.tscn matching the script's extends node type, and main.gd), runs Godot --check-only with --log-file, and launches the game window if it passes."
                     />
                   </label>
                   <label className="inline-flex items-center gap-1.5 text-[10px] text-emerald-300/90">
@@ -5851,7 +5851,7 @@ export const JinkyServiceWorkspace: React.FC = () => {
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div>
                   <h3 className="text-xs font-semibold text-amber-200">Review proposed patch · {pendingPatch.files.length} file{pendingPatch.files.length === 1 ? '' : 's'}</h3>
-                  <p className="mt-1 break-all text-[10px] text-slate-400">{pendingPatch.files.map((file) => file.path).join(', ')}. This exact diff has not been written; Jinkymark Studio checked it against the unchanged source files.</p>
+                  <p className="mt-1 break-all text-[10px] text-slate-400">{pendingPatch.files.map((file) => file.path).join(', ')}. This exact diff has not been written; JinkyGen AI checked it against the unchanged source files.</p>
                 </div>
                 <div className="flex items-center gap-2">
                   <button type="button" onClick={() => void copyToClipboard('pending-patch', pendingPatch.patch)} className="inline-flex items-center gap-1 rounded border border-slate-700 px-2 py-1 text-[10px] text-slate-300 hover:bg-slate-800">
@@ -6192,7 +6192,7 @@ export const JinkyServiceWorkspace: React.FC = () => {
                     </div>
                   );
                 })()}
-                <div><dt className="text-slate-500">Server review rules</dt><dd className="mt-0.5 text-slate-300">{status ? (status.promptRulesVersion ?? 'Pre-v1.6.54 (restart Jinkymark Studio server)') : 'Checking…'}</dd></div>
+                <div><dt className="text-slate-500">Server review rules</dt><dd className="mt-0.5 text-slate-300">{status ? (status.promptRulesVersion ?? 'Pre-v1.6.54 (restart JinkyGen AI server)') : 'Checking…'}</dd></div>
                 <div><dt className="text-slate-500">Web search (Tavily)</dt><dd className={'mt-0.5 ' + (status?.tavilyConfigured ? 'text-emerald-300' : 'text-slate-400')}>{status ? (status.tavilyConfigured ? 'Configured via .env (TAVILY_API_KEY)' : 'Not configured (add TAVILY_API_KEY to .env)') : 'Checking…'}</dd></div>
                 <div>
                   <dt className="text-slate-500">Voice engine (CPU)</dt>

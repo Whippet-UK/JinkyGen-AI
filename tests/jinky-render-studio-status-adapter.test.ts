@@ -10,7 +10,7 @@ const node = (inputs: unknown) => ({
   id: 'render-status',
   capabilityId: 'render-studio-read',
   operation: 'inspect-status',
-  purpose: 'Inspect local Jinkymark Render Studio status.',
+  purpose: 'Inspect local JinkyGen Render Studio status.',
   dependsOn: [],
   inputAssets: [],
   outputFormats: ['status', 'model-inventory'],

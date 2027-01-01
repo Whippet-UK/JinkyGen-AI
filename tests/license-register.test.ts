@@ -161,7 +161,7 @@ test('Licensing Register enforces localhost-only access', async () => {
 test('assessModelLicence uses fixed reference URL, matches register entries strictly, and rejects family inheritance', () => {
   assert.equal(
     PROJECT_LICENSE_REGISTER_URL,
-    'https://github.com/Whippet-UK/PanelForge/blob/main/docs/reference/MODEL_AND_ENGINE_LICENSES.md',
+    'https://github.com/Whippet-UK/JinkyGen-AI/blob/main/docs/reference/MODEL_AND_ENGINE_LICENSES.md',
   );
 
   // Unknown model falls back to fixed docs URL

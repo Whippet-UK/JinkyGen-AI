@@ -5,14 +5,14 @@ import { parseGitHubPullRequestUrl, parseGitHubRepositoryUrl, selectRelevantRepo
 
 test('automatically recognises a read-only GitHub repository inspection request', () => {
   assert.deepEqual(
-    matchGitHubRepositoryRequest('Inspect this GitHub repository and explain its architecture: https://github.com/Whippet-UK/PanelForge.'),
-    { url: 'https://github.com/Whippet-UK/PanelForge' },
+    matchGitHubRepositoryRequest('Inspect this GitHub repository and explain its architecture: https://github.com/Whippet-UK/JinkyGen-AI.'),
+    { url: 'https://github.com/Whippet-UK/JinkyGen-AI' },
   );
 });
 
 test('recognises owner/repository shorthand when the request clearly concerns a repo', () => {
-  assert.deepEqual(matchGitHubRepositoryRequest('Review repository Whippet-UK/PanelForge'), {
-    url: 'https://github.com/Whippet-UK/PanelForge',
+  assert.deepEqual(matchGitHubRepositoryRequest('Review repository Whippet-UK/JinkyGen-AI'), {
+    url: 'https://github.com/Whippet-UK/JinkyGen-AI',
   });
 });
 
@@ -23,16 +23,16 @@ test('does not route ordinary GitHub or website questions into repository inspec
 });
 
 test('parses repository URLs while ignoring deeper branch and file paths', () => {
-  assert.deepEqual(parseGitHubRepositoryUrl('https://github.com/Whippet-UK/PanelForge/tree/main/src'), {
+  assert.deepEqual(parseGitHubRepositoryUrl('https://github.com/Whippet-UK/JinkyGen-AI/tree/main/src'), {
     owner: 'Whippet-UK',
-    repo: 'PanelForge',
-    url: 'https://github.com/Whippet-UK/PanelForge',
+    repo: 'JinkyGen-AI',
+    url: 'https://github.com/Whippet-UK/JinkyGen-AI',
     ref: 'main',
   });
-  assert.deepEqual(parseGitHubRepositoryUrl('Whippet-UK/PanelForge.git'), {
+  assert.deepEqual(parseGitHubRepositoryUrl('Whippet-UK/JinkyGen-AI.git'), {
     owner: 'Whippet-UK',
-    repo: 'PanelForge',
-    url: 'https://github.com/Whippet-UK/PanelForge',
+    repo: 'JinkyGen-AI',
+    url: 'https://github.com/Whippet-UK/JinkyGen-AI',
   });
 });
 
@@ -100,23 +100,23 @@ test('limits activity collections and rejects malformed or untrusted links', () 
 
 test('automatically recognises GitHub pull request review URLs', () => {
   assert.deepEqual(
-    matchGitHubRepositoryRequest('Review this pull request: https://github.com/Whippet-UK/PanelForge/pull/5/files'),
-    { url: 'https://github.com/Whippet-UK/PanelForge/pull/5' },
+    matchGitHubRepositoryRequest('Review this pull request: https://github.com/Whippet-UK/JinkyGen-AI/pull/5/files'),
+    { url: 'https://github.com/Whippet-UK/JinkyGen-AI/pull/5' },
   );
 });
 
 test('parses GitHub pull request URLs and owner/repo shorthand safely', () => {
-  assert.deepEqual(parseGitHubPullRequestUrl('https://github.com/Whippet-UK/PanelForge/pull/123/files'), {
+  assert.deepEqual(parseGitHubPullRequestUrl('https://github.com/Whippet-UK/JinkyGen-AI/pull/123/files'), {
     owner: 'Whippet-UK',
-    repo: 'PanelForge',
+    repo: 'JinkyGen-AI',
     number: 123,
-    url: 'https://github.com/Whippet-UK/PanelForge/pull/123',
+    url: 'https://github.com/Whippet-UK/JinkyGen-AI/pull/123',
   });
-  assert.deepEqual(parseGitHubPullRequestUrl('Whippet-UK/PanelForge/pull/7'), {
+  assert.deepEqual(parseGitHubPullRequestUrl('Whippet-UK/JinkyGen-AI/pull/7'), {
     owner: 'Whippet-UK',
-    repo: 'PanelForge',
+    repo: 'JinkyGen-AI',
     number: 7,
-    url: 'https://github.com/Whippet-UK/PanelForge/pull/7',
+    url: 'https://github.com/Whippet-UK/JinkyGen-AI/pull/7',
   });
   assert.throws(() => parseGitHubPullRequestUrl('https://example.com/owner/repo/pull/1'), /HTTPS GitHub/i);
   assert.throws(() => parseGitHubPullRequestUrl('https://github.com/owner/repo/issues/1'), /identify a pull request/i);

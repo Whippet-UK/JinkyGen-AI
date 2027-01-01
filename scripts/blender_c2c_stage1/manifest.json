@@ -2,7 +2,7 @@
   "pack": "c2c_stage1_blender_props",
   "version": "1.0.0",
   "blender_version": "5.x",
-  "export_dir": "C:\\PanelForge\\storage\\jinky-projects\\couch-to-cartel-ue59\\Content\\Models",
+  "export_dir": "C:\\JinkyGen AI\\storage\\jinky-projects\\couch-to-cartel-ue59\\Content\\Models",
   "bundles": {
     "all": {
       "py": "scripts/blender_c2c_stage1/build_all_stage1_props.py",

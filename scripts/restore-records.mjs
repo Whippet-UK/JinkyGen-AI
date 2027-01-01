@@ -19,7 +19,7 @@ Add a one-click **Start GIF Story Services** control that launches Gina ComfyUI 
 - src/App.tsx (wired toolbar; self-healed by server bootstrap if needed)
 - server.ts (bootstrap restores ComfyUI service routes + App toolbar on launch)
 - gif-story-maker/.env and .env.example (Gina ComfyUI paths)
-- scripts/fix-app-gif-toolbar.mjs, scripts/fix-panel-forge.bat, scripts/apply-gif-story-services.mjs
+- scripts/fix-app-gif-toolbar.mjs, scripts/fix-jinkygen-ai.bat, scripts/apply-gif-story-services.mjs
 
 ### Status
 Pushed to GitHub main. Runtime confirmation still required from user.
@@ -36,7 +36,7 @@ const issuesExtra = `
 `;
 
 async function restore(name, extra) {
-  const url = `https://raw.githubusercontent.com/Whippet-UK/PanelForge/${SHA}/${name}`;
+  const url = `https://raw.githubusercontent.com/Whippet-UK/JinkyGen-AI/${SHA}/${name}`;
   const resp = await fetch(url);
   if (!resp.ok) throw new Error(`${name} download failed HTTP ${resp.status}`);
   let text = await resp.text();

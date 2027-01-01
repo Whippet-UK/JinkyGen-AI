@@ -637,7 +637,7 @@ export function registerGifStoryServices(app: Express, deps: GifStoryServicesDep
     live.ticker = '';
     const message = offline
       ? 'ComfyUI stopped' + (killed.length ? ': ' + killed.join('; ') : '.')
-      : 'ComfyUI is still answering on ' + paths.comfyUrl + ' - it may have been started outside Jinkymark Studio.';
+      : 'ComfyUI is still answering on ' + paths.comfyUrl + ' - it may have been started outside JinkyGen AI.';
     pushLog('service', offline ? 'success' : 'error', message);
     debug(offline ? 'info' : 'warn', message);
     pushState(true);

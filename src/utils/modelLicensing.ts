@@ -19,7 +19,7 @@ export interface ModelLicenseAssessment {
 export const LICENSE_REGISTER_UPDATED_EVENT = 'panelforge:license-register-updated';
 
 export const PROJECT_LICENSE_REGISTER_URL =
-  'https://github.com/Whippet-UK/PanelForge/blob/main/docs/reference/MODEL_AND_ENGINE_LICENSES.md';
+  'https://github.com/Whippet-UK/JinkyGen-AI/blob/main/docs/reference/MODEL_AND_ENGINE_LICENSES.md';
 
 const UNVERIFIED: ModelLicenseAssessment = {
   status: 'unverified',

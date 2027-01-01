@@ -122,7 +122,7 @@ def _resolve_whisper_language() -> Optional[str]:
 
 
 WHISPER_LANGUAGE = _resolve_whisper_language()
-WHISPER_INITIAL_PROMPT = (os.environ.get("WHISPER_INITIAL_PROMPT") or "Jinky, PanelForge, Jinkymark Studio.").strip() or None
+WHISPER_INITIAL_PROMPT = (os.environ.get("WHISPER_INITIAL_PROMPT") or "Jinky, PanelForge, JinkyGen AI.").strip() or None
 
 try:
     import numpy as np  # type: ignore

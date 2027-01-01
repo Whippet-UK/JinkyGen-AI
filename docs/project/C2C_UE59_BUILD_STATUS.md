@@ -12,7 +12,7 @@
 - **Last updated:** 2026-12-30 (`v1.6.455` — **Fix `companionMaps: []`, Broaden `SM_C2C_*` Scan & Cohesive Style Families** based on live Windows `CartelLife_MapBuild_Result.json`)
 - **Current build point:** **CONFIRMED (Windows):** `v1.6.454` resolved real `Downtown_West` pools (`wall: 15`, `window: 12`, `door: 10`, `roof: 10`, `awning: 6`, `column: 8`, `sign: 10`, `tree: 6`, `bench: 4`, `planter: 4`, `prop: 8`, `lamp: 4`, **`dwModularPlotParts: 175`**) and surfaced `companionMaps: []` + `c2cInteriorProps: 0`. **VERIFIED (Linux only):** `v1.6.455` fixed companion map saving (`save_map`/`new_blank_map`), broadened `SM_C2C_*` sibling folder + Desktop scan, added cohesive style-family matching, broadened `hvac` discovery, and passed mock-`unreal` tests, `13/13` `tests/jinky-game-projects.test.ts`, `compile_applet`, and `lint_applet`.
 - **In-progress / interrupted work:** None (`v1.6.455` ready to push & confirm on Windows).
-- **Exact next action:** Push **`v1.6.455`** to GitHub, pull into `C:\PanelForge`, click **Build PBR Map** (and **Package .exe** once `companionMaps` shows all 4 maps and `c2cInteriorProps > 0`).
+- **Exact next action:** Push **`v1.6.455`** to GitHub, pull into `C:\JinkyGen AI`, click **Build PBR Map** (and **Package .exe** once `companionMaps` shows all 4 maps and `c2cInteriorProps > 0`).
 
 ---
 
@@ -20,12 +20,12 @@
 
 | Item | Value |
 | --- | --- |
-| Windows repo root | `C:\PanelForge` (started via `Start-PanelForge.bat`, `http://localhost:3000`) |
+| Windows repo root | `C:\JinkyGen AI` (started via `Start-JinkyGen-AI.bat`, `http://localhost:3000`) |
 | Blender version & MCP | Blender `5.3.1` with Blender Lab MCP `v1.0.3` on TCP `127.0.0.1:9876` (`\0`-terminated JSON, `{"type":"execute","code":"...","strict_json":false}`) |
 | UE 5.9 install & MCP | `D:\Epic Games\UE_5.9\Engine\Binaries\Win64\UnrealEditor.exe`; Streamable HTTP MCP `http://127.0.0.1:8000/mcp` (4 meta-tools: `list_toolsets`, `describe_toolsets`, `describe_tools`, `call_tool`) |
-| User's clean UE 5.9 project | `C:\PanelForge\storage\jinky-projects\CouchToCartel59\CouchToCartel59.uproject` |
-| Fallback scaffolded UE project | `C:\PanelForge\storage\jinky-projects\couch-to-cartel-ue59\CouchToCartel.uproject` |
-| Exported Stage 1 `.glb` folder | `C:\PanelForge\storage\jinky-projects\couch-to-cartel-ue59\Content\Models\` |
+| User's clean UE 5.9 project | `C:\JinkyGen AI\storage\jinky-projects\CouchToCartel59\CouchToCartel59.uproject` |
+| Fallback scaffolded UE project | `C:\JinkyGen AI\storage\jinky-projects\couch-to-cartel-ue59\CouchToCartel.uproject` |
+| Exported Stage 1 `.glb` folder | `C:\JinkyGen AI\storage\jinky-projects\couch-to-cartel-ue59\Content\Models\` |
 | One-button backend pipeline | `server/services/jinky-c2c-pipeline.ts` (mounted in `server.ts`: `GET /api/jinky/c2c/pipeline/status`, `POST /api/jinky/c2c/pipeline/run`) |
 | One-button UI card | `src/components/jinky/JinkyC2cPipelineCard.tsx` (mounted inside `src/components/jinky/JinkyUnrealMcpPanel.tsx`) |
 | Blender MCP bridge | `server/services/jinky-blender-mcp.ts` (`execute_file` restricted via `realpath` to `.py`/`.json` inside `scripts/` or `storage/`, 256 KB cap, 60s timeout) |
@@ -71,7 +71,7 @@ Status legend:
 | UE 5.9 `WBP_C2C_HUD`, `PC_C2C_PlayerController`, `BP_C2C_GameMode`, `Content/Python` live menu, runtime engine & final audit | `v1.6.411`–`v1.6.416` | **VERIFIED (Linux only)** | Full T1→T5 victory campaign `--selftest` passed, UE dry-run integration test passed (`0` audit issues), `15/15` Node tests passed. Self-contained `Content/Python/` live **Couch to Cartel** menu, 8-bar Heat Meter HUD, `GlobalDefaultGameMode` + `WorldSettings` on all 5 maps, desktop `DefaultInput.ini`, `.uproject` plugin merge. |
 | Shared UE 5.9 coordinate validator & grounding helper | `v1.6.409`–`v1.6.416` | **VERIFIED (Linux only)** | `scripts/c2c_ue59_layout_math.py` (`L_Stage1_Couch` 8/8, `L_Tier2_Laundromat` 8/8, `L_Tier3_GrowHouse` 10/10, `L_Tier4_Warehouse` 10/10, `L_Tier5_Mansion` 10/10 clean — `46/46`). |
 | Project-wide AI rules (1-shot Blender + explicit instructions + resume checkpoint) | `v1.6.400`–`v1.6.407` | **Active** | Persisted in `AGENTS.md` and `AI_START_HERE.md`. |
-| GitHub push of `v1.6.398`–`v1.6.416` | — | **PENDING SYNC** | AI Studio Linux container has **no `.git` directory / remote**; user must sync/pull changes to `C:\PanelForge`. |
+| GitHub push of `v1.6.398`–`v1.6.416` | — | **PENDING SYNC** | AI Studio Linux container has **no `.git` directory / remote**; user must sync/pull changes to `C:\JinkyGen AI`. |
 
 ---
 

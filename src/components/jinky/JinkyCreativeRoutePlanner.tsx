@@ -857,7 +857,7 @@ export const JinkyCreativeRoutePlanner: React.FC<{ initialBrief: string; project
   const prepareRenderStudioTask = async (autoExecute = false) => {
     try {
       const plan = createJinkyRenderStudioTaskPlan({ prompt: initialBrief });
-      await submitPreparedPlan(plan, 'Review the Jinkymark Render Studio (SD WebUI Forge) prompt and settings below. No image generation has started.', 'Unable to prepare the Render Studio task.', autoExecute);
+      await submitPreparedPlan(plan, 'Review the JinkyGen Render Studio (SD WebUI Forge) prompt and settings below. No image generation has started.', 'Unable to prepare the Render Studio task.', autoExecute);
     } catch (error) {
       setTaskError(error instanceof Error ? error.message : 'Unable to prepare the Render Studio task.');
     }
@@ -875,7 +875,7 @@ export const JinkyCreativeRoutePlanner: React.FC<{ initialBrief: string; project
         cfg: Number(renderCfg),
         ...(rawSeed !== '' ? { seed: Number(rawSeed) } : {}),
       });
-      await submitPreparedPlan(plan, 'Review the Jinkymark Render Studio (SD WebUI Forge) prompt and settings below. No image generation has started.', 'Unable to prepare the Render Studio task.');
+      await submitPreparedPlan(plan, 'Review the JinkyGen Render Studio (SD WebUI Forge) prompt and settings below. No image generation has started.', 'Unable to prepare the Render Studio task.');
     } catch (error) {
       setTaskError(error instanceof Error ? error.message : 'Unable to prepare the Render Studio task.');
     }
@@ -1895,7 +1895,7 @@ export const JinkyCreativeRoutePlanner: React.FC<{ initialBrief: string; project
     </section>}
     {routes && hasRenderStudio && <section className="mt-3 rounded border border-amber-800/60 bg-amber-950/20 p-2 space-y-2">
       <div className="flex items-center justify-between gap-2">
-        <h4 className="text-xs font-semibold text-slate-100">Approval-gated Jinkymark Render Studio image</h4>
+        <h4 className="text-xs font-semibold text-slate-100">Approval-gated JinkyGen Render Studio image</h4>
         <InfoTooltip
           label="Bounded SD WebUI Forge txt2img"
           description="Requests exactly one prompt-only PNG through the local SD WebUI Forge route (http://127.0.0.1:7860) and publishes it as a versioned shared asset. Model switching, img2img, inpainting, reference prompts, face swap, Hires.fix and batch jobs are excluded. Model and output rights remain Unverified."

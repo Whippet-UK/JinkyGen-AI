@@ -1,7 +1,7 @@
-# PanelForge UI Explanation & Discoverability Standard
+# JinkyGen AI UI Explanation & Discoverability Standard
 
 **Status:** Approved project-wide requirement, effective 2026-12-17.  
-**Applies to:** Every existing and future PanelForge workspace, tab, panel, section, control and workflow.
+**Applies to:** Every existing and future JinkyGen AI workspace, tab, panel, section, control and workflow.
 
 ## Purpose
 Users should be able to understand what a feature or control is for without guessing, searching the code, or relying on undocumented knowledge. Clear, appropriately placed explanations are part of the feature, not optional polish.

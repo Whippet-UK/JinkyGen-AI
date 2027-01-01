@@ -11,7 +11,7 @@ Open **Epic Games Launcher → Fab** (or `https://www.fab.com`), sign in, and cl
 3. **`City Sample Crowds`** (realistic human characters) — *or grab lighter FBXs from `mixamo.com`*
 4. **`Game Animation Sample`** (free motion-captured idle/walk/sprint/crouch animations on the UE5 Mannequin)
 
-> Tip: In **Epic Games Launcher → Unreal Engine → Library → Vault**, click **Add to Project** and pick `Cartellife3d` (if a pack asks for an older UE version, choose **Show All Projects** and pick `Cartellife3d`, or add to a temp project and **Right-click → Asset Actions → Migrate** into `C:\PanelForge\storage\jinky-projects\cartellife3d\Content\`).
+> Tip: In **Epic Games Launcher → Unreal Engine → Library → Vault**, click **Add to Project** and pick `Cartellife3d` (if a pack asks for an older UE version, choose **Show All Projects** and pick `Cartellife3d`, or add to a temp project and **Right-click → Asset Actions → Migrate** into `C:\JinkyGen AI\storage\jinky-projects\cartellife3d\Content\`).
 
 ---
 

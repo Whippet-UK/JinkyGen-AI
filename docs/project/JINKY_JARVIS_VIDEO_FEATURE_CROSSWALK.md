@@ -7,13 +7,13 @@
 ## Personal workflow capability audit — v1.6.589 update (2026-12-31)
 
 - **Editable documents/invoices:** v1.6.589 adds local editable DOCX document generation and a basic one-line invoice builder in `JinkyLocalRagPanel`. Generation is browser-local using a minimal Office Open XML package writer; it does not upload or send documents. Invoice fields include seller/customer, number, issue/due dates, one line item, quantity, unit price, currency, computed subtotal/total and notes. VAT/tax, payment instructions, sequential numbering, multi-line invoices and delivery are not implemented. Test source exists but execution and Word/LibreOffice compatibility are pending.
-- **Calendar:** user-exported .ics snapshot ingestion exists (v1.6.588); live Google Calendar OAuth/API access, search, availability and event mutations remain unimplemented in PanelForge.
+- **Calendar:** user-exported .ics snapshot ingestion exists (v1.6.588); live Google Calendar OAuth/API access, search, availability and event mutations remain unimplemented in JinkyGen AI.
 - **Second brain:** browser-local curated files/folders and source-cited retrieval remain the current boundary; no background disk crawler or automatic sync.
 
 ## Personal workflow capability audit — v1.6.588 (2026-12-31)
 
 - Local second-brain retrieval: the existing Jinky RAG index is browser-local and user-curated. It supports individual files, folder selection, Office text extraction, bounded hybrid retrieval with source/line citations, memory notes and knowledge backup import/export. v1.6.588 adds .ics calendar-export snapshots and readable VEVENT extraction. It does not silently crawl arbitrary folders or sync background changes.
-- Calendar access: the repository contains no live Google Calendar OAuth/API adapter. An .ics file exported by the user can now be imported as a static local snapshot. Live event listing/search, availability and event mutations are not implemented in PanelForge. Do not describe the ChatGPT-side Google Calendar connector as an app integration.
+- Calendar access: the repository contains no live Google Calendar OAuth/API adapter. An .ics file exported by the user can now be imported as a static local snapshot. Live event listing/search, availability and event mutations are not implemented in JinkyGen AI. Do not describe the ChatGPT-side Google Calendar connector as an app integration.
 - Editable documents/invoices: the audited code has Office document text extraction and local knowledge JSON backup export, but no end-to-end editable DOCX invoice/document generator was evidenced in this pass. This remains outstanding; do not treat HTML/JSON export or extracted Office text as an editable Office deliverable.
 - Approval boundary: calendar writes and any external document delivery must remain explicit, reviewable actions. No external write/delivery path was added in this change.
 - Validation: source and test files were read back through GitHub. Tests, TypeScript, production build, browser import/retrieval and Office compatibility were not executed.
@@ -48,8 +48,8 @@ The active preview may register bounded JSON Schema-style argument metadata alon
 
 - **Foundation:** the supplied PDF, *Build Jarvis with Claude Opus 5.6* (Zubair Trabzada / AI Workshop, December 2026), defines the twelve ordered build prompts and their explicit verification requirements.
 - **Broader feature vision:** two companion videos are part of the original chat history: [Qwen 4, but it's JARVIS... it's insane](https://www.youtube.com/watch?v=mrgN2-IkTb0), the first video linked in the original request, and [I Gave JARVIS Opus 5.6 and Now It Can Simulate ANYTHING!](https://www.youtube.com/watch?v=qmP3M8hrPoU&t=16s), the later simulation-focused reference. Both demonstrate capabilities not fully specified in the PDF. The full source set and corrected requirements are recorded below.
-- **Implementation base:** PanelForge's existing Jinky architecture, local inference, local knowledge, task history, studio integrations and consent-gated Computer Use remain the starting point. The video does not authorise replacing local inference with a paid cloud model, adding credentials, or installing a new provider/dependency.
-- **Evidence rule:** a feature shown in the video is a demonstrated product capability, not proof that PanelForge already implements it. Each item below needs a source/code/test/runtime cross-check before it can be marked delivered.
+- **Implementation base:** JinkyGen AI's existing Jinky architecture, local inference, local knowledge, task history, studio integrations and consent-gated Computer Use remain the starting point. The video does not authorise replacing local inference with a paid cloud model, adding credentials, or installing a new provider/dependency.
+- **Evidence rule:** a feature shown in the video is a demonstrated product capability, not proof that JinkyGen AI already implements it. Each item below needs a source/code/test/runtime cross-check before it can be marked delivered.
 
 ## PDF foundation — retained as the ordered baseline
 
@@ -75,7 +75,7 @@ The PDF's standing safety requirements remain: generated code executes outside t
 
 The companion video shows or describes the following beyond the PDF's explicit prompt-level requirements:
 
-| ID | Additional demonstrated capability | What the demonstration establishes | PanelForge audit status |
+| ID | Additional demonstrated capability | What the demonstration establishes | JinkyGen AI audit status |
 |---|---|---|---|
 | VID-01 | Voice-directed model switching | The user asks JARVIS to switch its active brain from one model to another and receives confirmation. | **Implemented in source (v1.6.556) — explicit voice/typed commands select only an already-installed local GGUF model; Jinky must be stopped first. STT/device acceptance pending.** |
 | VID-02 | Adjustable conversational character / humour | The assistant's response style or humour level is adjusted as a user-facing behaviour. | **Implemented & unit-tested (v1.6.575–576; `tests/jinky-response-style.test.ts` PASS).** Persisted Off / Subtle wit / Playful selector with bounded tone directives; browser/live-model acceptance pending. |
@@ -100,13 +100,13 @@ The video is a product demonstration. Its reported timings, simulation values an
 
 ## Integration constraints and design interpretation
 
-- Keep PanelForge's local inference as the default brain. A model-switching capability, if present, must operate only over already configured and approved local models unless the user separately approves a provider, credentials and costs.
+- Keep JinkyGen AI's local inference as the default brain. A model-switching capability, if present, must operate only over already configured and approved local models unless the user separately approves a provider, credentials and costs.
 - Preserve the existing CUA permission and emergency-stop boundary. Read-only screen understanding must be a distinct operation from mouse/keyboard control; neither should start invisibly.
 - Camera access must be explicit, visibly active, stoppable, local-first where supported, and must not silently record or retain frames.
 - Simulation Q&A must be grounded in the actual active project and its live control/state data. If that data is unavailable, Jinky must say so rather than inventing an explanation of unseen content.
 - Persona adjustment must change presentation, not override truthfulness, safety, user approvals or capability limits.
 - Interactive simulation and generated film are separate artifact types. A rendered film cannot stand in for an editable/interactive simulation.
-- Do not duplicate existing PanelForge studios or introduce a parallel assistant architecture. Reuse registered capabilities and project/asset history.
+- Do not duplicate existing JinkyGen AI studios or introduce a parallel assistant architecture. Reuse registered capabilities and project/asset history.
 
 ## Required audit sequence
 
@@ -119,14 +119,14 @@ The video is a product demonstration. Its reported timings, simulation values an
 
 ## Current repository checkpoint
 
-- Repository: `Whippet-UK/PanelForge`
+- Repository: `Whippet-UK/JinkyGen-AI`
 - Branch: `main`
 - Main head at audit start: `fbb9d5ac70ad42aa92372602cc3df3e83c176eb0`
 - This document is an initial requirements capture only. No application source, model, dependency, provider, credential or runtime configuration is changed by this document.
 - The Windows GitHub Actions run for that head completed **failed** before TypeScript/build validation: three Python voice-generator unit tests errored because `numpy` was not installed in the test environment. This is a CI setup/test prerequisite issue, not evidence of a Jinky runtime regression. Track and resolve it before treating that head as CI-validated.
 
 
-## Initial PanelForge source audit — 2026-12-31 (after v1.6.549)
+## Initial JinkyGen AI source audit — 2026-12-31 (after v1.6.549)
 
 This is a targeted source review, not runtime acceptance. It checks the existing implementation against the six additional video requirements.
 
@@ -140,10 +140,10 @@ This is a targeted source review, not runtime acceptance. It checks the existing
 | VID-06 | Local TTS queue and Faster-Whisper STT plumbing exist, but live STT remains unaccepted; simulation context is not shown flowing through the voice/chat loop. | **Not yet evidenced end-to-end.** Requires STT runtime acceptance plus live simulation context/state integration. |
 
 ### Source references reviewed
-- [Local model selector and model switch handler](https://github.com/Whippet-UK/PanelForge/blob/main/src/components/jinky/JinkyServiceWorkspace.tsx#L1640-L1680) and [selector UI](https://github.com/Whippet-UK/PanelForge/blob/main/src/components/jinky/JinkyServiceWorkspace.tsx#L3450-L3520).
-- [Response Style (Tone Only) UI](https://github.com/Whippet-UK/PanelForge/blob/main/src/components/jinky/JinkyServiceWorkspace.tsx#L4810-L4845).
-- [Local vision summary passed to Image Studio](https://github.com/Whippet-UK/PanelForge/blob/main/server.ts#L5150-L5185) and [attached-image handling in chat](https://github.com/Whippet-UK/PanelForge/blob/main/server.ts#L3325-L3370).
-- [Consent-gated local Computer Use session](https://github.com/Whippet-UK/PanelForge/blob/main/server/services/jinky-cua-services.ts).
+- [Local model selector and model switch handler](https://github.com/Whippet-UK/JinkyGen-AI/blob/main/src/components/jinky/JinkyServiceWorkspace.tsx#L1640-L1680) and [selector UI](https://github.com/Whippet-UK/JinkyGen-AI/blob/main/src/components/jinky/JinkyServiceWorkspace.tsx#L3450-L3520).
+- [Response Style (Tone Only) UI](https://github.com/Whippet-UK/JinkyGen-AI/blob/main/src/components/jinky/JinkyServiceWorkspace.tsx#L4810-L4845).
+- [Local vision summary passed to Image Studio](https://github.com/Whippet-UK/JinkyGen-AI/blob/main/server.ts#L5150-L5185) and [attached-image handling in chat](https://github.com/Whippet-UK/JinkyGen-AI/blob/main/server.ts#L3325-L3370).
+- [Consent-gated local Computer Use session](https://github.com/Whippet-UK/JinkyGen-AI/blob/main/server/services/jinky-cua-services.ts).
 
 ### Audit conclusion
 The source review finds useful partial foundations for model selection, response style, image vision and screen capture, but it does **not** establish parity with the video's voice-directed model switching, humour/personality adjustment, active-simulation Q&A, live camera eyes, read-only screen sharing or continuous simulation conversation. These remain targeted audit/acceptance items. No application source changed in this audit.
@@ -160,7 +160,7 @@ The first video is the missing source that must not be overlooked. The requireme
 
 ### Additional requirements from the original local-assistant video
 
-| ID | Capability | Demonstrated outcome / acceptance target | PanelForge audit status |
+| ID | Capability | Demonstrated outcome / acceptance target | JinkyGen AI audit status |
 |---|---|---|---|
 | VID-07 | Voice-directed local brain switching | Change between already-installed local models by natural-language voice command. Keep Jinky's identity, active conversation, memory, tool permissions and task state; confirm the model actually loaded. | Implemented in source (v1.6.587). The voice command pauses capture, stops the managed runtime, selects an installed GGUF, restarts and verifies readiness, then restarts the local voice sidecar. Conversation UI state is retained; runtime acceptance remains pending. |
 | VID-08 | Real calendar workflows | Retrieve the user's authorised calendar information conversationally; event creation/changes should use connected authenticated tools and the existing approval model. | **Not yet audited against current connected-tool registry and runtime.** Existing natural-language calendar routing was added in recent mainline work; that alone does not prove a working authenticated calendar connector or read/write acceptance. |
@@ -176,12 +176,12 @@ The first video is the missing source that must not be overlooked. The requireme
 These are explicit scope decisions, not assumptions:
 
 - The assistant is **Jinky** (she/her). “Jarvis” is the inspiration/reference, not a second assistant, product name or mode.
-- The feature must be integrated into the Jinky that already exists throughout PanelForge. It is not a new standalone application or a second assistant panel competing with her current systems.
+- The feature must be integrated into the Jinky that already exists throughout JinkyGen AI. It is not a new standalone application or a second assistant panel competing with her current systems.
 - Use the user's existing local models. The history names Qwen 3.5, Gemma 4 and other already-installed models; the Qwen 4 model in the demonstration is not a request to download or replace the user's models.
 - Keep local inference as the default. No Claude/Anthropic dependency, mandatory paid API, silent cloud fallback, new credentials or model download.
 - The 3D work is **game asset creation for Blender and Unreal Engine 5.9**: props, characters, weapons, vehicles, buildings, environments, procedural meshes, materials, UVs, rigging/animation, optimisation and a usable game-ready handoff. CAD, engineering-fit modelling and 3D printing are explicitly out of scope.
-- Existing PanelForge studios, project history, asset provenance, task orchestrator, capability registry, approvals, resource scheduler and action feed must be reused and upgraded where needed; a visible feature or registered capability is not proof of an executable end-to-end workflow.
-- The user's requested working style is substantial, connected implementation batches (ideally several areas together), not repeated tiny changes or progress summaries. The sole active build objective is completing and wiring up Jinky's expanded Jarvis-style capabilities; do not drift into unrelated PanelForge maintenance or reopen unrelated completed phases.
+- Existing JinkyGen AI studios, project history, asset provenance, task orchestrator, capability registry, approvals, resource scheduler and action feed must be reused and upgraded where needed; a visible feature or registered capability is not proof of an executable end-to-end workflow.
+- The user's requested working style is substantial, connected implementation batches (ideally several areas together), not repeated tiny changes or progress summaries. The sole active build objective is completing and wiring up Jinky's expanded Jarvis-style capabilities; do not drift into unrelated JinkyGen AI maintenance or reopen unrelated completed phases.
 
 ### Historical implementation record in Build-Jarvis.txt
 

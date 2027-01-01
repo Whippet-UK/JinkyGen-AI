@@ -137,8 +137,8 @@ test('buildSrtContent and buildStreamInjectFiltergraph include colorkey, drawtex
   });
 
   assert.match(graph.filterComplex, /colorkey=0x00FF00:0\.30:0\.10/);
-  assert.match(graph.filterComplex, /drawtext=text='Jinkymark Live Broadcast'/);
-  assert.match(graph.filterComplex, /drawtext=text='Jinkymark Studio'/);
+  assert.match(graph.filterComplex, /drawtext=text='JinkyGen AI Live Broadcast'/);
+  assert.match(graph.filterComplex, /drawtext=text='JinkyGen AI'/);
   assert.match(graph.filterComplex, /subtitles='\/tmp\/captions\.srt'/);
   assert.match(graph.filterComplex, /sidechaincompress=threshold=0\.030:ratio=8\.0/);
   assert.match(graph.filterComplex, /drawbox=/);
@@ -519,7 +519,7 @@ test('buildStreamInjectFiltergraph emits timed overlays without shortest=1, safe
   assert.doesNotMatch(graph.filterComplex, /shortest=1/);
   assert.match(graph.filterComplex, /eof_action=pass:enable='between\(t,2\.000,6\.000\)'/);
   assert.match(graph.filterComplex, /setpts=PTS-STARTPTS\+2\.000\/TB/);
-  assert.match(graph.filterComplex, /drawtext=text='Jinkymark Live Broadcast'.*:enable='between\(t,4\.000,7\.000\)'/);
+  assert.match(graph.filterComplex, /drawtext=text='JinkyGen AI Live Broadcast'.*:enable='between\(t,4\.000,7\.000\)'/);
 
   // Video in-point passed with -ss before -i
   assert.ok(graph.inputs.includes('-ss'));

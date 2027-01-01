@@ -205,7 +205,7 @@ export function resolveDirectJinkyCreativeJob(jobMode: JinkyDirectJobMode, promp
   const namesGifStudio = /\b(gif maker|gif story|gif-story)\b/i.test(clean);
   const namesOtherStudio = /\b(music studio|ace[- ]?step|audio ?deck|stream ?inject|blender|video studio)\b/i.test(clean);
 
-  // Explicit single-image generation in Jinkymark Render Studio (SD WebUI Forge).
+  // Explicit single-image generation in JinkyGen Render Studio (SD WebUI Forge).
   if (namesRenderStudio && !namesGifStudio && !namesOtherStudio) {
     const asksForImage = /\b(image|illustration|picture|artwork)\b/i.test(clean);
     return asksForImage ? 'render-studio-image' : null;

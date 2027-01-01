@@ -1,4 +1,4 @@
-# PanelForge Connected Creative Ecosystem — Architecture & Delivery Handover
+# JinkyGen AI Connected Creative Ecosystem — Architecture & Delivery Handover
 
 **Record:** v1.6.118 design baseline  
 **Date:** 2026-12-17  
@@ -7,7 +7,7 @@
 
 ## 1. Product vision and non-negotiable outcome
 
-PanelForge is to become a connected creative production environment, not a collection of isolated generators. A user must be able to create an asset in one studio and reuse it in another studio to assemble a complete production.
+JinkyGen AI is to become a connected creative production environment, not a collection of isolated generators. A user must be able to create an asset in one studio and reuse it in another studio to assemble a complete production.
 
 The supported creative media families are:
 - Text and structured writing: scripts, prompts, storyboards, lyrics, notes, captions and subtitles.
@@ -21,7 +21,7 @@ Examples of the intended connected workflows:
 1. Write a script or storyboard, generate narration and character dialogue, create music and sound effects, produce images and GIF sequences, then assemble them into a finished video when Video Studio is eventually approved.
 2. Generate a music track in Music Studio and insert it into an AudioDeck timeline or a future video project.
 3. Create narration in UnifiedAudioDeck and reuse it in other supported production workspaces.
-4. Reuse Image Studio, Jinkymark Render Studio, Designer, Vector & Textures and GIF Story outputs without manually hunting through folders or re-generating them.
+4. Reuse Image Studio, JinkyGen Render Studio, Designer, Vector & Textures and GIF Story outputs without manually hunting through folders or re-generating them.
 5. Reuse a saved text/script/lyrics asset as input to another compatible feature.
 6. Export a complete multi-media production while retaining the editable source projects and the individual source assets.
 
@@ -31,7 +31,7 @@ This is a platform-wide architecture requirement. It must not be implemented as 
 
 ### 2.1 Shared Creative Asset Library
 
-Create one central asset catalogue/registry that can discover, index and present assets produced or imported by supported PanelForge workspaces. The library is the common hand-off point between studios.
+Create one central asset catalogue/registry that can discover, index and present assets produced or imported by supported JinkyGen AI workspaces. The library is the common hand-off point between studios.
 
 The library must:
 - Index assets without requiring every studio to adopt the same internal project format.
@@ -257,7 +257,7 @@ Do not treat this suggested dependency order as approval for undecided Phases 22
 - All background work must have a truthful Live Action Feed with actual state, timestamps and errors.
 - Local media and voice samples stay local unless a named external service is explicitly authorised and remote processing is disclosed.
 - Preserve Gina_AI paths, files, models and environments; do not transfer or modify them without explicit approval and a ledger entry.
-- Preserve existing Music Studio, Jinky voice chat, Image Studio, GIF Story and Jinkymark Render Studio behaviour during integration.
+- Preserve existing Music Studio, Jinky voice chat, Image Studio, GIF Story and JinkyGen Render Studio behaviour during integration.
 - Never infer commercial-use rights from the application licence or from an asset being locally generated. Licensing work remains deliberately deferred to the dedicated post-feature stage already agreed with the user.
 
 ## 8. Documentation and release obligations

@@ -70,7 +70,7 @@ export function createJinkyRenderStudioGenerateExecutor(
       throw new Error('Render Studio returned invalid or oversized PNG bytes.');
     }
     const asset = await registerAsset(imageBytes, {
-      name: 'Jinkymark Render Studio image', originalFileName: 'render-studio-generated.png',
+      name: 'JinkyGen Render Studio image', originalFileName: 'render-studio-generated.png',
       mediaFamily: 'image', source: { studio: 'render-studio', operation: 'generate' }, origin: 'generated',
       technical: { width: inputs.width, height: inputs.height },
       licensing: { status: 'unverified', warning: 'The active SD WebUI Forge checkpoint, extensions and generated-output licence have not been independently verified.' },

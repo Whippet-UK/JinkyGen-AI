@@ -579,7 +579,7 @@ export const JinkyToolArmoryModal: React.FC<JinkyToolArmoryModalProps> = ({
                   </label>
 
                   <div className="rounded-lg border border-amber-500/30 bg-amber-500/5 p-3 text-[11px] leading-relaxed text-amber-100/90">
-                    PanelForge's built-in MCP adapter enforces loopback-only (`127.0.0.1` / `localhost`) connections and per-tool allowlists. Remote URLs are saved here as reference bookmarks only.
+                    JinkyGen AI's built-in MCP adapter enforces loopback-only (`127.0.0.1` / `localhost`) connections and per-tool allowlists. Remote URLs are saved here as reference bookmarks only.
                   </div>
 
                   <div className="flex gap-2">
@@ -634,7 +634,7 @@ export const JinkyToolArmoryModal: React.FC<JinkyToolArmoryModalProps> = ({
                         }}
                         className="inline-flex items-center gap-1.5 rounded-lg bg-amber-400 px-3 py-1.5 text-xs font-semibold text-slate-950 hover:bg-amber-300"
                       >
-                        <span>{selectedTool.builtInActionLabel ?? 'Open in PanelForge'}</span>
+                        <span>{selectedTool.builtInActionLabel ?? 'Open in JinkyGen AI'}</span>
                       </button>
                     )}
                     <button

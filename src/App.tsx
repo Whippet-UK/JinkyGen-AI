@@ -117,7 +117,7 @@ export default function App() {
     const activeBadge = Object.values(jobBadges)
       .map((entry) => formatJobProgressBadge(entry))
       .find(Boolean);
-    document.title = activeBadge ? `[${activeBadge}] Jinkymark Studio` : 'Jinkymark Studio';
+    document.title = activeBadge ? `[${activeBadge}] JinkyGen AI` : 'JinkyGen AI';
   }, [jobBadges]);
 
   const handleChangeShellTheme = useCallback((next: ShellTheme) => {
@@ -331,7 +331,7 @@ export default function App() {
       flushTelemetrySnapshot(true);
     } else {
       setBridgeConnected(false);
-      setBridgeError('The sensor source responded, but no readings matched Jinkymark Studio sensors. Check the name mappings.');
+      setBridgeError('The sensor source responded, but no readings matched JinkyGen AI sensors. Check the name mappings.');
       flushTelemetrySnapshot(false);
     }
   }, [bridgeConfig.sensorMap, flushTelemetrySnapshot]);
@@ -485,11 +485,11 @@ export default function App() {
     }
     const nextWindow = window.open('', 'PanelForgeLiveDisplay', 'popup=yes,width=1440,height=900,resizable=yes');
     if (!nextWindow) {
-      setDisplayLaunchError('The display window was blocked. Allow pop-ups for Jinkymark Studio, then try again.');
+      setDisplayLaunchError('The display window was blocked. Allow pop-ups for JinkyGen AI, then try again.');
       return;
     }
     nextWindow.document.open();
-    nextWindow.document.write('<!doctype html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Jinkymark Studio Display</title></head><body style="margin:0;overflow:hidden;background:#000"><div id="panelforge-display-root"></div></body></html>');
+    nextWindow.document.write('<!doctype html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>JinkyGen AI Display</title></head><body style="margin:0;overflow:hidden;background:#000"><div id="panelforge-display-root"></div></body></html>');
     nextWindow.document.close();
     nextWindow.focus();
     setDisplayWindow(nextWindow);
@@ -550,7 +550,7 @@ export default function App() {
           fps: null,
           frameTimeMs: null,
           sampleAt: null,
-          lastError: 'Jinkymark Studio cannot reach its local FPS telemetry service.',
+          lastError: 'JinkyGen AI cannot reach its local FPS telemetry service.',
         }));
       }
     };
@@ -965,7 +965,7 @@ export default function App() {
           className="text-sm lg:text-base font-bold tracking-tight text-slate-100 whitespace-nowrap shrink-0"
           style={{ fontFamily: 'var(--font-display)' }}
         >
-          Jinkymark Studio
+          JinkyGen AI
         </a>
 
         <nav className="flex min-w-0 items-center gap-3 lg:gap-5 overflow-x-auto text-xs lg:text-sm font-medium" aria-label="Main workspaces">
@@ -1028,7 +1028,7 @@ export default function App() {
           <button
             type="button"
             onClick={() => setHelpOpen(true)}
-            title="Open searchable offline Jinkymark Studio guide (0 AI tokens)"
+            title="Open searchable offline JinkyGen AI guide (0 AI tokens)"
             className="flex items-center gap-1.5 px-2.5 lg:px-3 py-2 rounded-lg border border-slate-700 bg-[#0A0C10] hover:bg-slate-800 text-slate-200 text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             <HelpCircle className="w-3.5 h-3.5 text-slate-400" />

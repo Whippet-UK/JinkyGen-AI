@@ -1,11 +1,11 @@
-# AI Assistant Rules for PanelForge
+# AI Assistant Rules for JinkyGen AI
 
 > **Mandatory first read:** `AI_START_HERE.md`. It defines the required reading order for every AI agent.
 
 ## Git delivery ownership (mandatory project-wide rule)
 
 - The AI agent carrying out the work owns routine Git delivery end to end. The user must not be asked to create commits, push branches, open or merge pull requests, or perform branch housekeeping.
-- The user's approved PanelForge delivery preference is direct commits/pushes to `main` when repository permissions allow. Inspect the current repository state and preserve concurrent work; use a branch/PR only when branch protection requires it or the user explicitly asks. Do not create routine PRs or ask the user to perform ordinary Git delivery.
+- The user's approved JinkyGen AI delivery preference is direct commits/pushes to `main` when repository permissions allow. Inspect the current repository state and preserve concurrent work; use a branch/PR only when branch protection requires it or the user explicitly asks. Do not create routine PRs or ask the user to perform ordinary Git delivery.
 - Verify required checks on the exact resulting `main` head before declaring a change validated. If a branch/PR is required by repository protection, merge only after all required checks pass and the change is verified against approved scope; record the resulting `main` head.
 - If checks fail, investigate and fix within scope, push the correction, and rerun/monitor checks. If blocked by permissions, conflicts, unavailable tooling, or a genuine product/scope decision, explain the exact blocker and the smallest user action needed. Do not transfer routine Git work to the user.
 - A pull request is used only when branch protection or an explicit user request requires it; it is not a request for the user to perform routine Git work. Ask only for decisions that change product intent, scope, risk, or other matters the agent cannot responsibly decide.
@@ -32,26 +32,26 @@ Current project records live under `docs/project/`; compliance/reference documen
 3. At each phase boundary, report that phase's complete file list to the user. Keep downloaded/runtime/model files excluded from source upload lists unless explicitly intended and approved.
 
 ## Dependency and download inventory
-Approved PanelForge features may install required npm packages cleanly via `npm install` (preferring lightweight headless or runtime-only packages over duplicate browser downloads when local browsers exist). Whenever a task adds, removes, upgrades, or downloads a dependency or model, update `docs/project/DEPENDENCIES_AND_DOWNLOADS.md` in that same task. Append a timestamped entry with the name and version, reason, source URL or registry, destination, and whether it was installed/downloaded or only declared. Preserve previous entries. If no dependency changed, say so in the changelog and do not add a redundant inventory entry.
+Approved JinkyGen AI features may install required npm packages cleanly via `npm install` (preferring lightweight headless or runtime-only packages over duplicate browser downloads when local browsers exist). Whenever a task adds, removes, upgrades, or downloads a dependency or model, update `docs/project/DEPENDENCIES_AND_DOWNLOADS.md` in that same task. Append a timestamped entry with the name and version, reason, source URL or registry, destination, and whether it was installed/downloaded or only declared. Preserve previous entries. If no dependency changed, say so in the changelog and do not add a redundant inventory entry.
 
 ## Cross-project transfers
-Keep `C:\\Gina_AI` files, `.gguf` models, and `llama-server.exe` strictly untouched in place unless explicitly instructed otherwise. Before moving/copying project files into PanelForge, record the source project address, exact source and destination paths, dependencies, and transfer status in `docs/project/CROSS_PROJECT_TRANSFER_LEDGER.md`. Update the ledger after each transfer and record whether dependencies were already present or installed. Keep inspected source projects unchanged unless the user explicitly requests edits there.
+Keep `C:\\Gina_AI` files, `.gguf` models, and `llama-server.exe` strictly untouched in place unless explicitly instructed otherwise. Before moving/copying project files into JinkyGen AI, record the source project address, exact source and destination paths, dependencies, and transfer status in `docs/project/CROSS_PROJECT_TRANSFER_LEDGER.md`. Update the ledger after each transfer and record whether dependencies were already present or installed. Keep inspected source projects unchanged unless the user explicitly requests edits there.
 
 ## Product naming
-Always refer to the local SDXL studio exclusively as **Jinkymark Render Studio** and the backend as **SD WebUI Forge**. Do not use external third-party UI wrapper names.
+Always refer to the local SDXL studio exclusively as **JinkyGen Render Studio** and the backend as **SD WebUI Forge**. Do not use external third-party UI wrapper names.
 
 ## Truthful telemetry and assistant identity
 - Never simulate, estimate, or substitute sensor-panel readings, FPS/frame time, AI activity, token counts, costs, timing, or background work. If a real source is absent, stale, or stopped, show unavailable and explain the source state.
-- The planned local coding assistant is named **Jinky**. Do not use the brand name from the legacy Gina_AI HTML chat reference in PanelForge UI or active project guidance. That file is a design reference only; do not copy its scripted stream or demo counters as live functionality.
+- The planned local coding assistant is named **Jinky**. Do not use the brand name from the legacy Gina_AI HTML chat reference in JinkyGen AI UI or active project guidance. That file is a design reference only; do not copy its scripted stream or demo counters as live functionality.
 
 ## Live background activity logs (project-wide rule)
-- Every feature and workspace in PanelForge MUST surface real-time, chronological background activity logs modeled on Jinky's **Live Action Feed** (live elapsed timer during runs, stage/step indicator, severity tone, expandable details, Clear, and Collapse/Expand).
-- **Features with a preview window** (such as GIF Story Maker, Jinkymark Render Studio, Vector & Textures, Designer, Gauge Studio, Font Studio): dock the live logs and execution telemetry cleanly **inside** the preview window container itself rather than spawning a separate external log drawer.
+- Every feature and workspace in JinkyGen AI MUST surface real-time, chronological background activity logs modeled on Jinky's **Live Action Feed** (live elapsed timer during runs, stage/step indicator, severity tone, expandable details, Clear, and Collapse/Expand).
+- **Features with a preview window** (such as GIF Story Maker, JinkyGen Render Studio, Vector & Textures, Designer, Gauge Studio, Font Studio): dock the live logs and execution telemetry cleanly **inside** the preview window container itself rather than spawning a separate external log drawer.
 - **Features without a preview window** (such as PC Bridge, Sensors): include a dedicated Jinky-style **Live Action Feed / Log Window** inside the workspace so background polling, hardware hooks, errors, and state changes are always visible live.
 - Never fabricate log lines or timing; log real actions, requests, responses, warnings, and errors as they happen.
 
 ## Connected creative ecosystem and shared assets
-- Treat PanelForge as a connected creative ecosystem: compatible outputs from one studio must be reusable in other studios through a shared, versioned asset contract.
+- Treat JinkyGen AI as a connected creative ecosystem: compatible outputs from one studio must be reusable in other studios through a shared, versioned asset contract.
 - Before implementing any studio hand-off, read `docs/CONNECTED_CREATIVE_ECOSYSTEM.md` and follow its asset identity, versioning, provenance, capability, conversion, dependency and recovery rules.
 - Never move, overwrite, flatten, transcode or delete a source asset silently. Preserve originals; conversions create derived assets with recorded lineage and settings.
 - Projects must pin exact asset versions. Warn before deleting/replacing referenced assets and never silently update downstream projects or regenerate them.
@@ -70,7 +70,7 @@ Always refer to the local SDXL studio exclusively as **Jinkymark Render Studio**
 - Before resuming after interruption, read the latest handover and relevant rules/specifications, then verify the repository branch and head commit.
 
 ## Applies to every AI used on this project
-- These rules apply to every AI system the user chooses to use with PanelForge: ChatGPT, Codex, other coding agents, local models/agents, cloud assistants, IDE agents, and AI services used for research, design, code, documentation, testing or review. No AI is exempt because of vendor, model, interface, hosting location or capability.
+- These rules apply to every AI system the user chooses to use with JinkyGen AI: ChatGPT, Codex, other coding agents, local models/agents, cloud assistants, IDE agents, and AI services used for research, design, code, documentation, testing or review. No AI is exempt because of vendor, model, interface, hosting location or capability.
 - Treat this file, the current roadmap, relevant specifications and `docs/WORK_SESSION_HANDOVER.md` as the project operating contract. Any AI contributing to the project must read the applicable records before acting and must leave the repository more recoverable, not less.
 - Every AI must record material suggestions before they are lost, preserve the user's exact approval/deferral/rejection, and update the handover after meaningful actions and before stopping. Do not rely on another AI, a chat transcript, hidden memory or a later agent to document the work.
 - AI agents must coordinate through Git history and the handover: verify branch/head and working-tree state before writing; inspect recent commits for concurrent changes; never overwrite another agent's work; report conflicts and reconcile them explicitly.
@@ -118,7 +118,7 @@ Always refer to the local SDXL studio exclusively as **Jinkymark Render Studio**
 - Because the user may hit free-plan token limits or switch AIs mid-task, update Section 0 **before** large multi-file edits (marking what is in progress and the exact next file/step) and **immediately after** finishing or stopping (separating **CONFIRMED (Windows)**, **VERIFIED (Linux only)**, and **NOT BUILT**).
 
 ## Live mid-task resume checkpoint (project-wide, free-plan / interruption safety, user-approved 2026-12-31)
-- Every multi-step task in ANY PanelForge feature (not just C2C) MUST maintain a live resume checkpoint at the top of `docs/WORK_SESSION_HANDOVER.md` **before** starting multi-file edits and update it immediately after each milestone or stopping point.
+- Every multi-step task in ANY JinkyGen AI feature (not just C2C) MUST maintain a live resume checkpoint at the top of `docs/WORK_SESSION_HANDOVER.md` **before** starting multi-file edits and update it immediately after each milestone or stopping point.
 - The active checkpoint must explicitly separate:
   1. **To do** (remaining items not started yet).
   2. **In progress / Last action** (exact file path, function/section being edited, and why).

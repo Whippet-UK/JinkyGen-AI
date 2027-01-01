@@ -10,7 +10,7 @@ const serverPath = path.join(root, 'server.ts');
 const base = fs.readFileSync(serverPath, 'utf8');
 if (base.trim() === 'PLACEHOLDER' || base.length < 1000 || base.includes('Temporary bootstrap')) {
   console.error('server.ts is a placeholder/bootstrap. Download the good base first:');
-  console.error('  curl -L -o server.ts https://raw.githubusercontent.com/Whippet-UK/PanelForge/' + GOOD_SERVER_SHA + '/server.ts');
+  console.error('  curl -L -o server.ts https://raw.githubusercontent.com/Whippet-UK/JinkyGen-AI/' + GOOD_SERVER_SHA + '/server.ts');
   process.exit(1);
 }
 if (alreadyPatched(base)) {

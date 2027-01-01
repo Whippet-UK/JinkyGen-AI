@@ -1,3 +1,39 @@
+## 262. Complete Remaining Rebrand: Launchers, CI Workflow, Render Studio & Filenames (v1.6.602, 2027-01-01)
+
+- **Status:** `COMPLETED & VERIFIED (Linux runtime / TypeScript / Vite / node:test)` — live Windows double-click check pending user restart.
+- **Changes implemented (in-place renames, zero folders moved):**
+  - **Renamed 5 files in place:**
+    - `Install-PanelForge.bat` → `Install-JinkyGen-AI.bat`
+    - `Start-PanelForge.bat` → `Start-JinkyGen-AI.bat`
+    - `scripts/fix-panel-forge.bat` → `scripts/fix-jinkygen-ai.bat`
+    - `.github/workflows/panelforge-validation.yml` → `.github/workflows/jinkygen-ai-validation.yml`
+    - `src/components/vector/PanelForgeRenderStudio.tsx` → `src/components/vector/JinkyGenRenderStudio.tsx`
+  - **Updated active brand names & references (42 files + `image-studio-services.ts`):**
+    - `Jinkymark Render Studio` → **`JinkyGen Render Studio`** (51 occurrences, including updating `AGENTS.md` product-naming rule).
+    - `Start-PanelForge.bat` → `Start-JinkyGen-AI.bat` (35), `Install-PanelForge.bat` → `Install-JinkyGen-AI.bat` (10), `PanelForgeRenderStudio` → `JinkyGenRenderStudio` (7), `panelforge-validation.yml` → `jinkygen-ai-validation.yml` (1), `fix-panel-forge.bat` → `fix-jinkygen-ai.bat` (1), `in the PanelForge folder` → `in the JinkyGen AI folder` (1), remaining `Jinkymark` words (6), and `SaveImage` `filename_prefix` `Jinkymark_ImageStudio` → `JinkyGen_ImageStudio`.
+  - **Kept intentionally to avoid breaking user data, platform rules, or history:** `metadata.json` (AI Studio platform lock rule forbids renaming it), `localStorage` keys (`panelforge.*`, preserves saved layouts/bookmarks/tools/chats), `PANELFORGE_*` `.env` vars (keeps existing `.env` working), internal API/bridge symbols (`window.PanelForgeJinky`, `panelforge_*`, `managedByPanelForge`), legacy display window-pin title fallbacks in `server.ts`, `logs/panelforge-debug.log`, `public/assets/aistudio/*.txt`, and historical changelog/issue/archive entries.
+- **Validation evidence:**
+  - Zero remaining active occurrences of `Jinkymark` (outside `server.ts` window-pin fallback), `Start-PanelForge`, `Install-PanelForge`, `PanelForgeRenderStudio`, `fix-panel-forge`, or `panelforge-validation`.
+  - `npx tsx --test` across 8 suites (**88/88 PASS**).
+  - `compile_applet` (Vite production build) → **PASS**; `lint_applet` (`tsc --noEmit`) → **PASS**.
+  - No dependencies added, removed, or upgraded.
+- **Next step:** User double-clicks `C:\JinkyGen AI\Start-JinkyGen-AI.bat` after pulling & renaming the GitHub repo/local folder.
+
+## 261. Rebrand Project to JinkyGen AI (`C:\JinkyGen AI` & `Whippet-UK/JinkyGen-AI`) (v1.6.601, 2027-01-01)
+
+- **Status:** `COMPLETED & VERIFIED (Linux runtime / TypeScript / Vite / node:test / Python py_compile)` — user needs to rename the local folder and GitHub repo externally.
+- **Changes implemented (no files moved):**
+  - **Root folder paths (125 files, 233 occurrences):** Updated `C:\PanelForge` (and escaped `\\` variants) → `C:\JinkyGen AI` across active source, server, tests, docs, `tools/`, `scripts/`, and all Blender 1-shot asset packs (`.py`, `.json` re-serialized safely, `manifest.json`, `README.md`). Quoted `"C:\JinkyGen AI"` in `cd /d` / copy instructions in `scripts/RESTORE_GIF_STORY_SERVICES.md` and `docs/user-guides/INSTALL.txt`.
+  - **GitHub repository URLs (15 files, 117 occurrences):** Updated `Whippet-UK/PanelForge` → `Whippet-UK/JinkyGen-AI` (GitHub does not allow spaces in repository names, so hyphenated `JinkyGen-AI` is required). Updated matching `repo` assertions in `tests/jinky-github-research.test.ts`.
+  - **App branding (`PanelForge` / `Jinkymark Studio` → `JinkyGen AI`):** Updated `index.html`, `package.json` (`"name": "jinkygen-ai"`), `README.md`, `AI_START_HERE.md`, `AGENTS.md`, `.github/workflows/panelforge-validation.yml` (`name: JinkyGen AI validation`), `Install-PanelForge.bat`, `Start-PanelForge.bat`, `scripts/restore-server.bat`, `scripts/rebuild-server.bat`, `scripts/fix-panel-forge.bat`, `scripts/audit-licenses.mjs`, `scripts/audit-local-models.mjs`, `src/App.tsx`, `server.ts`, `BridgeWorkspace.tsx`, `JinkyServiceWorkspace.tsx`, `JinkyGameProjectsSection.tsx`, `JinkyCuaPanel.tsx`, `JinkyGitRepositoryPanel.tsx`, `toolArmoryCatalog.ts`, `featureCatalog.ts`, `docs/PROJECT_OVERVIEW.md`, and active docs.
+  - **Preserved for compatibility & safety:** Left `localStorage` keys (`panelforge.*`), `.env` variable names (`PANELFORGE_*`), internal API/bridge symbols (`window.PanelForgeJinky`, `panelforge_tools`, `managedByPanelForge`), Blender object/material prefixes, legacy display window-pin title fallbacks (`"Jinkymark Studio Display"` / `"PanelForge Display"` alongside `"JinkyGen AI Display"`), `Jinkymark Render Studio` (SDXL studio rule), `metadata.json` (platform rule), launcher/workflow filenames (`Start-PanelForge.bat`, `Install-PanelForge.bat`, `panelforge-validation.yml`), Windows audit evidence snapshots (`public/assets/aistudio/*.txt`), and historical records untouched.
+- **Validation evidence:**
+  - `npx tsx --test` across 10 test suites (86 tests total): **84/86 passed** initially, fixed 4 `repo: 'PanelForge'` assertions in `tests/jinky-github-research.test.ts`, re-ran `tests/jinky-github-research.test.ts` → **10/10 PASS** (**86/86 passing**).
+  - Python validation: **49/49 `.py` files** compiled cleanly and **53/53 Blender pack `.json` files** parsed & compiled cleanly (`__pycache__` cleaned).
+  - `compile_applet` (Vite production build) → **PASS**; `lint_applet` (`tsc --noEmit`) → **PASS**.
+  - No dependencies added, removed, or upgraded.
+- **Next step for user:** Rename the GitHub repo on github.com from `Whippet-UK/PanelForge` to `Whippet-UK/JinkyGen-AI` (no spaces allowed on GitHub), rename the local folder from `C:\PanelForge` to `C:\JinkyGen AI`, and update `git remote set-url origin https://github.com/Whippet-UK/JinkyGen-AI.git` (note: this container has no `.git` remote access, so GitHub/local folder renames must be done by the user).
+
 ## 260. Tool Armory Prerequisites & Common-Fix Hints Across All 51 Tools (v1.6.600, 2027-01-01)
 
 - **Status:** `COMPLETED & VERIFIED (Linux runtime / TypeScript / Vite / node:test)` — live browser visual check pending user refresh.

@@ -65,7 +65,7 @@ PanelForge now has a conservative shared runtime lookup in `src/utils/modelLicen
 ## Additional runtime warning coverage — v1.6.117
 
 The shared warning panel now also covers:
-- **Jinkymark Render Studio:** active SD WebUI Forge checkpoint, optional refiner and enabled LoRAs.
+- **JinkyGen Render Studio:** active SD WebUI Forge checkpoint, optional refiner and enabled LoRAs.
 - **Jinky local inference:** selected GGUF model and optional vision projector (`mmproj`).
 - **Jinky Voice Sidecar:** Kokoro ONNX model, Kokoro voice pack, selected voice preset and Faster-Whisper model.
 - **Font Studio:** each catalogue or uploaded font card before activation.
@@ -100,13 +100,13 @@ Following explicit user approval on 2026-12-19, PanelForge now includes a local-
 
 - **Read-only local model & binary SHA-256 helper (`scripts/audit-local-models.mjs`, `npm run audit:models`):** zero-dependency CLI that scans explicit local folders (`models/`, `tools/`, `forge-webui/models/`, or user-passed `--dir <path>`) for `.gguf`, `.safetensors`, `.ckpt`, `.onnx`, `.bin`, `.pt`, `.pth`, `.exe`, and `.dll` files, streaming SHA-256 digests + byte sizes + `canonicalModelKey`-aligned keys without modifying files, downloading models, or scanning `C:\Gina_AI` unless explicitly requested. All discovered artefacts default to `unverified`.
 - **Unified AudioDeck live licence banner (`src/components/unifiedAudioDeck/UnifiedAudioDeckWorkspace.tsx`):** added the shared live `<ModelLicenseNotice />` to each local voice engine card on the **Engines & Resources** tab so Licensing Register entries sync immediately while keeping the per-engine `licenseWarning` text visible.
-- **Hosted Windows CI parity (`.github/workflows/panelforge-validation.yml`, `package.json`):** wired `npm run audit:licenses` plus all `12` previously unreferenced TypeScript test suites (bringing `85/85` `tests/*.test.ts` files into `package.json` and CI) so every recent Phase 23, licensing, Audio/GIF/Blender/Visual Styles test runs on hosted Windows CI.
+- **Hosted Windows CI parity (`.github/workflows/jinkygen-ai-validation.yml`, `package.json`):** wired `npm run audit:licenses` plus all `12` previously unreferenced TypeScript test suites (bringing `85/85` `tests/*.test.ts` files into `package.json` and CI) so every recent Phase 23, licensing, Audio/GIF/Blender/Visual Styles test runs on hosted Windows CI.
 
 ## Windows Host Reconciliation — Pass 3 (`v1.6.343`, 2026-12-20)
 
-Reconciled against the user's real Windows outputs from `C:\PanelForge`:
+Reconciled against the user's real Windows outputs from `C:\JinkyGen AI`:
 - `public/assets/aistudio/license-audit-windows_aa719d2e.txt` (`25` direct deps, `317` total packages; `@img/sharp-win32-x64@0.35.6` `Apache-2.0 AND LGPL-3.0-or-later`, `lightningcss`/`lightningcss-win32-x64-msvc` `MPL-2.0`).
-- `public/assets/aistudio/model-audit-windows_0cafcf6e.txt` (`7` files, `7485.04 MiB` across `C:\PanelForge\models`, `C:\PanelForge\tools`, `C:\PanelForge\forge-webui\models`).
+- `public/assets/aistudio/model-audit-windows_0cafcf6e.txt` (`7` files, `7485.04 MiB` across `C:\JinkyGen AI\models`, `C:\JinkyGen AI\tools`, `C:\JinkyGen AI\forge-webui\models`).
 - `public/assets/aistudio/forge-pip-freeze_abfa4b60.txt` (`194` packages in `forge-webui\venv`).
 
 | Local file / component | Size | Recorded SHA-256 | Reconciled status | Licence & source |
@@ -122,7 +122,7 @@ Reconciled against the user's real Windows outputs from `C:\PanelForge`:
 | **Depth-Anything v1 / v2** (Forge wheels) | — | — | **Non-commercial / Split** | `depth_anything` v1 is **`CC-BY-NC-4.0`**. `depth_anything_v2` Small (`vits`) is **`Apache-2.0`**; Base/Large/Giant are **`CC-BY-NC-4.0`**. |
 | **LibreHardwareMonitor** (telemetry) | — | — | **Weak copyleft (`MPL-2.0`)** | Retain notices; modified MPL-covered files must stay MPL-2.0 if distributed. [Repo](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor) |
 
-- **Live in-app enforcement updated:** `src/utils/modelLicensing.ts` now maps the 5 exact verified Windows artefacts above (matching both bare filename and repo-relative path without family-level inheritance; `model.pt` and `vaeapprox-sdxl.pt` stay `unverified`). `src/components/vector/PanelForgeRenderStudio.tsx` now displays a live **Non-commercial only** `<ModelLicenseNotice />` for `inswapper_128.onnx` inside the Face Swap panel (auto-expanded when Face Swap is enabled). Note: the 10-entry seeded baseline in `server/services/license-register-services.ts` is kept intact so existing register API baseline tests remain backward-compatible.
+- **Live in-app enforcement updated:** `src/utils/modelLicensing.ts` now maps the 5 exact verified Windows artefacts above (matching both bare filename and repo-relative path without family-level inheritance; `model.pt` and `vaeapprox-sdxl.pt` stay `unverified`). `src/components/vector/JinkyGenRenderStudio.tsx` now displays a live **Non-commercial only** `<ModelLicenseNotice />` for `inswapper_128.onnx` inside the Face Swap panel (auto-expanded when Face Swap is enabled). Note: the 10-entry seeded baseline in `server/services/license-register-services.ts` is kept intact so existing register API baseline tests remain backward-compatible.
 - **Still unscanned / NOT commercially cleared:** external `C:\Gina_AI\models` (no `model-audit-external.txt` supplied — Qwen/Gemma GGUFs, ACE-Step, MusicGen/AudioGen, Demucs, Bark/XTTS, Whisper), `llama-server.exe`, `RTSS`, `ffmpeg`/`ffprobe`, standalone `gif-story-maker/` manifests, Voice Sidecar Python venv, Google Fonts runtime links, and full 64-hex SHA-256 digests for the non-PresentMon local files (re-run with `node scripts\audit-local-models.mjs --json` and optionally `--dir "C:\Gina_AI\models"` if full archival hashes are desired).
 
 ## Complete Engine & Model Family Reference Matrix — `v1.6.371` (2026-12-21)

@@ -2,7 +2,7 @@
 
 All Stage 1 hero props live here in **both** Python (`.py`) and ready-to-paste Blender MCP JSON (`.json`) formats. Every prop exports its own `.glb` to:
 
-`C:\PanelForge\storage\jinky-projects\couch-to-cartel-ue59\Content\Models\`
+`C:\JinkyGen AI\storage\jinky-projects\couch-to-cartel-ue59\Content\Models\`
 
 (Falls back to your Desktop if that folder cannot be created.)
 
@@ -54,5 +54,5 @@ Open any `.json` file above, copy its full contents, paste into **Blender MCP â†
 ### 3. Direct Blender CLI / Scripting tab
 Run any `.py` directly inside Blender's Scripting workspace or from PowerShell:
 ```powershell
-blender --python "C:\PanelForge\scripts\blender_c2c_stage1\build_all_stage1_props.py"
+blender --python "C:\JinkyGen AI\scripts\blender_c2c_stage1\build_all_stage1_props.py"
 ```

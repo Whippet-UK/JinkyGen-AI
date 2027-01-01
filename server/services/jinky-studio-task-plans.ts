@@ -310,7 +310,7 @@ export function createJinkyRenderStudioTaskPlan(params: {
   }
   return {
     schemaVersion: 1 as const,
-    summary: 'Generate one prompt-only PNG image using Jinkymark Render Studio (SD WebUI Forge).',
+    summary: 'Generate one prompt-only PNG image using JinkyGen Render Studio (SD WebUI Forge).',
     nodes: [{
       id: 'render-studio-image',
       capabilityId: 'render-studio' as const,

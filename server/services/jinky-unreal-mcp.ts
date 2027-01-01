@@ -626,7 +626,7 @@ export async function scaffoldCouchToCartelUnrealProject(
     '',
     '## Free Asset Tips',
     '- Ask Jinky to search **Fab** for **free** stylized interior/villa/vehicle packs using `FabToolset`.',
-    '- Generate matching painted UI icons and crew portraits locally in **Jinkymark Render Studio (SD WebUI Forge)** and import them into `Content/UI/`.',
+    '- Generate matching painted UI icons and crew portraits locally in **JinkyGen Render Studio (SD WebUI Forge)** and import them into `Content/UI/`.',
     '',
   ].join('\n');
 

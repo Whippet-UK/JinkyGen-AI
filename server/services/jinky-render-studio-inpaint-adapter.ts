@@ -218,7 +218,7 @@ export function createJinkyRenderStudioInpaintExecutor(
     }
 
     const asset = await registerAsset(imageBytes, {
-      name: 'Jinkymark Render Studio inpaint',
+      name: 'JinkyGen Render Studio inpaint',
       originalFileName: 'render-studio-inpaint.png',
       mediaFamily: 'image',
       source: { studio: 'render-studio', jobId: node.id, operation: 'inpaint' },

@@ -198,7 +198,7 @@ export function JinkyCuaPanel() {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <div className="text-[11px] font-medium text-slate-200">Cua Driver runtime</div>
-            <div className="text-[9px] text-slate-500">Optional native desktop driver · installed separately from PanelForge's existing native CUA packages.</div>
+            <div className="text-[9px] text-slate-500">Optional native desktop driver · installed separately from JinkyGen AI's existing native CUA packages.</div>
           </div>
           <span className={`text-[10px] ${driver?.running ? 'text-emerald-300' : driver?.installed ? 'text-amber-300' : 'text-slate-500'}`}>
             {driver?.running ? 'Daemon running' : driver?.installed ? 'Installed · stopped' : driver?.supported === false ? 'Windows only' : 'Not installed'}

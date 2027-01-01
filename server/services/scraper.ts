@@ -280,7 +280,7 @@ async function getSharedBrowser(): Promise<Browser> {
   const playwright = await import('playwright-core').catch(() => null);
   if (!playwright?.chromium) {
     throw new Error(
-      'playwright-core is not installed in node_modules yet. Run npm install (or restart Start-PanelForge.bat) in the PanelForge folder.',
+      'playwright-core is not installed in node_modules yet. Run npm install (or restart Start-JinkyGen-AI.bat) in the JinkyGen AI folder.',
     );
   }
   browserLaunchPromise = playwright.chromium

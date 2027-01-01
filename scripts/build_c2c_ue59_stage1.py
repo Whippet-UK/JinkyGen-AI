@@ -2,7 +2,7 @@
 
 Run inside Unreal Engine 5.9 Editor (works inside the original project OR a "copy"):
     Tools > Execute Python Script... -> select:
-    C:\\PanelForge\\scripts\\build_c2c_ue59_stage1.py
+    C:\\JinkyGen AI\\scripts\\build_c2c_ue59_stage1.py
 
 What it builds in ONE click:
 1. Stylized PBR materials under /Game/C2C/Materials/
@@ -34,7 +34,7 @@ UI_DIR = "/Game/UI"
 HUD_NAME = "WBP_C2C_HUD"
 
 # Primary path where Blender MCP exports the 6 Stage 1 GLBs.
-PRIMARY_GLB_DIR = r"C:\PanelForge\storage\jinky-projects\couch-to-cartel-ue59\Content\Models"
+PRIMARY_GLB_DIR = r"C:\JinkyGen AI\storage\jinky-projects\couch-to-cartel-ue59\Content\Models"
 
 FLOOR_Z = 10.0  # Top surface of Floor_Hardwood (center Z=0, thickness=20cm)
 RUG_Z = 13.0    # Top surface of Area_Rug (center Z=11.5, thickness=3cm)
