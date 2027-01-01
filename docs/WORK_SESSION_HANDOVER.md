@@ -1,3 +1,31 @@
+## 260. Tool Armory Prerequisites & Common-Fix Hints Across All 51 Tools (v1.6.600, 2027-01-01)
+
+- **Status:** `COMPLETED & VERIFIED (Linux runtime / TypeScript / Vite / node:test)` — live browser visual check pending user refresh.
+- **User request:** Ensure hidden prerequisites like enabling Google Cloud APIs (and similar must-know setup checks) are included inside step-by-step setup info across all tools.
+- **Changes implemented:**
+  - `src/data/toolArmoryCatalog.ts`: Added `gotchas: string[]` to `ToolArmoryEntry` and updated all **51 Tool Armory entries** with explicit prerequisites, API-enablement toggles, OAuth consent checkbox reminders, `.env` restart reminders, vendor-specific traps (Notion `... -> Connections`, Airtable base selection, Slack `/invite` + reinstall, Discord Message Content Intent, Dropbox 4-hour tokens, OpenWeather 2-hour activation delay, Spotify Development Mode allowlist, PayPal/Square/Stripe Sandbox vs Live, Hugging Face gated licence acceptance, loopback-only MCP URL blocking), and local port/flag/VRAM notes.
+  - `src/components/jinky/JinkyToolArmoryModal.tsx`: Rendered an amber **"Important checks & common fixes"** section directly beneath Step-by-step setup (and toned the security note card below it to slate/sky for clearer hierarchy).
+  - `src/data/featureCatalog.ts`: Synced `jinky-tool-armory` and `jinky-google-workspace` Help Drawer entries with the new `Important checks & common fixes` list, dynamic `Enable API` links, and Google Cloud API enablement prerequisites.
+  - `docs/project/PROJECT_FEATURE_CATALOG.md`: Added `v1.6.600` entry summarizing the new setup hints and `v1.6.598`–`v1.6.599` Google Workspace diagnostic links.
+  - `tests/tool-armory.test.ts`: Asserted every entry has `gotchas.length >= 1` (each > 15 chars) and every `google-oauth` entry mentions both `enable` and `checkbox`.
+- **Validation evidence:**
+  - `npx tsx --test tests/tool-armory.test.ts tests/google-workspace-api.test.ts` → **PASS (8/8)**
+  - `compile_applet` (Vite production build) → **PASS**
+  - `lint_applet` (`tsc --noEmit`) → **PASS**
+  - No dependencies added, removed, or upgraded.
+- **Next step:** User refreshes **Jinky → Tools** to browse the updated step-by-step guides & **Important checks & common fixes**, and enables Gmail/Drive APIs on Google Cloud project `54791147957` (if not already enabled) before refreshing **Jinky → Workspace**.
+
+## 259. Google Workspace API-Disabled Error Link & Empty-State Fix (v1.6.599, 2027-01-01)
+
+- **Status:** `COMPLETED & VERIFIED (Linux runtime / TypeScript / Vite / node:test)` — awaiting user enabling Gmail & Drive APIs in Google Cloud Console project `54791147957`.
+- **Evidence from user report:** `v1.6.598` diagnostics revealed Google rejected Gmail with `accessNotConfigured` on Cloud project **`54791147957`** (distinct from `firebase-applet-config.json`'s `176654445906` / `gen-lang-client-0953933539`, which is not in the repo). Also noticed the misleading `"No recent Gmail messages found."` / `"No Google Drive files found."` empty states rendered underneath the API error banner.
+- **Changes implemented:**
+  - `src/utils/googleWorkspaceApi.ts`: Removed hardcoded `gen-lang-client-0953933539` from `formatWorkspaceErrorInfo()`; added `extractSafeGoogleConsoleUrl()` and dynamic `projectRef` extraction returning `actionUrl` / `actionLabel`.
+  - `src/components/jinky/JinkyWorkspaceTabs.tsx` & `src/components/jinky/JinkyGoogleCalendarPanel.tsx`: Added clickable **Enable Gmail API** / **Enable Google Drive API** links inside `403` error banners and suppressed empty-state boxes whenever an error is present across all three tabs.
+  - `tests/google-workspace-api.test.ts`: Asserted dynamic extraction of project `54791147957` and `actionUrl` without hardcoding `gen-lang-client-0953933539`.
+- **Validation evidence:** `npx tsx --test tests/google-workspace-api.test.ts` PASS (3/3), `compile_applet` PASS, `lint_applet` (`tsc --noEmit`) PASS.
+- **Next step:** User enables **Gmail API** and **Google Drive API** on project **`54791147957`** (or checks why their OAuth client belongs to `54791147957`), waits ~1–3 minutes, and clicks **Refresh** in **Jinky → Workspace**.
+
 ## 258. Google Workspace Gmail & Drive 403 Fix / Diagnostics (v1.6.598, 2027-01-01)
 
 - **Status:** `ATTEMPTED FIX — VERIFIED (Linux runtime / TypeScript / Vite / node:test)` — live user re-consent check pending.

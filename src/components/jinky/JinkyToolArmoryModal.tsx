@@ -688,8 +688,22 @@ export const JinkyToolArmoryModal: React.FC<JinkyToolArmoryModalProps> = ({
                     </ol>
                   </div>
 
-                  <div className="flex items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-500/5 p-3 text-[11px] leading-relaxed text-amber-100/90">
-                    <ShieldAlert className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-400" />
+                  {selectedTool.gotchas.length > 0 && (
+                    <div className="space-y-2">
+                      <h4 className="text-[11px] font-semibold tracking-wider text-amber-300 uppercase">Important checks &amp; common fixes</h4>
+                      <ul className="space-y-1.5 text-[11px] leading-relaxed text-slate-200">
+                        {selectedTool.gotchas.map((item, index) => (
+                          <li key={index} className="flex gap-2 rounded-lg border border-amber-500/25 bg-amber-500/[0.05] p-2.5">
+                            <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-amber-400" />
+                            <span>{item}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+
+                  <div className="flex items-start gap-2 rounded-lg border border-slate-700/80 bg-[#11151D] p-3 text-[11px] leading-relaxed text-slate-300">
+                    <ShieldAlert className="mt-0.5 h-3.5 w-3.5 shrink-0 text-sky-400" />
                     <span>{selectedTool.securityNote}</span>
                   </div>
                 </div>

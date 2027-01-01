@@ -170,15 +170,30 @@ export const JinkyGmailTab: React.FC<GmailTabProps> = ({
               Google returned: {errorInfo.detail}
             </div>
           )}
-          {errorInfo.canReapprove && onReapprove && (
-            <button
-              type="button"
-              onClick={() => void onReapprove()}
-              disabled={isReapproving}
-              className="rounded border border-amber-400/60 bg-amber-500/15 px-2.5 py-1 text-[11px] font-medium text-amber-100 hover:bg-amber-500/25 disabled:opacity-50 cursor-pointer"
-            >
-              {isReapproving ? 'Opening Google consent…' : 'Re-approve permissions'}
-            </button>
+          {(errorInfo.actionUrl || (errorInfo.canReapprove && onReapprove)) && (
+            <div className="flex flex-wrap gap-2">
+              {errorInfo.actionUrl && (
+                <a
+                  href={errorInfo.actionUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 rounded border border-sky-400/60 bg-sky-500/15 px-2.5 py-1 text-[11px] font-medium text-sky-100 hover:bg-sky-500/25"
+                >
+                  <ExternalLink className="h-3 w-3" />
+                  <span>{errorInfo.actionLabel ?? 'Open Google Cloud Console'}</span>
+                </a>
+              )}
+              {errorInfo.canReapprove && onReapprove && (
+                <button
+                  type="button"
+                  onClick={() => void onReapprove()}
+                  disabled={isReapproving}
+                  className="rounded border border-amber-400/60 bg-amber-500/15 px-2.5 py-1 text-[11px] font-medium text-amber-100 hover:bg-amber-500/25 disabled:opacity-50 cursor-pointer"
+                >
+                  {isReapproving ? 'Opening Google consent…' : 'Re-approve permissions'}
+                </button>
+              )}
+            </div>
           )}
         </div>
       )}
@@ -248,7 +263,7 @@ export const JinkyGmailTab: React.FC<GmailTabProps> = ({
             <div key={i} className="h-14 animate-pulse rounded border border-slate-800 bg-[#090C12]" />
           ))}
         </div>
-      ) : messages.length === 0 ? (
+      ) : errorInfo ? null : messages.length === 0 ? (
         <div className="rounded border border-slate-800 bg-[#090C12] px-4 py-6 text-center text-xs text-slate-400">
           {query.trim() ? `No emails matched "${query.trim()}".` : 'No recent Gmail messages found.'}
         </div>
@@ -377,15 +392,30 @@ export const JinkyDriveTab: React.FC<DriveTabProps> = ({
               Google returned: {errorInfo.detail}
             </div>
           )}
-          {errorInfo.canReapprove && onReapprove && (
-            <button
-              type="button"
-              onClick={() => void onReapprove()}
-              disabled={isReapproving}
-              className="rounded border border-amber-400/60 bg-amber-500/15 px-2.5 py-1 text-[11px] font-medium text-amber-100 hover:bg-amber-500/25 disabled:opacity-50 cursor-pointer"
-            >
-              {isReapproving ? 'Opening Google consent…' : 'Re-approve permissions'}
-            </button>
+          {(errorInfo.actionUrl || (errorInfo.canReapprove && onReapprove)) && (
+            <div className="flex flex-wrap gap-2">
+              {errorInfo.actionUrl && (
+                <a
+                  href={errorInfo.actionUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 rounded border border-sky-400/60 bg-sky-500/15 px-2.5 py-1 text-[11px] font-medium text-sky-100 hover:bg-sky-500/25"
+                >
+                  <ExternalLink className="h-3 w-3" />
+                  <span>{errorInfo.actionLabel ?? 'Open Google Cloud Console'}</span>
+                </a>
+              )}
+              {errorInfo.canReapprove && onReapprove && (
+                <button
+                  type="button"
+                  onClick={() => void onReapprove()}
+                  disabled={isReapproving}
+                  className="rounded border border-amber-400/60 bg-amber-500/15 px-2.5 py-1 text-[11px] font-medium text-amber-100 hover:bg-amber-500/25 disabled:opacity-50 cursor-pointer"
+                >
+                  {isReapproving ? 'Opening Google consent…' : 'Re-approve permissions'}
+                </button>
+              )}
+            </div>
           )}
         </div>
       )}
@@ -396,7 +426,7 @@ export const JinkyDriveTab: React.FC<DriveTabProps> = ({
             <div key={i} className="h-12 animate-pulse rounded border border-slate-800 bg-[#090C12]" />
           ))}
         </div>
-      ) : files.length === 0 ? (
+      ) : errorInfo ? null : files.length === 0 ? (
         <div className="rounded border border-slate-800 bg-[#090C12] px-4 py-6 text-center text-xs text-slate-400">
           {query.trim() ? `No Drive files matched "${query.trim()}".` : 'No Google Drive files found.'}
         </div>

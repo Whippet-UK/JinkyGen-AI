@@ -1,3 +1,25 @@
+## v1.6.600 — 2027-01-01 — Tool Armory prerequisites & common-fix hints across all 51 tools
+
+- **Goal:** Surface hidden setup prerequisites (such as enabling Google Cloud APIs, checking consent boxes, restarting after `.env` changes, and vendor/local gotchas) directly inside every tool's setup guide so users don't hit avoidable failures.
+- **Changes:**
+  - `src/data/toolArmoryCatalog.ts`: Added `gotchas: string[]` to `ToolArmoryEntry` and enriched all 51 entries in both `setupSteps` and `gotchas` (including Google APIs, local studios/bridges, Notion, Airtable, Slack, Discord, Dropbox, OpenWeather, Spotify, PayPal/Square/Stripe, Hugging Face, and loopback-only MCP URL rules).
+  - `src/components/jinky/JinkyToolArmoryModal.tsx`: Displayed an amber **Important checks & common fixes** card right beneath Step-by-step setup and softened the security note below it for visual distinction.
+  - `src/data/featureCatalog.ts` & `docs/project/PROJECT_FEATURE_CATALOG.md`: Synced in-app Help Drawer and feature catalogue with the new `Important checks & common fixes` hints and `v1.6.598`–`v1.6.599` Google Workspace dynamic `Enable API` links.
+  - `tests/tool-armory.test.ts`: Enforced non-empty `gotchas` on all 51 tools and `enable` + `checkbox` coverage on all `google-oauth` entries.
+- **Affected files:** `src/data/toolArmoryCatalog.ts`, `src/components/jinky/JinkyToolArmoryModal.tsx`, `src/data/featureCatalog.ts`, `tests/tool-armory.test.ts`, `docs/project/PROJECT_FEATURE_CATALOG.md`, `docs/WORK_SESSION_HANDOVER.md`, `docs/project/PROJECT_CHANGELOG.md`, `docs/project/PHASE_DELIVERY_LOG.md`, `docs/history/INDEX.md`.
+- **Dependencies:** No dependencies added, removed, or upgraded.
+- **Validation:** `npx tsx --test tests/tool-armory.test.ts tests/google-workspace-api.test.ts` PASS (8/8), `compile_applet` PASS, `lint_applet` (`tsc --noEmit`) PASS.
+
+## v1.6.599 — 2027-01-01 — Dynamic Google Cloud project/enable links & hide empty states on error
+
+- **Finding:** The live `403` diagnostic from `v1.6.598` revealed Google's access token hit project **`54791147957`** (not `firebase-applet-config.json`'s `176654445906` / `gen-lang-client-0953933539`), where Gmail API is disabled. Also, empty states (`No recent Gmail messages found.` / `No Google Drive files found.`) rendered beneath error banners.
+- **Fix:**
+  - `src/utils/googleWorkspaceApi.ts`: Removed hardcoded `gen-lang-client-0953933539`; parsed the real project number and validated Google Cloud Console enable URL dynamically into `WorkspaceErrorInfo.actionUrl` / `actionLabel`.
+  - `src/components/jinky/JinkyWorkspaceTabs.tsx` & `src/components/jinky/JinkyGoogleCalendarPanel.tsx`: Rendered clickable **Enable Gmail API** / **Enable Google Drive API** links inside `403` banners and suppressed empty-state cards when errors exist on Calendar, Gmail, or Drive.
+  - `tests/google-workspace-api.test.ts`: Verified dynamic extraction for `54791147957` and its console URL.
+- **Dependencies:** No dependencies added, removed, or upgraded.
+- **Validation:** `tests/google-workspace-api.test.ts` PASS (3/3), `compile_applet` PASS, `lint_applet` (`tsc --noEmit`) PASS.
+
 ## v1.6.598 — 2027-01-01 — Google Workspace Gmail & Drive 403 consent refresh & error diagnostics
 
 - **Cause:** `googleCalendarAuth.ts` did not force `prompt: 'consent'` / `include_granted_scopes: 'true'` when signing in after Gmail/Drive scopes were added, and `JinkyWorkspaceTabs.tsx` hid Google's actual HTTP `403` error reason behind a generic message.

@@ -694,7 +694,7 @@ export const JinkyGoogleCalendarPanel: React.FC<JinkyGoogleCalendarPanelProps> =
                 />
               ))}
             </div>
-          ) : events.length === 0 ? (
+          ) : error ? null : events.length === 0 ? (
             <div className="rounded border border-slate-800 bg-[#090C12] px-4 py-6 text-center text-xs text-slate-400">
               {searchQuery.trim()
                 ? `No events matched "${searchQuery.trim()}" in the next ${daysAhead} days.`

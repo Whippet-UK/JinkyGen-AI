@@ -1,3 +1,9 @@
+## Tool Armory prerequisites & Google Workspace setup hints — v1.6.600 (2027-01-01)
+
+- **Important checks & common fixes (`src/data/toolArmoryCatalog.ts`, `src/components/jinky/JinkyToolArmoryModal.tsx`):** Added a structured `gotchas` list rendered directly beneath Step-by-step setup for all **51 Tool Armory entries**. Highlights hidden prerequisites that commonly block first-time setup—including enabling Google Cloud APIs (Gmail, Calendar, Drive, Sheets, Docs), checking every OAuth consent checkbox, restarting PanelForge after `.env` edits, vendor-specific traps (Notion page `... -> Connections`, Airtable base selection, Slack `/invite` + reinstall, Discord Message Content Intent, Dropbox 4-hour tokens, OpenWeather 2-hour activation delay, Spotify Development Mode allowlist, PayPal/Square/Stripe Sandbox vs Live, Hugging Face gated licence acceptance, loopback-only MCP URL restrictions), and local port/flag/VRAM notes.
+- **Google Workspace diagnostics (`v1.6.598`–`v1.6.599`):** Forced `prompt: 'consent'` + `include_granted_scopes: 'true'` with a one-click **Re-approve permissions** button, dynamically parsed the real Google Cloud project number and validated **Enable API** console links from `403 accessNotConfigured` responses, and hid misleading empty-state messages whenever an error banner is shown across Calendar, Gmail, and Drive.
+- **Help sync:** Updated `jinky-tool-armory` and `jinky-google-workspace` in `src/data/featureCatalog.ts` to match.
+
 ## Tool Armory database & setup hub — v1.6.597 (2026-12-31)
 
 - **Workspace location:** Jinky toolbar → **Tools** (`src/components/jinky/JinkyToolArmoryModal.tsx`, `src/data/toolArmoryCatalog.ts`).

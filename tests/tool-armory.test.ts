@@ -65,13 +65,22 @@ test('Tool Armory catalog has unique IDs, all 25 screenshot tools, and core Pane
   }
 });
 
-test('Every Tool Armory entry includes step-by-step setup instructions and a security note', () => {
+test('Every Tool Armory entry includes step-by-step setup instructions, gotchas, and a security note', () => {
   for (const entry of TOOL_ARMORY_ENTRIES) {
     assert.ok(entry.name.trim().length > 0, `${entry.id} missing name`);
     assert.ok(entry.shortDescription.trim().length > 0, `${entry.id} missing shortDescription`);
     assert.ok(entry.setupSteps.length >= 3, `${entry.id} should have at least 3 explicit setup steps`);
     for (const step of entry.setupSteps) {
       assert.ok(step.trim().length > 10, `${entry.id} has an overly brief setup step: "${step}"`);
+    }
+    assert.ok(entry.gotchas.length >= 1, `${entry.id} must include at least 1 gotcha / common-fix hint`);
+    if (entry.authKind === 'google-oauth') {
+      const joined = `${entry.setupSteps.join(' ')} ${entry.gotchas.join(' ')}`.toLowerCase();
+      assert.ok(joined.includes('enable'), `${entry.id} must instruct user to enable the Google Cloud API`);
+      assert.ok(joined.includes('checkbox'), `${entry.id} must remind user to tick consent checkboxes`);
+    }
+    for (const gotcha of entry.gotchas) {
+      assert.ok(gotcha.trim().length > 15, `${entry.id} has an overly brief gotcha: "${gotcha}"`);
     }
     assert.ok(entry.securityNote.trim().length > 10, `${entry.id} missing meaningful securityNote`);
   }

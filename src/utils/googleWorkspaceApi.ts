@@ -16,6 +16,25 @@ export interface WorkspaceErrorInfo {
   message: string;
   detail?: string;
   canReapprove: boolean;
+  actionUrl?: string;
+  actionLabel?: string;
+}
+
+function extractSafeGoogleConsoleUrl(text: string): string | undefined {
+  const match = text.match(/https:\/\/console\.(?:developers|cloud)\.google\.com\/[^\s'")]+/i);
+  if (!match) return undefined;
+  try {
+    const parsed = new URL(match[0]);
+    if (
+      parsed.protocol === 'https:' &&
+      (parsed.hostname === 'console.developers.google.com' || parsed.hostname === 'console.cloud.google.com')
+    ) {
+      return parsed.toString();
+    }
+  } catch {
+    return undefined;
+  }
+  return undefined;
 }
 
 export function formatWorkspaceErrorInfo(
@@ -45,10 +64,17 @@ export function formatWorkspaceErrorInfo(
     combined.includes('is disabled');
   if (isApiDisabled) {
     const apiName = service === 'gmail' ? 'Gmail API' : 'Google Drive API';
+    const projectMatch = (err.message ?? '').match(/project\s+([a-z0-9-]+)/i);
+    const projectRef = projectMatch?.[1];
+    const actionUrl = extractSafeGoogleConsoleUrl(err.message ?? '');
     return {
-      message: `${apiName} is disabled in your Google Cloud project. Enable ${apiName} in Google Cloud Console for project gen-lang-client-0953933539, wait a minute, and try again.`,
+      message: projectRef
+        ? `${apiName} is disabled in Google Cloud project ${projectRef}. Enable ${apiName}, wait a few minutes for propagation, and click Refresh.`
+        : `${apiName} is disabled in the Google Cloud project linked to your sign-in. Enable ${apiName}, wait a few minutes, and click Refresh.`,
       detail: err.message,
       canReapprove: false,
+      actionUrl,
+      actionLabel: actionUrl ? `Enable ${apiName}` : undefined,
     };
   }
 

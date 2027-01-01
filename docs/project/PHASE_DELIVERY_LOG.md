@@ -1,3 +1,15 @@
+## v1.6.600 — Tool Armory Prerequisites & Common-Fix Hints (2027-01-01)
+
+- Added `gotchas` (**Important checks & common fixes**) and enriched `setupSteps` across all 51 Tool Armory tools covering API enablement, OAuth consent checkboxes, `.env` restarts, vendor traps, loopback-only MCP limits, and local port/flag/VRAM notes; synced Help Drawer and `PROJECT_FEATURE_CATALOG.md` and strengthened `tests/tool-armory.test.ts`.
+- **Affected files (local pending batch):** `src/data/toolArmoryCatalog.ts`, `src/components/jinky/JinkyToolArmoryModal.tsx`, `src/data/featureCatalog.ts`, `tests/tool-armory.test.ts`, `docs/project/PROJECT_FEATURE_CATALOG.md`, `docs/WORK_SESSION_HANDOVER.md`, `docs/project/PROJECT_CHANGELOG.md`, `docs/project/PHASE_DELIVERY_LOG.md`, `docs/history/INDEX.md`.
+- **Validation:** `tests/tool-armory.test.ts` + `tests/google-workspace-api.test.ts` PASS (8/8), `compile_applet` PASS, `lint_applet` PASS. No dependencies changed.
+
+## v1.6.599 — Dynamic Google Cloud Enable Links & Empty-State Fix (2027-01-01)
+
+- Removed hardcoded `gen-lang-client-0953933539` from `formatWorkspaceErrorInfo()`, extracted Google's real project number (`54791147957`) and validated console enable URL dynamically, added clickable **Enable API** buttons, and hid empty-state boxes on errors across Calendar/Gmail/Drive.
+- **Affected files (local pending batch):** `src/utils/googleWorkspaceApi.ts`, `src/components/jinky/JinkyWorkspaceTabs.tsx`, `src/components/jinky/JinkyGoogleCalendarPanel.tsx`, `tests/google-workspace-api.test.ts`, `docs/WORK_SESSION_HANDOVER.md`, `docs/project/PROJECT_CHANGELOG.md`, `docs/project/PHASE_DELIVERY_LOG.md`, `docs/project/PROJECT_ISSUES_AND_FIXES.md`, `docs/history/INDEX.md`.
+- **Validation:** `tests/google-workspace-api.test.ts` PASS (3/3), `compile_applet` PASS, `lint_applet` PASS. No dependencies changed.
+
 ## v1.6.598 — Google Workspace Gmail & Drive 403 Fix / Diagnostics (2027-01-01)
 
 - Forced Google consent (`prompt: 'consent'`, `include_granted_scopes: 'true'`), added one-click **Re-approve permissions** button (`forceConsent: true`), auto-reloaded Gmail/Drive tabs on token refresh, and surfaced Google's actual HTTP `403` reason/message (`accessNotConfigured` vs missing scopes).

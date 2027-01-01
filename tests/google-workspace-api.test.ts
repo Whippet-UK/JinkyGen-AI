@@ -99,7 +99,7 @@ test('Gmail and Drive API helpers send Bearer auth headers and throw typed 401 e
     // Verify 403 reason extraction for disabled API vs missing scope.
     globalThis.fetch = (async () => new Response(JSON.stringify({
       error: {
-        message: 'Gmail API has not been used in project 176654445906 before or it is disabled.',
+        message: 'Gmail API has not been used in project 54791147957 before or it is disabled. Enable it by visiting https://console.developers.google.com/apis/api/gmail.googleapis.com/overview?project=54791147957 then retry.',
         errors: [{ reason: 'accessNotConfigured' }],
       },
     }), { status: 403 })) as typeof fetch;
@@ -108,7 +108,14 @@ test('Gmail and Drive API helpers send Bearer auth headers and throw typed 401 e
       (err: unknown) => {
         if (!(err instanceof GoogleWorkspaceApiError)) return false;
         const info = formatWorkspaceErrorInfo('gmail', err, 'fallback');
-        return err.status === 403 && err.reason === 'accessNotConfigured' && !info.canReapprove && info.message.includes('Gmail API is disabled');
+        return (
+          err.status === 403 &&
+          err.reason === 'accessNotConfigured' &&
+          !info.canReapprove &&
+          info.message.includes('project 54791147957') &&
+          !info.message.includes('gen-lang-client-0953933539') &&
+          info.actionUrl === 'https://console.developers.google.com/apis/api/gmail.googleapis.com/overview?project=54791147957'
+        );
       },
     );
 
