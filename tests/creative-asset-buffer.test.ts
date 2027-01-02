@@ -313,3 +313,47 @@ test('dependency-checked removal blocks referenced assets and preserves source f
     await fs.rm(root, { recursive: true, force: true });
   }
 });
+
+test('dependency scan ignores jinky-projects subdirectories missing project.json', async () => {
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'panelforge-creative-assets-enoent-'));
+  const previous = {
+    registry: process.env.PANELFORGE_CREATIVE_ASSETS_DIR,
+    deck: process.env.UNIFIED_AUDIO_DECK_PROJECTS_DIR,
+    stream: process.env.PANELFORGE_STREAM_INJECT_DIR,
+    jinky: process.env.JINKY_PROJECTS_DIR,
+    jobs: process.env.JINKY_TASK_HISTORY_DIR,
+  };
+  const jinkyDir = path.join(root, 'jinky-projects');
+  process.env.PANELFORGE_CREATIVE_ASSETS_DIR = path.join(root, 'registry');
+  process.env.UNIFIED_AUDIO_DECK_PROJECTS_DIR = path.join(root, 'audio-deck');
+  process.env.PANELFORGE_STREAM_INJECT_DIR = path.join(root, 'stream-inject');
+  process.env.JINKY_PROJECTS_DIR = jinkyDir;
+  process.env.JINKY_TASK_HISTORY_DIR = path.join(root, 'jinky-jobs');
+  const srv = await startTempAssetServer(true);
+  try {
+    // Mimic a UE/game project folder that has no Jinky project.json file
+    await fs.mkdir(path.join(jinkyDir, 'cartellife3d'), { recursive: true });
+    const asset = await registerCreativeAssetBuffer(Buffer.concat([pngHeader, Buffer.from('delete-with-ue-dir')]), {
+      name: 'Unreferenced asset',
+      mediaFamily: 'image',
+      source: { studio: 'image-studio' },
+      origin: 'generated',
+    });
+
+    const removed = await fetch(`${srv.baseUrl}/api/creative-assets/delete-batch`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ items: [{ assetId: asset.assetId, version: asset.version }] }),
+    });
+    assert.equal(removed.status, 200);
+    assert.equal((await removed.json() as { removed: number }).removed, 1);
+  } finally {
+    await srv.close();
+    if (previous.registry === undefined) delete process.env.PANELFORGE_CREATIVE_ASSETS_DIR; else process.env.PANELFORGE_CREATIVE_ASSETS_DIR = previous.registry;
+    if (previous.deck === undefined) delete process.env.UNIFIED_AUDIO_DECK_PROJECTS_DIR; else process.env.UNIFIED_AUDIO_DECK_PROJECTS_DIR = previous.deck;
+    if (previous.stream === undefined) delete process.env.PANELFORGE_STREAM_INJECT_DIR; else process.env.PANELFORGE_STREAM_INJECT_DIR = previous.stream;
+    if (previous.jinky === undefined) delete process.env.JINKY_PROJECTS_DIR; else process.env.JINKY_PROJECTS_DIR = previous.jinky;
+    if (previous.jobs === undefined) delete process.env.JINKY_TASK_HISTORY_DIR; else process.env.JINKY_TASK_HISTORY_DIR = previous.jobs;
+    await fs.rm(root, { recursive: true, force: true });
+  }
+});

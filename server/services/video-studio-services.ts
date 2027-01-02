@@ -64,7 +64,7 @@ export interface AdaptWorkflowOptions {
 const DEFAULT_OUTPUT_DIR = path.resolve(process.cwd(), 'storage', 'video-studio', 'outputs');
 
 function resolveOutputDir(): string {
-  const override = process.env.PANELFORGE_VIDEO_STUDIO_DIR?.trim();
+  const override = (process.env.JINKYGEN_VIDEO_STUDIO_DIR || process.env.PANELFORGE_VIDEO_STUDIO_DIR)?.trim();
   return override ? path.resolve(override) : DEFAULT_OUTPUT_DIR;
 }
 

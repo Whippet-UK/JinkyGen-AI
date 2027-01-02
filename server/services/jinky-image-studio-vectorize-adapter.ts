@@ -26,7 +26,7 @@ function isPlainRecord(value: unknown): value is Record<string, unknown> {
 }
 
 function resolveDefaultOutputDir(): string {
-  const configured = (process.env.PANELFORGE_VECTORIZE_DIR || '').trim();
+  const configured = (process.env.JINKYGEN_VECTORIZE_DIR || process.env.PANELFORGE_VECTORIZE_DIR || '').trim();
   if (configured) return path.resolve(configured);
   return path.resolve(process.cwd(), 'data', 'vectorized-svgs');
 }

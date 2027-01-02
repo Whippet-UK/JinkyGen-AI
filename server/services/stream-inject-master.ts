@@ -548,7 +548,11 @@ const assemblyJobs: MasterAssemblyJob[] = [];
 const activeAssemblyProcs = new Map<string, ChildProcess>();
 
 function assembliesDir(): string {
-  const base = path.resolve(process.env.PANELFORGE_STREAM_INJECT_DIR || path.join(__dirname, 'storage', 'stream-inject'));
+  const base = path.resolve(
+    process.env.JINKYGEN_STREAM_INJECT_DIR ||
+      process.env.PANELFORGE_STREAM_INJECT_DIR ||
+      path.join(__dirname, 'storage', 'stream-inject'),
+  );
   return path.join(base, 'assemblies');
 }
 

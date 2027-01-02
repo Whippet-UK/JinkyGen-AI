@@ -77,9 +77,9 @@ export const ImageInputDeck: React.FC<ImageInputDeckProps> = ({
   };
 
   const handleRunDescribe = async () => {
-    const src = describeSource || activeGeneratedUrl;
+    const src = describeSource;
     if (!src) {
-      setDescribeError('Upload an image or generate an image first.');
+      setDescribeError('Upload an image or click "Use Active Render" first.');
       return;
     }
     setDescribeBusy(true);
@@ -455,7 +455,7 @@ export const ImageInputDeck: React.FC<ImageInputDeckProps> = ({
 
             <button
               type="button"
-              disabled={describeBusy || !(describeSource || activeGeneratedUrl)}
+              disabled={describeBusy || !describeSource}
               onClick={handleRunDescribe}
               className="inline-flex items-center gap-1.5 rounded-lg bg-red-600 hover:bg-red-500 disabled:opacity-45 px-3.5 py-1.5 text-xs font-semibold text-white cursor-pointer"
             >
@@ -510,16 +510,18 @@ export const ImageInputDeck: React.FC<ImageInputDeckProps> = ({
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-[160px_1fr] gap-3 items-start">
-            <div className="h-36 w-full overflow-hidden rounded-lg border border-slate-800 bg-[#0A0C10] flex items-center justify-center">
-              {describeSource || activeGeneratedUrl ? (
+            <div className="h-36 w-full overflow-hidden rounded-lg border border-slate-800 bg-[#0A0C10] flex items-center justify-center p-2 text-center">
+              {describeSource ? (
                 <img
-                  src={describeSource || activeGeneratedUrl || ''}
+                  src={describeSource}
                   alt="Vision describe source"
                   referrerPolicy="no-referrer"
                   className="h-full w-full object-contain"
                 />
               ) : (
-                <span className="text-xs text-slate-500">No image</span>
+                <span className="text-[11px] text-slate-500">
+                  No image selected. Upload an image or click &ldquo;Use Active Render&rdquo;.
+                </span>
               )}
             </div>
             <div className="space-y-2">

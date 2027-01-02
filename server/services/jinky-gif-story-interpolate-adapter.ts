@@ -38,7 +38,7 @@ function resolveFfprobeBin(): string {
 }
 
 function resolveDefaultOutputDir(): string {
-  const configured = (process.env.PANELFORGE_GIF_INTERPOLATE_DIR || '').trim();
+  const configured = (process.env.JINKYGEN_GIF_INTERPOLATE_DIR || process.env.PANELFORGE_GIF_INTERPOLATE_DIR || '').trim();
   if (configured) return path.resolve(configured);
   return path.resolve(process.cwd(), 'gif-story-maker', 'storage', 'exports');
 }

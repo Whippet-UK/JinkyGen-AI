@@ -129,8 +129,10 @@ test('planCreativeRequest, task plan builder, and DAG orchestrator route SVG vec
 
 test('createJinkyImageStudioVectorizeExecutor registers derived SVG asset with lineage, inherited licence, and zero leaked paths', async () => {
   const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'panelforge-vec-'));
-  const prevRoot = process.env.PANELFORGE_CREATIVE_ASSET_ROOT;
-  process.env.PANELFORGE_CREATIVE_ASSET_ROOT = path.join(tempRoot, 'registry');
+  const prevAssetsDir = process.env.JINKYGEN_CREATIVE_ASSETS_DIR;
+  const prevLegacyAssetsDir = process.env.PANELFORGE_CREATIVE_ASSETS_DIR;
+  process.env.JINKYGEN_CREATIVE_ASSETS_DIR = path.join(tempRoot, 'registry');
+  delete process.env.PANELFORGE_CREATIVE_ASSETS_DIR;
 
   try {
     const srcDir = path.join(tempRoot, 'src');
@@ -195,8 +197,10 @@ test('createJinkyImageStudioVectorizeExecutor registers derived SVG asset with l
     assert.match(savedSvg, /<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg"/);
     assert.match(savedSvg, /fill-rule="evenodd"/);
   } finally {
-    if (prevRoot === undefined) delete process.env.PANELFORGE_CREATIVE_ASSET_ROOT;
-    else process.env.PANELFORGE_CREATIVE_ASSET_ROOT = prevRoot;
+    if (prevAssetsDir === undefined) delete process.env.JINKYGEN_CREATIVE_ASSETS_DIR;
+    else process.env.JINKYGEN_CREATIVE_ASSETS_DIR = prevAssetsDir;
+    if (prevLegacyAssetsDir === undefined) delete process.env.PANELFORGE_CREATIVE_ASSETS_DIR;
+    else process.env.PANELFORGE_CREATIVE_ASSETS_DIR = prevLegacyAssetsDir;
     await fs.rm(tempRoot, { recursive: true, force: true });
   }
 });

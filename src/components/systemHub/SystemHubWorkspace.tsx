@@ -627,7 +627,7 @@ export function SystemHubWorkspace({
               <div className="pt-2">
                 <a
                   href="/api/debug/support-bundle"
-                  download="panelforge-support-bundle.json"
+                  download="jinkygen-support-bundle.json"
                   className="inline-flex items-center gap-1.5 rounded-md border border-slate-700 bg-[#0A0C10] px-3 py-1.5 text-xs font-medium text-slate-200 hover:bg-slate-800"
                 >
                   <Download className="h-3.5 w-3.5" />

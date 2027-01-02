@@ -84,7 +84,13 @@ const NODE_LABELS: Record<string, string> = {
   ControlNetLoader: 'Loading ControlNet',
   ControlNetApplyAdvanced: 'Applying ControlNet guidance',
   IPAdapterUnifiedLoader: 'Loading IP-Adapter',
+  IPAdapterUnifiedLoaderFaceID: 'Loading IP-Adapter FaceID',
+  IPAdapterModelLoader: 'Loading IP-Adapter model',
+  CLIPVisionLoader: 'Loading CLIP Vision',
   IPAdapterApply: 'Applying ImagePrompt style',
+  IPAdapterAdvanced: 'Applying ImagePrompt style',
+  IPAdapter: 'Applying ImagePrompt style',
+  IPAdapterFaceID: 'Applying FaceID reference',
   KSampler: 'Sampling image',
   VAEDecode: 'Decoding pixels',
   UpscaleModelLoader: 'Loading upscaler model',
@@ -691,6 +697,11 @@ export function registerImageStudioServices(app: Express, deps: ImageStudioServi
       'ControlNetLoader',
       'IPAdapterModelLoader',
       'IPAdapterUnifiedLoader',
+      'IPAdapterUnifiedLoaderFaceID',
+      'IPAdapterApply',
+      'IPAdapterAdvanced',
+      'IPAdapter',
+      'IPAdapterFaceID',
       'CLIPVisionLoader',
       'ReActorFaceSwap',
       'UpscaleModelLoader',
@@ -725,6 +736,7 @@ export function registerImageStudioServices(app: Express, deps: ImageStudioServi
     const ipadapters = uniqSorted(
       choicesFrom(infos, 'IPAdapterModelLoader', 'ipadapter_file'),
       choicesFrom(infos, 'IPAdapterUnifiedLoader', 'preset'),
+      choicesFrom(infos, 'IPAdapterUnifiedLoaderFaceID', 'preset'),
     );
     const clipVisions = uniqSorted(choicesFrom(infos, 'CLIPVisionLoader', 'clip_name'));
     const upscalers = uniqSorted(choicesFrom(infos, 'UpscaleModelLoader', 'model_name'));
@@ -760,7 +772,10 @@ export function registerImageStudioServices(app: Express, deps: ImageStudioServi
         clipGguf: Boolean(infos.CLIPLoaderGGUF || infos.DualCLIPLoaderGGUF),
         lora: Boolean(infos.LoraLoader),
         controlnet: Boolean(infos.ControlNetLoader && controlnets.length > 0),
-        ipadapter: Boolean(infos.IPAdapterUnifiedLoader || infos.IPAdapterModelLoader),
+        ipadapter: Boolean(
+          (infos.IPAdapterUnifiedLoader || infos.IPAdapterUnifiedLoaderFaceID || (infos.IPAdapterModelLoader && infos.CLIPVisionLoader)) &&
+          (infos.IPAdapterAdvanced || infos.IPAdapter || infos.IPAdapterApply || infos.IPAdapterFaceID),
+        ),
         reactor: Boolean(infos.ReActorFaceSwap),
         upscaler: Boolean(infos.UpscaleModelLoader && upscalers.length > 0),
         canny: Boolean(infos.Canny),
@@ -818,7 +833,12 @@ export function registerImageStudioServices(app: Express, deps: ImageStudioServi
       'X-Accel-Buffering': 'no',
     });
     res.write('retry: 2000\n\n');
-    sendSse(res, 'snapshot', { state: live, logs: logs.slice(-250), preview: latestPreview });
+    sendSse(res, 'snapshot', {
+      state: live,
+      logs: logs.slice(-250),
+      preview: latestPreview,
+      previewDataUrl: latestPreview?.src ?? null,
+    });
     sseClients.add(res);
     req.on('close', () => sseClients.delete(res));
   });
@@ -973,7 +993,13 @@ export function registerImageStudioServices(app: Express, deps: ImageStudioServi
         'ControlNetLoader',
         'ControlNetApplyAdvanced',
         'IPAdapterUnifiedLoader',
+        'IPAdapterUnifiedLoaderFaceID',
+        'IPAdapterModelLoader',
+        'CLIPVisionLoader',
         'IPAdapterApply',
+        'IPAdapterAdvanced',
+        'IPAdapter',
+        'IPAdapterFaceID',
         'ReActorFaceSwap',
         'UpscaleModelLoader',
         'ImageUpscaleWithModel',
@@ -1152,22 +1178,104 @@ export function registerImageStudioServices(app: Express, deps: ImageStudioServi
         }
 
         if (ref.mode === 'ImagePrompt') {
-          if (infos.IPAdapterUnifiedLoader && infos.IPAdapterApply) {
-            const up = await uploadBase64ToComfy(ref.imageDataUrl, `ipadapter_${i + 1}`);
-            const loadRefId = addNode('LoadImage', { image: up });
-            const ipaLoaderId = addNode('IPAdapterUnifiedLoader', { model: modelOut, preset: 'PLUS (high strength)' });
-            const ipaApplyId = addNode('IPAdapterApply', {
-              image: [loadRefId, 0],
-              ipadapter: [ipaLoaderId, 1],
-              model: [ipaLoaderId, 0],
-              weight: ref.weight,
-              start_at: 0.0,
-              end_at: ref.stopAt,
-            });
-            modelOut = [ipaApplyId, 0];
-            pushLog('graph', 'info', `Slot ${i + 1}: IP-Adapter ImagePrompt attached (weight ${ref.weight}).`);
+          const hasUnified = Boolean(infos.IPAdapterUnifiedLoader);
+          const hasManualLoader = Boolean(infos.IPAdapterModelLoader && infos.CLIPVisionLoader);
+          const applyNodeName = infos.IPAdapterAdvanced
+            ? 'IPAdapterAdvanced'
+            : infos.IPAdapter
+              ? 'IPAdapter'
+              : infos.IPAdapterApply
+                ? 'IPAdapterApply'
+                : null;
+
+          if ((hasUnified || hasManualLoader) && applyNodeName) {
+            let ipaRefOut: [string, number] | null = null;
+            let clipVisionOut: [string, number] | null = null;
+            let modelAfterLoader: [string, number] = modelOut;
+            let loaderLabel = '';
+
+            if (hasUnified) {
+              const presets = choicesFrom(infos, 'IPAdapterUnifiedLoader', 'preset');
+              const preferredPreset =
+                presets.find((p) => /plus\s*\(high strength\)/i.test(p)) ||
+                presets.find((p) => /plus/i.test(p)) ||
+                presets[0] ||
+                'PLUS (high strength)';
+              const ipaLoaderId = addNode('IPAdapterUnifiedLoader', { model: modelOut, preset: preferredPreset });
+              modelAfterLoader = [ipaLoaderId, 0];
+              ipaRefOut = [ipaLoaderId, 1];
+              loaderLabel = `IPAdapterUnifiedLoader (${preferredPreset})`;
+            } else {
+              const ipaFiles = choicesFrom(infos, 'IPAdapterModelLoader', 'ipadapter_file');
+              const cvFiles = choicesFrom(infos, 'CLIPVisionLoader', 'clip_name');
+              const isSdxl = /xl|sdxl/i.test(resolvedModelName);
+              const nonFaceId = ipaFiles.filter((f) => !/faceid/i.test(f));
+              const candidates = nonFaceId.length > 0 ? nonFaceId : ipaFiles;
+              const chosenIpa =
+                (isSdxl
+                  ? candidates.find((f) => /plus.*sdxl|sdxl.*plus/i.test(f)) || candidates.find((f) => /sdxl/i.test(f))
+                  : candidates.find((f) => /plus.*sd15|sd15.*plus/i.test(f)) || candidates.find((f) => !/sdxl/i.test(f))) ||
+                candidates[0];
+              const chosenCv =
+                (/vit-h|vit_h/i.test(chosenIpa || '')
+                  ? cvFiles.find((f) => /vit[-_]?h|h[-_]?14|clip[-_]?h/i.test(f))
+                  : /vit-g|vit_g|bigg/i.test(chosenIpa || '')
+                    ? cvFiles.find((f) => /vit[-_]?g|big[-_]?g/i.test(f))
+                    : undefined) || cvFiles[0];
+
+              if (chosenIpa && chosenCv) {
+                const ipaLoaderId = addNode('IPAdapterModelLoader', { ipadapter_file: chosenIpa });
+                const cvLoaderId = addNode('CLIPVisionLoader', { clip_name: chosenCv });
+                ipaRefOut = [ipaLoaderId, 0];
+                clipVisionOut = [cvLoaderId, 0];
+                loaderLabel = `IPAdapterModelLoader (${chosenIpa})`;
+              } else {
+                pushLog(
+                  'service',
+                  'warn',
+                  `Slot ${i + 1} (${ref.mode}): IP-Adapter nodes are present, but required model files are missing (${!chosenIpa ? 'models/ipadapter' : ''}${!chosenIpa && !chosenCv ? ' & ' : ''}${!chosenCv ? 'models/clip_vision' : ''}) — skipped without failing.`,
+                );
+              }
+            }
+
+            if (ipaRefOut) {
+              const up = await uploadBase64ToComfy(ref.imageDataUrl, `ipadapter_${i + 1}`);
+              const loadRefId = addNode('LoadImage', { image: up });
+              const applyInputs: Record<string, unknown> = {
+                model: modelAfterLoader,
+                ipadapter: ipaRefOut,
+                image: [loadRefId, 0],
+                weight: ref.weight,
+                start_at: 0.0,
+                end_at: ref.stopAt,
+              };
+              if (applyNodeName === 'IPAdapterAdvanced') {
+                applyInputs.weight_type = 'linear';
+                applyInputs.combine_embeds = 'concat';
+                applyInputs.embeds_scaling = 'V only';
+              } else if (applyNodeName === 'IPAdapter') {
+                applyInputs.weight_type = 'standard';
+              }
+              if (clipVisionOut) {
+                applyInputs.clip_vision = clipVisionOut;
+              }
+              const ipaApplyId = addNode(applyNodeName, applyInputs);
+              modelOut = [ipaApplyId, 0];
+              pushLog('graph', 'info', `Slot ${i + 1}: IP-Adapter ImagePrompt attached via ${loaderLabel} + ${applyNodeName} (weight ${ref.weight}).`);
+            }
           } else {
-            pushLog('service', 'warn', `Slot ${i + 1} (${ref.mode}): IP-Adapter custom nodes not installed in ComfyUI — skipped without failing.`);
+            const missingParts: string[] = [];
+            if (!hasUnified && !hasManualLoader) {
+              missingParts.push('loader (IPAdapterUnifiedLoader or IPAdapterModelLoader + CLIPVisionLoader)');
+            }
+            if (!applyNodeName) {
+              missingParts.push('apply node (IPAdapterAdvanced / IPAdapter / IPAdapterApply)');
+            }
+            pushLog(
+              'service',
+              'warn',
+              `Slot ${i + 1} (${ref.mode}): ComfyUI did not report required IP-Adapter custom nodes [${missingParts.join(', ')}] — skipped without failing. Note: model files in ComfyUI\\models\\ipadapter alone are not enough; install/enable ComfyUI_IPAdapter_plus in ComfyUI\\custom_nodes\\ and restart ComfyUI.`,
+            );
           }
           continue;
         }
@@ -1520,7 +1628,7 @@ export function registerImageStudioServices(app: Express, deps: ImageStudioServi
       const upstream = await fetch(`http://${jinky.host}:${jinky.port}/v1/chat/completions`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        signal: AbortSignal.timeout(45000),
+        signal: AbortSignal.timeout(150000),
         body: JSON.stringify({
           model: jinky.activeModel || 'local-vision-model',
           temperature: 0.2,
@@ -1555,9 +1663,13 @@ export function registerImageStudioServices(app: Express, deps: ImageStudioServi
         mmprojUsed: path.basename(jinky.mmprojPath),
       });
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Vision description failed.';
+      const rawMsg = err instanceof Error ? err.message : 'Vision description failed.';
+      const isTimeout = err instanceof Error && (err.name === 'TimeoutError' || /timeout|aborted/i.test(err.message));
+      const msg = isTimeout
+        ? `Vision model timed out after 150s (${rawMsg}). Local multimodal GGUFs can take longer on first image eval or under GPU memory pressure; try closing heavy jobs or choosing a smaller vision model.`
+        : rawMsg;
       pushLog('vision', 'error', msg);
-      return res.status(500).json({ error: msg });
+      return res.status(isTimeout ? 504 : 500).json({ error: msg });
     }
   });
 

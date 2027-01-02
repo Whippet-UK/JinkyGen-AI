@@ -190,7 +190,7 @@ export const SensorsWorkspace: React.FC<SensorsWorkspaceProps> = ({
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `panelforge-sensors-${new Date().toISOString().slice(0, 19).replace(/:/g, '-')}.csv`;
+    a.download = `jinkygen-sensors-${new Date().toISOString().slice(0, 19).replace(/:/g, '-')}.csv`;
     a.click();
     URL.revokeObjectURL(url);
     pushWorkspaceActivity({

@@ -1078,9 +1078,9 @@ export function registerJinkyProjectArchiveServices(app: Express, deps: JinkyPro
       const archive = await createProjectArchive(req.params.projectId);
       const safeName = archive.project.name.replace(/[^a-z0-9._-]+/gi, '-').replace(/^-+|-+$/g, '').slice(0, 80) || 'Jinky-Project';
       res.setHeader('Content-Type', 'application/zip');
-      res.setHeader('Content-Disposition', 'attachment; filename="' + safeName + '.panelforge-project.zip"');
+      res.setHeader('Content-Disposition', 'attachment; filename="' + safeName + '.jinkygen-project.zip"');
       res.setHeader('Cache-Control', 'no-store');
-      res.setHeader('X-JinkyGen AI-Excluded-File-Count', String(archive.excluded.length));
+      res.setHeader('X-JinkyGen-AI-Excluded-File-Count', String(archive.excluded.length));
       await writeStoredZip(res, archive.entries);
       return undefined;
     } catch (error) {

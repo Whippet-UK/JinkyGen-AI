@@ -37,5 +37,6 @@ public/assets/aistudio/Paste_*
 public/assets/aistudio/image_*.png
 public/assets/aistudio/Screenshot_*.png
 
-# Local read-only Jinky Git repository bindings.
+# Local read-only Jinky Git repository bindings and runtime creative asset registry.
 server/services/storage/jinky-git/
+server/services/storage/creative-assets/

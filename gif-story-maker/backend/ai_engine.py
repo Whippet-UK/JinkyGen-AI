@@ -70,8 +70,8 @@ ANIM_TIMEOUT_SEC = _env_int("GIFSTORY_ANIM_TIMEOUT", 2400)
 STILL_CHECKPOINT = os.getenv("GIFSTORY_STILL_CHECKPOINT", "").strip()  # optional exact filename for stills
 
 # --- Live activity (JinkyGen AI shows these in the GIF Story "Live" drawer) -----------------------
-COMFY_CLIENT_ID = _env_str("GIFSTORY_COMFY_CLIENT_ID", "panelforge-gifstory")
-LIVE_URL = os.getenv("PANELFORGE_LIVE_URL", "").strip()
+COMFY_CLIENT_ID = _env_str("GIFSTORY_COMFY_CLIENT_ID", "jinkygen-gifstory")
+LIVE_URL = (os.getenv("JINKYGEN_LIVE_URL") or os.getenv("PANELFORGE_LIVE_URL") or "").strip()
 _CURRENT_JOB: Dict[str, Any] = {"id": None}
 
 

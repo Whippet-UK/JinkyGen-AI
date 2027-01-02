@@ -846,7 +846,7 @@ export default function App() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `panelforge-workspace-${dateStamp}.panelforge-workspace.json`;
+    a.download = `jinkygen-workspace-${dateStamp}.jinkygen-workspace.json`;
     a.click();
     URL.revokeObjectURL(url);
   }, [activeTemplateId, alertRules, bridgeConfig, fonts, gaugePacks, liveTemplateId, templates]);

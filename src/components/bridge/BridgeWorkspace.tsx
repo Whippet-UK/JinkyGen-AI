@@ -194,10 +194,10 @@ export const BridgeWorkspace: React.FC<BridgeWorkspaceProps> = ({
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'panelforge-bridge.mjs';
+    a.download = 'jinkygen-bridge.mjs';
     a.click();
     URL.revokeObjectURL(url);
-    pushWorkspaceActivity({ scope: 'bridge', source: 'Export', title: 'Downloaded panelforge-bridge.mjs' });
+    pushWorkspaceActivity({ scope: 'bridge', source: 'Export', title: 'Downloaded jinkygen-bridge.mjs' });
   };
 
   const handleDownloadBat = () => {

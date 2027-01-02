@@ -57,7 +57,7 @@ test('Licensing Register seeds conservative baseline records and supports filter
 
     const exportRes = await fetch(`${baseUrl}/api/license-register/export`);
     assert.equal(exportRes.status, 200);
-    assert.match(exportRes.headers.get('content-disposition') ?? '', /panelforge-license-register\.json/);
+    assert.match(exportRes.headers.get('content-disposition') ?? '', /jinkygen-license-register\.json/);
     const exported = (await exportRes.json()) as { exportedAt: string; entries: LicenseRegisterEntry[] };
     assert.ok(exported.exportedAt);
     assert.equal(exported.entries.length, 10);

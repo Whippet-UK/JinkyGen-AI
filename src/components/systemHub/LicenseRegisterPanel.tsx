@@ -318,7 +318,7 @@ export function LicenseRegisterPanel({ onMutated }: LicenseRegisterPanelProps) {
         </button>
         <a
           href="/api/license-register/export"
-          download="panelforge-license-register.json"
+          download="jinkygen-license-register.json"
           className="inline-flex items-center gap-1 rounded-md border border-slate-700 bg-[#141A24] px-2.5 py-1.5 text-xs text-slate-200 hover:bg-slate-800"
         >
           <Download className="h-3.5 w-3.5" />

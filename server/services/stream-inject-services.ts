@@ -77,7 +77,11 @@ let cachedCaps: StreamInjectCapabilities | null = null;
 let cachedCapsAt = 0;
 
 function storageRoot(): string {
-  return path.resolve(process.env.PANELFORGE_STREAM_INJECT_DIR || path.join(__dirname, 'storage', 'stream-inject'));
+  return path.resolve(
+    process.env.JINKYGEN_STREAM_INJECT_DIR ||
+      process.env.PANELFORGE_STREAM_INJECT_DIR ||
+      path.join(__dirname, 'storage', 'stream-inject'),
+  );
 }
 
 function projectsDir(): string {

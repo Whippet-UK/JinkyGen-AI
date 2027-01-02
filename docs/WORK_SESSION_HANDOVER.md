@@ -1,3 +1,30 @@
+## 276. Remove Leaked `"Hollow Badge"` & `"Test Clip"` Entries From Assets Registry (v1.6.616, 2027-01-02)
+
+- **Status:** `COMPLETED & VERIFIED (Linux tests)`
+- **Root cause:** `tests/jinky-gif-interpolate-adapter.test.ts` set `PANELFORGE_CREATIVE_ASSET_REGISTRY` and `tests/svg-vectorizer.test.ts` set `PANELFORGE_CREATIVE_ASSET_ROOT` instead of `JINKYGEN_CREATIVE_ASSETS_DIR` / `PANELFORGE_CREATIVE_ASSETS_DIR`, leaking 12 dead `/tmp/` test records into `server/services/storage/creative-assets/registry.v1.json`. Because `.gitignore` only covered root `storage/creative-assets/`, the polluted file was committed and synced into the Assets tab (and explains why real local assets could disappear/get replaced on sync).
+- **Fix:** Fixed both tests to isolate to temp registries (`JINKYGEN_CREATIVE_ASSETS_DIR`), cleared `registry.v1.json` back to empty `assets: []`, and added `server/services/storage/creative-assets/` to `.gitignore`.
+- **Next step:** On Windows, sync this update, delete the old fake entries if still present locally, and verify new assets survive page refreshes and future GitHub syncs.
+
+## 275. `JINKYGEN_*` Env Aliases, `jinkygen-*` Download Names & Archive Header Fix (v1.6.615, 2027-01-02)
+
+- **Status:** `COMPLETED & VERIFIED (Linux TypeScript / Vite / py_compile / targeted tests)`
+- **Done:** Renamed `.env.example` keys to `JINKYGEN_*` with automatic legacy `PANELFORGE_*` fallback in all server & Python resolvers; renamed all leftover `panelforge-*` download filenames (`support-bundle`, `license-register`, `project.zip`, `workspace.json`, `sensors.csv`, `bridge.mjs`, `video.mp4`, `render.png`, Designer `.jinkygen.json`) and GIF Story ComfyUI client ID (`jinkygen-gifstory`); fixed invalid space in `X-JinkyGen-AI-Excluded-File-Count` header (`jinky-project-archive-services.ts`); preserved compatibility keys (`localStorage`, `Config/PanelForge/project_meta.json`, iframe shim tags, PowerShell pin class, Blender sentinel output).
+- **Next step:** Sync/restart `Start-JinkyGen-AI.bat` (existing Windows `.env` entries keep working automatically via fallback).
+
+## 274. Fix Image Studio SSE/Describe/Vision, IP-Adapter v2+, Asset Delete ENOENT & Enlarge Video/StreamInject Previews (v1.6.614, 2027-01-02)
+
+- **Status:** `COMPLETED & VERIFIED (Linux TypeScript / Vite / 47/47 targeted tests)` — Windows live check pending user sync/restart.
+- **Done:**
+  - `src/components/imageStudio/ImageStudioWorkspace.tsx` & `server/services/image-studio-services.ts`: Fixed SSE `preview` payload mismatch (`{ seq, src }` vs string / `previewDataUrl`), seeded `lastLogSeqRef` on idle remount to stop stale log replay, and raised Vision `/describe` timeout from `45s` to `150s` with clear HTTP `504` message.
+  - `src/components/imageStudio/ImageInputDeck.tsx`: Stopped Describe Image from silently rendering `activeGeneratedUrl` when `describeSource` is empty (now requires upload or clicking **Use Active Render**).
+  - `server/services/image-studio-services.ts`: Added `ComfyUI_IPAdapter_plus` v2+ node support (`IPAdapterAdvanced`, `IPAdapter`, `IPAdapterUnifiedLoaderFaceID`, `IPAdapterFaceID`, plus `IPAdapterModelLoader` + `CLIPVisionLoader` fallback), updated capability checks, added friendly node labels, and clarified missing-custom-node warning text.
+  - `server/services/creative-asset-services.ts` & `tests/creative-asset-buffer.test.ts`: Ignored `ENOENT` for individual missing files inside `findAssetDependencies()` (fixing delete blocked by UE folder `cartellife3d` lacking `project.json`), added regression test.
+  - `src/components/videoStudio/VideoStudioWorkspace.tsx`: Collapsed 5×3 VRAM preset matrix by default, enlarged preview stage (`min-h-[440px]`, video `max-h-[560px]`), and added Image-Studio-style status badge, active-render progress bar with elapsed timer & Cancel button, and output metadata bar.
+  - `src/components/streamInject/StreamInjectWorkspace.tsx`: Enlarged preview canvas (`max-w-[1040px]` / `600px` portrait), narrowed inspector slightly (`lg:w-[min(40vw,36rem)]`), added Image-Studio-style live status bar & last-render metadata/download strip inside the preview container, and expanded docked Live Action Feed (`max-h-40` with detail lines & running badge).
+- **Note on assets:** `server/services/storage/creative-assets/registry.v1.json` is not ignored by root `.gitignore` (`storage/creative-assets/`) and currently holds stale `/tmp/` fixture entries; not silently wiped here. On Windows, check whether `PANELFORGE_CREATIVE_ASSETS_DIR` points to `C:\JinkyGen-AI\storage\creative-assets` vs `server\services\storage\creative-assets` if assets appear to vanish after updates.
+- **Validation:** `compile_applet` PASS, `lint_applet` (`tsc --noEmit`) PASS, `npx tsx --test tests/creative-asset-buffer.test.ts tests/image-studio-vision-description.test.ts tests/video-studio.test.ts tests/stream-inject.test.ts` **47/47 PASS**.
+- **Exact next step (Windows):** Sync/restart `Start-JinkyGen-AI.bat`, verify IP-Adapter shows detected if `ComfyUI_IPAdapter_plus` is installed in `ComfyUI\custom_nodes\`, test deleting an unreferenced asset, and confirm the larger Video Studio & StreamInject previews.
+
 ## 273. Guard AudioGen Against Incompatible `xformers 0.0.36` + `torch 2.6.0` (v1.6.613, 2027-01-01)
 
 - **Status:** `COMPLETED & VERIFIED (Linux py_compile / TypeScript / Vite)` — Windows AudioGen smoke test pending user run.

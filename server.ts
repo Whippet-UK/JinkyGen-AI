@@ -4762,7 +4762,7 @@ Write-Output $changed
     });
     if (req.query.download === '1') {
       const stamp = new Date().toISOString().replace(/[:.]/g, '-');
-      res.setHeader('Content-Disposition', `attachment; filename="panelforge-support-bundle-${stamp}.json"`);
+      res.setHeader('Content-Disposition', `attachment; filename="jinkygen-support-bundle-${stamp}.json"`);
     }
     return res.json(bundle);
   });

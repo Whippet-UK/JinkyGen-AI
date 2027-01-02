@@ -570,11 +570,40 @@ export const ImageStudioWorkspace: React.FC<ImageStudioWorkspaceProps> = ({
         const snap = JSON.parse((ev as MessageEvent).data) as {
           state: ImageStudioLiveState;
           logs: ImageStudioLiveLog[];
-          previewDataUrl: string | null;
+          preview?: { seq: number; src: string } | null;
+          previewDataUrl?: string | null;
         };
-        if (snap.state) setLive(snap.state);
-        if (snap.previewDataUrl) setPreviewFrameUrl(snap.previewDataUrl);
-        if (Array.isArray(snap.logs)) snap.logs.forEach(mapBackendLog);
+        if (snap.state) {
+          setLive(snap.state);
+          const speedPart =
+            snap.state.run.iterPerSec && snap.state.run.iterPerSec > 0
+              ? ` · ${snap.state.run.iterPerSec >= 1 ? `${snap.state.run.iterPerSec.toFixed(2)} it/s` : `${(snap.state.run.secPerIter ?? 1 / snap.state.run.iterPerSec).toFixed(1)} s/it`}`
+              : '';
+          setWorkspaceActiveRun('imagestudio', {
+            active: snap.state.run.active,
+            stepLabel: snap.state.run.active
+              ? `${snap.state.run.stageLabel}${snap.state.run.steps > 0 ? ` (${snap.state.run.step}/${snap.state.run.steps})` : ''}${speedPart}`
+              : 'Idle',
+            startedAt: snap.state.run.active ? snap.state.run.startedAt : null,
+          });
+        }
+        const previewSrc =
+          typeof snap.preview?.src === 'string'
+            ? snap.preview.src
+            : typeof snap.previewDataUrl === 'string'
+              ? snap.previewDataUrl
+              : null;
+        setPreviewFrameUrl(snap.state?.run?.active ? previewSrc : null);
+        if (Array.isArray(snap.logs)) {
+          // When remounting while idle, seed lastLogSeqRef so historical logs from
+          // previous runs are not replayed as if a fresh run or error just started.
+          if (!snap.state?.run?.active) {
+            const maxSeq = snap.logs.reduce((max, entry) => (entry.seq > max ? entry.seq : max), lastLogSeqRef.current);
+            lastLogSeqRef.current = maxSeq;
+          } else {
+            snap.logs.forEach(mapBackendLog);
+          }
+        }
       } catch {
         // ignore
       }
@@ -611,8 +640,14 @@ export const ImageStudioWorkspace: React.FC<ImageStudioWorkspaceProps> = ({
 
     es.addEventListener('preview', (ev) => {
       try {
-        const dataUrl = JSON.parse((ev as MessageEvent).data) as string | null;
-        setPreviewFrameUrl(dataUrl);
+        const payload = JSON.parse((ev as MessageEvent).data) as { seq?: number; src?: string } | string | null;
+        if (typeof payload === 'string') {
+          setPreviewFrameUrl(payload);
+        } else if (payload && typeof payload === 'object' && typeof payload.src === 'string') {
+          setPreviewFrameUrl(payload.src);
+        } else {
+          setPreviewFrameUrl(null);
+        }
       } catch {
         // ignore
       }

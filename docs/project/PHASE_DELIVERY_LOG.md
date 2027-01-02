@@ -1,3 +1,16 @@
+## v1.6.616 — Clean Leaked Test Assets & Ignore Runtime Asset Registry (2027-01-02)
+
+- Fixed wrong env var names in `tests/jinky-gif-interpolate-adapter.test.ts` and `tests/svg-vectorizer.test.ts` so they isolate to temp registries, cleared 12 dead `/tmp/` `"Test Clip"` and `"Hollow Badge"` entries from `server/services/storage/creative-assets/registry.v1.json`, and added `server/services/storage/creative-assets/` to `.gitignore`. No dependencies changed.
+
+## v1.6.615 — `JINKYGEN_*` Env Aliases, `jinkygen-*` Download Names & Archive Header Fix (2027-01-02)
+
+- Updated `.env.example`, server/Python env resolvers (`JINKYGEN_*` primary, `PANELFORGE_*` fallback), leftover `panelforge-*` download filenames → `jinkygen-*`, `jinkygen-gifstory` client ID, `tests/license-register.test.ts`, and fixed invalid space in `X-JinkyGen-AI-Excluded-File-Count` HTTP header. No dependencies changed.
+
+## v1.6.614 — Image Studio SSE/Vision/IP-Adapter, Asset Delete ENOENT & Video/StreamInject Previews (2027-01-02)
+
+- **Affected files (local pending batch):** `server/services/image-studio-services.ts`, `server/services/creative-asset-services.ts`, `src/components/imageStudio/ImageStudioWorkspace.tsx`, `src/components/imageStudio/ImageInputDeck.tsx`, `src/components/videoStudio/VideoStudioWorkspace.tsx`, `src/components/streamInject/StreamInjectWorkspace.tsx`, `tests/creative-asset-buffer.test.ts`, `docs/WORK_SESSION_HANDOVER.md`, `docs/project/PROJECT_CHANGELOG.md`, `docs/project/PROJECT_ISSUES_AND_FIXES.md`, `docs/project/PHASE_DELIVERY_LOG.md`.
+- **Validation:** `compile_applet` PASS, `lint_applet` (`tsc --noEmit`) PASS, 47/47 targeted tests PASS (Windows live verification pending). No dependencies changed.
+
 ## v1.6.613 — Guard AudioGen Against Incompatible `xformers` (2027-01-01)
 
 - Added an in-memory `xformers.ops` fallback stub and `set_efficient_attention_backend("torch")` guard in `music-studio-engine.py` before importing `audiocraft.models.AudioGen` so `g_env`'s `torch==2.6.0+cu124` stays untouched.

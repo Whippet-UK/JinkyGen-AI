@@ -837,7 +837,7 @@ export const JinkyGenRenderStudio: React.FC<JinkyGenRenderStudioProps> = ({
                   onClick={() => {
                     const a = document.createElement('a');
                     a.href = activeImage.dataUrl;
-                    a.download = `panelforge-render-${activeImage.id}.png`;
+                    a.download = `jinkygen-render-${activeImage.id}.png`;
                     a.click();
                   }}
                   className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#161B24] hover:bg-[#1E2532] border border-slate-700 text-xs font-medium text-slate-200"

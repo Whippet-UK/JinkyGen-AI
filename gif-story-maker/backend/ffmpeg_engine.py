@@ -167,7 +167,7 @@ def clamp_whatsapp_dimensions(width: int, height: int, fps: int, max_dim: int = 
 
 
 def _log_ffmpeg(level: str, text: str) -> None:
-    live_url = os.getenv("PANELFORGE_LIVE_URL", "").strip()
+    live_url = (os.getenv("JINKYGEN_LIVE_URL") or os.getenv("PANELFORGE_LIVE_URL") or "").strip()
     if not live_url:
         return
     try:

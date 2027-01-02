@@ -185,7 +185,9 @@ function buildBaselineEntries(): LicenseRegisterEntry[] {
 
 function registerDir(): string {
   return path.resolve(
-    process.env.PANELFORGE_LICENSE_REGISTER_DIR || path.join(__dirname, 'storage', 'license-register'),
+    process.env.JINKYGEN_LICENSE_REGISTER_DIR ||
+      process.env.PANELFORGE_LICENSE_REGISTER_DIR ||
+      path.join(__dirname, 'storage', 'license-register'),
   );
 }
 
@@ -419,7 +421,7 @@ export function registerLicenseRegisterServices(app: Express, deps: LicenseRegis
     try {
       const snapshot = await getLicenseRegisterSnapshot();
       res.setHeader('Cache-Control', 'no-store');
-      res.setHeader('Content-Disposition', 'attachment; filename="panelforge-license-register.json"');
+      res.setHeader('Content-Disposition', 'attachment; filename="jinkygen-license-register.json"');
       res.setHeader('Content-Type', 'application/json; charset=utf-8');
       return res.send(JSON.stringify({ exportedAt: new Date().toISOString(), ...snapshot }, null, 2) + '\n');
     } catch (error) {

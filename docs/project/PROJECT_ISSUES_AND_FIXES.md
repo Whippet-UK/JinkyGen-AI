@@ -1,3 +1,17 @@
+## Image Studio SSE preview mismatch, Describe fallback, Vision timeout, IP-Adapter v2+ detection & Asset delete ENOENT — v1.6.614 (2027-01-02)
+
+- **Symptoms reported:**
+  1. Image seemed stuck in Describe instead of Slot 1; returning to Image Studio appeared to trigger/replay generation; Jinky image generation stalled until tab switch; Vision Describe aborted with timeout.
+  2. IP-Adapter logged `"IP-Adapter custom nodes not installed in ComfyUI — skipped without failing."` despite model files installed under `C:\JinkyGen-AI\ComfyUI_windows_portable\ComfyUI\models\ipadapter\` and `models\loras\`.
+  3. Asset delete failed with `ENOENT: no such file or directory, open 'C:\JinkyGen-AI\storage\jinky-projects\cartellife3d\project.json'`. User also reported assets disappearing on refresh.
+  4. Video Studio and StreamInject preview windows were too small and lacked Image Studio-style live status/output info bars.
+- **Evidence / causes:**
+  1. `image-studio-services.ts` emitted SSE `preview: { seq, src }` while `ImageStudioWorkspace.tsx` read `snap.previewDataUrl` and treated `preview` event payloads as raw strings; `lastLogSeqRef` started at `0` on remount so old logs replayed; `ImageInputDeck.tsx` silently rendered `activeGeneratedUrl` inside the Describe box when `describeSource` was empty; Vision `/describe` timed out at `45s`.
+  2. `image-studio-services.ts` required legacy `IPAdapterApply`, missing `ComfyUI_IPAdapter_plus` v2+ `IPAdapterAdvanced` / `IPAdapter` and `IPAdapterModelLoader` + `CLIPVisionLoader` fallback.
+  3. `creative-asset-services.ts` `findAssetDependencies()` threw on `ENOENT` when any `jinky-projects/<dir>/` lacked `project.json` (such as UE 5.9 folder `cartellife3d`). Also note: `server/services/storage/creative-assets/registry.v1.json` is not covered by `.gitignore`'s root-level `storage/creative-assets/` rule and contained stale `/tmp/` fixture entries (flagged for user review; not silently wiped).
+- **Attempted fixes (`v1.6.614`):** Patched SSE parsing and idle log seeding, explicit Describe source selection, `150s` Vision timeout, full IP-Adapter v2+ node discovery/wiring with clear missing-custom-node diagnostics, `ENOENT` ignore inside `findAssetDependencies()` with regression test, and larger Image-Studio-style preview containers + collapsed Video Studio preset matrix.
+- **Status:** Verified in Linux (`compile_applet`, `lint_applet`, 47/47 targeted tests PASS). Live Windows ComfyUI/IP-Adapter/Jinky runtime behavior and asset persistence across Windows refreshes remain pending user verification.
+
 ## Gmail & Google Drive returned HTTP 403 access denied — v1.6.598 (2027-01-01)
 
 - **Symptom:** User saw `"Gmail access was denied. Disconnect and sign in again to approve Gmail access."` and `"Google Drive access was denied. Disconnect and sign in again to approve Drive access."` in **Jinky → Workspace**.

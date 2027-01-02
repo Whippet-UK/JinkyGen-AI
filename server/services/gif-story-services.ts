@@ -37,7 +37,7 @@ export interface GifStoryServicesHandle {
   logExternalEvent: (subsystem: 'GIF Story / ComfyUI' | 'FFmpeg Export', level: LogLevel, text: string) => void;
 }
 
-const COMFY_CLIENT_ID = process.env.GIFSTORY_COMFY_CLIENT_ID || 'panelforge-gifstory';
+const COMFY_CLIENT_ID = process.env.GIFSTORY_COMFY_CLIENT_ID || 'jinkygen-gifstory';
 const START_TIMEOUT_MS = 240_000;
 const MAX_LOGS = 1500;
 
@@ -75,7 +75,9 @@ const stripAnsi = (s: string) => s.replace(/\x1b\[[0-9;?]*[A-Za-z]/g, '');
 export function registerGifStoryServices(app: Express, deps: GifStoryServicesDeps): GifStoryServicesHandle {
   const { runGifBridge, appendDebugLog, resolvePythonBin, isLocalRequest, port } = deps;
   const base = '/api/gif-story';
-  process.env.PANELFORGE_LIVE_URL = `http://127.0.0.1:${port}${base}/live/ingest`;
+  const liveIngestUrl = `http://127.0.0.1:${port}${base}/live/ingest`;
+  process.env.JINKYGEN_LIVE_URL = liveIngestUrl;
+  process.env.PANELFORGE_LIVE_URL = liveIngestUrl;
 
   // ---------------------------------------------------------------------------------------------
   // Live hub

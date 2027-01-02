@@ -102,7 +102,7 @@ function gitEnvironment(): NodeJS.ProcessEnv {
   return env;
 }
 function runGitWithEnvironment(cwd: string, args: string[], deps: JinkyGitRepositoryServicesDeps, extraEnvironment: NodeJS.ProcessEnv, signal?: AbortSignal, maxBuffer = MAX_OUTPUT_BYTES): Promise<string> {
-  const executable = deps.gitExecutable || process.env.PANELFORGE_GIT_EXECUTABLE || 'git';
+  const executable = deps.gitExecutable || process.env.JINKYGEN_GIT_EXECUTABLE || process.env.PANELFORGE_GIT_EXECUTABLE || 'git';
   if (activeGitProcesses >= MAX_ACTIVE_GIT_PROCESSES) return Promise.reject(new Error('Too many Git operations are already running. Try again shortly.'));
   activeGitProcesses += 1;
   return new Promise((resolve, reject) => {
@@ -114,7 +114,7 @@ function runGitWithEnvironment(cwd: string, args: string[], deps: JinkyGitReposi
       if (error) {
         if (signal?.aborted || (error as Error).name === 'AbortError') { reject(Object.assign(new Error('Git operation was cancelled.'), { name: 'AbortError' })); return; }
         const code = (error as NodeJS.ErrnoException).code;
-        reject(new Error(code === 'ENOENT' ? 'Git was not found. Install Git for Windows or configure PANELFORGE_GIT_EXECUTABLE.' : 'The bounded Git operation failed or exceeded its safety limit.'));
+        reject(new Error(code === 'ENOENT' ? 'Git was not found. Install Git for Windows or configure JINKYGEN_GIT_EXECUTABLE.' : 'The bounded Git operation failed or exceeded its safety limit.'));
         return;
       }
       if (Buffer.byteLength(stdout, 'utf8') > MAX_OUTPUT_BYTES) { reject(new Error('Git returned more data than the operation output limit.')); return; }
@@ -124,7 +124,7 @@ function runGitWithEnvironment(cwd: string, args: string[], deps: JinkyGitReposi
 }
 
 function runGit(cwd: string, args: string[], deps: JinkyGitRepositoryServicesDeps, signal?: AbortSignal, maxBuffer = MAX_OUTPUT_BYTES): Promise<string> {
-  const executable = deps.gitExecutable || process.env.PANELFORGE_GIT_EXECUTABLE || 'git';
+  const executable = deps.gitExecutable || process.env.JINKYGEN_GIT_EXECUTABLE || process.env.PANELFORGE_GIT_EXECUTABLE || 'git';
   if (activeGitProcesses >= MAX_ACTIVE_GIT_PROCESSES) return Promise.reject(new Error('Too many Git inspections are already running. Try again shortly.'));
   activeGitProcesses += 1;
   return new Promise((resolve, reject) => {
@@ -136,7 +136,7 @@ function runGit(cwd: string, args: string[], deps: JinkyGitRepositoryServicesDep
       if (error) {
         if (signal?.aborted || (error as Error).name === 'AbortError') { reject(Object.assign(new Error('Git inspection was cancelled.'), { name: 'AbortError' })); return; }
         const code = (error as NodeJS.ErrnoException).code;
-        reject(new Error(code === 'ENOENT' ? 'Git was not found. Install Git for Windows or configure PANELFORGE_GIT_EXECUTABLE.' : 'The read-only Git inspection command failed or exceeded its safety limit.'));
+        reject(new Error(code === 'ENOENT' ? 'Git was not found. Install Git for Windows or configure JINKYGEN_GIT_EXECUTABLE.' : 'The read-only Git inspection command failed or exceeded its safety limit.'));
         return;
       }
       if (Buffer.byteLength(stdout, 'utf8') > MAX_OUTPUT_BYTES) { reject(new Error('Git returned more data than the inspection limit.')); return; }

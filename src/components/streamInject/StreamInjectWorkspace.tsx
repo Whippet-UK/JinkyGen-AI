@@ -13,6 +13,7 @@ import {
   EyeOff,
   Film,
   Layers,
+  Loader2,
   Maximize2,
   Pause,
   Play,
@@ -336,6 +337,8 @@ export function StreamInjectWorkspace({ incomingAsset, onConsumeIncomingAsset }:
   const [dropActive, setDropActive] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [feedOpen, setFeedOpen] = useState(true);
+  const [renderNowMs, setRenderNowMs] = useState(() => Date.now());
+  const [renderStartedAtMs, setRenderStartedAtMs] = useState<number | null>(null);
   const [panelOpen, setPanelOpen] = useState<Record<'transform' | 'presets' | 'canvas' | 'part1' | 'part2' | 'typography', boolean>>({
     transform: false,
     presets: false,
@@ -559,8 +562,14 @@ export function StreamInjectWorkspace({ incomingAsset, onConsumeIncomingAsset }:
   }, [tab, project, generateFiltergraphPreview]);
 
   useEffect(() => {
-    if (!busyRender) return;
+    if (!busyRender) {
+      setRenderStartedAtMs(null);
+      return;
+    }
+    setRenderStartedAtMs((prev) => prev ?? Date.now());
+    setRenderNowMs(Date.now());
     const timer = window.setInterval(() => {
+      setRenderNowMs(Date.now());
       void refreshEventsAndJobs();
     }, 400);
     return () => window.clearInterval(timer);
@@ -1239,9 +1248,135 @@ export function StreamInjectWorkspace({ incomingAsset, onConsumeIncomingAsset }:
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto lg:flex-row lg:overflow-auto">
         {/* Preview Stage + Docked Live Action Feed */}
         <div className="flex min-w-0 flex-1 flex-col overflow-hidden bg-[#07090D] lg:min-h-0">
-          <div className="flex min-h-[420px] flex-1 flex-col items-center justify-start overflow-auto p-4 lg:min-h-0">
+          {/* Image-Studio-style Preview Status & Render Info Bar */}
+          {(() => {
+            const runningJob = jobs.find((j) => j.status === 'running' || j.status === 'queued') ?? null;
+            const latestJob = jobs[0] ?? null;
+            const lastCompleted = jobs.find((j) => j.status === 'completed') ?? null;
+            const startedMs = runningJob?.startedAt
+              ? Date.parse(runningJob.startedAt)
+              : runningJob?.createdAt
+                ? Date.parse(runningJob.createdAt)
+                : renderStartedAtMs;
+            const elapsedSec = busyRender && startedMs && Number.isFinite(startedMs)
+              ? Math.max(0, Math.floor((renderNowMs - startedMs) / 1000))
+              : null;
+            const lastEvt = events[events.length - 1] ?? null;
+            const statusTone = busyRender || runningJob
+              ? 'border-sky-500/50 bg-sky-950/40 text-sky-200'
+              : latestJob?.status === 'failed'
+                ? 'border-rose-500/40 bg-rose-950/35 text-rose-200'
+                : latestJob?.status === 'cancelled'
+                  ? 'border-amber-500/40 bg-amber-950/35 text-amber-200'
+                  : lastCompleted
+                    ? 'border-emerald-500/40 bg-emerald-950/35 text-emerald-200'
+                    : 'border-slate-700 bg-slate-900/70 text-slate-400';
+
+            return (
+              <div className="shrink-0 border-b border-slate-800 bg-[#0D1117] px-4 py-2 text-[11px] space-y-1.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-semibold text-slate-100">Stage Preview</span>
+                    <span className={`inline-flex items-center gap-1 rounded border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${statusTone}`}>
+                      {(busyRender || runningJob) && <Loader2 className="h-3 w-3 animate-spin" />}
+                      {busyRender || runningJob
+                        ? runningJob?.status === 'queued'
+                          ? 'Queued'
+                          : 'Rendering MP4'
+                        : latestJob?.status === 'failed'
+                          ? 'Last Render Failed'
+                          : latestJob?.status === 'cancelled'
+                            ? 'Cancelled'
+                            : lastCompleted
+                              ? 'Last Render Saved'
+                              : 'Idle'}
+                    </span>
+                    <span className="tabular-nums text-[10px] text-slate-400">
+                      {project.width}×{project.height} · {project.fps} fps · {project.durationSec}s · {project.layers.length} layer(s)
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2 text-[10px]">
+                    {elapsedSec !== null && (
+                      <span className="font-mono tabular-nums text-sky-200">Elapsed: {elapsedSec}s</span>
+                    )}
+                    {runningJob && (
+                      <button
+                        type="button"
+                        onClick={() => void cancelRenderJob(runningJob.id)}
+                        disabled={cancellingJobId === runningJob.id}
+                        className="rounded border border-amber-500/50 bg-amber-950/50 px-2 py-0.5 font-semibold text-amber-200 hover:bg-amber-900/50 disabled:opacity-50 cursor-pointer"
+                      >
+                        {cancellingJobId === runningJob.id ? 'Cancelling…' : 'Cancel'}
+                      </button>
+                    )}
+                    {lastCompleted && (
+                      <a
+                        href={`/api/stream-inject/renders/${encodeURIComponent(lastCompleted.id)}/download`}
+                        download={lastCompleted.outputFileName || 'streaminject.mp4'}
+                        className="inline-flex items-center gap-1 rounded border border-emerald-500/40 bg-emerald-950/40 px-2 py-0.5 font-medium text-emerald-200 hover:bg-emerald-900/40"
+                      >
+                        <Download className="h-3 w-3" />
+                        <span>Download Last MP4</span>
+                      </a>
+                    )}
+                  </div>
+                </div>
+
+                {(busyRender || runningJob) && (
+                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
+                    <div className="h-full w-2/5 animate-pulse rounded-full bg-sky-500/80" />
+                  </div>
+                )}
+
+                <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] text-slate-400">
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 font-mono">
+                    <span>FFmpeg: {caps?.ffmpegAvailable ? 'Ready' : 'Unavailable'}</span>
+                    {lastCompleted && (
+                      <>
+                        <span className="text-slate-300">{lastCompleted.outputFileName || lastCompleted.id}</span>
+                        {typeof lastCompleted.outputSizeBytes === 'number' && (
+                          <span>{(lastCompleted.outputSizeBytes / (1024 * 1024)).toFixed(2)} MB</span>
+                        )}
+                        {typeof lastCompleted.durationMs === 'number' && (
+                          <span>{(lastCompleted.durationMs / 1000).toFixed(1)}s render</span>
+                        )}
+                        {lastCompleted.registeredAsset && (
+                          <span className="rounded border border-emerald-500/30 bg-emerald-950/40 px-1.5 py-0.5 text-emerald-200">
+                            Asset {lastCompleted.registeredAsset.assetId.slice(0, 8)}…@v{lastCompleted.registeredAsset.version}
+                          </span>
+                        )}
+                      </>
+                    )}
+                  </div>
+                  {lastEvt && (
+                    <span
+                      className={`truncate max-w-[36rem] font-mono ${
+                        lastEvt.severity === 'error'
+                          ? 'text-red-300'
+                          : lastEvt.severity === 'warn'
+                            ? 'text-amber-300'
+                            : lastEvt.severity === 'success'
+                              ? 'text-emerald-300'
+                              : 'text-sky-300'
+                      }`}
+                    >
+                      [{lastEvt.stage}] {lastEvt.message}
+                    </span>
+                  )}
+                </div>
+
+                {latestJob?.status === 'failed' && latestJob.error && (
+                  <p role="alert" className="rounded border border-rose-500/40 bg-rose-950/30 px-2 py-1 text-[10px] text-rose-200">
+                    Last render error: {latestJob.error}
+                  </p>
+                )}
+              </div>
+            );
+          })()}
+
+          <div className="flex min-h-[500px] flex-1 flex-col items-center justify-start overflow-auto p-4 lg:min-h-0">
             {/* Stage Header Bar */}
-            <div className="mb-2 flex w-full max-w-[780px] flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-800/90 bg-[#0F131A] px-3 py-1.5 text-[11px]">
+            <div className="mb-2 flex w-full max-w-[1040px] flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-800/90 bg-[#0F131A] px-3 py-1.5 text-[11px]">
               <div className="flex items-center gap-2">
                 <span className="font-semibold uppercase tracking-wide text-violet-300">
                   Intro/Outro Stage
@@ -1298,8 +1433,8 @@ export function StreamInjectWorkspace({ incomingAsset, onConsumeIncomingAsset }:
                 backgroundColor: project.canvas ? effectiveCanvas.outerEdgeColor : project.backgroundColor,
                 backgroundImage: canvasBgImage,
                 aspectRatio: isPortrait ? '9 / 16' : '16 / 9',
-                height: isPortrait ? 'min(100%, 460px)' : undefined,
-                width: isPortrait ? undefined : 'min(100%, 780px)',
+                height: isPortrait ? 'min(100%, 600px)' : undefined,
+                width: isPortrait ? undefined : 'min(100%, 1040px)',
                 opacity: glitchFlickerOpacity,
               }}
               className="relative overflow-hidden rounded-lg border border-slate-700 shadow-2xl select-none"
@@ -2185,6 +2320,12 @@ export function StreamInjectWorkspace({ incomingAsset, onConsumeIncomingAsset }:
               >
                 {feedOpen ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronUp className="h-3.5 w-3.5" />}
                 <span>Live Action Feed — StreamInject ({events.length})</span>
+                {busyRender && (
+                  <span className="inline-flex items-center gap-1 rounded border border-sky-500/40 bg-sky-950/50 px-1.5 py-0.5 text-[9px] font-semibold uppercase text-sky-200">
+                    <Loader2 className="h-2.5 w-2.5 animate-spin" />
+                    Running
+                  </span>
+                )}
               </button>
               <button
                 type="button"
@@ -2199,28 +2340,33 @@ export function StreamInjectWorkspace({ incomingAsset, onConsumeIncomingAsset }:
               </button>
             </div>
             {feedOpen && (
-              <div className="max-h-24 overflow-y-auto border-t border-slate-800/80 px-4 py-1.5 font-mono text-[10px]">
+              <div className="max-h-40 overflow-y-auto border-t border-slate-800/80 px-4 py-2 font-mono text-[10px]">
                 {events.length === 0 ? (
-                  <p className="text-slate-500">No StreamInject events yet.</p>
+                  <p className="text-slate-500">No StreamInject events yet. Real FFmpeg render stages, physics passes, asset registration, and errors appear here.</p>
                 ) : (
-                  <ul className="space-y-0.5">
+                  <ul className="space-y-1">
                     {events.map((ev) => (
-                      <li key={ev.id} className="flex flex-wrap gap-2">
-                        <span className="text-slate-500">{new Date(ev.timestamp).toLocaleTimeString()}</span>
-                        <span
-                          className={
-                            ev.severity === 'error'
-                              ? 'text-red-300'
-                              : ev.severity === 'warn'
-                              ? 'text-amber-300'
-                              : ev.severity === 'success'
-                              ? 'text-emerald-300'
-                              : 'text-sky-300'
-                          }
-                        >
-                          [{ev.stage}]
-                        </span>
-                        <span className="text-slate-200">{ev.message}</span>
+                      <li key={ev.id} className="space-y-0.5">
+                        <div className="flex flex-wrap gap-2">
+                          <span className="text-slate-500">{new Date(ev.timestamp).toLocaleTimeString()}</span>
+                          <span
+                            className={
+                              ev.severity === 'error'
+                                ? 'text-red-300'
+                                : ev.severity === 'warn'
+                                ? 'text-amber-300'
+                                : ev.severity === 'success'
+                                ? 'text-emerald-300'
+                                : 'text-sky-300'
+                            }
+                          >
+                            [{ev.stage}]
+                          </span>
+                          <span className="text-slate-200">{ev.message}</span>
+                        </div>
+                        {ev.detail && (
+                          <div className="pl-16 text-[9px] text-slate-400 break-words">{ev.detail}</div>
+                        )}
                       </li>
                     ))}
                   </ul>
@@ -2231,7 +2377,7 @@ export function StreamInjectWorkspace({ incomingAsset, onConsumeIncomingAsset }:
         </div>
 
         {/* Right Inspector Panel */}
-        <aside className="flex w-full shrink-0 flex-col border-t border-slate-800 bg-[#0E1219] lg:w-[min(45vw,44rem)] lg:border-l lg:border-t-0">
+        <aside className="flex w-full shrink-0 flex-col border-t border-slate-800 bg-[#0E1219] lg:w-[min(40vw,36rem)] lg:border-l lg:border-t-0">
           <div className="grid grid-cols-6 border-b border-slate-800 bg-[#121721] text-[11px]">
             {(
               [

@@ -289,7 +289,11 @@ export async function buildCreativeAssetLineage(assetId: string, version: number
 }
 
 function registryRoot(): string {
-  return path.resolve(process.env.PANELFORGE_CREATIVE_ASSETS_DIR || path.join(__dirname, 'storage', 'creative-assets'));
+  return path.resolve(
+    process.env.JINKYGEN_CREATIVE_ASSETS_DIR ||
+      process.env.PANELFORGE_CREATIVE_ASSETS_DIR ||
+      path.join(__dirname, 'storage', 'creative-assets'),
+  );
 }
 
 function registryPath(): string {
@@ -561,6 +565,7 @@ async function findAssetDependencies(assetId: string, version: number): Promise<
   }> = [];
   const deckDir = path.resolve(
     process.env.UNIFIED_AUDIO_DECK_PROJECTS_DIR ||
+      process.env.JINKYGEN_AUDIODECK_DIR ||
       process.env.PANELFORGE_AUDIODECK_DIR ||
       path.join(__dirname, 'storage', 'unified-audio-deck', 'projects'),
   );
@@ -617,6 +622,7 @@ async function findAssetDependencies(assetId: string, version: number): Promise<
           });
         }
       } catch (error) {
+        if ((error as NodeJS.ErrnoException).code === 'ENOENT') continue;
         throw new Error(`Dependency scan could not inspect AudioDeck project ${entry}: ${error instanceof Error ? error.message : 'unknown error'}`);
       }
     }
@@ -626,7 +632,9 @@ async function findAssetDependencies(assetId: string, version: number): Promise<
 
   const streamInjectProjects: Array<{ projectId: string; name: string; roles: Array<'layer' | 'primary-audio' | 'bgm-audio'> }> = [];
   const streamInjectDir = path.resolve(
-    process.env.PANELFORGE_STREAM_INJECT_DIR || path.join(__dirname, 'storage', 'stream-inject'),
+    process.env.JINKYGEN_STREAM_INJECT_DIR ||
+      process.env.PANELFORGE_STREAM_INJECT_DIR ||
+      path.join(__dirname, 'storage', 'stream-inject'),
     'projects',
   );
   try {
@@ -667,6 +675,7 @@ async function findAssetDependencies(assetId: string, version: number): Promise<
           });
         }
       } catch (error) {
+        if ((error as NodeJS.ErrnoException).code === 'ENOENT') continue;
         throw new Error(`Dependency scan could not inspect StreamInject project ${entry}: ${error instanceof Error ? error.message : 'unknown error'}`);
       }
     }
@@ -703,6 +712,7 @@ async function findAssetDependencies(assetId: string, version: number): Promise<
           });
         }
       } catch (error) {
+        if ((error as NodeJS.ErrnoException).code === 'ENOENT') continue;
         throw new Error(`Dependency scan could not inspect Jinky project ${entry.name}: ${error instanceof Error ? error.message : 'unknown error'}`);
       }
     }
@@ -751,6 +761,7 @@ async function findAssetDependencies(assetId: string, version: number): Promise<
           });
         }
       } catch (error) {
+        if ((error as NodeJS.ErrnoException).code === 'ENOENT') continue;
         throw new Error(`Dependency scan could not inspect Jinky task record ${entry.name}: ${error instanceof Error ? error.message : 'unknown error'}`);
       }
     }

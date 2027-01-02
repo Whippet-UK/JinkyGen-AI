@@ -71,8 +71,10 @@ test('createJinkyGifStoryInterpolateExecutor runs real FFmpeg 2x optical-flow in
 
   const tmpDir = await fs.promises.mkdtemp(path.join(os.tmpdir(), 'pf-rife-test-'));
   const outDir = path.join(tmpDir, 'out');
-  const prevRegistry = process.env.PANELFORGE_CREATIVE_ASSET_REGISTRY;
-  process.env.PANELFORGE_CREATIVE_ASSET_REGISTRY = path.join(tmpDir, 'registry.json');
+  const prevRegistryDir = process.env.JINKYGEN_CREATIVE_ASSETS_DIR;
+  const prevLegacyRegistryDir = process.env.PANELFORGE_CREATIVE_ASSETS_DIR;
+  process.env.JINKYGEN_CREATIVE_ASSETS_DIR = path.join(tmpDir, 'registry');
+  delete process.env.PANELFORGE_CREATIVE_ASSETS_DIR;
   try {
     const srcMp4 = path.join(tmpDir, 'source.mp4');
     await execFileAsync('ffmpeg', [
@@ -116,8 +118,10 @@ test('createJinkyGifStoryInterpolateExecutor runs real FFmpeg 2x optical-flow in
     assert.equal((await fs.promises.stat(srcMp4)).size, origSize, 'Source file must remain untouched');
     assert.ok(progress.length >= 2);
   } finally {
-    if (prevRegistry === undefined) delete process.env.PANELFORGE_CREATIVE_ASSET_REGISTRY;
-    else process.env.PANELFORGE_CREATIVE_ASSET_REGISTRY = prevRegistry;
+    if (prevRegistryDir === undefined) delete process.env.JINKYGEN_CREATIVE_ASSETS_DIR;
+    else process.env.JINKYGEN_CREATIVE_ASSETS_DIR = prevRegistryDir;
+    if (prevLegacyRegistryDir === undefined) delete process.env.PANELFORGE_CREATIVE_ASSETS_DIR;
+    else process.env.PANELFORGE_CREATIVE_ASSETS_DIR = prevLegacyRegistryDir;
     await fs.promises.rm(tmpDir, { recursive: true, force: true });
   }
 });

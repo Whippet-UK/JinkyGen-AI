@@ -145,9 +145,10 @@ export const VideoStudioWorkspace: React.FC<VideoStudioWorkspaceProps> = ({
   const [showWorkflowJson, setShowWorkflowJson] = useState(false);
   const [previewEngine, setPreviewEngine] = useState<'auto' | 'wan-video-wrapper'>('auto');
   const [showSegmentPrompts, setShowSegmentPrompts] = useState(false);
-  const [showMatrix, setShowMatrix] = useState(true);
+  const [showMatrix, setShowMatrix] = useState(false);
   const [previewState, setPreviewState] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
   const [previewError, setPreviewError] = useState<string | null>(null);
+  const [nowMs, setNowMs] = useState(() => Date.now());
   const lastActiveJobRef = useRef<string | null>(null);
 
   const activeCell = useMemo(
@@ -178,6 +179,13 @@ export const VideoStudioWorkspace: React.FC<VideoStudioWorkspaceProps> = ({
     setPreviewState(latestCompletedJob ? 'loading' : 'idle');
     setPreviewError(null);
   }, [latestCompletedJob?.id, latestCompletedJob?.finalOutputUrl]);
+
+  useEffect(() => {
+    if (!activeJob) return;
+    setNowMs(Date.now());
+    const id = window.setInterval(() => setNowMs(Date.now()), 1000);
+    return () => window.clearInterval(id);
+  }, [activeJob?.id]);
 
   // Persist user preset/settings locally without overriding the 8 GB / Maximum first-run default.
   useEffect(() => {
@@ -1320,54 +1328,112 @@ export const VideoStudioWorkspace: React.FC<VideoStudioWorkspaceProps> = ({
         <section className="space-y-4 xl:col-span-7">
           {/* Preview Window Container with docked Live Action Feed */}
           <div className="flex flex-col overflow-hidden rounded-xl border border-slate-800 bg-[#11151C]">
-            <div className="flex items-center justify-between border-b border-slate-800 px-4 py-2.5">
-              <div className="flex items-center gap-2">
-                <span className="text-xs font-semibold text-slate-200">Output Preview</span>
-                <span className="text-[11px] text-slate-500">
+            {/* Image-Studio-style Preview Header & Live Status Strip */}
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 bg-[#0D1117] px-4 py-2.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs font-semibold text-slate-100">Output Preview</span>
+                <span
+                  className={`inline-flex items-center gap-1 rounded border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${
+                    activeJob
+                      ? 'border-sky-500/50 bg-sky-950/50 text-sky-200'
+                      : latestCompletedJob && previewState === 'ready'
+                        ? 'border-emerald-500/40 bg-emerald-950/40 text-emerald-200'
+                        : latestCompletedJob && previewState === 'error'
+                          ? 'border-rose-500/40 bg-rose-950/40 text-rose-200'
+                          : 'border-slate-700 bg-slate-900/70 text-slate-400'
+                  }`}
+                >
+                  {activeJob && <Loader2 className="h-3 w-3 animate-spin" />}
+                  {activeJob
+                    ? activeJob.status === 'queued'
+                      ? 'Queued'
+                      : 'Rendering'
+                    : latestCompletedJob
+                      ? previewState === 'ready'
+                        ? 'Ready'
+                        : previewState === 'error'
+                          ? 'Playback Error'
+                          : 'Loading'
+                      : 'Idle'}
+                </span>
+                <span className="text-[11px] tabular-nums text-slate-400">
                   {settings.width}×{settings.height} · {settings.fps} fps · {activeCell.label}
                 </span>
               </div>
-              <span className="font-mono text-[10px] text-slate-400" title="Reconciled ComfyUI startup flags for the selected offload strategy">
-                Flags: {effectiveLaunchFlags.join(' ')}
-              </span>
+              <div className="flex flex-wrap items-center gap-2">
+                {activeJob && (
+                  <button
+                    type="button"
+                    onClick={() => void handleCancelJob(activeJob.id)}
+                    className="inline-flex items-center gap-1 rounded border border-amber-500/50 bg-amber-950/50 px-2 py-0.5 text-[10px] font-semibold text-amber-200 hover:bg-amber-900/50 cursor-pointer"
+                  >
+                    <Square className="h-2.5 w-2.5" />
+                    Cancel Render
+                  </button>
+                )}
+                {latestCompletedJob?.finalOutputUrl && (
+                  <a
+                    href={`${latestCompletedJob.finalOutputUrl}?download=1`}
+                    download={latestCompletedJob.finalOutputFile || 'jinkygen-video.mp4'}
+                    className="inline-flex items-center gap-1 rounded border border-slate-700 bg-[#0A0C10] px-2 py-1 text-[11px] font-medium text-slate-200 hover:bg-slate-800"
+                  >
+                    <Download className="h-3 w-3" />
+                    <span>MP4</span>
+                  </a>
+                )}
+                <span className="font-mono text-[10px] text-slate-400" title="Reconciled ComfyUI startup flags for the selected offload strategy">
+                  Flags: {effectiveLaunchFlags.join(' ')}
+                </span>
+              </div>
             </div>
 
-            <div className="flex min-h-[260px] flex-col items-center justify-center bg-[#080A0E] p-4">
-              {latestCompletedJob?.finalOutputUrl ? (
-                <div className="w-full space-y-2.5">
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
-                    <div className="flex flex-wrap items-center gap-2 text-slate-400">
-                      <span>Render output: saved</span>
-                      {typeof latestCompletedJob.finalOutputBytes === 'number' && (
-                        <span className="font-mono text-slate-300">
-                          ({(latestCompletedJob.finalOutputBytes / (1024 * 1024)).toFixed(2)} MB)
-                        </span>
-                      )}
-                      {typeof latestCompletedJob.durationSec === 'number' && (
-                        <span className="font-mono text-slate-300">
-                          · {latestCompletedJob.durationSec}s{latestCompletedJob.finalOutputDurationSource ? ` (${latestCompletedJob.finalOutputDurationSource})` : ''}
-                        </span>
-                      )}
-                      {latestCompletedJob.outputAssetRef && (
-                        <span className="rounded border border-emerald-500/30 bg-emerald-950/40 px-1.5 py-0.5 font-mono text-[10px] text-emerald-200">
-                          Asset {latestCompletedJob.outputAssetRef.assetId.slice(0, 8)}…@v{latestCompletedJob.outputAssetRef.version}
-                        </span>
-                      )}
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <span className={previewState === 'ready' ? 'text-emerald-300' : previewState === 'error' ? 'text-rose-300' : 'text-amber-300'}>
-                        {previewState === 'ready' ? 'Preview ready' : previewState === 'error' ? 'Preview failed' : 'Checking playback…'}
+            {/* Active Render Status Bar (truthful live state only) */}
+            {activeJob && (() => {
+              const startedMs = Date.parse(activeJob.startedAt || activeJob.createdAt);
+              const elapsedSec = Number.isFinite(startedMs) ? Math.max(0, Math.floor((nowMs - startedMs) / 1000)) : null;
+              const completedSegs = activeJob.segments.filter((s) => s.status === 'completed').length;
+              const runningSeg = activeJob.segments.find((s) => s.status === 'running');
+              const lastEvt = activeJob.events[activeJob.events.length - 1];
+              const pct = activeJob.segments.length > 0 ? Math.round((completedSegs / activeJob.segments.length) * 100) : 0;
+              return (
+                <div className="border-b border-sky-500/30 bg-sky-950/20 px-4 py-2 text-[11px] space-y-1.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 text-sky-200 font-medium">
+                      <Loader2 className="h-3.5 w-3.5 animate-spin text-sky-400" />
+                      <span>
+                        {activeJob.status === 'queued'
+                          ? 'Queued for ComfyUI…'
+                          : runningSeg
+                            ? `Rendering segment ${runningSeg.index + 1} of ${activeJob.segments.length}`
+                            : 'Processing render job…'}
                       </span>
-                      <a
-                        href={`${latestCompletedJob.finalOutputUrl}?download=1`}
-                        download={latestCompletedJob.finalOutputFile || 'panelforge-video.mp4'}
-                        className="inline-flex items-center gap-1 rounded border border-slate-700 bg-slate-900 px-2 py-1 text-[10px] font-medium text-slate-100 hover:bg-slate-800"
-                      >
-                        <Download className="h-3 w-3" />
-                        <span>Download MP4</span>
-                      </a>
+                      <span className="font-mono text-[10px] text-sky-300/80">{activeJob.id}</span>
+                    </div>
+                    <div className="flex items-center gap-3 tabular-nums text-[10px] text-slate-300">
+                      <span>Segments: {completedSegs}/{activeJob.segments.length}</span>
+                      {elapsedSec !== null && <span>Elapsed: {elapsedSec}s</span>}
+                      <span>{capabilities?.online ? 'ComfyUI Online' : 'ComfyUI Offline'}</span>
                     </div>
                   </div>
+                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
+                    <div
+                      className={`h-full rounded-full transition-all duration-300 ${pct > 0 ? 'bg-sky-500' : 'w-1/3 animate-pulse bg-sky-500/70'}`}
+                      style={pct > 0 ? { width: `${pct}%` } : undefined}
+                    />
+                  </div>
+                  {lastEvt && (
+                    <p className="truncate font-mono text-[10px] text-slate-300">
+                      [{lastEvt.level.toUpperCase()}] {lastEvt.message}
+                    </p>
+                  )}
+                </div>
+              );
+            })()}
+
+            {/* Large Output Preview Stage */}
+            <div className="flex min-h-[440px] flex-col items-center justify-center bg-[#080A0E] p-4">
+              {latestCompletedJob?.finalOutputUrl ? (
+                <div className="w-full space-y-2.5">
                   <video
                     key={latestCompletedJob.id}
                     src={latestCompletedJob.finalOutputUrl}
@@ -1386,21 +1452,68 @@ export const VideoStudioWorkspace: React.FC<VideoStudioWorkspaceProps> = ({
                       setPreviewState('error');
                       setPreviewError(message);
                     }}
-                    className="max-h-[380px] w-full rounded-lg border border-slate-800 bg-black object-contain"
+                    className="max-h-[560px] w-full rounded-lg border border-slate-800 bg-black object-contain"
                   />
                   {previewError && (
                     <p role="alert" className="text-[11px] text-rose-300">{previewError} Check the saved output file or try opening it in a media player.</p>
                   )}
+
+                  {/* Image-Studio-style Background & Render Metadata Bar */}
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-800 bg-[#0D1117] px-3 py-2 text-[10px] text-slate-400">
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono">
+                      <span className="text-slate-200">{latestCompletedJob.settings.modelFile}</span>
+                      <span>VAE: {latestCompletedJob.settings.vaeFile}</span>
+                      <span>{latestCompletedJob.settings.width}×{latestCompletedJob.settings.height}</span>
+                      <span>{latestCompletedJob.settings.fps} fps · {latestCompletedJob.settings.frames}f</span>
+                      <span>Steps {latestCompletedJob.settings.steps} · CFG {latestCompletedJob.settings.cfg}</span>
+                      <span>Seed {latestCompletedJob.settings.seed}</span>
+                      {typeof latestCompletedJob.finalOutputBytes === 'number' && (
+                        <span className="text-slate-300">
+                          {(latestCompletedJob.finalOutputBytes / (1024 * 1024)).toFixed(2)} MB
+                        </span>
+                      )}
+                      {typeof latestCompletedJob.durationSec === 'number' && (
+                        <span className="text-slate-300">
+                          {latestCompletedJob.durationSec}s{latestCompletedJob.finalOutputDurationSource ? ` (${latestCompletedJob.finalOutputDurationSource})` : ''}
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      {latestCompletedJob.outputAssetRef && (
+                        <span className="rounded border border-emerald-500/30 bg-emerald-950/40 px-1.5 py-0.5 font-mono text-[10px] text-emerald-200">
+                          Asset {latestCompletedJob.outputAssetRef.assetId.slice(0, 8)}…@v{latestCompletedJob.outputAssetRef.version}
+                        </span>
+                      )}
+                      <span className={previewState === 'ready' ? 'text-emerald-300' : previewState === 'error' ? 'text-rose-300' : 'text-amber-300'}>
+                        {previewState === 'ready' ? 'Preview ready' : previewState === 'error' ? 'Preview failed' : 'Checking playback…'}
+                      </span>
+                    </div>
+                  </div>
                 </div>
               ) : (
-                <div className="max-w-md space-y-2 text-center">
-                  <Film className="mx-auto h-8 w-8 text-slate-600" />
-                  <p className="text-xs font-medium text-slate-300">
-                    {activeJob ? 'ComfyUI render in progress…' : 'No rendered clip yet'}
+                <div className="max-w-lg space-y-2.5 text-center">
+                  {activeJob ? (
+                    <Loader2 className="mx-auto h-10 w-10 animate-spin text-sky-400" />
+                  ) : (
+                    <Film className="mx-auto h-10 w-10 text-slate-600" />
+                  )}
+                  <p className="text-sm font-medium text-slate-200">
+                    {activeJob ? 'ComfyUI video render in progress…' : 'No rendered clip yet'}
                   </p>
-                  <p className="text-[11px] text-slate-500">
-                    {activeCell.description}
+                  <p className="text-[11px] text-slate-400">
+                    {activeJob
+                      ? 'Live segment progress and ComfyUI execution logs appear above and in the docked feed below.'
+                      : activeCell.description}
                   </p>
+                  <div className="flex flex-wrap justify-center gap-2 pt-1 font-mono text-[10px] text-slate-500">
+                    <span>{settings.modelFile}</span>
+                    <span>·</span>
+                    <span>{settings.width}×{settings.height}</span>
+                    <span>·</span>
+                    <span>{settings.fps} fps · {settings.frames}f</span>
+                    <span>·</span>
+                    <span>{totalDuration.toFixed(1)}s est.</span>
+                  </div>
                 </div>
               )}
 
@@ -1609,9 +1722,9 @@ export const VideoStudioWorkspace: React.FC<VideoStudioWorkspaceProps> = ({
               <button
                 type="button"
                 onClick={() => setShowMatrix((v) => !v)}
-                className="text-[11px] text-slate-400 hover:text-slate-200 cursor-pointer"
+                className="rounded border border-slate-700 bg-[#0A0C10] px-2.5 py-1 text-[11px] font-medium text-slate-200 hover:bg-slate-800 cursor-pointer"
               >
-                {showMatrix ? 'Hide matrix' : 'Show matrix'}
+                {showMatrix ? 'Collapse 5×3 Matrix' : 'Expand 5×3 Matrix'}
               </button>
             </div>
             {showMatrix && (
