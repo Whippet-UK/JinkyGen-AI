@@ -1,3 +1,17 @@
+## 277. Video Studio & StreamInject Image-Studio-Matched Preview Windows, Live Progress & Inline MP4 Playback (v1.6.617, 2027-01-02)
+
+- **Status:** `COMPLETED & VERIFIED (Linux TypeScript / Vite / 35/35 tests / dev server restarted)` — Live Windows check pending user sync/restart.
+- **Done:**
+  - `server/services/video-studio-services.ts` & `src/types/videoStudio.ts`: Added ComfyUI WebSocket listener (node labels, step/steps, smoothed `it/s`/`s/it`, CUDA OOM flag, throttled binary preview frames), `GET /api/video-studio/stream` SSE route, `stripPreviewForList()`, and wired `ensureComfyWs()`, `activeJobRef`, `activePromptId`, `activeNodeTypes`, `client_id`, and `setLiveStage()` through `POST /api/video-studio/jobs` and cancel.
+  - `src/components/videoStudio/VideoStudioWorkspace.tsx`: Rebuilt Output Preview into a tall dominant `#07090C` card (`min-h-[540px] xl:min-h-[600px]`) with live preview image, CUDA OOM overlay, floating bottom step progress banner, metadata strip, segments strip, docked `LiveActivityLogPanel`, and moved **Soundtrack / AudioDeck Handoff** outside the preview card into its own collapsible card below.
+  - `server/services/stream-inject-services.ts`, `src/types/streamInject.ts`, & `src/utils/liveActivityLog.ts`: Exported `parseFfmpegProgressLine()`, added FFmpeg `-progress pipe:1 -nostats` telemetry + RGBA loop frame counters, added inline HTTP byte-range `GET /api/stream-inject/renders/:id/stream`, and added `'streaminject'` live activity scope.
+  - `src/components/streamInject/StreamInjectWorkspace.tsx`: Rebuilt left pane into a framed Image-Studio-style Preview Window card (`Stage Canvas` / `Render Preview` tabs with embedded `<video>` player, `min-h-[500px] xl:min-h-[560px]` viewport, floating bottom multi-pass FFmpeg/frame progress banner, metadata strip, and docked `LiveActivityLogPanel`), with Layer Transform, Playback, and Timeline in a separate card underneath.
+  - `tests/video-studio.test.ts` & `tests/stream-inject.test.ts`: Added assertions for `GET /api/video-studio/stream`, `GET /api/stream-inject/renders/:id/stream` byte-range headers, and `parseFfmpegProgressLine()`.
+- **Validation:** `compile_applet` PASS, `lint_applet` (`tsc --noEmit`) PASS, `npx tsx --test tests/video-studio.test.ts tests/stream-inject.test.ts` **35/35 PASS**. Dev server restarted.
+- **Exact next step (Windows):** Sync via GitHub, restart `Start-JinkyGen-AI.bat`, refresh `localhost:3000`, and verify:
+  1. Video Studio: Soundtrack/AudioDeck Handoff sits in its own collapsible card below the preview, and live renders stream ComfyUI step/node/speed/preview updates into the preview viewport + docked Live Action Feed.
+  2. StreamInject: Framed preview window with `Stage Canvas` / `Render Preview` tabs, inline MP4 playback after render, live multi-pass frame/FPS progress overlay, and docked Live Action Feed inside the preview card.
+
 ## 276. Remove Leaked `"Hollow Badge"` & `"Test Clip"` Entries From Assets Registry (v1.6.616, 2027-01-02)
 
 - **Status:** `COMPLETED & VERIFIED (Linux tests)`

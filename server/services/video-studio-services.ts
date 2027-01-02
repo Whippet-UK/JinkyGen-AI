@@ -1033,9 +1033,103 @@ async function inspectComfyCapabilities(): Promise<VideoComfyCapabilities> {
   };
 }
 
+const VIDEO_NODE_LABELS: Record<string, string> = {
+  UNETLoader: 'Loading Wan diffusion model',
+  UnetLoaderGGUF: 'Loading Wan GGUF model',
+  CheckpointLoaderSimple: 'Loading Wan checkpoint',
+  CLIPLoader: 'Loading UMT5 text encoder',
+  VAELoader: 'Loading paired Wan VAE',
+  CLIPTextEncode: 'Encoding prompt (UMT5)',
+  LoadImage: 'Loading start frame',
+  WanImageToVideo: 'Building I2V latent',
+  EmptyHunyuanLatentVideo: 'Building T2V video latent',
+  KSampler: 'Sampling video latents',
+  VAEDecodeTiled: 'Tiled VAE decoding frames',
+  VAEDecode: 'Decoding video latents',
+  VHS_VideoCombine: 'Encoding H.264 MP4',
+  SaveAnimatedWEBP: 'Saving animated output',
+  WanVideoBlockSwap: 'Configuring block swap',
+  WanVideoModelLoader: 'Loading WanVideoWrapper model',
+  WanVideoTextEncode: 'Encoding prompt (WanVideoWrapper)',
+  WanVideoVAELoader: 'Loading WanVideoWrapper VAE',
+  WanVideoImageToVideoEncode: 'Encoding I2V start frame',
+  WanVideoEmptyEmbeds: 'Allocating WanVideo embeds',
+  WanVideoSampler: 'Sampling video (WanVideoWrapper)',
+  WanVideoDecode: 'Decoding frames (WanVideoWrapper)',
+};
+
 export function registerVideoStudioServices(app: Express, options: VideoStudioServiceOptions): void {
   const jobs = new Map<string, VideoRenderJob>();
   const cancelFlags = new Set<string>();
+  const sseClients = new Set<Response>();
+  const COMFY_WS_CLIENT_ID = `jinkygen-video-studio-${crypto.randomBytes(4).toString('hex')}`;
+
+  let ws: any = null;
+  let wsConnecting = false;
+  let activePromptId: string | null = null;
+  let activeJobRef: VideoRenderJob | null = null;
+  let activeNodeTypes: Record<string, string> = {};
+  let previewSeq = 0;
+  let lastPreviewAt = 0;
+  let lastStepAt = 0;
+  let lastStepVal = 0;
+  let smoothedIterPerSec: number | null = null;
+  let lastBroadcastAt = 0;
+
+  const stripPreviewForList = (job: VideoRenderJob): VideoRenderJob => {
+    if (!job.live?.previewDataUrl) return job;
+    return {
+      ...job,
+      live: {
+        ...job.live,
+        previewDataUrl: null,
+      },
+    };
+  };
+
+  const broadcastSse = (event: string, data: unknown) => {
+    if (sseClients.size === 0) return;
+    const payload = `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
+    for (const client of sseClients) {
+      try {
+        client.write(payload);
+      } catch {
+        sseClients.delete(client);
+      }
+    }
+  };
+
+  const pushLiveState = (job: VideoRenderJob, force = false) => {
+    const now = Date.now();
+    if (!force && now - lastBroadcastAt < 120) return;
+    lastBroadcastAt = now;
+    if (job.live) job.live.updatedAt = new Date(now).toISOString();
+    broadcastSse('job', stripPreviewForList(job));
+  };
+
+  const setLiveStage = (job: VideoRenderJob, stageLabel: string, force = true) => {
+    const nowIso = new Date().toISOString();
+    if (!job.live) {
+      job.live = {
+        stageLabel,
+        step: 0,
+        steps: 0,
+        comfyWs: Boolean(ws),
+        updatedAt: nowIso,
+      };
+    } else {
+      job.live.stageLabel = stageLabel;
+      job.live.comfyWs = Boolean(ws);
+      job.live.updatedAt = nowIso;
+    }
+    pushLiveState(job, force);
+  };
+
+  const resetStepMetrics = () => {
+    lastStepAt = 0;
+    lastStepVal = 0;
+    smoothedIterPerSec = null;
+  };
 
   const guard = (req: Request, res: Response): boolean => {
     if (!options.isLocalRequest(req)) {
@@ -1047,13 +1141,208 @@ export function registerVideoStudioServices(app: Express, options: VideoStudioSe
 
   const logEvent = (job: VideoRenderJob, level: 'info' | 'warn' | 'error' | 'success', message: string) => {
     job.events.push({ time: new Date().toISOString(), level, message });
-    if (job.events.length > 100) job.events.shift();
+    if (job.events.length > 150) job.events.shift();
     options.appendDebugLog?.(
       'GIF Story / ComfyUI',
       level === 'error' ? 'error' : level === 'warn' ? 'warn' : 'info',
       `[Video Studio] ${message}`,
     );
+    broadcastSse('log', { jobId: job.id, time: job.events[job.events.length - 1].time, level, message });
   };
+
+  const handleComfyWsMessage = (msg: { type?: string; data?: any }) => {
+    const d = msg?.data || {};
+    const job = activeJobRef;
+    if (!job || !activePromptId) return;
+    const msgPromptId = typeof d.prompt_id === 'string' ? d.prompt_id : null;
+    if (msgPromptId && msgPromptId !== activePromptId) return;
+    if (!job.live) {
+      job.live = {
+        stageLabel: 'Running ComfyUI workflow',
+        step: 0,
+        steps: 0,
+        comfyWs: true,
+        updatedAt: new Date().toISOString(),
+      };
+    }
+    job.live.comfyWs = true;
+
+    switch (msg.type) {
+      case 'execution_start':
+        job.live.step = 0;
+        job.live.steps = 0;
+        job.live.stageLabel = 'Running ComfyUI workflow';
+        resetStepMetrics();
+        logEvent(job, 'info', `ComfyUI started prompt ${activePromptId.slice(0, 8)}`);
+        pushLiveState(job, true);
+        break;
+      case 'executing': {
+        if (d.node == null) {
+          job.live.nodeLabel = '';
+        } else {
+          const nid = String(d.node);
+          const cls = activeNodeTypes[nid] || '';
+          const label = VIDEO_NODE_LABELS[cls] || cls || `Node ${nid}`;
+          job.live.nodeLabel = cls || label;
+          job.live.stageLabel = label;
+          job.live.step = 0;
+          job.live.steps = 0;
+          resetStepMetrics();
+          logEvent(job, 'info', `▶ ${label}`);
+        }
+        pushLiveState(job, true);
+        break;
+      }
+      case 'progress': {
+        const val = Number(d.value) || 0;
+        const max = Number(d.max) || 0;
+        const now = Date.now();
+        job.live.step = val;
+        job.live.steps = max;
+        if (val > 0 && lastStepAt > 0 && val > lastStepVal) {
+          const dtSec = (now - lastStepAt) / 1000;
+          if (dtSec > 0.02) {
+            const inst = (val - lastStepVal) / dtSec;
+            smoothedIterPerSec = smoothedIterPerSec === null ? inst : smoothedIterPerSec * 0.65 + inst * 0.35;
+            job.live.iterPerSec = Number(smoothedIterPerSec.toFixed(2));
+            job.live.secPerIter = smoothedIterPerSec > 0 ? Number((1 / smoothedIterPerSec).toFixed(2)) : null;
+          }
+        }
+        if (val > lastStepVal) {
+          lastStepAt = now;
+          lastStepVal = val;
+        }
+        pushLiveState(job, val === max);
+        break;
+      }
+      case 'execution_error': {
+        const errMsg = String(d.exception_message || 'ComfyUI execution error').trim();
+        const exceptionType = typeof d.exception_type === 'string' ? d.exception_type.trim() : '';
+        const nodeId = d.node_id == null ? '' : String(d.node_id);
+        const nodeType = typeof d.node_type === 'string' ? d.node_type.trim() : '';
+        const nodeLabel = nodeType || (nodeId ? `node ${nodeId}` : 'unknown node');
+        const isOom = /(cuda out of memory|outofmemoryerror|allocation on device|not enough memory)/i.test(errMsg);
+        if (isOom) {
+          job.live.oomDetected = true;
+          job.live.oomDetail = errMsg.slice(0, 320);
+        }
+        job.live.stageLabel = isOom ? 'CUDA Out of Memory' : `Error in ${nodeLabel}`;
+        logEvent(
+          job,
+          'error',
+          `${isOom ? 'CUDA OOM: ' : ''}${nodeLabel}${nodeId ? ` (#${nodeId})` : ''}: ${exceptionType ? exceptionType + ': ' : ''}${errMsg}`,
+        );
+        pushLiveState(job, true);
+        break;
+      }
+      case 'execution_interrupted':
+        job.live.stageLabel = 'Interrupted';
+        logEvent(job, 'warn', 'ComfyUI execution interrupted.');
+        pushLiveState(job, true);
+        break;
+      default:
+        break;
+    }
+  };
+
+  const handleComfyBinary = (buf: Buffer) => {
+    const job = activeJobRef;
+    if (!job || !activePromptId || buf.length < 12) return;
+    const type = buf.readUInt32BE(0);
+    let image: Buffer | null = null;
+    if (type === 1) image = buf.subarray(8);
+    else if (type === 4) {
+      const metaLen = buf.readUInt32BE(4);
+      image = buf.subarray(8 + metaLen);
+    }
+    if (!image || image.length < 100) return;
+    const now = Date.now();
+    if (now - lastPreviewAt < 180) return;
+    lastPreviewAt = now;
+    const mime =
+      image.length > 3 && image[0] === 0x89 && image[1] === 0x50
+        ? 'image/png'
+        : image.length > 12 && image.toString('ascii', 0, 4) === 'RIFF'
+          ? 'image/webp'
+          : 'image/jpeg';
+    const src = `data:${mime};base64,${image.toString('base64')}`;
+    const seq = ++previewSeq;
+    if (job.live) {
+      job.live.previewDataUrl = src;
+      job.live.previewSeq = seq;
+      job.live.updatedAt = new Date(now).toISOString();
+    }
+    broadcastSse('preview', { jobId: job.id, seq, src });
+  };
+
+  const ensureComfyWs = () => {
+    if (ws || wsConnecting) return;
+    const WS: any = (globalThis as any).WebSocket;
+    if (!WS) return;
+    wsConnecting = true;
+    try {
+      const url = resolveComfyUrl().replace(/^http/i, 'ws') + '/ws?clientId=' + encodeURIComponent(COMFY_WS_CLIENT_ID);
+      const sock = new WS(url);
+      sock.binaryType = 'arraybuffer';
+      sock.onopen = () => {
+        ws = sock;
+        wsConnecting = false;
+        if (activeJobRef?.live) {
+          activeJobRef.live.comfyWs = true;
+          pushLiveState(activeJobRef, true);
+        }
+      };
+      sock.onmessage = (ev: { data: unknown }) => {
+        try {
+          if (typeof ev.data === 'string') handleComfyWsMessage(JSON.parse(ev.data));
+          else if (ev.data instanceof ArrayBuffer) handleComfyBinary(Buffer.from(ev.data));
+        } catch {
+          // ignore malformed WS frames
+        }
+      };
+      const onGone = () => {
+        wsConnecting = false;
+        if (ws === sock || ws === null) {
+          ws = null;
+          if (activeJobRef?.live) {
+            activeJobRef.live.comfyWs = false;
+            pushLiveState(activeJobRef, true);
+          }
+        }
+      };
+      sock.onclose = onGone;
+      sock.onerror = onGone;
+    } catch {
+      wsConnecting = false;
+    }
+  };
+
+  app.get('/api/video-studio/stream', (req, res) => {
+    if (!guard(req, res)) return;
+    res.setHeader('Content-Type', 'text/event-stream');
+    res.setHeader('Cache-Control', 'no-cache, no-transform');
+    res.setHeader('Connection', 'keep-alive');
+    res.flushHeaders?.();
+    sseClients.add(res);
+    const active = activeJobRef;
+    res.write(`event: snapshot\ndata: ${JSON.stringify({
+      jobs: Array.from(jobs.values()).sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 30).map(stripPreviewForList),
+      preview: active?.live?.previewDataUrl ? { jobId: active.id, seq: active.live.previewSeq ?? 0, src: active.live.previewDataUrl } : null,
+      comfyWs: Boolean(ws),
+    })}\n\n`);
+    const keepAlive = setInterval(() => {
+      try {
+        res.write(': ping\n\n');
+      } catch {
+        clearInterval(keepAlive);
+        sseClients.delete(res);
+      }
+    }, 20_000);
+    req.on('close', () => {
+      clearInterval(keepAlive);
+      sseClients.delete(res);
+    });
+  });
 
   app.get('/api/video-studio/presets', (req, res) => {
     if (!guard(req, res)) return;
@@ -1113,7 +1402,7 @@ export function registerVideoStudioServices(app: Express, options: VideoStudioSe
 
   app.get('/api/video-studio/jobs', (req, res) => {
     if (!guard(req, res)) return;
-    const list = Array.from(jobs.values()).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    const list = Array.from(jobs.values()).sort((a, b) => b.createdAt.localeCompare(a.createdAt)).map(stripPreviewForList);
     res.json({ jobs: list.slice(0, 30) });
   });
 
@@ -1125,10 +1414,11 @@ export function registerVideoStudioServices(app: Express, options: VideoStudioSe
     if (job.status === 'running' || job.status === 'queued') {
       job.status = 'cancelled';
       job.finishedAt = new Date().toISOString();
+      setLiveStage(job, 'Cancelling…', true);
       logEvent(job, 'warn', 'Cancellation requested — sending /interrupt to ComfyUI.');
       await fetch(`${resolveComfyUrl()}/interrupt`, { method: 'POST', signal: AbortSignal.timeout(2000) }).catch(() => undefined);
     }
-    return res.json({ ok: true, job });
+    return res.json({ ok: true, job: stripPreviewForList(job) });
   });
 
   app.get('/api/video-studio/outputs/:fileName', async (req, res) => {
@@ -1311,9 +1601,17 @@ export function registerVideoStudioServices(app: Express, options: VideoStudioSe
       settings,
       segments,
       events: [],
+      live: {
+        stageLabel: 'Queued',
+        step: 0,
+        steps: 0,
+        comfyWs: Boolean(ws),
+        updatedAt: new Date().toISOString(),
+      },
     };
     jobs.set(jobId, job);
     logEvent(job, 'info', `Queued ${settings.vramTier} GB / ${settings.presetLevel} (${settings.width}×${settings.height}, ${settings.fps} fps, ${settings.frames}f × ${totalSegments} segment${totalSegments > 1 ? 's' : ''}).`);
+    pushLiveState(job, true);
 
     // Execute sequentially in background so the UI polls truthful progress & supports cancel.
     void (async () => {
@@ -1325,6 +1623,12 @@ export function registerVideoStudioServices(app: Express, options: VideoStudioSe
 
       job.status = 'running';
       job.startedAt = new Date().toISOString();
+      activeJobRef = job;
+      activePromptId = null;
+      activeNodeTypes = {};
+      resetStepMetrics();
+      ensureComfyWs();
+      setLiveStage(job, 'Preparing ComfyUI workflow', true);
 
       try {
         for (let i = 0; i < segments.length; i += 1) {
@@ -1347,12 +1651,25 @@ export function registerVideoStudioServices(app: Express, options: VideoStudioSe
           const adapted = adaptWorkflowForComfySession({ settings: segmentSettings, startImageFile: currentStartImage, segmentIndex: i, seedOverride: segSeed, availableNodes: caps.nodes });
           if (!adapted.ok) throw new Error(adapted.errors.join(' '));
           const engineTag = adapted.blockSwapApplied ? `WanVideoWrapper (${adapted.blockSwapCount} blocks swapped)` : adapted.loaderNode;
+          activeNodeTypes = Object.fromEntries(
+            Object.entries(adapted.workflow).map(([nid, node]) => [nid, String((node as { class_type?: string })?.class_type || '')]),
+          );
+          if (job.live) {
+            job.live.step = 0;
+            job.live.steps = 0;
+            job.live.nodeLabel = '';
+            job.live.iterPerSec = null;
+            job.live.secPerIter = null;
+          }
+          resetStepMetrics();
+          ensureComfyWs();
+          setLiveStage(job, `Dispatching segment ${i + 1}/${segments.length}`, true);
           logEvent(job, 'info', `Segment ${i + 1}/${segments.length}: dispatching ${engineTag} (${adapted.modelFile} + ${adapted.vaeFile}, seed ${segSeed}).`);
 
           const submit = await fetch(`${comfyUrl}/prompt`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ prompt: adapted.workflow }),
+            body: JSON.stringify({ prompt: adapted.workflow, client_id: COMFY_WS_CLIENT_ID }),
             signal: AbortSignal.timeout(15_000),
           });
           if (!submit.ok) {
@@ -1362,6 +1679,8 @@ export function registerVideoStudioServices(app: Express, options: VideoStudioSe
           const promptId = submitJson.prompt_id;
           if (!promptId) throw new Error('ComfyUI did not return a prompt_id.');
           seg.promptId = promptId;
+          activePromptId = promptId;
+          setLiveStage(job, `Waiting for ComfyUI (seg ${i + 1}/${segments.length})`, true);
 
           // Poll /history/{promptId} until complete or cancelled
           let outputFile: { filename: string; subfolder?: string; type?: string } | null = null;
@@ -1394,6 +1713,7 @@ export function registerVideoStudioServices(app: Express, options: VideoStudioSe
           }
 
           if (!outputFile) throw new Error(`Timed out waiting for ComfyUI output on segment ${i + 1}.`);
+          setLiveStage(job, `Downloading segment ${i + 1}/${segments.length}`, true);
 
           const qs = new URLSearchParams({
             filename: outputFile.filename,
@@ -1418,6 +1738,7 @@ export function registerVideoStudioServices(app: Express, options: VideoStudioSe
             if (!caps.ffmpegAvailable) {
               throw new Error('FFmpeg is required for multi-segment last-frame continuation chaining.');
             }
+            setLiveStage(job, `Extracting last frame (seg ${i + 1}/${segments.length})`, true);
             const frameName = `${jobId}_last_${i + 1}.png`;
             const framePath = path.join(outDir, frameName);
             await extractLastFramePng(localSegPath, framePath);
@@ -1443,6 +1764,7 @@ export function registerVideoStudioServices(app: Express, options: VideoStudioSe
           const finalName = `${jobId}_final.mp4`;
           const finalPath = path.join(outDir, finalName);
           if (segmentPaths.length > 1 && caps.ffmpegAvailable) {
+            setLiveStage(job, `Concatenating ${segmentPaths.length} segments via FFmpeg`, true);
             await concatVideoSegments(segmentPaths, finalPath);
             job.finalOutputFile = finalName;
             job.finalOutputUrl = `/api/video-studio/outputs/${encodeURIComponent(finalName)}`;
@@ -1452,6 +1774,7 @@ export function registerVideoStudioServices(app: Express, options: VideoStudioSe
             job.finalOutputFile = firstSeg;
             job.finalOutputUrl = `/api/video-studio/outputs/${encodeURIComponent(firstSeg)}`;
           }
+          setLiveStage(job, 'Verifying output & registering asset', true);
           const outputPath = path.join(outDir, job.finalOutputFile || '');
           const verifiedOutput = await verifyVideoOutputFile(outputPath);
           job.finalOutputBytes = verifiedOutput.sizeBytes;
@@ -1495,22 +1818,31 @@ export function registerVideoStudioServices(app: Express, options: VideoStudioSe
           }
           job.status = 'completed';
           job.finishedAt = new Date().toISOString();
+          setLiveStage(job, 'Completed', true);
         }
       } catch (err) {
         const message = err instanceof Error ? err.message : 'Video generation failed.';
         if (cancelFlags.has(job.id)) {
           job.status = 'cancelled';
+          setLiveStage(job, 'Cancelled', true);
         } else {
           job.status = 'failed';
           job.error = message;
           logEvent(job, 'error', message);
+          setLiveStage(job, job.live?.oomDetected ? 'CUDA Out of Memory' : 'Failed', true);
         }
         job.finishedAt = new Date().toISOString();
       } finally {
         cancelFlags.delete(job.id);
+        if (activeJobRef === job) {
+          activeJobRef = null;
+          activePromptId = null;
+          activeNodeTypes = {};
+        }
+        pushLiveState(job, true);
       }
     })();
 
-    return res.status(202).json({ ok: true, job });
+    return res.status(202).json({ ok: true, job: stripPreviewForList(job) });
   });
 }

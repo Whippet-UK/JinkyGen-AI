@@ -13,6 +13,7 @@ import {
   sanitizeStreamInjectProject,
 } from '../server/services/stream-inject-engine.ts';
 import {
+  parseFfmpegProgressLine,
   parseStreamInjectMultipart,
   probeMediaMetadata,
   probeStreamInjectCapabilities,
@@ -227,6 +228,16 @@ test('StreamInject HTTP routes enforce CRUD, localhost guard, and perform a real
       assert.equal(dlRes.headers.get('content-type'), 'video/mp4');
       const mp4Bytes = new Uint8Array(await dlRes.arrayBuffer());
       assert.ok(mp4Bytes.byteLength > 1000);
+
+      const streamRes = await fetch(`${base}/api/stream-inject/renders/${renderJson.job.id}/stream`, {
+        headers: { Range: 'bytes=0-15' },
+      });
+      assert.ok(streamRes.status === 206 || streamRes.status === 200);
+      assert.equal(streamRes.headers.get('content-type'), 'video/mp4');
+      assert.equal(streamRes.headers.get('accept-ranges'), 'bytes');
+      assert.match(String(streamRes.headers.get('content-disposition') ?? ''), /^inline;/);
+      const sliceBytes = new Uint8Array(await streamRes.arrayBuffer());
+      assert.ok(sliceBytes.byteLength > 0);
     }
 
     const delRes = await fetch(`${base}/api/stream-inject/projects/test-scene`, { method: 'DELETE' });
@@ -1580,7 +1591,11 @@ test('Part 3 Phase 3 assembles procedural + video segments with crossfade, ancho
     await fs.promises.rm(tmpDir, { recursive: true, force: true });
   }
 });
-
-
-
-
+test('parseFfmpegProgressLine parses real FFmpeg -progress key=value telemetry accurately', () => {
+  assert.deepEqual(parseFfmpegProgressLine('frame=128'), { frame: 128 });
+  assert.deepEqual(parseFfmpegProgressLine('fps=29.50'), { fps: 29.5 });
+  assert.deepEqual(parseFfmpegProgressLine('out_time_us=2500000'), { outTimeSec: 2.5 });
+  assert.deepEqual(parseFfmpegProgressLine('speed=1.42x'), { speed: '1.42x' });
+  assert.equal(parseFfmpegProgressLine('progress=continue'), null);
+  assert.equal(parseFfmpegProgressLine('fps=N/A'), null);
+});

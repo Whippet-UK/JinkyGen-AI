@@ -146,10 +146,13 @@ export const VideoStudioWorkspace: React.FC<VideoStudioWorkspaceProps> = ({
   const [previewEngine, setPreviewEngine] = useState<'auto' | 'wan-video-wrapper'>('auto');
   const [showSegmentPrompts, setShowSegmentPrompts] = useState(false);
   const [showMatrix, setShowMatrix] = useState(false);
+  const [showAudioHandoff, setShowAudioHandoff] = useState(false);
+  const [livePreviewFrame, setLivePreviewFrame] = useState<{ jobId: string; src: string } | null>(null);
   const [previewState, setPreviewState] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
   const [previewError, setPreviewError] = useState<string | null>(null);
   const [nowMs, setNowMs] = useState(() => Date.now());
   const lastActiveJobRef = useRef<string | null>(null);
+  const seenJobEventKeysRef = useRef<Set<string>>(new Set());
 
   const activeCell = useMemo(
     () => getVideoPresetCell(settings.vramTier, settings.presetLevel),
@@ -381,10 +384,79 @@ export const VideoStudioWorkspace: React.FC<VideoStudioWorkspaceProps> = ({
   }, [settings, refreshWorkflowPreview]);
 
   useEffect(() => {
+    if (typeof EventSource === 'undefined') return;
+    const es = new EventSource('/api/video-studio/stream');
+    es.addEventListener('snapshot', (ev) => {
+      try {
+        const data = JSON.parse((ev as MessageEvent).data) as {
+          jobs?: VideoRenderJob[];
+          preview?: { jobId: string; seq: number; src: string } | null;
+        };
+        if (Array.isArray(data.jobs)) setJobs(data.jobs);
+        if (data.preview?.src) setLivePreviewFrame({ jobId: data.preview.jobId, src: data.preview.src });
+      } catch {
+        // ignore malformed SSE payload
+      }
+    });
+    es.addEventListener('job', (ev) => {
+      try {
+        const updated = JSON.parse((ev as MessageEvent).data) as VideoRenderJob;
+        if (!updated?.id) return;
+        setJobs((prev) => {
+          const exists = prev.some((j) => j.id === updated.id);
+          return exists ? prev.map((j) => (j.id === updated.id ? updated : j)) : [updated, ...prev];
+        });
+        if (updated.status !== 'running' && updated.status !== 'queued') {
+          setLivePreviewFrame((curr) => (curr?.jobId === updated.id ? null : curr));
+        }
+      } catch {
+        // ignore malformed SSE payload
+      }
+    });
+    es.addEventListener('preview', (ev) => {
+      try {
+        const data = JSON.parse((ev as MessageEvent).data) as { jobId?: string; src?: string };
+        if (data?.jobId && data?.src) {
+          setLivePreviewFrame({ jobId: data.jobId, src: data.src });
+        }
+      } catch {
+        // ignore malformed preview frame
+      }
+    });
+    es.addEventListener('log', (ev) => {
+      try {
+        const entry = JSON.parse((ev as MessageEvent).data) as {
+          jobId?: string;
+          time?: string;
+          level?: 'info' | 'warn' | 'error' | 'success';
+          message?: string;
+        };
+        if (!entry?.jobId || !entry?.message) return;
+        const key = `${entry.jobId}:${entry.time || ''}:${entry.message}`;
+        if (seenJobEventKeysRef.current.has(key)) return;
+        seenJobEventKeysRef.current.add(key);
+        pushWorkspaceActivity({
+          scope: 'videostudio',
+          source: 'ComfyUI',
+          title: entry.message,
+          tone: entry.level === 'error' ? 'error' : entry.level === 'warn' ? 'warn' : entry.level === 'success' ? 'success' : 'normal',
+          mirrorToDebugBar: false,
+        });
+      } catch {
+        // ignore malformed log event
+      }
+    });
+    return () => {
+      es.close();
+    };
+  }, []);
+
+  useEffect(() => {
     if (!activeJob) {
       if (lastActiveJobRef.current) {
         setWorkspaceActiveRun('videostudio', { active: false, stepLabel: 'Idle', startedAt: null });
         emitJobProgress({ workspace: 'video-studio', active: false });
+        setLivePreviewFrame(null);
         lastActiveJobRef.current = null;
       }
       return;
@@ -392,17 +464,39 @@ export const VideoStudioWorkspace: React.FC<VideoStudioWorkspaceProps> = ({
     lastActiveJobRef.current = activeJob.id;
     const doneCount = activeJob.segments.filter((s) => s.status === 'completed').length;
     const total = Math.max(1, activeJob.segments.length);
+    const live = activeJob.live;
+    const stepSuffix = live && live.steps > 0 ? ` · Step ${live.step}/${live.steps}` : '';
+    const speedSuffix = live?.secPerIter ? ` · ${live.secPerIter} s/it` : live?.iterPerSec ? ` · ${live.iterPerSec} it/s` : '';
+    const stageText = live?.stageLabel || `Segment ${Math.min(doneCount + 1, total)}/${total}`;
+    const segSteps = activeJob.segments.map((seg) => ({
+      id: `seg-${seg.index}`,
+      label: `Segment ${seg.index + 1}/${total}`,
+      status: seg.status === 'completed'
+        ? 'done' as const
+        : seg.status === 'running'
+          ? 'active' as const
+          : seg.status === 'failed'
+            ? 'error' as const
+            : seg.status === 'cancelled'
+              ? 'skipped' as const
+              : 'pending' as const,
+      detail: seg.status === 'running' && live?.nodeLabel ? live.nodeLabel : seg.status,
+    }));
+    const pct = live && live.steps > 0
+      ? Math.min(100, Math.round(((doneCount + live.step / live.steps) / total) * 100))
+      : Math.round((doneCount / total) * 100);
     setWorkspaceActiveRun('videostudio', {
       active: true,
-      stepLabel: `Segment ${Math.min(doneCount + 1, total)}/${total}`,
+      stepLabel: `${stageText}${stepSuffix}${speedSuffix}`,
       startedAt: activeJob.startedAt ? Date.parse(activeJob.startedAt) : Date.now(),
+      steps: segSteps,
     });
     emitJobProgress({
       workspace: 'video-studio',
       active: true,
-      step: Math.min(doneCount + 1, total),
-      totalSteps: total,
-      percent: Math.round((doneCount / total) * 100),
+      step: live && live.steps > 0 ? live.step : Math.min(doneCount + 1, total),
+      totalSteps: live && live.steps > 0 ? live.steps : total,
+      percent: pct,
     });
     const interval = window.setInterval(() => {
       void refreshJobs();
@@ -540,6 +634,7 @@ export const VideoStudioWorkspace: React.FC<VideoStudioWorkspaceProps> = ({
     if (!incomingAudioAsset) return;
     const { asset } = incomingAudioAsset;
     setPinnedAudioAsset(asset);
+    setShowAudioHandoff(true);
     setMuxError(null);
     setMuxResult(null);
     pushWorkspaceActivity({
@@ -1387,122 +1482,50 @@ export const VideoStudioWorkspace: React.FC<VideoStudioWorkspaceProps> = ({
               </div>
             </div>
 
-            {/* Active Render Status Bar (truthful live state only) */}
-            {activeJob && (() => {
-              const startedMs = Date.parse(activeJob.startedAt || activeJob.createdAt);
-              const elapsedSec = Number.isFinite(startedMs) ? Math.max(0, Math.floor((nowMs - startedMs) / 1000)) : null;
-              const completedSegs = activeJob.segments.filter((s) => s.status === 'completed').length;
-              const runningSeg = activeJob.segments.find((s) => s.status === 'running');
-              const lastEvt = activeJob.events[activeJob.events.length - 1];
-              const pct = activeJob.segments.length > 0 ? Math.round((completedSegs / activeJob.segments.length) * 100) : 0;
-              return (
-                <div className="border-b border-sky-500/30 bg-sky-950/20 px-4 py-2 text-[11px] space-y-1.5">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2 text-sky-200 font-medium">
-                      <Loader2 className="h-3.5 w-3.5 animate-spin text-sky-400" />
-                      <span>
-                        {activeJob.status === 'queued'
-                          ? 'Queued for ComfyUI…'
-                          : runningSeg
-                            ? `Rendering segment ${runningSeg.index + 1} of ${activeJob.segments.length}`
-                            : 'Processing render job…'}
-                      </span>
-                      <span className="font-mono text-[10px] text-sky-300/80">{activeJob.id}</span>
-                    </div>
-                    <div className="flex items-center gap-3 tabular-nums text-[10px] text-slate-300">
-                      <span>Segments: {completedSegs}/{activeJob.segments.length}</span>
-                      {elapsedSec !== null && <span>Elapsed: {elapsedSec}s</span>}
-                      <span>{capabilities?.online ? 'ComfyUI Online' : 'ComfyUI Offline'}</span>
-                    </div>
-                  </div>
-                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
-                    <div
-                      className={`h-full rounded-full transition-all duration-300 ${pct > 0 ? 'bg-sky-500' : 'w-1/3 animate-pulse bg-sky-500/70'}`}
-                      style={pct > 0 ? { width: `${pct}%` } : undefined}
-                    />
-                  </div>
-                  {lastEvt && (
-                    <p className="truncate font-mono text-[10px] text-slate-300">
-                      [{lastEvt.level.toUpperCase()}] {lastEvt.message}
-                    </p>
-                  )}
-                </div>
-              );
-            })()}
+            {/* Active render banner removed from header — now overlaid inside preview stage matching Image Studio */}
 
-            {/* Large Output Preview Stage */}
-            <div className="flex min-h-[440px] flex-col items-center justify-center bg-[#080A0E] p-4">
-              {latestCompletedJob?.finalOutputUrl ? (
-                <div className="w-full space-y-2.5">
-                  <video
-                    key={latestCompletedJob.id}
-                    src={latestCompletedJob.finalOutputUrl}
-                    controls
-                    loop
-                    preload="metadata"
-                    onCanPlay={() => {
-                      setPreviewState('ready');
-                      setPreviewError(null);
-                    }}
-                    onError={(event) => {
-                      const code = event.currentTarget.error?.code;
-                      const message = code
-                        ? `Browser media error ${code}: the output was saved, but this browser could not load or decode it.`
-                        : 'The output was saved, but the browser could not load or decode the video.';
-                      setPreviewState('error');
-                      setPreviewError(message);
-                    }}
-                    className="max-h-[560px] w-full rounded-lg border border-slate-800 bg-black object-contain"
-                  />
-                  {previewError && (
-                    <p role="alert" className="text-[11px] text-rose-300">{previewError} Check the saved output file or try opening it in a media player.</p>
-                  )}
-
-                  {/* Image-Studio-style Background & Render Metadata Bar */}
-                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-800 bg-[#0D1117] px-3 py-2 text-[10px] text-slate-400">
-                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono">
-                      <span className="text-slate-200">{latestCompletedJob.settings.modelFile}</span>
-                      <span>VAE: {latestCompletedJob.settings.vaeFile}</span>
-                      <span>{latestCompletedJob.settings.width}×{latestCompletedJob.settings.height}</span>
-                      <span>{latestCompletedJob.settings.fps} fps · {latestCompletedJob.settings.frames}f</span>
-                      <span>Steps {latestCompletedJob.settings.steps} · CFG {latestCompletedJob.settings.cfg}</span>
-                      <span>Seed {latestCompletedJob.settings.seed}</span>
-                      {typeof latestCompletedJob.finalOutputBytes === 'number' && (
-                        <span className="text-slate-300">
-                          {(latestCompletedJob.finalOutputBytes / (1024 * 1024)).toFixed(2)} MB
-                        </span>
-                      )}
-                      {typeof latestCompletedJob.durationSec === 'number' && (
-                        <span className="text-slate-300">
-                          {latestCompletedJob.durationSec}s{latestCompletedJob.finalOutputDurationSource ? ` (${latestCompletedJob.finalOutputDurationSource})` : ''}
-                        </span>
-                      )}
-                    </div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      {latestCompletedJob.outputAssetRef && (
-                        <span className="rounded border border-emerald-500/30 bg-emerald-950/40 px-1.5 py-0.5 font-mono text-[10px] text-emerald-200">
-                          Asset {latestCompletedJob.outputAssetRef.assetId.slice(0, 8)}…@v{latestCompletedJob.outputAssetRef.version}
-                        </span>
-                      )}
-                      <span className={previewState === 'ready' ? 'text-emerald-300' : previewState === 'error' ? 'text-rose-300' : 'text-amber-300'}>
-                        {previewState === 'ready' ? 'Preview ready' : previewState === 'error' ? 'Preview failed' : 'Checking playback…'}
-                      </span>
-                    </div>
-                  </div>
-                </div>
+            {/* Tall Dominant Output Preview Stage (mirrors Image Studio layout) */}
+            <div className="relative flex min-h-[540px] xl:min-h-[600px] flex-col items-center justify-center bg-[#07090C] p-4">
+              {activeJob && livePreviewFrame?.jobId === activeJob.id ? (
+                <img
+                  src={livePreviewFrame.src}
+                  alt="Live ComfyUI video latent preview"
+                  className="max-h-[600px] max-w-full w-auto rounded border border-slate-800 object-contain shadow-lg"
+                />
+              ) : latestCompletedJob?.finalOutputUrl ? (
+                <video
+                  key={latestCompletedJob.id}
+                  src={latestCompletedJob.finalOutputUrl}
+                  controls
+                  loop
+                  preload="metadata"
+                  onCanPlay={() => {
+                    setPreviewState('ready');
+                    setPreviewError(null);
+                  }}
+                  onError={(event) => {
+                    const code = event.currentTarget.error?.code;
+                    const message = code
+                      ? `Browser media error ${code}: the output was saved, but this browser could not load or decode it.`
+                      : 'The output was saved, but the browser could not load or decode the video.';
+                    setPreviewState('error');
+                    setPreviewError(message);
+                  }}
+                  className="max-h-[620px] w-full rounded border border-slate-800 bg-black object-contain shadow-lg"
+                />
               ) : (
-                <div className="max-w-lg space-y-2.5 text-center">
+                <div className="max-w-lg space-y-2.5 text-center py-12">
                   {activeJob ? (
                     <Loader2 className="mx-auto h-10 w-10 animate-spin text-sky-400" />
                   ) : (
                     <Film className="mx-auto h-10 w-10 text-slate-600" />
                   )}
                   <p className="text-sm font-medium text-slate-200">
-                    {activeJob ? 'ComfyUI video render in progress…' : 'No rendered clip yet'}
+                    {activeJob ? (activeJob.live?.stageLabel || 'ComfyUI video render in progress…') : 'No rendered clip yet'}
                   </p>
                   <p className="text-[11px] text-slate-400">
                     {activeJob
-                      ? 'Live segment progress and ComfyUI execution logs appear above and in the docked feed below.'
+                      ? 'Live ComfyUI node execution, step progress, and intermediate preview frames stream right here and in the docked feed below.'
                       : activeCell.description}
                   </p>
                   <div className="flex flex-wrap justify-center gap-2 pt-1 font-mono text-[10px] text-slate-500">
@@ -1517,72 +1540,224 @@ export const VideoStudioWorkspace: React.FC<VideoStudioWorkspaceProps> = ({
                 </div>
               )}
 
-              {/* Soundtrack / AudioDeck Handoff & Non-Destructive FFmpeg Mux */}
-              <div className="mt-3 w-full rounded-lg border border-slate-800 bg-[#11151C] p-3 text-[11px] space-y-2">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-1.5 font-semibold text-slate-200">
-                    <Volume2 className="h-3.5 w-3.5 text-cyan-400" />
-                    <span>Soundtrack / AudioDeck Handoff</span>
-                    <InfoTooltip
-                      label="Audio mux handoff"
-                      description="Pin an exact-version audio or music asset (including exports/takes sent from Unified AudioDeck) and non-destructively mux it onto the rendered MP4 via FFmpeg. Both original files stay untouched and the new MP4 is registered as a derived creative asset."
-                    />
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => void handleLoadAudioAssets()}
-                      disabled={loadingAudioAssets}
-                      className="rounded border border-slate-700 bg-slate-900 px-2 py-0.5 text-[10px] text-slate-200 hover:bg-slate-800 disabled:opacity-50"
-                    >
-                      {loadingAudioAssets ? 'Loading…' : audioAssets.length ? 'Refresh audio list' : 'Browse shared audio'}
-                    </button>
-                    {pinnedAudioAsset && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setPinnedAudioAsset(null);
-                          setMuxResult(null);
-                          setMuxError(null);
-                        }}
-                        className="inline-flex items-center gap-0.5 rounded border border-slate-700 px-1.5 py-0.5 text-[10px] text-slate-300 hover:bg-slate-800"
-                        title="Clear pinned audio asset"
-                      >
-                        <X className="h-3 w-3" />
-                        Clear
-                      </button>
-                    )}
+              {previewError && !activeJob && (
+                <p role="alert" className="mt-2 text-[11px] text-rose-300">
+                  {previewError} Check the saved output file or try opening it in a media player.
+                </p>
+              )}
+
+              {/* CUDA OOM Error Overlay (matches Image Studio) */}
+              {activeJob?.live?.oomDetected && (
+                <div className="absolute inset-4 z-20 flex flex-col items-center justify-center gap-3 rounded-lg border border-red-500/60 bg-[#0A0C10]/95 p-5 text-center">
+                  <AlertTriangle className="h-8 w-8 text-red-400" />
+                  <div className="max-w-md space-y-1">
+                    <h3 className="text-sm font-semibold text-red-200">CUDA Out of Memory on GPU</h3>
+                    <p className="text-xs text-slate-300">
+                      {activeJob.live.oomDetail || 'ComfyUI ran out of VRAM during video generation. Lower frames, resolution, or switch offload mode.'}
+                    </p>
                   </div>
                 </div>
+              )}
 
-                {audioAssets.length > 0 && (
-                  <select
-                    aria-label="Select registered audio asset"
-                    value={pinnedAudioAsset ? `${pinnedAudioAsset.assetId}@${pinnedAudioAsset.version}` : ''}
-                    onChange={(e) => {
-                      const val = e.target.value;
-                      if (!val) {
+              {/* Floating Step-by-Step Progress Overlay (exact Image Studio pattern) */}
+              {activeJob && (() => {
+                const startedMs = Date.parse(activeJob.startedAt || activeJob.createdAt);
+                const elapsedSec = Number.isFinite(startedMs) ? Math.max(0, Math.floor((nowMs - startedMs) / 1000)) : null;
+                const completedSegs = activeJob.segments.filter((s) => s.status === 'completed').length;
+                const totalSegs = Math.max(1, activeJob.segments.length);
+                const live = activeJob.live;
+                const hasSteps = Boolean(live && live.steps > 0);
+                const progressPct = hasSteps && live
+                  ? Math.min(100, Math.round(((completedSegs + live.step / live.steps) / totalSegs) * 100))
+                  : totalSegs > 0
+                    ? Math.round((completedSegs / totalSegs) * 100)
+                    : 0;
+                const speedText = live?.secPerIter
+                  ? `${live.secPerIter} s/it`
+                  : live?.iterPerSec
+                    ? `${live.iterPerSec} it/s`
+                    : null;
+                return (
+                  <div className="absolute left-3 right-3 bottom-3 z-10 space-y-1.5 rounded-md border border-slate-700/80 bg-[#0A0C10]/92 px-3 py-2 backdrop-blur-sm">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs tabular-nums">
+                      <div className="flex items-center gap-2 font-medium text-slate-100">
+                        <Loader2 className="h-3.5 w-3.5 animate-spin text-sky-400" />
+                        <span>{live?.stageLabel || (activeJob.status === 'queued' ? 'Queued for ComfyUI…' : 'Rendering video…')}</span>
+                        {live?.nodeLabel && (
+                          <span className="font-normal text-slate-400">({live.nodeLabel})</span>
+                        )}
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2.5 text-[11px] text-slate-300">
+                        <span>Seg {Math.min(completedSegs + 1, totalSegs)}/{totalSegs}</span>
+                        {hasSteps && live && <span>Step {live.step}/{live.steps}</span>}
+                        {speedText && <span className="text-emerald-300">{speedText}</span>}
+                        {elapsedSec !== null && <span className="text-slate-400">{elapsedSec}s</span>}
+                      </div>
+                    </div>
+                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
+                      <div
+                        className={`h-full transition-all duration-150 ${progressPct > 0 ? 'bg-sky-500' : 'w-1/3 animate-pulse bg-sky-500/70'}`}
+                        style={progressPct > 0 ? { width: `${progressPct}%` } : undefined}
+                      />
+                    </div>
+                  </div>
+                );
+              })()}
+            </div>
+
+            {/* Clean Metadata Strip (exact Image Studio pattern) */}
+            {latestCompletedJob && (
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-800 bg-[#0D1017] px-3 py-1.5 text-[11px] text-slate-400 tabular-nums">
+                <span className="truncate font-mono text-[10px]">
+                  {latestCompletedJob.settings.modelFile} · {latestCompletedJob.settings.vaeFile} · {latestCompletedJob.settings.width}×{latestCompletedJob.settings.height} · {latestCompletedJob.settings.fps} fps · {latestCompletedJob.settings.frames}f · Steps {latestCompletedJob.settings.steps} · CFG {latestCompletedJob.settings.cfg} · Seed {latestCompletedJob.settings.seed}
+                </span>
+                <div className="flex flex-wrap items-center gap-2 shrink-0 text-[10px]">
+                  {typeof latestCompletedJob.finalOutputBytes === 'number' && (
+                    <span className="text-slate-300">{(latestCompletedJob.finalOutputBytes / (1024 * 1024)).toFixed(2)} MB</span>
+                  )}
+                  {typeof latestCompletedJob.durationSec === 'number' && (
+                    <span className="text-slate-300">
+                      {latestCompletedJob.durationSec}s{latestCompletedJob.finalOutputDurationSource ? ` (${latestCompletedJob.finalOutputDurationSource})` : ''}
+                    </span>
+                  )}
+                  {latestCompletedJob.outputAssetRef && (
+                    <span className="rounded border border-emerald-500/30 bg-emerald-950/40 px-1.5 py-0.5 font-mono text-emerald-200">
+                      Asset {latestCompletedJob.outputAssetRef.assetId.slice(0, 8)}…@v{latestCompletedJob.outputAssetRef.version}
+                    </span>
+                  )}
+                  <span className={previewState === 'ready' ? 'text-emerald-300' : previewState === 'error' ? 'text-rose-300' : 'text-amber-300'}>
+                    {previewState === 'ready' ? 'Ready' : previewState === 'error' ? 'Error' : 'Loading…'}
+                  </span>
+                </div>
+              </div>
+            )}
+
+            {/* Slim Segments Strip inside preview metadata footer */}
+            {displayedJob && displayedJob.segments.length > 0 && (
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-800 bg-[#0D1017] px-3 py-1.5 text-[10px]">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="font-semibold uppercase tracking-wide text-slate-400 mr-1">
+                    Segments ({displayedJob.segments.length})
+                  </span>
+                  {displayedJob.segments.map((seg) => (
+                    <span key={seg.index} className="inline-flex items-center gap-1 rounded border border-slate-700/80 bg-[#0A0C10] px-1.5 py-0.5">
+                      <span className="font-medium text-slate-200">S{seg.index + 1}</span>
+                      <span className={seg.status === 'completed' ? 'text-emerald-300' : seg.status === 'failed' ? 'text-rose-300' : seg.status === 'running' ? 'text-sky-300' : 'text-slate-400'}>
+                        {seg.status}
+                      </span>
+                      {seg.outputUrl && (
+                        <a href={`${seg.outputUrl}?download=1`} className="text-sky-300 hover:text-sky-200 underline">
+                          clip
+                        </a>
+                      )}
+                      {seg.lastFrameUrl && (
+                        <a href={seg.lastFrameUrl} target="_blank" rel="noreferrer" className="text-amber-300 hover:text-amber-200 underline">
+                          frame
+                        </a>
+                      )}
+                    </span>
+                  ))}
+                </div>
+                <span className="font-mono text-slate-500">{displayedJob.id}</span>
+              </div>
+            )}
+
+            {/* Mandatory Docked Live Action Feed directly inside Preview Window Container */}
+            <div className="border-t border-slate-800">
+              <LiveActivityLogPanel
+                scope="videostudio"
+                variant="preview-dock"
+                title="Live Action Feed — Video Studio"
+                emptyText="Real GPU detection, ComfyUI WS node/step progress, intermediate previews, and FFmpeg chaining logs stream here live."
+              />
+            </div>
+          </div>
+
+          {/* Soundtrack / AudioDeck Handoff (moved OUTSIDE Output Preview container) */}
+          <div className="rounded-xl border border-slate-800 bg-[#11151C] p-4 text-[11px]">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Volume2 className="h-3.5 w-3.5 text-cyan-400" />
+                <h2 className="text-xs font-semibold uppercase tracking-wide text-slate-300">Soundtrack / AudioDeck Handoff</h2>
+                <InfoTooltip
+                  label="Audio mux handoff"
+                  description="Pin an exact-version audio or music asset (including exports/takes sent from Unified AudioDeck) and non-destructively mux it onto the rendered MP4 via FFmpeg. Both original files stay untouched and the new MP4 is registered as a derived creative asset."
+                />
+                {pinnedAudioAsset && (
+                  <span className="rounded border border-cyan-500/30 bg-cyan-950/40 px-1.5 py-0.5 font-mono text-[10px] text-cyan-200">
+                    {pinnedAudioAsset.name} v{pinnedAudioAsset.version}
+                  </span>
+                )}
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowAudioHandoff(true);
+                    void handleLoadAudioAssets();
+                  }}
+                  disabled={loadingAudioAssets}
+                  className="rounded border border-slate-700 bg-[#0A0C10] px-2.5 py-1 text-[11px] font-medium text-slate-200 hover:bg-slate-800 disabled:opacity-50 cursor-pointer"
+                >
+                  {loadingAudioAssets ? 'Loading…' : audioAssets.length ? 'Refresh audio' : 'Browse shared audio'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowAudioHandoff((v) => !v)}
+                  className="rounded border border-slate-700 bg-[#0A0C10] px-2.5 py-1 text-[11px] font-medium text-slate-200 hover:bg-slate-800 cursor-pointer"
+                >
+                  {showAudioHandoff ? 'Collapse' : 'Expand'}
+                </button>
+              </div>
+            </div>
+
+            {showAudioHandoff && (
+              <div className="mt-3 space-y-2.5">
+                <div className="flex flex-wrap items-center gap-2">
+                  {audioAssets.length > 0 && (
+                    <select
+                      aria-label="Select registered audio asset"
+                      value={pinnedAudioAsset ? `${pinnedAudioAsset.assetId}@${pinnedAudioAsset.version}` : ''}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        if (!val) {
+                          setPinnedAudioAsset(null);
+                          return;
+                        }
+                        const [id, ver] = val.split('@');
+                        const found = audioAssets.find((a) => a.assetId === id && a.version === Number(ver));
+                        if (found) {
+                          setPinnedAudioAsset(found);
+                          setMuxResult(null);
+                          setMuxError(null);
+                        }
+                      }}
+                      className="flex-1 min-w-[200px] rounded border border-slate-700 bg-[#0A0C10] px-2 py-1 text-[11px] text-slate-100"
+                    >
+                      <option value="">Choose a registered audio / music asset…</option>
+                      {audioAssets.map((a) => (
+                        <option key={`${a.assetId}@${a.version}`} value={`${a.assetId}@${a.version}`}>
+                          {a.name} · v{a.version} ({a.mediaFamily})
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                  {pinnedAudioAsset && (
+                    <button
+                      type="button"
+                      onClick={() => {
                         setPinnedAudioAsset(null);
-                        return;
-                      }
-                      const [id, ver] = val.split('@');
-                      const found = audioAssets.find((a) => a.assetId === id && a.version === Number(ver));
-                      if (found) {
-                        setPinnedAudioAsset(found);
                         setMuxResult(null);
                         setMuxError(null);
-                      }
-                    }}
-                    className="w-full rounded border border-slate-700 bg-[#0A0C10] px-2 py-1 text-[11px] text-slate-100"
-                  >
-                    <option value="">Choose a registered audio / music asset…</option>
-                    {audioAssets.map((a) => (
-                      <option key={`${a.assetId}@${a.version}`} value={`${a.assetId}@${a.version}`}>
-                        {a.name} · v{a.version} ({a.mediaFamily})
-                      </option>
-                    ))}
-                  </select>
-                )}
+                      }}
+                      className="inline-flex items-center gap-0.5 rounded border border-slate-700 px-2 py-1 text-[10px] text-slate-300 hover:bg-slate-800 cursor-pointer"
+                      title="Clear pinned audio asset"
+                    >
+                      <X className="h-3 w-3" />
+                      Clear
+                    </button>
+                  )}
+                </div>
 
                 {pinnedAudioAsset ? (
                   <div className="space-y-2 rounded border border-cyan-500/20 bg-[#0A0C10] p-2.5">
@@ -1625,7 +1800,7 @@ export const VideoStudioWorkspace: React.FC<VideoStudioWorkspaceProps> = ({
                         type="button"
                         disabled={!latestCompletedJob?.finalOutputFile || muxingAudio}
                         onClick={() => latestCompletedJob?.finalOutputFile && void handleMuxAudio(latestCompletedJob.finalOutputFile, latestCompletedJob.outputAssetRef)}
-                        className="ml-auto rounded border border-cyan-500/40 bg-cyan-950/60 px-2.5 py-1 text-[10px] font-semibold text-cyan-100 hover:bg-cyan-900/60 disabled:opacity-40"
+                        className="ml-auto rounded border border-cyan-500/40 bg-cyan-950/60 px-2.5 py-1 text-[10px] font-semibold text-cyan-100 hover:bg-cyan-900/60 disabled:opacity-40 cursor-pointer"
                         title={latestCompletedJob?.finalOutputFile ? 'Create a new derived MP4 combining the rendered video and pinned audio' : 'Render a video clip first to mux audio'}
                       >
                         {muxingAudio ? 'Muxing…' : 'Mux Audio into New MP4'}
@@ -1670,46 +1845,7 @@ export const VideoStudioWorkspace: React.FC<VideoStudioWorkspaceProps> = ({
                   </div>
                 )}
               </div>
-
-              {displayedJob && displayedJob.segments.length > 0 && (
-                <div className="mt-3 w-full rounded-lg border border-slate-800 bg-[#11151C] p-2.5 text-[10px]">
-                  <div className="mb-1.5 flex items-center justify-between text-slate-400">
-                    <span className="font-semibold uppercase tracking-wide">Segments ({displayedJob.segments.length})</span>
-                    <span className="font-mono">{displayedJob.id}</span>
-                  </div>
-                  <div className="flex flex-wrap gap-1.5">
-                    {displayedJob.segments.map((seg) => (
-                      <div key={seg.index} className="flex items-center gap-1.5 rounded border border-slate-700 bg-[#0A0C10] px-2 py-1">
-                        <span className="font-semibold text-slate-200">Seg {seg.index + 1}</span>
-                        <span className={seg.status === 'completed' ? 'text-emerald-300' : seg.status === 'failed' ? 'text-rose-300' : seg.status === 'running' ? 'text-sky-300' : 'text-slate-400'}>
-                          {seg.status}
-                        </span>
-                        {seg.outputUrl && (
-                          <a href={`${seg.outputUrl}?download=1`} className="text-sky-300 underline hover:text-sky-200">
-                            clip
-                          </a>
-                        )}
-                        {seg.lastFrameUrl && (
-                          <a href={seg.lastFrameUrl} target="_blank" rel="noreferrer" className="text-amber-300 underline hover:text-amber-200">
-                            frame
-                          </a>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {/* Docked Live Action Feed inside the preview window container (AGENTS.md rule) */}
-            <div className="border-t border-slate-800 p-2">
-              <LiveActivityLogPanel
-                scope="videostudio"
-                variant="preview-dock"
-                title="Live Action Feed — Video Studio"
-                emptyText="Real GPU detection, ComfyUI capability probes, preset changes, and FFmpeg chaining logs appear here."
-              />
-            </div>
+            )}
           </div>
 
           {/* Interactive 5x3 Preset Matrix Overview */}

@@ -1,3 +1,12 @@
+## Video Studio Soundtrack nested in preview & StreamInject missing framed preview window / live progress — v1.6.617 (2027-01-02)
+
+- **Symptom (confirmed via user screenshots of `localhost:3000`):**
+  - Video Studio still showed `Soundtrack / AudioDeck Handoff` inside the `#080A0E` Output Preview area and lacked step-by-step ComfyUI WebSocket progress/intermediate preview frames.
+  - StreamInject had no framed preview window card (`Stage Preview IDLE` spanned edge-to-edge), had a hand-rolled bottom `Live Action Feed` outside a preview card, and had no embedded MP4 playback player or real render progress bar.
+- **Attempted fix (`v1.6.617`):** Replaced the partial `v1.6.614` layout tweaks with Image-Studio-matched framed preview windows in both studios, real ComfyUI WebSocket + SSE progress/preview streaming in Video Studio, real FFmpeg `-progress pipe:1` / RGBA frame progress + inline HTTP byte-range MP4 streaming in StreamInject, docked `LiveActivityLogPanel` (`variant="preview-dock"`) inside both preview cards, and moved Soundtrack/AudioDeck Handoff outside Video Studio's preview card.
+- **Verification issue caught & fixed during `v1.6.617`:** `lint_applet` (`tsc --noEmit`) flagged `activeJobRef` narrowed to `never` in `server/services/video-studio-services.ts`, revealing that `POST /api/video-studio/jobs` had not yet wired `ensureComfyWs()`, `activeJobRef`, `activePromptId`, `activeNodeTypes`, `client_id`, and `setLiveStage()`. Wired all of them cleanly and re-verified.
+- **Status:** Verified in Linux (`compile_applet` PASS, `lint_applet` PASS, 35/35 Video Studio & StreamInject tests PASS, dev server restarted). Live Windows visual layout, ComfyUI WebSocket step/preview frames, and StreamInject render playback remain pending user sync/restart and confirmation.
+
 ## Image Studio SSE preview mismatch, Describe fallback, Vision timeout, IP-Adapter v2+ detection & Asset delete ENOENT — v1.6.614 (2027-01-02)
 
 - **Symptoms reported:**

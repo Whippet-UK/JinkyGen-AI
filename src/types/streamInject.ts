@@ -298,6 +298,18 @@ export interface StreamInjectCapabilities {
   notes: string[];
 }
 
+export interface StreamInjectJobProgress {
+  stageLabel: string;
+  passIndex: number;
+  totalPasses: number;
+  currentFrame?: number;
+  totalFrames?: number;
+  progressPct?: number | null;
+  fps?: number | null;
+  speed?: string | null;
+  updatedAt: string;
+}
+
 export interface StreamInjectRenderJob {
   id: string;
   projectId: string;
@@ -313,6 +325,7 @@ export interface StreamInjectRenderJob {
   encoderUsed?: string;
   error?: string;
   filtergraphPreview?: string;
+  progress?: StreamInjectJobProgress;
 }
 
 export interface StreamInjectEvent {

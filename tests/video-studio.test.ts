@@ -281,11 +281,24 @@ test('Video Studio HTTP routes expose presets, preview workflow, GPU detection, 
 
     const travResp = await fetch(`${baseUrl}/api/video-studio/outputs/..%2F..%2Fpackage.json`);
     assert.ok(travResp.status === 400 || travResp.status === 404);
+
+    const sseCtrl = new AbortController();
+    const sseResp = await fetch(`${baseUrl}/api/video-studio/stream`, { signal: sseCtrl.signal });
+    assert.equal(sseResp.status, 200);
+    assert.match(String(sseResp.headers.get('content-type') ?? ''), /text\/event-stream/);
+    const reader = sseResp.body?.getReader();
+    assert.ok(reader);
+    const firstChunk = await reader.read();
+    sseCtrl.abort();
+    const firstText = new TextDecoder().decode(firstChunk.value || new Uint8Array());
+    assert.match(firstText, /event:\s*snapshot/);
   });
 
   await withServer(false, async (baseUrl) => {
     const blocked = await fetch(`${baseUrl}/api/video-studio/presets`);
     assert.equal(blocked.status, 403);
+    const blockedSse = await fetch(`${baseUrl}/api/video-studio/stream`);
+    assert.equal(blockedSse.status, 403);
   });
 });
 

@@ -12,7 +12,8 @@ export type WorkspaceLogScope =
   | 'sensors'
   | 'musicstudio'
   | 'voicegen'
-  | 'videostudio';
+  | 'videostudio'
+  | 'streaminject';
 
 export type WorkspaceLogTone = 'normal' | 'success' | 'warn' | 'error';
 
@@ -90,6 +91,8 @@ function subsystemForScope(scope: WorkspaceLogScope, source?: string): DebugLogS
       return 'Browser';
     case 'videostudio':
       return 'GIF Story / ComfyUI';
+    case 'streaminject':
+      return 'FFmpeg Export';
     default:
       return 'Browser';
   }

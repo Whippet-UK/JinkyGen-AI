@@ -59,6 +59,56 @@ const events: StreamInjectEvent[] = [];
 const jobs: StreamInjectRenderJob[] = [];
 const activeProcesses = new Map<string, ChildProcess[]>();
 
+export interface ParsedFfmpegProgress {
+  frame?: number;
+  fps?: number;
+  outTimeSec?: number;
+  speed?: string;
+}
+
+export function parseFfmpegProgressLine(line: string): Partial<ParsedFfmpegProgress> | null {
+  const trimmed = line.trim();
+  const eq = trimmed.indexOf('=');
+  if (eq <= 0) return null;
+  const key = trimmed.slice(0, eq);
+  const val = trimmed.slice(eq + 1).trim();
+  if (!val || val === 'N/A') return null;
+  if (key === 'frame') {
+    const n = Number(val);
+    return Number.isFinite(n) && n >= 0 ? { frame: Math.floor(n) } : null;
+  }
+  if (key === 'fps') {
+    const n = Number(val);
+    return Number.isFinite(n) && n > 0 ? { fps: Number(n.toFixed(1)) } : null;
+  }
+  if (key === 'out_time_us' || key === 'out_time_ms') {
+    const n = Number(val);
+    return Number.isFinite(n) && n >= 0 ? { outTimeSec: n / 1_000_000 } : null;
+  }
+  if (key === 'speed') {
+    return { speed: val };
+  }
+  return null;
+}
+
+function updateJobProgress(
+  job: StreamInjectRenderJob,
+  patch: Partial<NonNullable<StreamInjectRenderJob['progress']>> & { stageLabel: string },
+): void {
+  const prev = job.progress;
+  job.progress = {
+    stageLabel: patch.stageLabel,
+    passIndex: patch.passIndex ?? prev?.passIndex ?? 1,
+    totalPasses: patch.totalPasses ?? prev?.totalPasses ?? 1,
+    currentFrame: patch.currentFrame !== undefined ? patch.currentFrame : prev?.currentFrame,
+    totalFrames: patch.totalFrames !== undefined ? patch.totalFrames : prev?.totalFrames,
+    progressPct: patch.progressPct !== undefined ? patch.progressPct : prev?.progressPct ?? null,
+    fps: patch.fps !== undefined ? patch.fps : prev?.fps ?? null,
+    speed: patch.speed !== undefined ? patch.speed : prev?.speed ?? null,
+    updatedAt: new Date().toISOString(),
+  };
+}
+
 function trackJobProcess(jobId: string, child: ChildProcess): void {
   const list = activeProcesses.get(jobId) ?? [];
   list.push(child);
@@ -608,6 +658,8 @@ export async function runStreamInjectRender(projectInput: StreamInjectProject): 
     ...(useSimOverlay ? { simOverlayPipe: simSize } : {}),
   });
 
+  const totalPasses = 1 + (usePostFramePass ? 1 : 0) + (useTwoPassCodec ? 1 : 0);
+
   const job: StreamInjectRenderJob = {
     id: jobId,
     projectId: project.id,
@@ -618,6 +670,17 @@ export async function runStreamInjectRender(projectInput: StreamInjectProject): 
     encoderUsed: videoEncoder,
     outputFileName,
     filtergraphPreview: filterComplex,
+    progress: {
+      stageLabel: useSimOverlay ? 'Pass 1: FFmpeg + PhysicsSim composite' : 'Pass 1: FFmpeg compositing',
+      passIndex: 1,
+      totalPasses,
+      currentFrame: 0,
+      totalFrames,
+      progressPct: 0,
+      fps: null,
+      speed: null,
+      updatedAt: new Date().toISOString(),
+    },
   };
   jobs.unshift(job);
   if (jobs.length > MAX_JOBS) jobs.splice(MAX_JOBS);
@@ -635,11 +698,13 @@ export async function runStreamInjectRender(projectInput: StreamInjectProject): 
 
   try {
     await new Promise<void>((resolve, reject) => {
-      const child = spawn(ffmpegBinary(), args, {
-        stdio: [useSimOverlay ? 'pipe' : 'ignore', 'ignore', 'pipe'],
+      const pass1Args = ['-progress', 'pipe:1', '-nostats', ...args];
+      const child = spawn(ffmpegBinary(), pass1Args, {
+        stdio: [useSimOverlay ? 'pipe' : 'ignore', 'pipe', 'pipe'],
       });
       trackJobProcess(jobId, child);
       let stderr = '';
+      let progressRemainder = '';
       let settled = false;
       const finish = (err?: Error) => {
         if (settled) return;
@@ -655,6 +720,32 @@ export async function runStreamInjectRender(projectInput: StreamInjectProject): 
         finish(new Error(`Render timed out after ${RENDER_TIMEOUT_MS / 1000}s.`));
       }, RENDER_TIMEOUT_MS);
 
+      child.stdout?.on('data', (chunk: Buffer) => {
+        progressRemainder += chunk.toString('utf8');
+        const lines = progressRemainder.split(/\r?\n/);
+        progressRemainder = lines.pop() ?? '';
+        for (const line of lines) {
+          const parsed = parseFfmpegProgressLine(line);
+          if (!parsed) continue;
+          const nextFrame = parsed.frame ?? job.progress?.currentFrame ?? 0;
+          const pctFromTime = parsed.outTimeSec !== undefined && project.durationSec > 0
+            ? Math.min(100, Math.round((parsed.outTimeSec / project.durationSec) * 100))
+            : null;
+          const pctFromFrame = parsed.frame !== undefined && totalFrames > 0
+            ? Math.min(100, Math.round((parsed.frame / totalFrames) * 100))
+            : null;
+          updateJobProgress(job, {
+            stageLabel: useSimOverlay ? 'Pass 1: FFmpeg + PhysicsSim composite' : 'Pass 1: FFmpeg compositing',
+            passIndex: 1,
+            totalPasses,
+            currentFrame: nextFrame,
+            totalFrames,
+            progressPct: pctFromFrame ?? pctFromTime ?? job.progress?.progressPct ?? null,
+            ...(parsed.fps !== undefined ? { fps: parsed.fps } : {}),
+            ...(parsed.speed !== undefined ? { speed: parsed.speed } : {}),
+          });
+        }
+      });
       child.stderr?.on('data', (chunk: Buffer) => {
         if (stderr.length < 4000) stderr += chunk.toString('utf8');
       });
@@ -686,6 +777,16 @@ export async function runStreamInjectRender(projectInput: StreamInjectProject): 
             if (settled || job.status === 'cancelled' || child.stdin!.destroyed) break;
             const audio = audioFrames && f < audioFrames.length ? audioFrames[f] : undefined;
             session.renderOverlayFrame(frameBuf, f / project.fps, simSettings, audio);
+            if (f % 4 === 0 || f === totalFrames - 1) {
+              updateJobProgress(job, {
+                stageLabel: 'Pass 1: PhysicsSim RGBA + FFmpeg',
+                passIndex: 1,
+                totalPasses,
+                currentFrame: f + 1,
+                totalFrames,
+                progressPct: Math.min(100, Math.round(((f + 1) / totalFrames) * 100)),
+              });
+            }
             const ok = child.stdin!.write(frameBuf);
             if (!ok) {
               await new Promise<void>((resDrain) => {
@@ -715,6 +816,16 @@ export async function runStreamInjectRender(projectInput: StreamInjectProject): 
         ...(activeBufferFx.length ? [`fx: ${activeBufferFx.join(', ')}`] : []),
         ...(usePixelSort ? [`pixel_sorting (${simSettings.pixelSortDirection}, thr ${simSettings.pixelSortThreshold.toFixed(2)})`] : []),
       ];
+      updateJobProgress(job, {
+        stageLabel: 'Pass 2: Pixel-Buffer FX & sorting',
+        passIndex: 2,
+        totalPasses,
+        currentFrame: 0,
+        totalFrames,
+        progressPct: 0,
+        fps: null,
+        speed: null,
+      });
       recordStreamInjectEvent({
         severity: 'info',
         stage: 'PixelBufferFX',
@@ -740,6 +851,17 @@ export async function runStreamInjectRender(projectInput: StreamInjectProject): 
       const codecInput = usePostFramePass ? pass2OutputPath : pass1OutputPath;
       const runMosh = fxSet.has('bitstream_datamosh');
       const runMv = fxSet.has('motion_vectors');
+      const codecPassIdx = usePostFramePass ? 3 : 2;
+      updateJobProgress(job, {
+        stageLabel: `Pass ${codecPassIdx}: Codec pass (${[runMosh ? 'datamosh' : '', runMv ? 'motion vectors' : ''].filter(Boolean).join(' + ')})`,
+        passIndex: codecPassIdx,
+        totalPasses,
+        currentFrame: 0,
+        totalFrames,
+        progressPct: 0,
+        fps: null,
+        speed: null,
+      });
       recordStreamInjectEvent({
         severity: 'info',
         stage: 'CodecPass',
@@ -757,6 +879,13 @@ export async function runStreamInjectRender(projectInput: StreamInjectProject): 
       });
     }
 
+    updateJobProgress(job, {
+      stageLabel: 'Verifying output & registering asset',
+      passIndex: totalPasses,
+      totalPasses,
+      progressPct: 100,
+    });
+
     const stat = await fs.promises.stat(outputPath);
     if (!stat.isFile() || stat.size <= 0) {
       throw new Error('FFmpeg reported success, but output MP4 is missing or empty.');
@@ -766,6 +895,14 @@ export async function runStreamInjectRender(projectInput: StreamInjectProject): 
     job.finishedAt = new Date().toISOString();
     job.durationMs = Date.now() - startedMs;
     job.outputSizeBytes = stat.size;
+    updateJobProgress(job, {
+      stageLabel: 'Completed',
+      passIndex: totalPasses,
+      totalPasses,
+      currentFrame: totalFrames,
+      totalFrames,
+      progressPct: 100,
+    });
 
     const primaryParent = sourceRecords.length > 0
       ? { assetId: sourceRecords[0].assetId, version: sourceRecords[0].version }
@@ -1027,6 +1164,15 @@ async function runPostFrameBufferPass(params: {
             });
           }
           frameIndex++;
+          const postTotalFrames = Math.max(1, Math.ceil(project.durationSec * project.fps));
+          if (frameIndex % 6 === 0 || frameIndex >= postTotalFrames) {
+            updateJobProgress(job, {
+              stageLabel: 'Pass 2: Pixel-Buffer FX & sorting',
+              currentFrame: frameIndex,
+              totalFrames: postTotalFrames,
+              progressPct: Math.min(100, Math.round((frameIndex / postTotalFrames) * 100)),
+            });
+          }
           if (!encoder.stdin.destroyed) {
             const ok = encoder.stdin.write(frameBuf);
             if (!ok) {
@@ -1069,9 +1215,10 @@ async function runPostFrameBufferPass(params: {
 
 async function runCodecFfmpeg(job: StreamInjectRenderJob, args: string[], label: string): Promise<void> {
   await new Promise<void>((resolve, reject) => {
-    const child = spawn(ffmpegBinary(), args, { stdio: ['ignore', 'ignore', 'pipe'] });
+    const child = spawn(ffmpegBinary(), ['-progress', 'pipe:1', '-nostats', ...args], { stdio: ['ignore', 'pipe', 'pipe'] });
     trackJobProcess(job.id, child);
     let stderr = '';
+    let progressRemainder = '';
     let settled = false;
     const finish = (err?: Error) => {
       if (settled) return;
@@ -1085,6 +1232,26 @@ async function runCodecFfmpeg(job: StreamInjectRenderJob, args: string[], label:
       child.kill('SIGKILL');
       finish(new Error(`${label} timed out after ${RENDER_TIMEOUT_MS / 1000}s.`));
     }, RENDER_TIMEOUT_MS);
+    child.stdout?.on('data', (chunk: Buffer) => {
+      progressRemainder += chunk.toString('utf8');
+      const lines = progressRemainder.split(/\r?\n/);
+      progressRemainder = lines.pop() ?? '';
+      for (const line of lines) {
+        const parsed = parseFfmpegProgressLine(line);
+        if (!parsed) continue;
+        const totalFrames = job.progress?.totalFrames ?? 0;
+        const pct = parsed.frame !== undefined && totalFrames > 0
+          ? Math.min(100, Math.round((parsed.frame / totalFrames) * 100))
+          : job.progress?.progressPct ?? null;
+        updateJobProgress(job, {
+          stageLabel: label,
+          ...(parsed.frame !== undefined ? { currentFrame: parsed.frame } : {}),
+          ...(parsed.fps !== undefined ? { fps: parsed.fps } : {}),
+          ...(parsed.speed !== undefined ? { speed: parsed.speed } : {}),
+          progressPct: pct,
+        });
+      }
+    });
     child.stderr?.on('data', (c: Buffer) => {
       if (stderr.length < 2000) stderr += c.toString('utf8');
     });
@@ -1461,7 +1628,7 @@ export function registerStreamInjectServices(app: Express, deps: StreamInjectSer
     return res.json({ cleared: true });
   });
 
-  app.get('/api/stream-inject/renders/:id/download', async (req, res) => {
+  const serveRenderMp4 = async (req: Request, res: express.Response, disposition: 'inline' | 'attachment') => {
     if (!deps.isLocalRequest(req)) return res.status(403).json({ error: 'StreamInject is available only on this PC.' });
     const job = jobs.find((j) => j.id === req.params.id);
     if (!job || !job.outputFileName || job.status !== 'completed') {
@@ -1477,9 +1644,14 @@ export function registerStreamInjectServices(app: Express, deps: StreamInjectSer
     }
     res.setHeader('Cache-Control', 'no-store');
     res.setHeader('Content-Type', 'video/mp4');
-    res.setHeader('Content-Disposition', `attachment; filename="${path.basename(job.outputFileName)}"`);
+    res.setHeader('Accept-Ranges', 'bytes');
+    res.setHeader('Content-Disposition', `${disposition}; filename="${path.basename(job.outputFileName)}"`);
     return res.sendFile(realTarget);
-  });
+  };
+
+  app.get('/api/stream-inject/renders/:id/stream', (req, res) => serveRenderMp4(req, res, 'inline'));
+
+  app.get('/api/stream-inject/renders/:id/download', (req, res) => serveRenderMp4(req, res, 'attachment'));
 
   registerStreamInjectMasterServices(app, deps);
 }

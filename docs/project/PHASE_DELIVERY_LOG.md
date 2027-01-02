@@ -1,3 +1,8 @@
+## v1.6.617 — Video Studio & StreamInject Image-Studio-Matched Preview Windows, Live Progress & Inline MP4 Playback (2027-01-02)
+
+- **Affected files (local pending batch):** `src/utils/liveActivityLog.ts`, `src/types/videoStudio.ts`, `src/types/streamInject.ts`, `server/services/video-studio-services.ts`, `server/services/stream-inject-services.ts`, `src/components/videoStudio/VideoStudioWorkspace.tsx`, `src/components/streamInject/StreamInjectWorkspace.tsx`, `tests/video-studio.test.ts`, `tests/stream-inject.test.ts`, `docs/WORK_SESSION_HANDOVER.md`, `docs/project/PROJECT_CHANGELOG.md`, `docs/project/PROJECT_ISSUES_AND_FIXES.md`, `docs/project/PHASE_DELIVERY_LOG.md`.
+- **Validation:** `compile_applet` PASS, `lint_applet` (`tsc --noEmit`) PASS, 35/35 tests PASS (`video-studio`, `stream-inject`), preview server restarted. Live Windows confirmation pending user sync/restart. No dependencies changed.
+
 ## v1.6.616 — Clean Leaked Test Assets & Ignore Runtime Asset Registry (2027-01-02)
 
 - Fixed wrong env var names in `tests/jinky-gif-interpolate-adapter.test.ts` and `tests/svg-vectorizer.test.ts` so they isolate to temp registries, cleared 12 dead `/tmp/` `"Test Clip"` and `"Hollow Badge"` entries from `server/services/storage/creative-assets/registry.v1.json`, and added `server/services/storage/creative-assets/` to `.gitignore`. No dependencies changed.

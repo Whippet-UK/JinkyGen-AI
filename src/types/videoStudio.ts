@@ -200,6 +200,21 @@ export interface VideoSegmentInfo {
   error?: string;
 }
 
+export interface VideoJobLiveProgress {
+  stageLabel: string;
+  nodeLabel?: string;
+  step: number;
+  steps: number;
+  iterPerSec?: number | null;
+  secPerIter?: number | null;
+  previewDataUrl?: string | null;
+  previewSeq?: number;
+  comfyWs?: boolean;
+  oomDetected?: boolean;
+  oomDetail?: string;
+  updatedAt: string;
+}
+
 export interface VideoRenderJob {
   id: string;
   createdAt: string;
@@ -214,6 +229,7 @@ export interface VideoRenderJob {
   durationSec?: number;
   finalOutputDurationSource?: 'ffprobe' | 'estimated';
   outputAssetRef?: { assetId: string; version: number };
+  live?: VideoJobLiveProgress;
   error?: string;
   events: Array<{ time: string; level: 'info' | 'warn' | 'error' | 'success'; message: string }>;
 }
